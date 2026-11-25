@@ -120,6 +120,7 @@ set(KRONOS_SOURCES
   ${SOURCE_DIR}/sys/sh2/src/commfdd.c
   ${SOURCE_DIR}/sys/smpc/src/smpc.c
   ${SOURCE_DIR}/ctrl/src/stv.c
+  ${SOURCE_DIR}/ctrl/src/pclub.c
   ${SOURCE_DIR}/core/m68k/m68kcore.c
   ${SOURCE_DIR}/core/sh2/sh2_kronos/src/sh2int.c
   ${SOURCE_DIR}/core/sh2/sh2_kronos/src/sh2_opcodes.c
