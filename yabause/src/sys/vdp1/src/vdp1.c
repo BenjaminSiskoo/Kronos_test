@@ -182,6 +182,7 @@ typedef struct {
   u32 lines;
   u32 pixels;
   u32 rmwPixels;
+  u32 offPixels;   /* pixels de ligne parcourus hors de la zone de trace */
 } Vdp1Est;
 static Vdp1Est vdp1EstCur;
 
@@ -243,6 +244,8 @@ static INLINE void vdp1StatsCmd(u32 addr, int cycles, int skipped) {
   vdp1StatFrame.estPixels += vdp1EstCur.pixels;
   vdp1StatField.estRmwPixels += vdp1EstCur.rmwPixels;
   vdp1StatFrame.estRmwPixels += vdp1EstCur.rmwPixels;
+  vdp1StatField.estOffPixels += vdp1EstCur.offPixels;
+  vdp1StatFrame.estOffPixels += vdp1EstCur.offPixels;
   vdp1StatField.estLines += vdp1EstCur.lines;
   vdp1StatFrame.estLines += vdp1EstCur.lines;
   if (skipped) { vdp1StatField.skipped++;  vdp1StatFrame.skipped++;  }
@@ -255,6 +258,7 @@ static INLINE void vdp1StatsCmd(u32 addr, int cycles, int skipped) {
     c->lines        += vdp1EstCur.lines;
     c->pixels       += vdp1EstCur.pixels;
     c->rmwPixels    += vdp1EstCur.rmwPixels;
+    c->offPixels    += vdp1EstCur.offPixels;
     c->executions++;
   }
   memset(&vdp1EstCur, 0, sizeof(vdp1EstCur));
@@ -411,35 +415,57 @@ static INLINE int vdp1EstInside(int x, int y, const Vdp1EstRect *r) {
   return (x >= r->x0) && (x <= r->x1) && (y >= r->y0) && (y <= r->y1);
 }
 
-/* Pixels parcourus sur une ligne de n pixels qui coupe la zone : jusqu'au
- * premier pixel hors zone apres la sortie (Liang-Barsky sur le segment). */
-static u32 vdp1EstWalked(int x0, int y0, int x1, int y1, const Vdp1EstRect *r, u32 n) {
+/* Intersection (Liang-Barsky) du segment (x0,y0)-(x1,y1) avec la zone.
+ * Renvoie 0 si le segment ne la traverse jamais ; sinon *pt0 / *pt1 sont les
+ * parametres d'entree et de sortie, dans [0,1]. */
+static int vdp1EstClipT(int x0, int y0, int x1, int y1, const Vdp1EstRect *r,
+                        double *pt0, double *pt1) {
   const double dx = (double)(x1 - x0), dy = (double)(y1 - y0);
   const double p[4] = { -dx, dx, -dy, dy };
   const double q[4] = { (double)(x0 - r->x0), (double)(r->x1 - x0),
                         (double)(y0 - r->y0), (double)(r->y1 - y0) };
   double t0 = 0.0, t1 = 1.0;
-  u32 walked;
   int k;
   for (k = 0; k < 4; k++) {
     if (p[k] == 0.0) {
-      if (q[k] < 0.0) return n;          /* parallele et dehors : jamais dedans */
+      if (q[k] < 0.0) return 0;          /* parallele et dehors : jamais dedans */
     } else {
       const double t = q[k] / p[k];
-      if (p[k] < 0.0) { if (t > t1) return n; if (t > t0) t0 = t; }
-      else            { if (t < t0) return n; if (t < t1) t1 = t; }
+      if (p[k] < 0.0) { if (t > t1) return 0; if (t > t0) t0 = t; }
+      else            { if (t < t0) return 0; if (t < t1) t1 = t; }
     }
   }
+  *pt0 = t0;
+  *pt1 = t1;
+  return 1;
+}
+
+/* Pixels parcourus sur une ligne de n pixels qui coupe la zone : depuis le
+ * point de depart jusqu'au premier pixel hors zone apres la sortie. */
+static u32 vdp1EstWalked(int x0, int y0, int x1, int y1, const Vdp1EstRect *r, u32 n) {
+  double t0, t1;
+  u32 walked;
+  if (!vdp1EstClipT(x0, y0, x1, y1, r, &t0, &t1)) return n;  /* jamais dedans */
   if (t1 >= 1.0) return n;               /* finit dans la zone */
   walked = (u32)(t1 * (double)(n - 1)) + 2;
   return (walked < n) ? walked : n;
+}
+
+/* Pixels d'une ligne de n pixels qui tombent dans la zone (0 si elle ne la
+ * traverse pas). */
+static u32 vdp1EstInsideCount(int x0, int y0, int x1, int y1, const Vdp1EstRect *r, u32 n) {
+  double t0, t1;
+  u32 in;
+  if (!vdp1EstClipT(x0, y0, x1, y1, r, &t0, &t1)) return 0;
+  in = (u32)((t1 - t0) * (double)(n - 1)) + 1;
+  return (in < n) ? in : n;
 }
 
 /* Une ligne : ajoute son cout a vdp1EstCur. Renvoie les cycles de pixels
  * (avant le surcout VDP1_AdjustDrawTiming, applique par l'appelant). */
 static u32 vdp1EstOneLine(int x0, int y0, int x1, int y1, int aa, int isQuad, int last,
                           int preclip, int fullyInside, int perPix, const Vdp1EstRect *r) {
-  u32 n, aaPix;
+  u32 n, aaPix, offPix = 0;
   int adx, ady;
   vdp1EstCur.cycles += 8 + (preclip ? 4 : 0);
   vdp1EstCur.lines++;
@@ -448,6 +474,7 @@ static u32 vdp1EstOneLine(int x0, int y0, int x1, int y1, int aa, int isQuad, in
      * pre-clippee, sauf la derniere (vdp1_sprite.c, "|| !iter"). */
     if (isQuad && !last) return 0;
     vdp1EstCur.pixels += 1;
+    vdp1EstCur.offPixels += 1;
     if (perPix > 1) vdp1EstCur.rmwPixels += 1;
     return (u32)perPix;
   }
@@ -456,12 +483,39 @@ static u32 vdp1EstOneLine(int x0, int y0, int x1, int y1, int aa, int isQuad, in
   n = (u32)((adx > ady) ? adx : ady) + 1;
   aaPix = aa ? (u32)((adx < ady) ? adx : ady) : 0;
   if (!fullyInside && !(vdp1EstInside(x0, y0, r) && vdp1EstInside(x1, y1, r))) {
-    const u32 walked = vdp1EstWalked(x0, y0, x1, y1, r, n);
-    aaPix = (u32)(((u64)aaPix * walked) / n);
-    n = walked;
+    if (preclip && (adx == 0 || ady == 0)) {
+      /* ST-013-SP1 p.2 (Pre-Clipping Disable) : avec le pre-clipping, une
+       * ligne horizontale ou verticale dont une extremite est hors de la zone
+       * commence a etre tracee depuis l'interieur. Seul le pixel qui suit la
+       * sortie (si la ligne sort de la zone dans son sens de trace) est compte
+       * hors zone, comme pour vdp1EstWalked. */
+      int lo, hi, zlo, zhi, fwd, past;
+      if (ady == 0) {
+        lo = MIN(x0, x1); hi = MAX(x0, x1); zlo = r->x0; zhi = r->x1;
+        fwd = (x1 > x0);
+        past = fwd ? (x1 > zhi) : (x1 < zlo);
+      } else {
+        lo = MIN(y0, y1); hi = MAX(y0, y1); zlo = r->y0; zhi = r->y1;
+        fwd = (y1 > y0);
+        past = fwd ? (y1 > zhi) : (y1 < zlo);
+      }
+      lo = MAX(lo, zlo);
+      hi = MIN(hi, zhi);
+      n = (hi >= lo) ? (u32)(hi - lo + 1) : 0;
+      if (past) { n += 1; offPix = 1; }
+      if (n == 0) n = 1;
+      aaPix = 0;
+    } else {
+      const u32 walked = vdp1EstWalked(x0, y0, x1, y1, r, n);
+      const u32 inside = vdp1EstInsideCount(x0, y0, x1, y1, r, n);
+      offPix = (walked > inside) ? (walked - inside) : 0;
+      aaPix = (u32)(((u64)aaPix * walked) / n);
+      n = walked;
+    }
   }
   n += aaPix;
   vdp1EstCur.pixels += n;
+  vdp1EstCur.offPixels += offPix;
   if (perPix > 1) vdp1EstCur.rmwPixels += n;
   return n * (u32)perPix;
 }
@@ -507,6 +561,7 @@ static void vdp1EstQuad(const vdp1cmd_struct *cmd, int textured) {
     vdp1EstCur.cycles += (u32)(dmax + 1) * 12;
     vdp1EstCur.lines  += (u32)(dmax + 1);
     vdp1EstCur.pixels += 1;
+    vdp1EstCur.offPixels += 1;
     if (perPix > 1) vdp1EstCur.rmwPixels += 1;
     vdp1EstCur.cycles += vdp1EstAdjust((u32)perPix);
     return;
@@ -4607,6 +4662,8 @@ static void Vdp1DebugDrawQuad(u32 *fb, int W, int H, const int *qx, const int *q
  *
  * boxes[4*i .. 4*i+3] recoit x0, y0, x1, y1 (inclus, coordonnees ecran, avant
  * clipping) de la commande i, ou x1 < x0 si elle ne trace rien.
+ * quads (NULL accepte) recoit 8 entiers par commande : les sommets A, B, C, D
+ * (x, y), coordonnees locales appliquees ; une ligne repete B en C et D.
  *
  * Pris en compte : coordonnees locales, inversions H/V, zoom point des
  * scaled sprites (meme decomposition que Vdp1NormalSpriteDraw et voisins),
@@ -4614,7 +4671,7 @@ static void Vdp1DebugDrawQuad(u32 *fb, int W, int H, const int *qx, const int *q
  * transparence et end codes (via Vdp1DebugTextureAtAddr).
  * Ignores : calcul de couleur (demi-transparence, ombre, Gouraud), mesh,
  * clipping utilisateur, HSS. */
-u32 *Vdp1DebugRenderFrame(const u32 *addrs, int count, int *outW, int *outH, int *boxes)
+u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, int *boxes, int *quads)
 {
    u8 *ram = Vdp1DebugMem();
    int W = 320, H = 224;
@@ -4646,6 +4703,7 @@ u32 *Vdp1DebugRenderFrame(const u32 *addrs, int count, int *outW, int *outH, int
       int tw = 0, th = 0;
  
       if (boxes) { boxes[4*i] = 0; boxes[4*i+1] = 0; boxes[4*i+2] = -1; boxes[4*i+3] = -1; }
+      if (quads) memset(&quads[8*i], 0, 8 * sizeof(int));
  
       Vdp1ReadCommand(&cmd, addrs[i], ram);
       if (cmd.CMDCTRL & 0x8000) break;       // Draw End
@@ -4707,6 +4765,14 @@ u32 *Vdp1DebugRenderFrame(const u32 *addrs, int count, int *outW, int *outH, int
  
       for (k = 0; k < 4; k++) { qx[k] += localX; qy[k] += localY; }
  
+      if (quads) {
+         for (k = 0; k < 4; k++) {
+            const int kk = (type == 6 && k >= 2) ? 1 : k;   // Line : A-B seulement
+            quads[8*i + 2*k]     = qx[kk];
+            quads[8*i + 2*k + 1] = qy[kk];
+         }
+      }
+ 
       if (boxes) {
          int nk = (type == 6) ? 2 : 4;
          boxes[4*i] = boxes[4*i+2] = qx[0];
@@ -4745,6 +4811,11 @@ u32 *Vdp1DebugRenderFrame(const u32 *addrs, int count, int *outW, int *outH, int
    *outW = W;
    *outH = H;
    return fb;
+}
+ 
+u32 *Vdp1DebugRenderFrame(const u32 *addrs, int count, int *outW, int *outH, int *boxes)
+{
+   return Vdp1DebugRenderFrameEx(addrs, count, outW, outH, boxes, NULL);
 }
  
 void ToggleVDP1(void)
