@@ -32,6 +32,7 @@ class QGraphicsPixmapItem;
 
 class QGraphicsView;
 class QGraphicsRectItem;
+class QGraphicsPolygonItem;
 class QLabel;
 
 class UIDebugVDP1 : public QDialog, public Ui::UIDebugVDP1
@@ -83,9 +84,11 @@ protected:
     QDialog *mFrameDlg = nullptr;
     QGraphicsView *mFrameView = nullptr;
     QLabel *mFrameInfo = nullptr;
-    QGraphicsRectItem *mFrameSel = nullptr;
+    QGraphicsRectItem *mFrameSel = nullptr;       // boite englobante (pointillee)
+    QGraphicsPolygonItem *mFrameQuad = nullptr;   // contour reel A-B-C-D
     QImage mFrameImage;
     std::vector<int> mFrameBoxes; // 4 entiers par commande : x0 y0 x1 y1
+    std::vector<int> mFrameQuads; // 8 entiers par commande : sommets A B C D (x y)
 
     // Graphe de charge VDP1 (Vdp1LoadGraph, défini dans UIDebugVDP1.cpp) et
     // texte des commandes les plus coûteuses, calculé par fillCommandList et
