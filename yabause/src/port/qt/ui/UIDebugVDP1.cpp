@@ -34,9 +34,14 @@
 #include <QResizeEvent>
 #include <QSignalBlocker>
 #include <QGraphicsRectItem>
+#include <QGraphicsPathItem>
 #include <QGraphicsPolygonItem>
 #include <QGraphicsSimpleTextItem>
 #include <QCheckBox>
+#include <QPushButton>
+#include <QFileDialog>
+#include <QPainterPath>
+#include <QImage>
 #include <QHBoxLayout>
 #include <QPolygonF>
 #include <QGraphicsView>
@@ -925,6 +930,8 @@ void UIDebugVDP1::fillCommandList()
     // l'aperçu, qui doit déjà correspondre à la nouvelle liste.
     if (mFrameDlg && mFrameDlg->isVisible())
         refreshFramePreview();
+    if (mMapDlg && mMapDlg->isVisible())
+        refreshVramMap();
 
     if (commandCount() > 0)
         syncOnVdp1Entry((previousRow >= 0 && previousRow < commandCount()) ? previousRow : 0);
@@ -1086,6 +1093,15 @@ UIDebugVDP1::~UIDebugVDP1()
     // dialogue pour filtre d'événements, et la destruction automatique des
     // enfants (après ~UIDebugVDP1) lui enverrait encore des événements
     // alors que l'objet est déjà à moitié détruit.
+    if (mMapDlg) {
+        mMapView->viewport()->removeEventFilter(this);
+        delete mMapDlg;
+        mMapDlg = nullptr;
+        mMapView = nullptr;
+        mMapInfo = nullptr;
+        mMapSummary = nullptr;
+        mMapSelItems.clear();
+    }
     if (mFrameDlg) {
         mFrameView->viewport()->removeEventFilter(this);
         delete mFrameDlg;
@@ -1228,6 +1244,7 @@ void UIDebugVDP1::syncOnVdp1Entry(int cursel)
     }
     lTexturePixelInfo->setText(QtYabause::translate("Move the mouse over the texture to inspect a pixel."));
     updateFrameSelection();
+    updateMapSelection();
 }
 
 // Image affichee dans gvTexture. Case Opaque : les texels transparents
@@ -1347,8 +1364,152 @@ void UIDebugVDP1::on_pbResetZoom_clicked()
 //  texture affiche ses coordonnées et sa couleur RGBA exacte, lues sur
 //  currentTextureImage (donc cohérentes avec le zoom appliqué).
 // ============================================================
+// ---- Carte de la VRAM VDP1 -------------------------------------------------
+// 512 Ko en 64 lignes de 8 Ko ; 1 pixel = 8 octets (granularite de CMDLINK,
+// CMDSRCA, CMDGRDA, CMDCOLR), donc 1024 pixels par ligne.
+static const int kMapRowBytes = 0x2000;
+static const int kMapBytesPerPx = 8;
+static const int kMapRowPx = kMapRowBytes / kMapBytesPerPx;
+static const int kMapRowH = 16;
+static const int kMapMargin = 64;
+static const int kMapRows = 0x80000 / kMapRowBytes;
+
+static QString mapHex(quint32 v)
+{
+    return QStringLiteral("0x") + QStringLiteral("%1").arg(v, 5, 16, QLatin1Char('0')).toUpper();
+}
+
+static QColor mapColor(int type)
+{
+    switch (type) {
+    case VDP1_BLK_TABLE:   return QColor(70, 130, 230);
+    case VDP1_BLK_TEX4:    return QColor(120, 200, 120);
+    case VDP1_BLK_TEX8:    return QColor(230, 190, 60);
+    case VDP1_BLK_TEX16:   return QColor(230, 120, 60);
+    case VDP1_BLK_GOURAUD: return QColor(200, 90, 200);
+    case VDP1_BLK_CLUT:    return QColor(60, 200, 200);
+    default:               return QColor(150, 150, 150);
+    }
+}
+
+// Degrade vert -> rouge pour t dans [0,1].
+static QColor mapHeat(double t)
+{
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    return QColor::fromHsv((int)(120.0 * (1.0 - t)), 190, 235);
+}
+
+static QString mapTypeName(int type)
+{
+    switch (type) {
+    case VDP1_BLK_TABLE:   return QStringLiteral("Command table");
+    case VDP1_BLK_TEX4:    return QStringLiteral("Texture 4 bpp");
+    case VDP1_BLK_TEX8:    return QStringLiteral("Texture 8 bpp");
+    case VDP1_BLK_TEX16:   return QStringLiteral("Texture 16 bpp");
+    case VDP1_BLK_GOURAUD: return QStringLiteral("Gouraud table");
+    case VDP1_BLK_CLUT:    return QStringLiteral("Color table (CLUT)");
+    default:               return QStringLiteral("?");
+    }
+}
+
+// Rectangles (un par ligne de 8 Ko traversee) d'une zone [addr, addr + size).
+static QVector<QRectF> mapRects(quint32 addr, quint32 size)
+{
+    QVector<QRectF> out;
+    const quint32 end = addr + size;
+    while (addr < end) {
+        const quint32 row = addr / kMapRowBytes;
+        const quint32 rowEnd = (row + 1) * kMapRowBytes;
+        const quint32 segEnd = std::min(end, rowEnd);
+        const double x = kMapMargin + (double)(addr - row * kMapRowBytes) / kMapBytesPerPx;
+        const double w = std::max(1.0, (double)(segEnd - addr) / kMapBytesPerPx);
+        out.append(QRectF(x, (double)row * kMapRowH + 1, w, kMapRowH - 2));
+        addr = segEnd;
+    }
+    return out;
+}
+
+static bool mapAddrAt(const QPointF &sp, quint32 *addr)
+{
+    if (sp.x() < kMapMargin || sp.x() >= kMapMargin + kMapRowPx ||
+        sp.y() < 0 || sp.y() >= kMapRows * kMapRowH)
+        return false;
+    const int row = (int)(sp.y() / kMapRowH);
+    const int col = (int)(sp.x() - kMapMargin);
+    *addr = (quint32)row * kMapRowBytes + (quint32)col * kMapBytesPerPx;
+    return true;
+}
+
 bool UIDebugVDP1::eventFilter(QObject *watched, QEvent *event)
 {
+    if (mMapView && watched == mMapView->viewport())
+    {
+        switch (event->type())
+        {
+        case QEvent::Wheel:
+        {
+            QWheelEvent *we = static_cast<QWheelEvent*>(event);
+            if (we->modifiers() & Qt::ControlModifier) {
+                const double f = (we->angleDelta().y() > 0) ? 1.15 : 1.0 / 1.15;
+                mMapView->scale(f, f);
+                return true;
+            }
+            break;
+        }
+        case QEvent::MouseMove:
+        case QEvent::MouseButtonPress:
+        {
+            QMouseEvent *me = static_cast<QMouseEvent*>(event);
+            quint32 addr = 0;
+            // Blocs contenant l'adresse (plusieurs si recouvrement).
+            std::vector<int> hit;
+            if (mapAddrAt(mMapView->mapToScene(me->pos()), &addr)) {
+                for (size_t k = 0; k < mMapSorted.size(); k++) {
+                    const MapBlock &b = mMapBlocks[mMapSorted[k]];
+                    if (b.addr > addr) break;
+                    if (b.type >= 0 && b.type < 6 && mMapCbType[b.type] && !mMapCbType[b.type]->isChecked())
+                        continue;
+                    if (addr < b.addr + b.size) hit.push_back(mMapSorted[k]);
+                }
+            } else {
+                if (event->type() == QEvent::MouseMove) mMapInfo->setText(QString());
+                break;
+            }
+            if (event->type() == QEvent::MouseButtonPress) {
+                if (me->button() == Qt::LeftButton && !hit.empty())
+                    syncOnVdp1Entry(mMapBlocks[hit[0]].firstCmd);
+                break;
+            }
+            QString t = mapHex(addr);
+            for (size_t k = 0; k < hit.size() && k < 3; k++) {
+                const MapBlock &b = mMapBlocks[hit[k]];
+                t += QStringLiteral("   |   %1  %2-%3  %4 bytes")
+                        .arg(mapTypeName(b.type))
+                        .arg(mapHex(b.addr))
+                        .arg(mapHex(b.addr + b.size - 1))
+                        .arg(b.size);
+                if (b.w > 0)
+                    t += QStringLiteral("  %1x%2").arg(b.w).arg(b.h);
+                t += QStringLiteral("  first used by #%1").arg(b.firstCmd);
+                if (b.firstCmd >= 0 && b.firstCmd < commandCount())
+                    t += QStringLiteral(" (%1)").arg(commandName(b.firstCmd));
+                if (b.refCount > 1)
+                    t += QStringLiteral(", %1 references").arg(b.refCount);
+            }
+            if (hit.size() > 3)
+                t += QStringLiteral("   | +%1 overlapping").arg((int)hit.size() - 3);
+            else if (hit.size() > 1)
+                t += QStringLiteral("   | OVERLAP");
+            mMapInfo->setText(t);
+            break;
+        }
+        default:
+            break;
+        }
+        return QDialog::eventFilter(watched, event);
+    }
+
     if (mFrameView && watched == mFrameView->viewport())
     {
         switch (event->type())
@@ -1742,6 +1903,351 @@ int UIDebugVDP1::commandAtFramePoint(int x, int y) const
 int UIDebugVDP1::commandCount() const
 {
     return twCommandList->topLevelItemCount();
+}
+
+void UIDebugVDP1::on_pbVramMap_clicked()
+{
+    if (!mMapDlg)
+    {
+        mMapDlg = new QDialog(this);
+        mMapDlg->setWindowTitle(QtYabause::translate("VDP1 VRAM Map"));
+        mMapDlg->resize(1180, 720);
+
+        QVBoxLayout *lay = new QVBoxLayout(mMapDlg);
+
+        QLabel *legend = new QLabel(mMapDlg);
+        legend->setTextFormat(Qt::RichText);
+        QString html;
+        const int types[6] = { VDP1_BLK_TABLE, VDP1_BLK_TEX4, VDP1_BLK_TEX8, VDP1_BLK_TEX16, VDP1_BLK_GOURAUD, VDP1_BLK_CLUT };
+        for (int i = 0; i < 6; i++)
+            html += QStringLiteral("<span style=\"background-color:%1\">&nbsp;&nbsp;&nbsp;&nbsp;</span> %2 &nbsp;&nbsp; ")
+                        .arg(mapColor(types[i]).name()).arg(mapTypeName(types[i]));
+        html += QStringLiteral("<span style=\"background-color:#ebebeb\">&nbsp;&nbsp;&nbsp;&nbsp;</span> not referenced &nbsp;&nbsp; "
+                               "<span style=\"color:#d00000\">red outline</span> = overlapping blocks &nbsp;&nbsp; "
+                               "arrows: <span style=\"color:#3c3c3c\">ASSIGN</span> <span style=\"color:#009600\">CALL</span> <span style=\"color:#c80000\">RETURN</span>");
+        legend->setText(html);
+        lay->addWidget(legend);
+
+        QHBoxLayout *opts = new QHBoxLayout();
+        for (int i = 0; i < 6; i++) {
+            mMapCbType[i] = new QCheckBox(mapTypeName(i), mMapDlg);
+            mMapCbType[i]->setChecked(true);
+            mMapCbType[i]->setToolTip(QtYabause::translate("Show or hide this kind of block"));
+            connect(mMapCbType[i], &QCheckBox::toggled, this, [this](bool) { refreshVramMap(); });
+            opts->addWidget(mMapCbType[i]);
+        }
+        mMapCbArrows = new QCheckBox(QtYabause::translate("Jump arrows"), mMapDlg);
+        mMapCbArrows->setChecked(true);
+        mMapCbArrows->setToolTip(QtYabause::translate("Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)"));
+        connect(mMapCbArrows, &QCheckBox::toggled, this, [this](bool) { refreshVramMap(); });
+        opts->addWidget(mMapCbArrows);
+        mMapCbCost = new QCheckBox(QtYabause::translate("Color by cost"), mMapDlg);
+        mMapCbCost->setToolTip(QtYabause::translate("Color blocks from green to red by the estimated cycles of the commands that use them (needs a captured frame)"));
+        connect(mMapCbCost, &QCheckBox::toggled, this, [this](bool) { refreshVramMap(); });
+        opts->addWidget(mMapCbCost);
+        opts->addStretch(1);
+        QPushButton *pbExp = new QPushButton(QtYabause::translate("Export PNG..."), mMapDlg);
+        connect(pbExp, &QPushButton::clicked, this, [this]() {
+            const QString fn = QFileDialog::getSaveFileName(mMapDlg, QtYabause::translate("Export VRAM map"),
+                                                            QStringLiteral("vdp1_vram_map.png"), QStringLiteral("PNG (*.png)"));
+            if (fn.isEmpty()) return;
+            QGraphicsScene *s = mMapView->scene();
+            const double k = 2.0;
+            QImage img(QSize((int)(s->sceneRect().width() * k), (int)(s->sceneRect().height() * k)), QImage::Format_ARGB32);
+            img.fill(Qt::white);
+            QPainter p(&img);
+            p.setRenderHint(QPainter::Antialiasing);
+            s->render(&p, QRectF(0, 0, img.width(), img.height()), s->sceneRect());
+            p.end();
+            mMapInfo->setText(img.save(fn) ? QtYabause::translate("Saved: ") + fn : QtYabause::translate("Could not save ") + fn);
+        });
+        opts->addWidget(pbExp);
+        lay->addLayout(opts);
+
+        mMapView = new QGraphicsView(mMapDlg);
+        mMapView->setScene(new QGraphicsScene(mMapDlg));
+        mMapView->setMouseTracking(true);
+        mMapView->viewport()->setMouseTracking(true);
+        mMapView->viewport()->installEventFilter(this);
+        mMapView->setToolTip(QtYabause::translate("Each row is 8 KB, 1 pixel = 8 bytes. Ctrl+wheel to zoom, click a block to select its command."));
+        lay->addWidget(mMapView, 1);
+
+        mMapInfo = new QLabel(mMapDlg);
+        mMapInfo->setMinimumHeight(mMapInfo->fontMetrics().height() + 4);
+        lay->addWidget(mMapInfo);
+
+        mMapSummary = new QLabel(mMapDlg);
+        mMapSummary->setWordWrap(true);
+        mMapSummary->setToolTip(QtYabause::translate("Only memory referenced by this command list is shown; data the game wrote without using it in this frame is not."));
+        lay->addWidget(mMapSummary);
+    }
+    refreshVramMap();
+    mMapDlg->show();
+    mMapDlg->raise();
+    mMapDlg->activateWindow();
+}
+
+void UIDebugVDP1::refreshVramMap()
+{
+    if (!mMapDlg) return;
+
+    QGraphicsScene *sc = mMapView->scene();
+    sc->clear();
+    mMapSelItems.clear();
+    mMapBlocks.clear();
+    mMapRefs.clear();
+    mMapSorted.clear();
+
+    std::vector<Vdp1VramBlock> cb(8192);
+    std::vector<Vdp1VramRef> cr(mCmdAddrs.size() * 4 + 16);
+    int nrefs = 0;
+    const int nb = mCmdAddrs.empty() ? 0
+        : Vdp1DebugGetVramMap(mCmdAddrs.data(), (int)mCmdAddrs.size(), cb.data(), (int)cb.size(),
+                              cr.data(), (int)cr.size(), &nrefs);
+    for (int i = 0; i < nb; i++) {
+        MapBlock b;
+        b.addr = cb[i].addr; b.size = cb[i].size; b.type = cb[i].type;
+        b.w = cb[i].w; b.h = cb[i].h; b.firstCmd = cb[i].firstCmd; b.refCount = cb[i].refCount; b.cost = 0;
+        mMapBlocks.push_back(b);
+    }
+    for (int i = 0; i < nrefs; i++)
+        mMapRefs.push_back(std::make_pair(cr[i].block, cr[i].cmd));
+    for (int i = 0; i < nb; i++)
+        mMapSorted.push_back(i);
+    std::sort(mMapSorted.begin(), mMapSorted.end(), [this](int a, int b) {
+        const MapBlock &x = mMapBlocks[a], &y = mMapBlocks[b];
+        return (x.addr != y.addr) ? (x.addr < y.addr) : (x.type < y.type);
+    });
+
+    // Cout estime par commande, puis par bloc : table = sa propre commande ;
+    // ressource = somme des commandes distinctes qui l'utilisent.
+    const bool haveCost = (Vdp1DebugGetFrameRam() != 0);
+    const bool costMode = mMapCbCost && mMapCbCost->isChecked() && haveCost;
+    std::vector<quint32> cmdCost(mCmdAddrs.size(), 0);
+    std::vector<char> cmdHas(mCmdAddrs.size(), 0);
+    std::vector<int> cmdTable(mCmdAddrs.size(), -1);
+    quint64 maxCost = 0;
+    if (haveCost) {
+        for (size_t i = 0; i < mCmdAddrs.size(); i++) {
+            Vdp1CommandCost cc;
+            if (Vdp1DebugGetCommandCost(mCmdAddrs[i], &cc)) { cmdCost[i] = cc.estCycles; cmdHas[i] = 1; }
+        }
+    }
+    for (size_t i = 0; i < mMapRefs.size(); i++) {
+        const int bi = mMapRefs[i].first, ci = mMapRefs[i].second;
+        if (ci < 0 || ci >= (int)mCmdAddrs.size()) continue;
+        if (mMapBlocks[bi].type == VDP1_BLK_TABLE) {
+            if (cmdTable[ci] < 0) cmdTable[ci] = bi;
+            if (ci == mMapBlocks[bi].firstCmd) mMapBlocks[bi].cost += cmdCost[ci];
+        } else {
+            // une commande appelee deux fois (meme adresse) n'est comptee qu'une fois
+            bool dup = false;
+            for (int j = 0; j < ci; j++)
+                if (mCmdAddrs[j] == mCmdAddrs[ci]) { dup = true; break; }
+            if (!dup) mMapBlocks[bi].cost += cmdCost[ci];
+        }
+    }
+    for (int bi = 0; bi < nb; bi++)
+        if (mMapBlocks[bi].cost > maxCost) maxCost = mMapBlocks[bi].cost;
+    const auto visible = [this](int t) {
+        return t < 0 || t >= 6 || !mMapCbType[t] || mMapCbType[t]->isChecked();
+    };
+    const auto colorOf = [&](int bi) -> QColor {
+        const MapBlock &b = mMapBlocks[bi];
+        if (!costMode) return mapColor(b.type);
+        if (b.cost == 0 || maxCost == 0) return QColor(190, 190, 200);
+        return mapHeat(std::sqrt((double)b.cost / (double)maxCost));
+    };
+
+    // Fond : zone non referencee, adresse de chaque ligne.
+    sc->setSceneRect(0, 0, kMapMargin + kMapRowPx, kMapRows * kMapRowH);
+    QFont mapFont(mMapView->font());
+    mapFont.setPixelSize(10);
+    const QFontMetrics sfm(mapFont);
+    QPen sep(QColor(200, 200, 200));
+    sep.setCosmetic(true);
+    for (int r = 0; r < kMapRows; r++) {
+        QGraphicsRectItem *bg = sc->addRect(QRectF(kMapMargin, r * kMapRowH, kMapRowPx, kMapRowH), sep, QBrush(QColor(235, 235, 235)));
+        bg->setZValue(0);
+        QGraphicsSimpleTextItem *lab = sc->addSimpleText(
+            mapHex((quint32)r * kMapRowBytes), mapFont);
+        lab->setPos(2, r * kMapRowH + 2);
+        lab->setZValue(0);
+    }
+
+    // Recouvrements : balayage par adresse ; used / plus grand trou.
+    std::vector<char> overlap(nb, 0);
+    int overlapCount = 0;
+    quint32 maxEnd = 0;
+    int maxEndBlock = -1;
+    quint32 used = 0, largestGap = 0, cursor = 0;
+    for (size_t k = 0; k < mMapSorted.size(); k++) {
+        const int bi = mMapSorted[k];
+        const MapBlock &b = mMapBlocks[bi];
+        if (maxEndBlock >= 0 && b.addr < maxEnd) {
+            if (!overlap[bi]) { overlap[bi] = 1; overlapCount++; }
+            if (!overlap[maxEndBlock]) { overlap[maxEndBlock] = 1; overlapCount++; }
+        }
+        if (b.addr > cursor) largestGap = std::max(largestGap, b.addr - cursor);
+        const quint32 end = b.addr + b.size;
+        if (end > cursor) { used += end - std::max(cursor, b.addr); cursor = end; }
+        if (end > maxEnd) { maxEnd = end; maxEndBlock = bi; }
+    }
+    if (cursor < 0x80000) largestGap = std::max(largestGap, (quint32)0x80000 - cursor);
+
+    // Ressources d'abord (sous les tables), puis tables regroupees en series
+    // contigues et consecutives dans l'ordre d'execution.
+    for (size_t k = 0; k < mMapSorted.size(); k++) {
+        const MapBlock &b = mMapBlocks[mMapSorted[k]];
+        if (b.type == VDP1_BLK_TABLE || !visible(b.type)) continue;
+        const QColor col = colorOf(mMapSorted[k]);
+        QPen pen(col.darker(160));
+        pen.setCosmetic(true);
+        const QVector<QRectF> rs = mapRects(b.addr, b.size);
+        for (int i = 0; i < rs.size(); i++) {
+            QGraphicsRectItem *it = sc->addRect(rs[i], pen, QBrush(col));
+            it->setZValue(1);
+            if (i == 0 && b.w > 0) {
+                const QString txt = QStringLiteral("%1x%2 %3").arg(b.w).arg(b.h)
+                    .arg(b.type == VDP1_BLK_TEX4 ? 4 : (b.type == VDP1_BLK_TEX8 ? 8 : 16));
+                if (textWidth(sfm, txt) + 4 <= rs[i].width()) {
+                    QGraphicsSimpleTextItem *t = new QGraphicsSimpleTextItem(txt, it);
+                    t->setFont(mapFont);
+                    t->setPos(rs[i].x() + 2, rs[i].y() + 1);
+                }
+            }
+        }
+    }
+    {
+        std::vector<int> tabs;
+        for (size_t k = 0; k < mMapSorted.size(); k++)
+            if (mMapBlocks[mMapSorted[k]].type == VDP1_BLK_TABLE && visible(VDP1_BLK_TABLE))
+                tabs.push_back(mMapSorted[k]);
+        for (size_t k = 0; k < tabs.size();) {
+            size_t e = k;
+            const QColor col = colorOf(tabs[k]);
+            QPen pen(col.darker(160));
+            pen.setCosmetic(true);
+            while (!costMode && e + 1 < tabs.size() &&
+                   mMapBlocks[tabs[e + 1]].addr == mMapBlocks[tabs[e]].addr + 0x20 &&
+                   mMapBlocks[tabs[e + 1]].firstCmd == mMapBlocks[tabs[e]].firstCmd + 1)
+                e++;
+            const MapBlock &first = mMapBlocks[tabs[k]];
+            const MapBlock &last = mMapBlocks[tabs[e]];
+            const QVector<QRectF> rs = mapRects(first.addr, last.addr + last.size - first.addr);
+            for (int i = 0; i < rs.size(); i++) {
+                QGraphicsRectItem *it = sc->addRect(rs[i], pen, QBrush(col));
+                it->setZValue(2);
+                if (i == 0) {
+                    const QString txt = (e == k) ? QStringLiteral("#%1").arg(first.firstCmd)
+                                                 : QStringLiteral("#%1-#%2").arg(first.firstCmd).arg(last.firstCmd);
+                    if (textWidth(sfm, txt) + 4 <= rs[i].width()) {
+                        QGraphicsSimpleTextItem *t = new QGraphicsSimpleTextItem(txt, it);
+                        t->setFont(mapFont);
+                        t->setBrush(QBrush(costMode ? Qt::black : Qt::white));
+                        t->setPos(rs[i].x() + 2, rs[i].y() + 1);
+                    }
+                }
+            }
+            k = e + 1;
+        }
+    }
+    QPen red(QColor(208, 0, 0));
+    red.setCosmetic(true);
+    red.setWidth(2);
+    for (int bi = 0; bi < nb; bi++) {
+        if (!overlap[bi] || !visible(mMapBlocks[bi].type)) continue;
+        const QVector<QRectF> rs = mapRects(mMapBlocks[bi].addr, mMapBlocks[bi].size);
+        for (int i = 0; i < rs.size(); i++)
+            sc->addRect(rs[i], red, Qt::NoBrush)->setZValue(3);
+    }
+
+    // Fleches de saut entre tables : chaque couple de commandes consecutives
+    // de la liste dont la seconde n'est pas la table suivante en memoire.
+    int arrows = 0;
+    if (mMapCbArrows && mMapCbArrows->isChecked() && visible(VDP1_BLK_TABLE)) {
+        for (size_t i = 0; i + 1 < mCmdAddrs.size() && arrows < 3000; i++) {
+            if (mCmdAddrs[i + 1] == mCmdAddrs[i] + 0x20) continue;
+            if (cmdTable[i] < 0 || cmdTable[i + 1] < 0) continue;
+            const int lt = Vdp1DebugGetLinkType(mCmdAddrs[i]);
+            const QColor ac = (lt == 2) ? QColor(0, 150, 0) : (lt == 3) ? QColor(200, 0, 0) : QColor(60, 60, 60);
+            const QPointF p0 = mapRects(mCmdAddrs[i], 0x20)[0].center();
+            const QPointF p1 = mapRects(mCmdAddrs[i + 1], 0x20)[0].center();
+            const double off = ((i & 1) ? 1.0 : -1.0) * (30.0 + (double)(i % 5) * 12.0);
+            QPainterPath path(p0);
+            path.cubicTo(p0 + QPointF(off, 0), p1 + QPointF(off, 0), p1);
+            QPen ap(ac);
+            ap.setCosmetic(true);
+            ap.setWidth(1);
+            QGraphicsPathItem *pi = sc->addPath(path, ap);
+            pi->setZValue(5);
+            const double dx = (off > 0) ? -1.0 : 1.0;   // l'arrivee se fait horizontalement
+            QPolygonF head;
+            head << p1 << QPointF(p1.x() - dx * 8, p1.y() - 3.5) << QPointF(p1.x() - dx * 8, p1.y() + 3.5);
+            QGraphicsPolygonItem *hi = sc->addPolygon(head, ap, QBrush(ac));
+            hi->setZValue(5);
+            arrows++;
+        }
+    }
+
+    // Resume d'occupation.
+    quint32 bytes[6] = { 0, 0, 0, 0, 0, 0 };
+    int counts[6] = { 0, 0, 0, 0, 0, 0 };
+    for (int bi = 0; bi < nb; bi++) {
+        const int t = mMapBlocks[bi].type;
+        if (t >= 0 && t < 6) { bytes[t] += mMapBlocks[bi].size; counts[t]++; }
+    }
+    QStringList parts;
+    for (int t = 0; t < 6; t++)
+        parts << QStringLiteral("%1: %2 (%3 KB)").arg(mapTypeName(t)).arg(counts[t]).arg(bytes[t] / 1024.0, 0, 'f', 1);
+    mMapSummary->setText(parts.join(QStringLiteral("  |  ")) +
+        QStringLiteral("\nReferenced: %1 KB of 512 KB (%2 %)  |  largest unreferenced gap: %3 KB  |  overlapping blocks: %4")
+            .arg(used / 1024.0, 0, 'f', 1).arg(100.0 * used / 0x80000, 0, 'f', 1)
+            .arg(largestGap / 1024.0, 0, 'f', 1).arg(overlapCount) +
+        (arrows ? QStringLiteral("  |  jump arrows: %1").arg(arrows) : QString()) +
+        (costMode ? QStringLiteral("\nCost colors: estimated cycles of the commands using the block (green = low, red = %1 cycles, square-root scale)").arg(maxCost)
+                  : (mMapCbCost && mMapCbCost->isChecked() ? QStringLiteral("\nCost colors need a captured frame") : QString())));
+    mMapInfo->setText(QString());
+
+    updateMapSelection();
+}
+
+void UIDebugVDP1::updateMapSelection()
+{
+    if (!mMapDlg || !mMapView) return;
+    QGraphicsScene *sc = mMapView->scene();
+    for (size_t i = 0; i < mMapSelItems.size(); i++)
+        delete mMapSelItems[i];            // retire aussi l'element de la scene
+    mMapSelItems.clear();
+
+    const int row = currentCommandRow();
+    if (row < 0) return;
+
+    QPen back(QColor(0, 0, 0, 220));
+    back.setCosmetic(true);
+    back.setWidth(5);
+    QPen pink(QColor(255, 0, 255));
+    pink.setCosmetic(true);
+    pink.setWidth(3);
+    QRectF target;
+    bool haveTarget = false;
+    for (size_t i = 0; i < mMapRefs.size(); i++) {
+        if (mMapRefs[i].second != row) continue;
+        const MapBlock &b = mMapBlocks[mMapRefs[i].first];
+        const QVector<QRectF> rs = mapRects(b.addr, b.size);
+        for (int k = 0; k < rs.size(); k++) {
+            const QRectF r = rs[k].adjusted(-1, -1, 1, 1);
+            QGraphicsRectItem *a = sc->addRect(r, back, Qt::NoBrush);
+            a->setZValue(10);
+            QGraphicsRectItem *p = sc->addRect(r, pink, Qt::NoBrush);
+            p->setZValue(11);
+            mMapSelItems.push_back(a);
+            mMapSelItems.push_back(p);
+            if (!haveTarget) { target = r; haveTarget = true; }
+        }
+    }
+    if (haveTarget)
+        mMapView->ensureVisible(target, 20, 40);
 }
 
 int UIDebugVDP1::currentCommandRow() const
