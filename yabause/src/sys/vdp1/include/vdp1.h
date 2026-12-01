@@ -269,6 +269,13 @@ char *Vdp1DebugGetCommandRaw(u32 addr);
  * derniere trame, et non ce que le jeu est en train de reconstruire.
  * Vdp1DebugGetFrameRam() renvoie NULL tant qu'aucune trame n'a ete capturee. */
 void Vdp1DebugSetCapture(int enable);
+/* Option de debogage (defaut 0, non sauvegardee, remise a 0 au redemarrage).
+ * A 1, Kronos facture le cout du modele DETAILLE (celui des barres du graphe)
+ * a la place du modele par surface (getNormalCycles...) pour le trace des
+ * commandes : cela change le timing VDP1 emule (vdp1_clock, fin de liste,
+ * EDSR.CEF/BEF) et peut changer le comportement des jeux. */
+void Vdp1DebugSetBillDetailed(int enable);
+int Vdp1DebugGetBillDetailed(void);
 u8 *Vdp1DebugGetFrameRam(void);
 /* Memoire lue par toutes les fonctions Vdp1Debug* : l'instantane s'il existe,
  * la VRAM vivante sinon (jamais NULL une fois le VDP1 initialise). */
