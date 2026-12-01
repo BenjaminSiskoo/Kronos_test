@@ -186,6 +186,20 @@ typedef struct {
 } Vdp1Est;
 static Vdp1Est vdp1EstCur;
 
+/* Option de debogage : facturer le modele detaille (voir vdp1.h). */
+static volatile int vdp1BillDetailed = 0;
+
+void Vdp1DebugSetBillDetailed(int enable) { vdp1BillDetailed = enable ? 1 : 0; }
+int Vdp1DebugGetBillDetailed(void) { return vdp1BillDetailed; }
+
+/* Cout de trace d'une commande : modele par surface (emuCycles, par defaut)
+ * ou estimation detaillee deja accumulee dans vdp1EstCur par vdp1EstQuad /
+ * vdp1EstLines. La lecture de la table (16 cycles) et les penalites restent
+ * ajoutees par ailleurs, comme avant. */
+static INLINE void vdp1BillDrawCost(u32 emuCycles) {
+  yabsys.vdp1cycles += vdp1BillDetailed ? (int)vdp1EstCur.cycles : (int)emuCycles;
+}
+
 /* Cout par commande du trace capture par le debogueur : une entree par
  * adresse de table possible (CMDLINK x 8 -> pas de 8 octets, 512 Ko de VRAM).
  * N'existe que pendant la capture (Vdp1DebugSetCapture). */
@@ -1863,8 +1877,11 @@ static int Vdp1NormalSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs){
   cmd->CMDYD = cmd->CMDYA + MAX(1,cmd->h)-1;
   
  
-  yabsys.vdp1cycles+= getNormalCycles(cmd);
-  vdp1EstQuad(cmd, 1);
+  {
+    const u32 emuCycles = (u32)getNormalCycles(cmd);
+    vdp1EstQuad(cmd, 1);
+    vdp1BillDrawCost(emuCycles);
+  }
   
   /* VDP1 Manual §6.3 p.81 (HSS bit 12) and §4.2 p.37 (FBCR bit 4 EOS):
    * HSS must be propagated to the renderer regardless of sprite flavor;
@@ -2132,8 +2149,11 @@ static int Vdp1ScaledSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
   cmd->CMDYD += regs->localY;
  
   //mission 1 of burning rangers is loading a lot the vdp1.
-  yabsys.vdp1cycles+= getScaledCycles(cmd);
-  vdp1EstQuad(cmd, 1);
+  {
+    const u32 emuCycles = (u32)getScaledCycles(cmd);
+    vdp1EstQuad(cmd, 1);
+    vdp1BillDrawCost(emuCycles);
+  }
   
   /* VDP1 Manual §6.3 p.83 Pre-Clipping Disable (Pclp bit 11):
    * when Pclp=0 (pre-clipping enabled), reject if the bounding box
@@ -2286,8 +2306,11 @@ static int Vdp1DistortedSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
   cmd->CMDYD += regs->localY;
  
   //mission 1 of burning rangers is loading a lot the vdp1.
-  yabsys.vdp1cycles += getDistortedCycles(cmd);
-  vdp1EstQuad(cmd, 1);
+  {
+    const u32 emuCycles = (u32)getDistortedCycles(cmd);
+    vdp1EstQuad(cmd, 1);
+    vdp1BillDrawCost(emuCycles);
+  }
  
   memset(cmd->G, 0, sizeof(float)*12);
   /* (VDP1 Manual §5.3 Table 5.3 : correction = value - 0x10, range [-16,+15]) */
@@ -2332,8 +2355,11 @@ static int Vdp1PolygonDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
   cmd->CMDXD += regs->localX;
   cmd->CMDYD += regs->localY;
  
-  yabsys.vdp1cycles += getPolygonCycles(cmd);
-  vdp1EstQuad(cmd, 0);
+  {
+    const u32 emuCycles = (u32)getPolygonCycles(cmd);
+    vdp1EstQuad(cmd, 0);
+    vdp1BillDrawCost(emuCycles);
+  }
   //gouraud
   memset(cmd->G, 0, sizeof(float)*12);
 	// (VDP1 Manual §5.3 Table 5.3 : correction = value - 0x10, range [-16,+15]) :
@@ -2400,8 +2426,11 @@ static int Vdp1PolylineDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
   cmd->CMDYD += regs->localY;
   /* Polyligne : 4 segments (modele de l'emulateur, puis estimation
    * detaillee pour le debogueur). */
-  yabsys.vdp1cycles += getLineCycles(cmd, 4);
-  vdp1EstLines(cmd, 4);
+  {
+    const u32 emuCycles = (u32)getLineCycles(cmd, 4);
+    vdp1EstLines(cmd, 4);
+    vdp1BillDrawCost(emuCycles);
+  }
  
   //gouraud
   memset(cmd->G, 0, sizeof(float)*12);
@@ -2459,8 +2488,11 @@ static int Vdp1LineDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
   cmd->CMDXD = cmd->CMDXA;
   cmd->CMDYD = cmd->CMDYA;
   /* Ligne : 1 segment (modele de l'emulateur, puis estimation). */
-  yabsys.vdp1cycles += getLineCycles(cmd, 1);
-  vdp1EstLines(cmd, 1);
+  {
+    const u32 emuCycles = (u32)getLineCycles(cmd, 1);
+    vdp1EstLines(cmd, 1);
+    vdp1BillDrawCost(emuCycles);
+  }
  
   //gouraud
   memset(cmd->G, 0, sizeof(float)*12);
@@ -3426,6 +3458,55 @@ char *Vdp1DebugGetCommandNumberName(u32 addr)
  * Le nom affiche et le detail portaient alors sur deux commandes
  * differentes. Les variantes historiques a base de rang restent
  * disponibles, implementees au-dessus des nouvelles. */
+/* Coordonnees locales : valeur signee sur 11 bits, comme le trace reel
+ * (VIDCSVdp1LocalCoordinate, vidcs.c). Les sommets, eux, sont lus sur 13 bits
+ * (CONVERTCMD). */
+static INLINE s32 Vdp1DebugLocalDecode(s32 raw) {
+   s32 v = raw & 0x7FF;
+   return (v & 0x400) ? (v | ~0x7FF) : v;
+}
+
+/* Coordonnees locales en vigueur juste avant la commande en addr : parcours
+ * de la liste depuis l'adresse 0 avec les memes sauts que
+ * Vdp1DebugGetCommandList, commandes sautees ignorees. */
+static void Vdp1DebugLocalAt(u32 addr, s32 *lx, s32 *ly)
+{
+   u8 *ram = Vdp1DebugMem();
+   u32 cur = 0;
+   u32 returnAddr = 0xFFFFFFFF;
+   int guard;
+
+   *lx = 0;
+   *ly = 0;
+   if (ram == NULL) return;
+
+   for (guard = 0; guard < 16384; guard++)
+   {
+      u16 command = T1ReadWord(ram, cur);
+      if (cur == addr) return;
+      if (command & 0x8000) return;           // Draw End
+      if (!(command & 0x4000) && ((command & 0xF) == 10))   // Local Coordinates
+      {
+         *lx = Vdp1DebugLocalDecode((s32)T1ReadWord(ram, cur + 0xC));
+         *ly = Vdp1DebugLocalDecode((s32)T1ReadWord(ram, cur + 0xE));
+      }
+      switch ((command & 0x3000) >> 12)
+      {
+         case 0: cur += 0x20; break;
+         case 1: cur = T1ReadWord(ram, cur + 2) * 8; break;
+         case 2:
+            if (returnAddr == 0xFFFFFFFF) returnAddr = cur + 0x20;
+            cur = T1ReadWord(ram, cur + 2) * 8;
+            break;
+         case 3:
+            if (returnAddr != 0xFFFFFFFF) { cur = returnAddr; returnAddr = 0xFFFFFFFF; }
+            else cur += 0x20;
+            break;
+      }
+      if (cur > 0x7FFE0) return;
+   }
+}
+
 void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
 {
    u16 command;
@@ -3738,13 +3819,42 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
          break;
       case 10:
          AddString(outstring, "Local Coordinates\r\n");
-         AddString(outstring, "x = %d, y = %d\r\n", (s16)cmd.CMDXA, (s16)cmd.CMDYA);
+         AddString(outstring, "x = %d, y = %d\r\n", Vdp1DebugLocalDecode(cmd.CMDXA), Vdp1DebugLocalDecode(cmd.CMDYA));
          break;
       default:
          AddString(outstring, "Invalid command\r\n");
          return;
    }
  
+   /* Les x1..y4 ci-dessus sont les coordonnees ECRITES dans la commande ; le
+    * VDP1 y ajoute les coordonnees locales en vigueur. */
+   if (((cmd.CMDCTRL & 0x000F) <= 7) && !invalid)
+   {
+      s32 lx, ly;
+      const int t = cmd.CMDCTRL & 0x000F;
+      Vdp1DebugLocalAt(addr, &lx, &ly);
+      AddString(outstring, "Local coordinates in effect = (%d, %d)\r\n", lx, ly);
+      if (lx || ly)
+      {
+         if (t == 0)
+         {
+            AddString(outstring, "Final: x = %d, y = %d\r\n", (s16)cmd.CMDXA + lx, (s16)cmd.CMDYA + ly);
+         }
+         else if (t == 6)
+         {
+            AddString(outstring, "Final: x1 = %d, y1 = %d, x2 = %d, y2 = %d\r\n",
+                      (s16)cmd.CMDXA + lx, (s16)cmd.CMDYA + ly, (s16)cmd.CMDXB + lx, (s16)cmd.CMDYB + ly);
+         }
+         else
+         {
+            AddString(outstring, "Final: x1 = %d, y1 = %d, x2 = %d, y2 = %d\r\n",
+                      (s16)cmd.CMDXA + lx, (s16)cmd.CMDYA + ly, (s16)cmd.CMDXB + lx, (s16)cmd.CMDYB + ly);
+            AddString(outstring, "       x3 = %d, y3 = %d, x4 = %d, y4 = %d\r\n",
+                      (s16)cmd.CMDXC + lx, (s16)cmd.CMDYC + ly, (s16)cmd.CMDXD + lx, (s16)cmd.CMDYD + ly);
+         }
+      }
+   }
+
    // Only Sprite commands use CMDSRCA, CMDSIZE
    if (!(cmd.CMDCTRL & 0x000C))
    {
@@ -4699,6 +4809,7 @@ u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, i
       vdp1cmd_struct cmd;
       int qx[4], qy[4];
       int type, k;
+      s32 rawX, rawY;
       u32 *tex = NULL;
       int tw = 0, th = 0;
  
@@ -4709,6 +4820,8 @@ u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, i
       if (cmd.CMDCTRL & 0x8000) break;       // Draw End
       if (cmd.CMDCTRL & 0x4000) continue;    // commande sautee
       type = cmd.CMDCTRL & 0xF;
+      rawX = cmd.CMDXA;   // Local Coordinates : 11 bits signes, pas les 13 des sommets
+      rawY = cmd.CMDYA;
  
       CONVERTCMD(&cmd.CMDXA); CONVERTCMD(&cmd.CMDYA);
       CONVERTCMD(&cmd.CMDXB); CONVERTCMD(&cmd.CMDYB);
@@ -4716,8 +4829,8 @@ u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, i
       CONVERTCMD(&cmd.CMDXD); CONVERTCMD(&cmd.CMDYD);
  
       if (type == 10) {                       // Local Coordinates
-         localX = cmd.CMDXA;
-         localY = cmd.CMDYA;
+         localX = Vdp1DebugLocalDecode(rawX);
+         localY = Vdp1DebugLocalDecode(rawY);
          continue;
       }
       if (type > 7) continue;                 // clipping, invalide
