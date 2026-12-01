@@ -53,7 +53,7 @@ QColor mixColors(const QColor &a, const QColor &b, double t)
                  (int)(a.blue() * t + b.blue() * (1.0 - t)));
 }
 
-enum InsnKind { KindNormal, KindFlow, KindReturn, KindNop, KindBad };
+enum InsnKind { KindNormal, KindFlow, KindReturn, KindNop, KindBad, KindData };
 
 // Classes the mnemonic of an SH2 instruction so the control flow stands out
 InsnKind classify(const QString &mnemonic)
@@ -63,6 +63,8 @@ InsnKind classify(const QString &mnemonic)
       return KindReturn;
    if (m == QLatin1String("nop"))
       return KindNop;
+   if (m == QLatin1String(".long") || m == QLatin1String(".word"))
+      return KindData;   // literal pool / padding, not code
    if (m.startsWith(QLatin1String("unrecognized")) || m.startsWith(QLatin1String("illegal")))
       return KindBad;
 
@@ -327,7 +329,8 @@ void UIDisasm::drawRow(QPainter &painter, int y, const QString &text, bool isPC)
       case KindFlow:   mnemonicColor = pal.color(QPalette::Highlight); break;
       case KindReturn: mnemonicColor = dark ? QColor(190, 140, 255) : QColor(130, 80, 223); break;
       case KindNop:    mnemonicColor = dim; break;
-      case KindBad:    mnemonicColor = QColor(209, 52, 56); break;
+      case KindData:   mnemonicColor = dim; break;
+      case KindBad:   mnemonicColor = QColor(209, 52, 56); break;
       default: break;
    }
 
