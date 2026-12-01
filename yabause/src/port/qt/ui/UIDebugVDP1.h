@@ -33,6 +33,8 @@ class QGraphicsPixmapItem;
 class QGraphicsView;
 class QGraphicsRectItem;
 class QGraphicsPolygonItem;
+class QGraphicsSimpleTextItem;
+class QCheckBox;
 class QLabel;
 
 class UIDebugVDP1 : public QDialog, public Ui::UIDebugVDP1
@@ -60,6 +62,10 @@ protected:
     // Element pixmap de la texture dans la scene de gvTexture : la case
     // Opaque remplace son image sans reconstruire la scene (zoom conserve).
     QGraphicsPixmapItem *mTexPixItem = nullptr;
+    // Cadre rose autour de l'emprise de la texture (deux traits : un
+    // fond noir et le trait rose), masquable par la case « Frame ».
+    QGraphicsRectItem *mTexFrame = nullptr;
+    QGraphicsRectItem *mTexFrameBack = nullptr;
     QPixmap texturePixmap() const;
 
     // Adresse VRAM de chaque entrée de la liste, relevée en un seul parcours
@@ -85,7 +91,17 @@ protected:
     QGraphicsView *mFrameView = nullptr;
     QLabel *mFrameInfo = nullptr;
     QGraphicsRectItem *mFrameSel = nullptr;       // boite englobante (pointillee)
-    QGraphicsPolygonItem *mFrameQuad = nullptr;   // contour reel A-B-C-D
+    QGraphicsPolygonItem *mFrameQuad = nullptr;   // contour reel A-B-C-D (trait rose)
+    QGraphicsPolygonItem *mFrameQuadBack = nullptr; // meme contour, fond noir plus epais
+    QGraphicsPolygonItem *mFrameFill = nullptr;   // surface couverte, rose translucide
+    // Etiquettes a taille fixe (ItemIgnoresTransformations) : 0-3 = sommets
+    // A B C D (lettres regroupees si des sommets coincident), 4 = commande.
+    QGraphicsRectItem *mFrameBadge[5] = { nullptr, nullptr, nullptr, nullptr, nullptr };
+    QGraphicsSimpleTextItem *mFrameBadgeText[5] = { nullptr, nullptr, nullptr, nullptr, nullptr };
+    QCheckBox *mFrameCbOutline = nullptr;
+    QCheckBox *mFrameCbFill = nullptr;
+    QCheckBox *mFrameCbLabels = nullptr;
+    void clearFrameItems();   // remet a zero les pointeurs apres sc->clear()
     QImage mFrameImage;
     std::vector<int> mFrameBoxes; // 4 entiers par commande : x0 y0 x1 y1
     std::vector<int> mFrameQuads; // 8 entiers par commande : sommets A B C D (x y)
@@ -131,6 +147,8 @@ protected slots:
     void on_pbNextButton_clicked();
     void on_pbResetZoom_clicked();
     void on_cbOpaque_toggled(bool checked);
+    void on_cbTexFrame_toggled(bool checked);
+    void on_cbBillDetailed_toggled(bool checked);
     void on_twCommandList_currentItemChanged(QTreeWidgetItem *current, QTreeWidgetItem *previous);
     void on_pbExportDebugInfo_clicked();
     void on_pbFramePreview_clicked();
