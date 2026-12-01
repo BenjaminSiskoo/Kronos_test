@@ -3458,6 +3458,105 @@ char *Vdp1DebugGetCommandNumberName(u32 addr)
  * Le nom affiche et le detail portaient alors sur deux commandes
  * differentes. Les variantes historiques a base de rang restent
  * disponibles, implementees au-dessus des nouvelles. */
+int Vdp1DebugGetLinkType(u32 addr)
+{
+   u8 *ram = Vdp1DebugMem();
+   if ((ram == NULL) || (addr > 0x7FFE0)) return -1;
+   return (int)((T1ReadWord(ram, addr) >> 12) & 3);
+}
+
+/* Carte de la VRAM : voir Vdp1VramBlock dans vdp1.h. */
+static int Vdp1MapAdd(Vdp1VramBlock *blocks, int *n, int max, u32 addr, u32 size,
+                      int type, int w, int h, int cmd)
+{
+   int i;
+   if (size == 0 || addr >= 0x80000) return -1;
+   if (addr + size > 0x80000) size = 0x80000 - addr;
+   for (i = 0; i < *n; i++)
+   {
+      if (blocks[i].addr == addr && blocks[i].size == size && blocks[i].type == type)
+      {
+         blocks[i].refCount++;
+         return i;
+      }
+   }
+   if (*n >= max) return -1;
+   blocks[*n].addr = addr;
+   blocks[*n].size = size;
+   blocks[*n].type = type;
+   blocks[*n].w = w;
+   blocks[*n].h = h;
+   blocks[*n].firstCmd = cmd;
+   blocks[*n].refCount = 1;
+   return (*n)++;
+}
+
+static void Vdp1MapRef(Vdp1VramRef *refs, int *nr, int max, int block, int cmd)
+{
+   if (block < 0 || *nr >= max) return;
+   refs[*nr].block = block;
+   refs[*nr].cmd = cmd;
+   (*nr)++;
+}
+
+int Vdp1DebugGetVramMap(const u32 *addrs, int count, Vdp1VramBlock *blocks, int maxBlocks,
+                        Vdp1VramRef *refs, int maxRefs, int *numRefs)
+{
+   u8 *ram = Vdp1DebugMem();
+   int n = 0, nr = 0, i;
+
+   if (numRefs) *numRefs = 0;
+   if ((ram == NULL) || (addrs == NULL) || (blocks == NULL) || (refs == NULL) || (count <= 0))
+      return 0;
+
+   for (i = 0; i < count; i++)
+   {
+      vdp1cmd_struct cmd;
+      u32 ctrl, pmod;
+      int type, b;
+
+      memset(&cmd, 0, sizeof(cmd));
+      Vdp1ReadCommand(&cmd, addrs[i], ram);
+      ctrl = (u32)cmd.CMDCTRL & 0xFFFF;
+
+      b = Vdp1MapAdd(blocks, &n, maxBlocks, addrs[i], 0x20, VDP1_BLK_TABLE, 0, 0, i);
+      Vdp1MapRef(refs, &nr, maxRefs, b, i);
+
+      if (ctrl & 0xC000) continue;     /* Draw End ou commande sautee : rien n'est lu */
+      type = (int)(ctrl & 0xF);
+      if (type > 7) continue;          /* clipping, coordonnees locales : pas de ressource */
+      pmod = (u32)cmd.CMDPMOD & 0xFFFF;
+
+      if (type < 4)
+      {
+         const int w = (int)(((cmd.CMDSIZE >> 8) & 0x3F) * 8);
+         const int h = (int)(cmd.CMDSIZE & 0xFF);
+         if (w > 0 && h > 0)
+         {
+            const int mode = (int)((pmod >> 3) & 7);
+            int btype = VDP1_BLK_TEX16;
+            u32 bytes = (u32)w * (u32)h * 2;
+            if (mode <= 1) { btype = VDP1_BLK_TEX4; bytes = ((u32)w * (u32)h + 1) / 2; }
+            else if (mode <= 4) { btype = VDP1_BLK_TEX8; bytes = (u32)w * (u32)h; }
+            b = Vdp1MapAdd(blocks, &n, maxBlocks, ((u32)cmd.CMDSRCA & 0xFFFF) << 3, bytes, btype, w, h, i);
+            Vdp1MapRef(refs, &nr, maxRefs, b, i);
+            if (mode == 1)
+            {
+               b = Vdp1MapAdd(blocks, &n, maxBlocks, ((u32)cmd.CMDCOLR & 0xFFFF) << 3, 32, VDP1_BLK_CLUT, 0, 0, i);
+               Vdp1MapRef(refs, &nr, maxRefs, b, i);
+            }
+         }
+      }
+      if (pmod & 0x0004)
+      {
+         b = Vdp1MapAdd(blocks, &n, maxBlocks, ((u32)cmd.CMDGRDA & 0xFFFF) << 3, 8, VDP1_BLK_GOURAUD, 0, 0, i);
+         Vdp1MapRef(refs, &nr, maxRefs, b, i);
+      }
+   }
+   if (numRefs) *numRefs = nr;
+   return n;
+}
+
 /* Coordonnees locales : valeur signee sur 11 bits, comme le trace reel
  * (VIDCSVdp1LocalCoordinate, vidcs.c). Les sommets, eux, sont lus sur 13 bits
  * (CONVERTCMD). */
