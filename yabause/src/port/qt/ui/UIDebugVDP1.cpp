@@ -35,6 +35,9 @@
 #include <QSignalBlocker>
 #include <QGraphicsRectItem>
 #include <QGraphicsPolygonItem>
+#include <QGraphicsSimpleTextItem>
+#include <QCheckBox>
+#include <QHBoxLayout>
 #include <QPolygonF>
 #include <QGraphicsView>
 #include <QVBoxLayout>
@@ -647,7 +650,10 @@ void UIDebugVDP1::updateVdp1Registers()
           << "  estimate       : detailed model (Mednafen): per-line setup, 6 cycles per pixel\n"
           << "                   when the frame buffer is read (MSB On, shadow, half-transparency),\n"
           << "                   antialiasing pixels, pixels walked outside the clip area.\n"
-          << "  emulator model : what Kronos actually charges (vdp1.c getNormalCycles...).\n"
+          << "  emulator model : what Kronos actually charges (vdp1.c getNormalCycles...)"
+          << (Vdp1DebugGetBillDetailed()
+                  ? " -- option 'Bill detailed model' is ON: Kronos charges the detailed model.\n"
+                  : ".\n")
           << "  Neither is a hardware measurement.\n";
         appendCyclePeriod(s, "Last frame (between FB changes)", frame, true);
         appendCyclePeriod(s, "Last field", field, false);
@@ -943,11 +949,18 @@ void UIDebugVDP1::clearVdp1Display()
     pbSaveRawSprite->setEnabled(false);
     if (gvTexture->scene()) gvTexture->scene()->clear();
     mTexPixItem = nullptr;   // detruit par clear()
+    mTexFrame = nullptr;
+    mTexFrameBack = nullptr;
 }
 
 UIDebugVDP1::UIDebugVDP1(QWidget* p, YabauseLocker* lock) : QDialog(p), mLock(lock)
 {
     setupUi(this);
+
+    // L'option reste active apres la fermeture de la fenetre : la refleter.
+    cbBillDetailed->blockSignals(true);
+    cbBillDetailed->setChecked(Vdp1DebugGetBillDetailed() != 0);
+    cbBillDetailed->blockSignals(false);
     QGraphicsScene *scene = new QGraphicsScene(this);
     // Damier de transparence.
     //
@@ -1078,8 +1091,8 @@ UIDebugVDP1::~UIDebugVDP1()
         delete mFrameDlg;
         mFrameDlg = nullptr;
         mFrameView = nullptr;
-        mFrameSel = nullptr;
-        mFrameQuad = nullptr;
+        clearFrameItems();
+        mFrameCbOutline = mFrameCbFill = mFrameCbLabels = nullptr;
         mFrameInfo = nullptr;
     }
     clearVdp1Display();
@@ -1156,6 +1169,8 @@ void UIDebugVDP1::syncOnVdp1Entry(int cursel)
     QGraphicsScene *sc = gvTexture->scene();
     sc->clear();
     mTexPixItem = nullptr;   // detruit par clear()
+    mTexFrame = nullptr;
+    mTexFrameBack = nullptr;
 
     if (vdp1texture) {
         QImage img((uchar *)vdp1texture, vdp1texturew, vdp1textureh, QImage::Format_ARGB32);
@@ -1168,11 +1183,20 @@ void UIDebugVDP1::syncOnVdp1Entry(int cursel)
         // Cadre autour de l'emprise de la texture, sous le pixmap : sans lui
         // un sprite entièrement transparent (code 0 partout, SPD = 0) ne
         // laissait voir que le fond, sans aucune idée de sa taille.
+        // Fond noir sous le trait rose : le cadre reste lisible sur un
+        // fond rose ou sombre.
+        QPen backPen(QColor(0, 0, 0, 200));
+        backPen.setCosmetic(true);
+        backPen.setWidth(4);
+        mTexFrameBack = sc->addRect(r, backPen, Qt::NoBrush);
+        mTexFrameBack->setZValue(-2);
         QPen framePen(QColor(255, 0, 255));
         framePen.setCosmetic(true);
         framePen.setWidth(2);
-        QGraphicsRectItem *frame = sc->addRect(r, framePen, Qt::NoBrush);
-        frame->setZValue(-1);
+        mTexFrame = sc->addRect(r, framePen, Qt::NoBrush);
+        mTexFrame->setZValue(-1);
+        mTexFrameBack->setVisible(cbTexFrame->isChecked());
+        mTexFrame->setVisible(cbTexFrame->isChecked());
 
         QGraphicsPixmapItem *pix = sc->addPixmap(texturePixmap());
         pix->setTransformationMode(Qt::FastTransformation); // texels nets
@@ -1222,6 +1246,17 @@ void UIDebugVDP1::on_cbOpaque_toggled(bool)
 {
     // Remplace seulement l'image : zoom et position de la vue conserves.
     if (mTexPixItem) mTexPixItem->setPixmap(texturePixmap());
+}
+
+void UIDebugVDP1::on_cbBillDetailed_toggled(bool on)
+{
+    Vdp1DebugSetBillDetailed(on ? 1 : 0);
+}
+
+void UIDebugVDP1::on_cbTexFrame_toggled(bool on)
+{
+    if (mTexFrameBack) mTexFrameBack->setVisible(on);
+    if (mTexFrame) mTexFrame->setVisible(on);
 }
 
 // Zoom d'ajustement : facteur ENTIER dès que la texture tient au moins une
@@ -1468,6 +1503,26 @@ void UIDebugVDP1::on_pbFramePreview_clicked()
         mFrameView->setToolTip(QtYabause::translate("Ctrl+wheel to zoom, click a sprite to select its command"));
         lay->addWidget(mFrameView, 1);
 
+        // Options d'affichage de la commande selectionnee.
+        QHBoxLayout *opt = new QHBoxLayout();
+        mFrameCbOutline = new QCheckBox(QtYabause::translate("Outline"), mFrameDlg);
+        mFrameCbOutline->setToolTip(QtYabause::translate("Real quad outline (solid) and bounding box before clipping (dashed)"));
+        mFrameCbFill = new QCheckBox(QtYabause::translate("Fill"), mFrameDlg);
+        mFrameCbFill->setToolTip(QtYabause::translate("Translucent fill of the area covered by the quad"));
+        mFrameCbLabels = new QCheckBox(QtYabause::translate("Labels"), mFrameDlg);
+        mFrameCbLabels->setToolTip(QtYabause::translate("Vertices A B C D (as written in the command) and command number / address"));
+        mFrameCbOutline->setChecked(true);
+        mFrameCbFill->setChecked(true);
+        mFrameCbLabels->setChecked(true);
+        opt->addWidget(mFrameCbOutline);
+        opt->addWidget(mFrameCbFill);
+        opt->addWidget(mFrameCbLabels);
+        opt->addStretch(1);
+        lay->addLayout(opt);
+        connect(mFrameCbOutline, &QCheckBox::toggled, this, [this](bool) { updateFrameSelection(); });
+        connect(mFrameCbFill,    &QCheckBox::toggled, this, [this](bool) { updateFrameSelection(); });
+        connect(mFrameCbLabels,  &QCheckBox::toggled, this, [this](bool) { updateFrameSelection(); });
+
         mFrameInfo = new QLabel(mFrameDlg);
         mFrameInfo->setWordWrap(true);
         lay->addWidget(mFrameInfo);
@@ -1486,8 +1541,7 @@ void UIDebugVDP1::refreshFramePreview()
 
     QGraphicsScene *sc = mFrameView->scene();
     sc->clear();
-    mFrameSel = nullptr;
-    mFrameQuad = nullptr;
+    clearFrameItems();
     mFrameImage = QImage();
     mFrameBoxes.assign(mCmdAddrs.size() * 4, 0);
     mFrameQuads.assign(mCmdAddrs.size() * 8, 0);
@@ -1509,20 +1563,46 @@ void UIDebugVDP1::refreshFramePreview()
         pix->setTransformationMode(Qt::FastTransformation);
 
         // Boite englobante (pointillee) : emprise de la commande, avant clipping.
-        QPen boxPen(QColor(255, 0, 255));
+        QPen boxPen(QColor(255, 0, 255, 200));
         boxPen.setCosmetic(true);
         boxPen.setWidth(1);
         boxPen.setStyle(Qt::DashLine);
         mFrameSel = sc->addRect(QRectF(), boxPen, Qt::NoBrush);
         mFrameSel->setZValue(10);
         mFrameSel->setVisible(false);
-        // Contour reel A-B-C-D de la commande selectionnee.
+        // Surface couverte par le quad.
+        mFrameFill = sc->addPolygon(QPolygonF(), QPen(Qt::NoPen), QBrush(QColor(255, 0, 255, 70)));
+        mFrameFill->setZValue(9);
+        mFrameFill->setVisible(false);
+        // Contour reel A-B-C-D, a deux tons : fond noir epais sous le trait
+        // rose, pour rester lisible sur n'importe quelle image.
+        QPen backPen(QColor(0, 0, 0, 220));
+        backPen.setCosmetic(true);
+        backPen.setWidth(4);
+        backPen.setJoinStyle(Qt::RoundJoin);
+        mFrameQuadBack = sc->addPolygon(QPolygonF(), backPen, Qt::NoBrush);
+        mFrameQuadBack->setZValue(10);
+        mFrameQuadBack->setVisible(false);
         QPen quadPen(QColor(255, 0, 255));
         quadPen.setCosmetic(true);
         quadPen.setWidth(2);
+        quadPen.setJoinStyle(Qt::RoundJoin);
         mFrameQuad = sc->addPolygon(QPolygonF(), quadPen, Qt::NoBrush);
         mFrameQuad->setZValue(11);
         mFrameQuad->setVisible(false);
+        // Etiquettes (taille fixe quel que soit le zoom).
+        for (int i = 0; i < 5; i++) {
+            QPen badgePen(QColor(255, 0, 255));
+            badgePen.setCosmetic(true);
+            badgePen.setWidth(1);
+            mFrameBadge[i] = sc->addRect(QRectF(), badgePen,
+                QBrush(i == 4 ? QColor(200, 0, 200, 235) : QColor(20, 20, 20, 225)));
+            mFrameBadge[i]->setFlag(QGraphicsItem::ItemIgnoresTransformations, true);
+            mFrameBadge[i]->setZValue(12);
+            mFrameBadge[i]->setVisible(false);
+            mFrameBadgeText[i] = new QGraphicsSimpleTextItem(mFrameBadge[i]);
+            mFrameBadgeText[i]->setBrush(QBrush(Qt::white));
+        }
         sc->setSceneRect(r);
 
         mFrameInfo->setText(QtYabause::translate("%1 x %2 px (system clipping)").arg(w).arg(h)
@@ -1537,27 +1617,94 @@ void UIDebugVDP1::refreshFramePreview()
     updateFrameSelection();
 }
 
+void UIDebugVDP1::clearFrameItems()
+{
+    mFrameSel = nullptr;
+    mFrameQuad = nullptr;
+    mFrameQuadBack = nullptr;
+    mFrameFill = nullptr;
+    for (int i = 0; i < 5; i++) { mFrameBadge[i] = nullptr; mFrameBadgeText[i] = nullptr; }
+}
+
 void UIDebugVDP1::updateFrameSelection()
 {
     if (!mFrameDlg || !mFrameSel) return;
+
+    // Tout masquer, puis n'afficher que ce que les cases demandent.
+    mFrameSel->setVisible(false);
     if (mFrameQuad) mFrameQuad->setVisible(false);
+    if (mFrameQuadBack) mFrameQuadBack->setVisible(false);
+    if (mFrameFill) mFrameFill->setVisible(false);
+    for (int i = 0; i < 5; i++)
+        if (mFrameBadge[i]) mFrameBadge[i]->setVisible(false);
+
     const int row = currentCommandRow();
     if (row < 0 || (size_t)(4 * row + 3) >= mFrameBoxes.size() ||
         mFrameBoxes[4 * row + 2] < mFrameBoxes[4 * row])
-    {
-        mFrameSel->setVisible(false);
         return;
-    }
+
+    const bool showOutline = !mFrameCbOutline || mFrameCbOutline->isChecked();
+    const bool showFill    = !mFrameCbFill    || mFrameCbFill->isChecked();
+    const bool showLabels  = !mFrameCbLabels  || mFrameCbLabels->isChecked();
+
     const int *b = &mFrameBoxes[4 * row];
     mFrameSel->setRect(QRectF(b[0], b[1], b[2] - b[0] + 1, b[3] - b[1] + 1));
-    mFrameSel->setVisible(true);
-    if (mFrameQuad && (size_t)(8 * row + 7) < mFrameQuads.size()) {
+    mFrameSel->setVisible(showOutline);
+
+    auto setBadge = [this](int i, const QString &text, const QPointF &p) {
+        QGraphicsRectItem *box = mFrameBadge[i];
+        QGraphicsSimpleTextItem *tx = mFrameBadgeText[i];
+        if (!box || !tx) return;
+        tx->setText(text);
+        const QRectF tr = tx->boundingRect();
+        // Coordonnees locales = pixels ecran (ItemIgnoresTransformations) :
+        // l'etiquette est decalee de 6 px du point qu'elle designe.
+        box->setRect(QRectF(6, 6, tr.width() + 8, tr.height() + 2));
+        tx->setPos(10, 7);
+        box->setPos(p);
+        box->setVisible(true);
+    };
+
+    if (mFrameQuad && mFrameQuadBack && mFrameFill && (size_t)(8 * row + 7) < mFrameQuads.size()) {
         const int *q = &mFrameQuads[8 * row];
         QPolygonF poly;
         for (int k = 0; k < 4; k++)
             poly << QPointF(q[2 * k] + 0.5, q[2 * k + 1] + 0.5);   // centres de pixels
         mFrameQuad->setPolygon(poly);
-        mFrameQuad->setVisible(true);
+        mFrameQuadBack->setPolygon(poly);
+        mFrameFill->setPolygon(poly);
+        mFrameQuad->setVisible(showOutline);
+        mFrameQuadBack->setVisible(showOutline);
+        mFrameFill->setVisible(showFill);
+
+        if (showLabels) {
+            // Sommets A B C D comme ecrits dans la commande. Des sommets qui
+            // coincident (ligne : C et D = B) partagent une seule etiquette.
+            static const char letters[4] = { 'A', 'B', 'C', 'D' };
+            bool used[4] = { false, false, false, false };
+            for (int k = 0; k < 4; k++) {
+                if (used[k]) continue;
+                used[k] = true;
+                QString t = QString(QChar(letters[k]));
+                for (int j = k + 1; j < 4; j++) {
+                    if (q[2 * j] == q[2 * k] && q[2 * j + 1] == q[2 * k + 1]) {
+                        t += QChar(',');
+                        t += QChar(letters[j]);
+                        used[j] = true;
+                    }
+                }
+                setBadge(k, t, poly[k]);
+            }
+            // Numero et adresse de la commande, ramenes dans l'image si le
+            // coin haut gauche de son emprise est hors champ.
+            if ((size_t)row < mCmdAddrs.size() && !mFrameImage.isNull()) {
+                const double ax = std::min(std::max(b[0], 0), mFrameImage.width() - 1);
+                const double ay = std::min(std::max(b[1], 0), mFrameImage.height() - 1);
+                setBadge(4, QStringLiteral("#%1  0x%2").arg(row)
+                              .arg(QString::number((qulonglong)mCmdAddrs[row], 16).rightJustified(5, QLatin1Char('0')).toUpper()),
+                         QPointF(ax, ay));
+            }
+        }
     }
     // Sprite hors du clipping système : le cadre reste visible, la vue
     // s'étend pour l'inclure plutôt que de le perdre hors champ.
