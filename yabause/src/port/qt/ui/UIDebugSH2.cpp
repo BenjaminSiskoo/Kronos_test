@@ -42,11 +42,81 @@
 #include <QColor>
 #include <QListWidgetItem>
 #include <string.h>
+#include <stdio.h>
+
+/* ------------------------------------------------------------------ */
+/* Literal pool / padding detection                                   */
+/*                                                                    */
+/* The SH2 has no 32-bit immediate: constants are stored in the code   */
+/* stream (after an rts/bra) and read with mov.w/mov.l @(disp,pc).     */
+/* SH2Disasm() decodes one 16-bit word with no context, so those       */
+/* constants used to be shown as bogus instructions or as red          */
+/* "unrecognized" (0x0000 alignment padding is not an SH2 opcode).     */
+/* ------------------------------------------------------------------ */
+
+/* mov.l reaches 255*4+4 bytes ahead, mov.w 255*2+4 */
+static const int kPoolScanBack = 0x408;
+
+/* Is addr inside a literal loaded by a pc-relative mov.w/mov.l located
+   shortly before it? The nearest load wins. start/size describe the
+   literal (2 or 4 bytes), src is the address of the load instruction. */
+static bool findLiteral(SH2_struct *ctx, u32 addr, u32 *start, int *size, u32 *src)
+{
+   for (int back = 2; back <= kPoolScanBack && (u32)back <= addr; back += 2)
+   {
+      u32 i = addr - (u32)back;
+      u16 op = SH2MappedMemoryReadWord(ctx, i);
+      u32 t;
+      int sz;
+      if ((op & 0xF000) == 0xD000)       { t = (i & ~3u) + 4 + (u32)(op & 0xFF) * 4; sz = 4; }  /* mov.l */
+      else if ((op & 0xF000) == 0x9000)  { t = i + 4 + (u32)(op & 0xFF) * 2;         sz = 2; }  /* mov.w */
+      else continue;
+      if (addr >= t && addr < t + (u32)sz)
+      {
+         *start = t;
+         *size  = sz;
+         *src   = i;
+         return true;
+      }
+   }
+   return false;
+}
+
+/* Text for the line at addr, in the same "0xADDR: mnemonic operands ; note"
+   format as SH2Disasm(). Returns the number of bytes the line covers
+   (4 for the first half of a .long literal, 2 otherwise). */
+static int SH2DisLine(SH2_struct *context, u32 addr, char *string)
+{
+   u32 start = 0, src = 0;
+   int size = 0;
+   if (findLiteral(context, addr, &start, &size, &src))
+   {
+      if (size == 4 && addr == start)
+      {
+         sprintf(string, "0x%08X: .long   0x%08X   ; literal, loaded at 0x%08X",
+                 addr, SH2MappedMemoryReadLong(context, addr), src);
+         return 4;
+      }
+      sprintf(string, "0x%08X: .word   0x%04X   ; %sliteral, loaded at 0x%08X",
+              addr, SH2MappedMemoryReadWord(context, addr),
+              size == 4 ? "2nd half of " : "", src);
+      return 2;
+   }
+
+   const u16 op = SH2MappedMemoryReadWord(context, addr);
+   if (op == 0x0000)   /* not an SH2 opcode: alignment padding */
+   {
+      sprintf(string, "0x%08X: .word   0x0000   ; padding", addr);
+      return 2;
+   }
+
+   SH2Disasm(addr, op, 0, NULL, string);
+   return 2;
+}
 
 int SH2Dis(SH2_struct *context, u32 addr, char *string)
 {
-   SH2Disasm(addr, SH2MappedMemoryReadWord(context, addr), 0, NULL, string);
-   return 2;
+   return SH2DisLine(context, addr, string);
 }
 
 /* ------------------------------------------------------------------ */
@@ -254,7 +324,7 @@ static QString disasmAt(SH2_struct *sh2, u32 addr)
 {
     char buf[256];
     buf[0] = 0;
-    SH2Disasm(addr, cpuReadWord(sh2, addr), 0, NULL, buf);
+    SH2DisLine(sh2, addr, buf);   /* literal pools / padding shown as .long/.word */
     return QString(buf).trimmed();
 }
 
