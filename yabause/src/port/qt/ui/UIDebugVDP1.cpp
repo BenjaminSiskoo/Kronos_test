@@ -34,6 +34,8 @@
 #include <QResizeEvent>
 #include <QSignalBlocker>
 #include <QGraphicsRectItem>
+#include <QGraphicsPolygonItem>
+#include <QPolygonF>
 #include <QGraphicsView>
 #include <QVBoxLayout>
 #include <QLabel>
@@ -255,6 +257,9 @@ void appendCyclePeriod(std::stringstream &s, const char *title, const Vdp1CycleS
         s << ", " << st.estRmwPixels << " with frame buffer read ("
           << (100.0 * (double)st.estRmwPixels / (double)st.estPixels) << " %)";
     s << "\n";
+    if (st.estPixels)
+        s << "      " << st.estOffPixels << " line pixels walked outside the clip area ("
+          << (100.0 * (double)st.estOffPixels / (double)st.estPixels) << " % of pixels)\n";
     s << "    emulator model = " << st.cmdCycles << " (commands) + " << st.cpuCycles
       << " (CPU stolen)  ->  " << vdp1LoadPercent(st) << " %\n";
     s.unsetf(std::ios::floatfield);
@@ -752,10 +757,12 @@ void UIDebugVDP1::fillCommandList()
                         itemText += QStringLiteral("   ") + groupedNumber(cost.estCycles) + QStringLiteral(" cyc");
                         if (frameBudget)
                             itemText += QStringLiteral(" (%1 %)").arg(100.0 * cost.estCycles / frameBudget, 0, 'f', 1);
+                        if (cost.offPixels)
+                            itemText += QStringLiteral("   off-zone ") + groupedNumber(cost.offPixels) + QStringLiteral(" px");
                         costTooltip = QStringLiteral("\nCost in this draw: estimate %1 cyc, emulator model %2 cyc"
-                                                     "\n%3 line(s), %4 pixel(s), %5 with frame buffer read%6")
+                                                     "\n%3 line(s), %4 pixel(s), %5 with frame buffer read, %6 outside the clip area%7")
                             .arg(cost.estCycles).arg(cost.kronosCycles)
-                            .arg(cost.lines).arg(cost.pixels).arg(cost.rmwPixels)
+                            .arg(cost.lines).arg(cost.pixels).arg(cost.rmwPixels).arg(cost.offPixels)
                             .arg(cost.executions > 1 ? QStringLiteral("\nExecuted %1 times").arg(cost.executions) : QString());
                         if (isVdp1DrawCommand(type))
                             costRank.push_back(std::make_pair(cost.estCycles, (int)i));
@@ -1072,6 +1079,7 @@ UIDebugVDP1::~UIDebugVDP1()
         mFrameDlg = nullptr;
         mFrameView = nullptr;
         mFrameSel = nullptr;
+        mFrameQuad = nullptr;
         mFrameInfo = nullptr;
     }
     clearVdp1Display();
@@ -1109,9 +1117,10 @@ void UIDebugVDP1::syncOnVdp1Entry(int cursel)
             info += QStringLiteral("\nCost in the captured draw:\n"
                                    "  estimate       = %1 cyc (table fetch included)\n"
                                    "  emulator model = %2 cyc\n"
-                                   "  lines %3, pixels %4 (%5 with frame buffer read)\n")
+                                   "  lines %3, pixels %4 (%5 with frame buffer read)\n"
+                                   "  line pixels walked outside the clip area: %6\n")
                         .arg(cost.estCycles).arg(cost.kronosCycles)
-                        .arg(cost.lines).arg(cost.pixels).arg(cost.rmwPixels);
+                        .arg(cost.lines).arg(cost.pixels).arg(cost.rmwPixels).arg(cost.offPixels);
             if (cost.executions > 1)
                 info += QStringLiteral("  executed %1 times (CALL)\n").arg(cost.executions);
         } else if (Vdp1DebugGetFrameRam()) {
@@ -1478,12 +1487,14 @@ void UIDebugVDP1::refreshFramePreview()
     QGraphicsScene *sc = mFrameView->scene();
     sc->clear();
     mFrameSel = nullptr;
+    mFrameQuad = nullptr;
     mFrameImage = QImage();
     mFrameBoxes.assign(mCmdAddrs.size() * 4, 0);
+    mFrameQuads.assign(mCmdAddrs.size() * 8, 0);
 
     int w = 0, h = 0;
     u32 *fb = mCmdAddrs.empty() ? NULL
-        : Vdp1DebugRenderFrame(mCmdAddrs.data(), (int)mCmdAddrs.size(), &w, &h, mFrameBoxes.data());
+        : Vdp1DebugRenderFrameEx(mCmdAddrs.data(), (int)mCmdAddrs.size(), &w, &h, mFrameBoxes.data(), mFrameQuads.data());
     if (fb)
     {
         QImage img((uchar *)fb, w, h, QImage::Format_ARGB32);
@@ -1497,12 +1508,21 @@ void UIDebugVDP1::refreshFramePreview()
         QGraphicsPixmapItem *pix = sc->addPixmap(QPixmap::fromImage(mFrameImage));
         pix->setTransformationMode(Qt::FastTransformation);
 
-        QPen selPen(QColor(255, 0, 255));
-        selPen.setCosmetic(true);
-        selPen.setWidth(2);
-        mFrameSel = sc->addRect(QRectF(), selPen, Qt::NoBrush);
+        // Boite englobante (pointillee) : emprise de la commande, avant clipping.
+        QPen boxPen(QColor(255, 0, 255));
+        boxPen.setCosmetic(true);
+        boxPen.setWidth(1);
+        boxPen.setStyle(Qt::DashLine);
+        mFrameSel = sc->addRect(QRectF(), boxPen, Qt::NoBrush);
         mFrameSel->setZValue(10);
         mFrameSel->setVisible(false);
+        // Contour reel A-B-C-D de la commande selectionnee.
+        QPen quadPen(QColor(255, 0, 255));
+        quadPen.setCosmetic(true);
+        quadPen.setWidth(2);
+        mFrameQuad = sc->addPolygon(QPolygonF(), quadPen, Qt::NoBrush);
+        mFrameQuad->setZValue(11);
+        mFrameQuad->setVisible(false);
         sc->setSceneRect(r);
 
         mFrameInfo->setText(QtYabause::translate("%1 x %2 px (system clipping)").arg(w).arg(h)
@@ -1520,6 +1540,7 @@ void UIDebugVDP1::refreshFramePreview()
 void UIDebugVDP1::updateFrameSelection()
 {
     if (!mFrameDlg || !mFrameSel) return;
+    if (mFrameQuad) mFrameQuad->setVisible(false);
     const int row = currentCommandRow();
     if (row < 0 || (size_t)(4 * row + 3) >= mFrameBoxes.size() ||
         mFrameBoxes[4 * row + 2] < mFrameBoxes[4 * row])
@@ -1530,6 +1551,14 @@ void UIDebugVDP1::updateFrameSelection()
     const int *b = &mFrameBoxes[4 * row];
     mFrameSel->setRect(QRectF(b[0], b[1], b[2] - b[0] + 1, b[3] - b[1] + 1));
     mFrameSel->setVisible(true);
+    if (mFrameQuad && (size_t)(8 * row + 7) < mFrameQuads.size()) {
+        const int *q = &mFrameQuads[8 * row];
+        QPolygonF poly;
+        for (int k = 0; k < 4; k++)
+            poly << QPointF(q[2 * k] + 0.5, q[2 * k + 1] + 0.5);   // centres de pixels
+        mFrameQuad->setPolygon(poly);
+        mFrameQuad->setVisible(true);
+    }
     // Sprite hors du clipping système : le cadre reste visible, la vue
     // s'étend pour l'inclure plutôt que de le perdre hors champ.
     mFrameView->scene()->setSceneRect(

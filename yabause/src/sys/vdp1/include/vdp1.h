@@ -284,6 +284,11 @@ int Vdp1DebugTexelColorText(u32 cmdAddr, u32 code, char *out, int outSize);
  * 4 entiers par commande (x0, y0, x1, y1 inclus ; x1 < x0 = rien de trace).
  * L'appelant libere le buffer avec free(). */
 u32 *Vdp1DebugRenderFrame(const u32 *addrs, int count, int *outW, int *outH, int *boxes);
+/* Idem, et quads (NULL accepte) recoit 8 entiers par commande : les 4 sommets
+ * A, B, C, D (x, y) en coordonnees ecran, coordonnees locales appliquees. Une
+ * ligne (type 6) repete B en C et D. Sans objet quand la boite de la commande
+ * est vide (x1 < x0). */
+u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, int *boxes, int *quads);
 /* Couleur (format texture du debogueur, octets R,G,B,A) et index de Color RAM
  * (-1 = RGB) d'une donnee de sprite 16 bits telle que le VDP2 la lit : memes
  * regles que l'apercu (masque DC du type SPCTL, SPCLMD, SPCAOS). */
@@ -344,6 +349,7 @@ typedef struct {
    u64 estCycles;      /* estimation detaillee (lecture des tables comprise)*/
    u64 estPixels;      /* pixels parcourus, antialiasing compris            */
    u64 estRmwPixels;   /* dont pixels avec relecture du frame buffer        */
+   u64 estOffPixels;   /* dont pixels de ligne parcourus hors de la zone    */
    u64 estLines;       /* lignes tracees                                    */
    u32 cyclesPerLine;  /* rasterValue en fin de periode                     */
    u32 lines;          /* lignes ecoulees                                   */
@@ -384,6 +390,7 @@ typedef struct {
    u32 lines;          /* lignes tracees                                   */
    u32 pixels;         /* pixels parcourus, antialiasing compris           */
    u32 rmwPixels;      /* dont pixels avec relecture du frame buffer       */
+   u32 offPixels;      /* dont pixels de ligne parcourus hors de la zone   */
    u32 executions;     /* nombre de passages dans ce trace                 */
 } Vdp1CommandCost;
 

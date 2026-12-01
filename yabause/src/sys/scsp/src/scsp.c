@@ -1798,10 +1798,27 @@ void generate_sample(struct Scsp * s, int rbp, int rbl, s16 * out_l, s16* out_r,
    }
    mvol_shift = 0xf - mvol;
 
-
-   outl32 = outl32 >> mvol_shift;
+   /* Volume general : pas de 3 dB (0,5 bit par pas), 0 = silence. Kronos decalait de (15 - MVOL) bits entiers, soit
+    * 6 dB par pas (MVOL=12 : -18 dB au lieu de -9 dB). Formule d'Ymir (hw/scsp/scsp.cpp, applyMasterVolume) : decalage
+    * de mvol_shift/2 bits puis, pour un pas impair, x0,75. (Reference externe : pas trouvee dans les docs du projet.) */
+   if (mvol == 0)
+   {
+      outl32 = 0;
+      outr32 = 0;
+   }
+   else
+   {
+      outl32 = (outl32 * 256) >> (mvol_shift >> 1);
+      outr32 = (outr32 * 256) >> (mvol_shift >> 1);
+      if (mvol_shift & 1)
+      {
+         outl32 -= outl32 >> 2;
+         outr32 -= outr32 >> 2;
+      }
+      outl32 >>= 8;
+      outr32 >>= 8;
+   }
    *out_l = min(SHRT_MAX, max(SHRT_MIN, outl32));
-   outr32 = outr32 >> mvol_shift;
    *out_r = min(SHRT_MAX, max(SHRT_MIN, outr32));
 }
 
@@ -3228,14 +3245,17 @@ scsp_set_w (u32 a, u16 d)
 
     case 0x24: // SCILV0
       scsp.scilv0 = d;
+      scsp_check_interrupt();   /* comme l'ecriture octet : le niveau 68K doit etre recalcule */
       return;
 
     case 0x26: // SCILV1
       scsp.scilv1 = d;
+      scsp_check_interrupt();   /* comme l'ecriture octet : le niveau 68K doit etre recalcule */
       return;
 
     case 0x28: // SCILV2
       scsp.scilv2 = d;
+      scsp_check_interrupt();   /* comme l'ecriture octet : le niveau 68K doit etre recalcule */
       return;
 
     case 0x2A: // MCIEB
@@ -3491,26 +3511,44 @@ scsp_update_timer (u32 len)
 ////////////////////////////////////////////////////////////////
 // MIDI
 
+static YabMutex * g_scsp_midi_mtx = NULL;   /* FIFO MIDI-in : thread son (envoi) / thread 68K (lecture) */
+
 void
 scsp_midi_in_send (u8 data)
 {
+  int raise = 0;
+
+  if (g_scsp_midi_mtx == NULL) g_scsp_midi_mtx = YabThreadCreateMutex();
+  YabThreadLock(g_scsp_midi_mtx);
+
   if (scsp.midflag & SCSP_MIDI_IN_EMP)
-    {
-      scsp_sound_interrupt(0x8);
-      scsp_main_interrupt(0x8);
-    }
+    raise = 1;
 
   scsp.midflag &= ~SCSP_MIDI_IN_EMP;
 
   if (scsp.midincnt > 3)
     {
       scsp.midflag |= SCSP_MIDI_IN_OVF;
+      YabThreadUnLock(g_scsp_midi_mtx);
+      if (raise)
+        {
+          scsp_sound_interrupt(0x8);
+          scsp_main_interrupt(0x8);
+        }
       return;
     }
 
   scsp.midinbuf[scsp.midincnt++] = data;
 
   if (scsp.midincnt > 3) scsp.midflag |= SCSP_MIDI_IN_FUL;
+
+  YabThreadUnLock(g_scsp_midi_mtx);
+
+  if (raise)
+    {
+      scsp_sound_interrupt(0x8);
+      scsp_main_interrupt(0x8);
+    }
 }
 
 void
@@ -3529,19 +3567,21 @@ u8
 scsp_midi_in_read (void)
 {
   u8 data;
+  int raise = 0, drained = 0;
+
+  if (g_scsp_midi_mtx == NULL) g_scsp_midi_mtx = YabThreadCreateMutex();
+  YabThreadLock(g_scsp_midi_mtx);
 
   scsp.midflag &= ~(SCSP_MIDI_IN_OVF | SCSP_MIDI_IN_FUL);
 
   if (scsp.midincnt > 0)
     {
       if (scsp.midincnt > 1)
-        {
-          scsp_sound_interrupt(0x8);
-          scsp_main_interrupt(0x8);
-        }
+        raise = 1;
       else
         {
           scsp.midflag |= SCSP_MIDI_IN_EMP;
+          drained = 1;
         }
 
       data = scsp.midinbuf[0];
@@ -3564,9 +3604,27 @@ scsp_midi_in_read (void)
           break;
         }
 
+      YabThreadUnLock(g_scsp_midi_mtx);
+
+      if (raise)
+        {
+          scsp_sound_interrupt(0x8);
+          scsp_main_interrupt(0x8);
+        }
+      if (drained)
+        {
+          /* audio15 : FIFO MIDI-in vide => la demande MIDI-in (SCIPD/MCIPD bit 3) retombe. Le pilote 68K (ISR niveau 4,
+             routine 2F00) ne l'acquitte jamais par SCIRE : sans cela l'interruption restait pendante, relisait un FIFO
+             vide (0xFF = commande de reinitialisation du pilote) et le 68K redemarrait toutes les ~5 images. */
+          scsp.scipd &= ~0x8u;
+          scsp.mcipd &= ~0x8u;
+          scsp_check_interrupt();
+        }
+
       return data;
     }
 
+  YabThreadUnLock(g_scsp_midi_mtx);
   return 0xFF;
 }
 
@@ -4253,7 +4311,7 @@ c68k_byte_read (const u32 adr)
       rtn = SoundRamReadByte(NULL, SoundRam, adr);
     }
   }
-  else
+  else if (adr < 0x101000) /* registres SCSP $100000-$100EE3 ; au-dela rien n'est decode : ne pas replier ($C00001 -> registre $001) */
     rtn = scsp_r_b(NULL, NULL, adr);
   return rtn;
 }
@@ -4268,7 +4326,7 @@ c68k_byte_write (const u32 adr, u32 data)
 	    SoundRamWriteByte(NULL, SoundRam, adr, data);
 	}
   }
-  else{
+  else if (adr < 0x101000){
     scsp_w_b(NULL, NULL, adr, data);
   }
 }
@@ -4285,7 +4343,7 @@ c68k_word_read (const u32 adr)
 	    rtn = SoundRamReadWord(NULL, SoundRam, adr);
 	}
   }
-  else
+  else if (adr < 0x101000) /* registres SCSP $100000-$100EE3 ; au-dela rien n'est decode : ne pas replier ($C00001 -> registre $001) */
     rtn = scsp_r_w(NULL, NULL, adr);
   return rtn;
 }
@@ -4300,7 +4358,7 @@ c68k_word_write (const u32 adr, u32 data)
 	    SoundRamWriteWord(NULL, SoundRam, adr, data);
 	}
   }
-  else{
+  else if (adr < 0x101000){
     scsp_w_w(NULL, NULL, adr, data);
   }
 }
