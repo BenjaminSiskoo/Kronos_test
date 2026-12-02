@@ -851,7 +851,10 @@ static int checkFrameSkip(void) {
    * emulation wait until the GPU has finished the previous frame. When it
    * has not, drop the drawing of this frame instead; the emulation goes on.
    * The VDP2 state, the VDP1 drawing and the emulated machine are not
-   * touched, only what is drawn (same path as a libretro skipframe).
+   * touched, only what is drawn (same path as a libretro skipframe). The
+   * drawn picture itself is affected in interlaced modes: the image
+   * composed after a dropped one rewrites both field rows, since the other
+   * field would be too old (YglBlitTexture() in ogl_shader.c).
    * At most ADAPTIVE_SKIP_MAX_STREAK frames in a row, so the picture keeps
    * being updated (and the emulation is then held by the GPU, as before). */
   if (YabauseAdaptiveSkipActive()) {
