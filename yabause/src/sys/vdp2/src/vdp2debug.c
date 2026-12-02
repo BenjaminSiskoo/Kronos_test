@@ -2299,3 +2299,322 @@ int Vdp2DebugPixelSource(u32 screen, int x, int y, u32 spriteword,
 }
 
 //////////////////////////////////////////////////////////////////////////////
+
+//////////////////////////////////////////////////////////////////////////////
+// Carte de la VRAM et de la CRAM du VDP2 (voir Vdp2VramBlock, vdp2debug.h).
+//
+// Tout est derive des registres en vigueur (Vdp2Regs) et de la VRAM (Vdp2Ram),
+// avec les memes formules que Vdp2DebugPixelSource() ci-dessus (adresse de
+// plan = CalcPlaneAddr de vidshared.h, decodage du pattern name =
+// Vdp2PatternAddrPos). RBG0 et RBG1 ne sont pas decodes (leurs tables de
+// rotation ne sont signalees que par leur adresse), ni les sprites VDP1.
+//////////////////////////////////////////////////////////////////////////////
+
+typedef struct {
+   Vdp2VramBlock *b;
+   int n;
+   int max;
+} MapOut;
+
+static void Vdp2MapAdd(MapOut *o, u32 addr, u32 size, int type, int screen, int w, int h, int count)
+{
+   if (size == 0 || o->n >= o->max) return;
+   addr &= 0x7FFFF;
+   if (addr + size > 0x80000) size = 0x80000 - addr;
+   o->b[o->n].addr = addr;
+   o->b[o->n].size = size;
+   o->b[o->n].type = type;
+   o->b[o->n].screen = screen;
+   o->b[o->n].w = w;
+   o->b[o->n].h = h;
+   o->b[o->n].count = count;
+   o->n++;
+}
+
+static u32 Vdp2MapCramColorOf(int idx, int mode)
+{
+   if (mode == 2 || mode == 3)
+   {
+      u32 v = Vdp2ColorRamReadLong(NULL, Vdp2ColorRam, (u32)(idx & 0x3FF) * 4);
+      return ((v & 0xFF) << 16) | (v & 0xFF00) | ((v >> 16) & 0xFF);   /* 00RRGGBB */
+   }
+   else
+   {
+      u16 v = Vdp2ColorRamReadWord(NULL, Vdp2ColorRam, (u32)(idx & 0x7FF) * 2);
+      return (((v & 0x1F) << 3) << 16) | ((((v >> 5) & 0x1F) << 3) << 8) | (((v >> 10) & 0x1F) << 3);
+   }
+}
+
+void Vdp2DebugGetCyclePatterns(int cycle[4][8], int *splitA, int *splitB)
+{
+   const Vdp2 *R = Vdp2Regs;
+   const u16 cyc[8] = { R->CYCA0L, R->CYCA0U, R->CYCA1L, R->CYCA1U, R->CYCB0L, R->CYCB0U, R->CYCB1L, R->CYCB1U };
+   int i, t;
+   for (i = 0; i < 4; i++)
+      for (t = 0; t < 4; t++)
+      {
+         cycle[i][t]     = (cyc[i * 2] >> (12 - 4 * t)) & 0xF;
+         cycle[i][t + 4] = (cyc[i * 2 + 1] >> (12 - 4 * t)) & 0xF;
+      }
+   *splitA = (R->RAMCTL >> 8) & 1;
+   *splitB = (R->RAMCTL >> 9) & 1;
+}
+
+int Vdp2DebugGetCycleSlots(void)
+{
+   /* TVMD HRESO (bits 2-0) : 0/1 = normal (320/352), 2/3 = haute resolution,
+    * 4-7 = moniteur special. ST-058-R2 p.31 : 8 acces par cycle en mode normal,
+    * 4 en haute resolution ou moniteur special (T4-T7 ignores). */
+   return (Vdp2Regs->TVMD & 6) ? 4 : 8;
+}
+
+u32 Vdp2DebugGetCramRgb(int index)
+{
+   if (Vdp2ColorRam == NULL) return 0;
+   return Vdp2MapCramColorOf(index, (Vdp2Regs->RAMCTL >> 12) & 3);
+}
+
+int Vdp2DebugGetVramMap(Vdp2VramBlock *blocks, int maxBlocks, Vdp2VramInfo *info, u8 *cramUse, int cramUseSize)
+{
+   const Vdp2 *R = Vdp2Regs;
+   MapOut o;
+   u8 *unit;                      /* par unite de 0x20 octets : bit n = ecran n */
+   int n, i, t;
+   const int crmd = (R->RAMCTL >> 12) & 3;
+   const int cramEntries = (crmd == 2) ? 1024 : 2048;
+   static const int hresTable[8] = { 320, 352, 640, 704, 320, 352, 640, 704 };
+   static const int linesTable[4] = { 224, 240, 256, 256 };
+   const int hres = hresTable[R->TVMD & 7];
+   const int lines = linesTable[(R->TVMD >> 4) & 3];
+   int vcsCount = 0;
+
+   o.b = blocks; o.n = 0; o.max = maxBlocks;
+   memset(info, 0, sizeof(*info));
+   if (cramUse != NULL && cramUseSize > 0) memset(cramUse, 0, (size_t)cramUseSize);
+   if (Vdp2Ram == NULL || blocks == NULL || maxBlocks <= 0) return 0;
+
+   info->splitA = (R->RAMCTL >> 8) & 1;
+   info->splitB = (R->RAMCTL >> 9) & 1;
+   info->cramMode = crmd;
+   info->cramEntries = cramEntries;
+   info->hres = hres;
+   info->lines = lines;
+   info->rbg0 = (R->BGON >> 4) & 1;
+   info->rbg1 = (R->BGON >> 5) & 1;
+   {
+      const u16 cyc[8] = { R->CYCA0L, R->CYCA0U, R->CYCA1L, R->CYCA1U, R->CYCB0L, R->CYCB0U, R->CYCB1L, R->CYCB1U };
+      for (i = 0; i < 4; i++)
+      {
+         const u16 lo = cyc[i * 2], up = cyc[i * 2 + 1];
+         for (t = 0; t < 4; t++)
+         {
+            info->cycle[i][t]     = (lo >> (12 - 4 * t)) & 0xF;
+            info->cycle[i][t + 4] = (up >> (12 - 4 * t)) & 0xF;
+         }
+      }
+   }
+
+   unit = (u8 *)calloc(0x80000 / 0x20, 1);
+   if (unit == NULL) return 0;
+
+   for (n = 0; n < 4; n++)
+   {
+      int colornumber, isbitmap, bmsz = 0, chsz = 0, plsz = 0, tpon;
+      u16 pnc = 0, mpab = 0, mpcd = 0;
+      u32 mapofs, coloroffset, bmppal = 0;
+      static const int bits[5] = { 4, 8, 16, 16, 32 };
+
+      if (!(R->BGON & (1 << n))) continue;
+      if (info->rbg1) { info->note |= 1; break; }    /* RBG1 remplace NBG0-3 : non decode */
+      info->nbgOn |= 1 << n;
+
+      switch (n)
+      {
+         case 0:
+            colornumber = (R->CHCTLA >> 4) & 0x7; isbitmap = (R->CHCTLA >> 1) & 1; bmsz = (R->CHCTLA >> 2) & 3;
+            chsz = R->CHCTLA & 1; pnc = R->PNCN0; plsz = R->PLSZ & 3; mpab = R->MPABN0; mpcd = R->MPCDN0;
+            mapofs = R->MPOFN & 7; coloroffset = (R->CRAOFA & 7) << 8; bmppal = R->BMPNA & 7; tpon = (R->BGON >> 8) & 1;
+            break;
+         case 1:
+            colornumber = (R->CHCTLA >> 12) & 3; isbitmap = (R->CHCTLA >> 9) & 1; bmsz = (R->CHCTLA >> 10) & 3;
+            chsz = (R->CHCTLA >> 8) & 1; pnc = R->PNCN1; plsz = (R->PLSZ >> 2) & 3; mpab = R->MPABN1; mpcd = R->MPCDN1;
+            mapofs = (R->MPOFN >> 4) & 7; coloroffset = ((R->CRAOFA >> 4) & 7) << 8; bmppal = (R->BMPNA >> 8) & 7; tpon = (R->BGON >> 9) & 1;
+            break;
+         case 2:
+            colornumber = (R->CHCTLB >> 1) & 1; isbitmap = 0; chsz = R->CHCTLB & 1; pnc = R->PNCN2; plsz = (R->PLSZ >> 4) & 3;
+            mpab = R->MPABN2; mpcd = R->MPCDN2; mapofs = (R->MPOFN >> 8) & 7; coloroffset = ((R->CRAOFA >> 8) & 7) << 8;
+            tpon = (R->BGON >> 10) & 1;
+            break;
+         default:
+            colornumber = (R->CHCTLB >> 5) & 1; isbitmap = 0; chsz = (R->CHCTLB >> 4) & 1; pnc = R->PNCN3; plsz = (R->PLSZ >> 6) & 3;
+            mpab = R->MPABN3; mpcd = R->MPCDN3; mapofs = (R->MPOFN >> 12) & 7; coloroffset = ((R->CRAOFA >> 12) & 7) << 8;
+            tpon = (R->BGON >> 11) & 1;
+            break;
+      }
+      if (colornumber > 4) continue;
+
+      /* Tables de line scroll et de vertical cell scroll (NBG0, NBG1). */
+      if (n <= 1)
+      {
+         const u16 scrctl = (n == 0) ? (R->SCRCTL & 0x3F) : ((R->SCRCTL >> 8) & 0x3F);
+         if (scrctl & 0xE)
+         {
+            const int comps = ((scrctl >> 1) & 1) + ((scrctl >> 2) & 1) + ((scrctl >> 3) & 1);
+            int inc = 1 << ((scrctl >> 4) & 3);
+            u32 base = (((n == 0) ? R->LSTA0.all : R->LSTA1.all) & 0x7FFFE) << 1;
+            if (((R->TVMD >> 6) & 3) == 2) inc *= 2;
+            Vdp2MapAdd(&o, base, (u32)((lines + inc - 1) / inc) * (u32)comps * 4, VDP2_BLK_LINESCROLL, n, 0, 0, comps);
+         }
+         if (scrctl & 1) vcsCount++;
+      }
+
+      if (isbitmap && n <= 1)
+      {
+         static const int bw[4] = { 512, 512, 1024, 1024 };
+         static const int bh[4] = { 256, 512, 256, 512 };
+         const u32 base = mapofs * 0x20000;
+         const u32 bytes = (u32)bw[bmsz] * (u32)bh[bmsz] * (u32)bits[colornumber] / 8;
+         Vdp2MapAdd(&o, base, bytes, VDP2_BLK_BITMAP, n, bw[bmsz], bh[bmsz], 1);
+         if (cramUse != NULL && colornumber <= 2)
+         {
+            u32 p, ndots = (u32)bw[bmsz] * (u32)bh[bmsz];
+            for (p = 0; p < ndots; p++)
+            {
+               u32 addr, dot = PixDbgReadDot(base, p, colornumber, &addr);
+               int idx;
+               if (dot == 0 && !tpon && colornumber != 2) continue;
+               if (colornumber == 2) { dot &= 0x7FF; if (dot == 0 && !tpon) continue; idx = (int)(coloroffset + dot); }
+               else idx = (int)(coloroffset + ((((bmppal << 4) << 4)) | dot));
+               idx = PixDbgCramWrap(R, idx);
+               if (idx < cramUseSize) cramUse[idx] |= (u8)(1 << n);
+            }
+         }
+      }
+      else if (!isbitmap)
+      {
+         const int patternwh = chsz ? 2 : 1;
+         const int pnwords = (pnc & 0x8000) ? 1 : 2;
+         const int auxmode = (pnc >> 14) & 1;
+         const u32 supp = pnc & 0x3FF;
+         int planew = 1, planeh = 1;
+         const int pagewh = 64 / patternwh;
+         const u32 pagebytes = (u32)(pagewh * pagewh * pnwords * 2);
+         const u32 mask = 0x80000 / pagebytes - 1;
+         const u32 cellbytes = (u32)(64 * bits[colornumber] / 8);
+         const u32 charbytes = cellbytes * (u32)(patternwh * patternwh);
+         u32 planes[4];
+         int np = 0;
+         u8 *seen = NULL;
+         if (plsz == 1) planew = 2;
+         else if (plsz == 3) planew = planeh = 2;
+         if (cramUse != NULL && colornumber <= 2) seen = (u8 *)calloc((0x80000 / 0x20) * 256 / 8, 1);
+
+         for (i = 0; i < 4; i++)
+         {
+            u32 tmp, planeaddr;
+            int dup = 0, k;
+            switch (i) { case 0: tmp = mpab & 0xFF; break; case 1: tmp = mpab >> 8; break; case 2: tmp = mpcd & 0xFF; break; default: tmp = mpcd >> 8; break; }
+            tmp |= mapofs << 6;
+            planeaddr = (((tmp & mask) >> (planew + planeh - 2)) * (u32)(planew * planeh)) * pagebytes;
+            for (k = 0; k < np; k++) if (planes[k] == planeaddr) dup = 1;
+            if (dup) continue;
+            planes[np++] = planeaddr;
+            Vdp2MapAdd(&o, planeaddr, (u32)(planew * planeh) * pagebytes, VDP2_BLK_MAP, n, planew * 64 / patternwh, planeh * 64 / patternwh, 1);
+
+            /* Parcours des pattern names du plan. */
+            {
+               u32 e, nent = (u32)(planew * planeh * pagewh * pagewh);
+               for (e = 0; e < nent; e++)
+               {
+                  const u32 pnaddr = planeaddr + e * (u32)(pnwords * 2);
+                  u32 charaddr;
+                  int palette, c;
+                  u32 cs, u0, u1;
+                  if (pnwords == 1)
+                  {
+                     const u16 pn = PixDbgWord(pnaddr);
+                     palette = (colornumber == 0) ? (int)(((pn & 0xF000) >> 12) | ((supp & 0xE0) >> 1)) : (int)((pn & 0x7000) >> 8);
+                     if (auxmode == 0)
+                        charaddr = (patternwh == 1) ? ((pn & 0x3FF) | ((supp & 0x1F) << 10))
+                                                    : (((pn & 0x3FF) << 2) | (supp & 0x3) | ((supp & 0x1C) << 10));
+                     else
+                        charaddr = (patternwh == 1) ? ((pn & 0xFFF) | ((supp & 0x1C) << 10))
+                                                    : (((pn & 0xFFF) << 2) | (supp & 0x3) | ((supp & 0x10) << 10));
+                  }
+                  else
+                  {
+                     const u16 pn1 = PixDbgWord(pnaddr), pn2 = PixDbgWord(pnaddr + 2);
+                     charaddr = pn2 & 0x7FFF;
+                     palette = (colornumber == 0) ? (int)(pn1 & 0x7F) : (int)(pn1 & 0x70);
+                  }
+                  if (!(R->VRSIZE & 0x8000)) charaddr &= 0x3FFF;
+                  cs = (charaddr * 0x20) & 0x7FFFF;
+                  u0 = cs >> 5;
+                  u1 = (cs + charbytes + 0x1F) >> 5;
+                  if (u1 > 0x4000) u1 = 0x4000;
+                  { u32 q; for (q = u0; q < u1; q++) unit[q] |= (u8)(1 << n); }
+
+                  if (seen != NULL)
+                  {
+                     const u32 key = u0 * 256 + (u32)(palette & 0xFF);
+                     if (seen[key >> 3] & (1 << (key & 7))) continue;
+                     seen[key >> 3] |= (u8)(1 << (key & 7));
+                     for (c = 0; c < patternwh * patternwh; c++)
+                     {
+                        u32 d;
+                        for (d = 0; d < 64; d++)
+                        {
+                           u32 addr, dot = PixDbgReadDot(cs + (u32)c * cellbytes, d, colornumber, &addr);
+                           int idx;
+                           if (colornumber == 2) { dot &= 0x7FF; if (dot == 0 && !tpon) continue; idx = (int)(coloroffset + dot); }
+                           else { if (dot == 0 && !tpon) continue; idx = (int)(coloroffset + ((((u32)palette << 4)) | dot)); }
+                           idx = PixDbgCramWrap(R, idx);
+                           if (idx < cramUseSize) cramUse[idx] |= (u8)(1 << n);
+                        }
+                     }
+                  }
+               }
+            }
+         }
+         free(seen);
+      }
+   }
+
+   /* Donnees de caracteres : series contigues d'unites utilisees par chaque ecran. */
+   for (n = 0; n < 4; n++)
+   {
+      u32 q = 0;
+      while (q < 0x4000)
+      {
+         if (unit[q] & (1 << n))
+         {
+            u32 s = q;
+            while (q < 0x4000 && (unit[q] & (1 << n))) q++;
+            Vdp2MapAdd(&o, s * 0x20, (q - s) * 0x20, VDP2_BLK_CELL, n, 0, 0, 1);
+         }
+         else q++;
+      }
+   }
+   free(unit);
+
+   if (vcsCount > 0)
+      Vdp2MapAdd(&o, (R->VCSTA.all & 0x7FFFE) << 1, (u32)(hres / 8 + 1) * 4 * (u32)vcsCount, VDP2_BLK_VCELLSCROLL, -1, 0, 0, vcsCount);
+
+   /* Ecran de fond, ecran de couleur de ligne. */
+   {
+      const u32 base = (((R->BKTAU & 0x7) << 16) | R->BKTAL) * 2;
+      Vdp2MapAdd(&o, base, (R->BKTAU & 0x8000) ? (u32)lines * 2 : 2, VDP2_BLK_BACK, -1, 0, 0, 1);
+   }
+   if (R->LNCLEN != 0)
+   {
+      const u32 base = (R->LCTA.all & 0x7FFFF) << 1;
+      Vdp2MapAdd(&o, base, (R->LCTA.all & 0x80000000u) ? (u32)lines * 2 : 2, VDP2_BLK_LINECOLOR, -1, 0, 0, 1);
+   }
+   if (info->rbg0 || info->rbg1)
+   {
+      const u32 base = (R->RPTA.all & 0x7FFFF) << 1;
+      Vdp2MapAdd(&o, base, 0x100, VDP2_BLK_ROTPARAM, -1, 0, 0, 2);
+      info->note |= 2;     /* cartes et cellules des RBG non decodees */
+   }
+   return o.n;
+}
