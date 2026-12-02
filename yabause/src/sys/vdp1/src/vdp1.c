@@ -183,6 +183,9 @@ typedef struct {
   u32 pixels;
   u32 rmwPixels;
   u32 offPixels;   /* pixels de ligne parcourus hors de la zone de trace */
+  u32 setupCycles;  /* mise en place des lignes (8 / 12 cycles par ligne) */
+  u32 tableCycles;  /* tables Gouraud et de couleurs                      */
+  u32 adjustCycles; /* surcout VDP1_AdjustDrawTiming des pixels           */
 } Vdp1Est;
 static Vdp1Est vdp1EstCur;
 
@@ -262,6 +265,14 @@ static INLINE void vdp1StatsCmd(u32 addr, int cycles, int skipped) {
   vdp1StatFrame.estOffPixels += vdp1EstCur.offPixels;
   vdp1StatField.estLines += vdp1EstCur.lines;
   vdp1StatFrame.estLines += vdp1EstCur.lines;
+  vdp1StatField.estSetupCycles  += vdp1EstCur.setupCycles;
+  vdp1StatFrame.estSetupCycles  += vdp1EstCur.setupCycles;
+  vdp1StatField.estTableCycles  += vdp1EstCur.tableCycles;
+  vdp1StatFrame.estTableCycles  += vdp1EstCur.tableCycles;
+  vdp1StatField.estAdjustCycles += vdp1EstCur.adjustCycles;
+  vdp1StatFrame.estAdjustCycles += vdp1EstCur.adjustCycles;
+  vdp1StatField.estTableReadCycles += 16;
+  vdp1StatFrame.estTableReadCycles += 16;
   if (skipped) { vdp1StatField.skipped++;  vdp1StatFrame.skipped++;  }
   else         { vdp1StatField.commands++; vdp1StatFrame.commands++; }
 
@@ -482,6 +493,7 @@ static u32 vdp1EstOneLine(int x0, int y0, int x1, int y1, int aa, int isQuad, in
   u32 n, aaPix, offPix = 0;
   int adx, ady;
   vdp1EstCur.cycles += 8 + (preclip ? 4 : 0);
+  vdp1EstCur.setupCycles += 8 + (preclip ? 4 : 0);
   vdp1EstCur.lines++;
   if (preclip && vdp1EstOutside(x0, y0, x1, y1, r)) {
     /* Reduite a un point ; un quadrilatere ne trace pas une ligne
@@ -543,6 +555,13 @@ static INLINE u32 vdp1EstAdjust(u32 pixCycles) {
   return pixCycles + (u32)(((u64)pixCycles * ((Vdp1Regs->TVMR & 0x1) ? 24 : 48)) >> 8);
 }
 
+/* Ajoute des cycles de pixels (surcout compris) a la commande en cours. */
+static INLINE void vdp1EstAddPixelCycles(u32 pixCycles) {
+  const u32 withAdj = vdp1EstAdjust(pixCycles);
+  vdp1EstCur.cycles += withAdj;
+  vdp1EstCur.adjustCycles += withAdj - pixCycles;
+}
+
 /* Quadrilatere A B C D (coordonnees finales, coordonnees locales appliquees).
  * textured = sprite (normal, agrandi, deforme), 0 = polygone. */
 static void vdp1EstQuad(const vdp1cmd_struct *cmd, int textured) {
@@ -566,18 +585,19 @@ static void vdp1EstQuad(const vdp1cmd_struct *cmd, int textured) {
   miny = MIN(MIN(ya, yb), MIN(yc, yd)); maxy = MAX(MAX(ya, yb), MAX(yc, yd));
   fullyInside = (minx >= r.x0) && (maxx <= r.x1) && (miny >= r.y0) && (maxy <= r.y1);
 
-  if ((pmod & 0x8004) == 0x0004) vdp1EstCur.cycles += 4;              /* table Gouraud */
-  if (textured && (((pmod >> 3) & 0x7) == 1)) vdp1EstCur.cycles += 16; /* table de couleurs */
+  if ((pmod & 0x8004) == 0x0004) { vdp1EstCur.cycles += 4; vdp1EstCur.tableCycles += 4; }   /* table Gouraud */
+  if (textured && (((pmod >> 3) & 0x7) == 1)) { vdp1EstCur.cycles += 16; vdp1EstCur.tableCycles += 16; } /* table de couleurs */
 
   if (preclip && (maxx < r.x0 || minx > r.x1 || maxy < r.y0 || miny > r.y1)) {
     /* Tout le quadrilatere est hors zone : toutes les lignes sont
      * pre-clippees, seule la derniere est tracee (un point). */
     vdp1EstCur.cycles += (u32)(dmax + 1) * 12;
+    vdp1EstCur.setupCycles += (u32)(dmax + 1) * 12;
     vdp1EstCur.lines  += (u32)(dmax + 1);
     vdp1EstCur.pixels += 1;
     vdp1EstCur.offPixels += 1;
     if (perPix > 1) vdp1EstCur.rmwPixels += 1;
-    vdp1EstCur.cycles += vdp1EstAdjust((u32)perPix);
+    vdp1EstAddPixelCycles((u32)perPix);
     return;
   }
 
@@ -592,7 +612,7 @@ static void vdp1EstQuad(const vdp1cmd_struct *cmd, int textured) {
     }
     pix += vdp1EstOneLine(x0, y0, x1, y1, 1, 1, i == dmax, preclip, fullyInside, perPix, &r);
   }
-  vdp1EstCur.cycles += vdp1EstAdjust(pix);
+  vdp1EstAddPixelCycles(pix);
 }
 
 /* Ligne (1 segment A-B) ou polyligne (A-B, B-C, C-D, D-A), sans antialiasing. */
@@ -608,10 +628,10 @@ static void vdp1EstLines(const vdp1cmd_struct *cmd, int nlines) {
   vdp1EstClipRect(pmod, &r);
   for (i = 0; i < nlines; i++) {
     const int j = (i + 1) & 3;
-    if ((pmod & 0x8004) == 0x0004) vdp1EstCur.cycles += 2;           /* Gouraud */
+    if ((pmod & 0x8004) == 0x0004) { vdp1EstCur.cycles += 2; vdp1EstCur.tableCycles += 2; } /* Gouraud */
     pix += vdp1EstOneLine(X[i], Y[i], X[j], Y[j], 0, 0, 1, preclip, 0, perPix, &r);
   }
-  vdp1EstCur.cycles += vdp1EstAdjust(pix);
+  vdp1EstAddPixelCycles(pix);
 }
  
 static void RequestVdp1ToDraw() {
@@ -4160,10 +4180,15 @@ static u32 Vdp1DebugPaletteIndex(u32 data)
           + ((Vdp2Regs->CRAOFB & 0x70) << 4);
 }
  
+/* Mis a 1 par Vdp1DebugRenderFrameEx pendant la lecture d'une texture : un
+ * texel RGB porte alors alpha = 0xFE (palette = 0xFF) pour que le calcul de
+ * couleur sache distinguer les deux, comme le bit MSB du frame buffer. */
+static int s_vdp1dbgTagRgb = 0;
+
 static u32 Vdp1DebugFbDataColor(u32 data)
 {
    if (Vdp1DebugIsRgbData(data))
-      return SAT2YAB1(0xFF, data);
+      return SAT2YAB1(s_vdp1dbgTagRgb ? 0xFEu : 0xFFu, data);
    return ColorRamGetColor(Vdp1DebugPaletteIndex(data));
 }
  
@@ -4807,35 +4832,174 @@ int Vdp1DebugTexelColorText(u32 cmdAddr, u32 code, char *out, int outSize)
    return (int)strlen(out);
 }
  
-static void Vdp1DebugPlot(u32 *fb, int W, int H, int x, int y, u32 c)
+/* ---- Apercu de trame : rendu avec calcul de couleur -------------------
+ *
+ * Le frame buffer de l'apercu est une image ARGB. L'octet alpha sert de
+ * drapeau "RGB" pour reproduire les shaders du moteur (vdp1_prog_compute.h) :
+ *   0x00 = vide (equivaut a 0x0000 dans le frame buffer VDP1 : pixel palette)
+ *   0xFF = pixel palette (couleur issue de la Color RAM)
+ *   0xFE = pixel RGB (MSB = 1 dans le frame buffer VDP1)
+ * L'ombre et la demi-transparence ne agissent que sur un pixel de fond RGB,
+ * exactement comme getColoredPixel() des shaders. Les 0xFE sont ramenes a
+ * 0xFF en fin de rendu. */
+#if defined WORDS_BIGENDIAN
+#define VDP1DBG_ALPHA(c)   ((c) & 0xFFu)
+#define VDP1DBG_OPAQUE(c)  ((c) | 1u)
+#else
+#define VDP1DBG_ALPHA(c)   ((c) >> 24)
+#define VDP1DBG_OPAQUE(c)  ((c) | 0x01000000u)
+#endif
+#define VDP1DBG_RGB 0xFEu
+
+static void Vdp1DbgUnpack(u32 c, int *r, int *g, int *b)
 {
-   if ((x >= 0) && (y >= 0) && (x < W) && (y < H))
-      fb[y * W + x] = c;
+#if defined WORDS_BIGENDIAN
+   *b = (c >> 11) & 0x1F; *g = (c >> 19) & 0x1F; *r = (c >> 27) & 0x1F;
+#else
+   *r = (c >> 3) & 0x1F;  *g = (c >> 11) & 0x1F; *b = (c >> 19) & 0x1F;
+#endif
 }
- 
-static void Vdp1DebugDrawLine(u32 *fb, int W, int H, int x0, int y0, int x1, int y1, u32 c)
+
+static u32 Vdp1DbgPack(int r, int g, int b, u32 alpha)
+{
+   return SAT2YAB1(alpha, (u32)(r | (g << 5) | (b << 10)));
+}
+
+typedef struct {
+   u32 *fb;
+   u32 *stamp;        /* derniere primitive ayant touche chaque pixel */
+   u32 stampId;
+   int W, H;
+   int cc;            /* 0 remplace, 1 ombre, 2 demi-luminance, 3 demi-transparence */
+   int gouraud;       /* CMDPMOD bit 2 */
+   int mesh;          /* CMDPMOD bit 8 */
+   int clipMode;      /* (CMDPMOD >> 9) & 3 : 2 = dedans, 3 = dehors */
+   int ux0, uy0, ux1, uy1;
+   float g[12];       /* corrections Gouraud des sommets A B C D (R,G,B) */
+} Vdp1DbgCtx;
+
+/* gc : correction Gouraud (R, G, B) du point, NULL si aucune. Chaque pixel
+ * n'est applique qu'une fois par primitive : l'echantillonnage sur-
+ * echantillonne, et une demi-transparence ou une ombre rejouee plusieurs fois
+ * sur le meme pixel le noircirait ou le melangerait a lui-meme. */
+static void Vdp1DbgPlot(Vdp1DbgCtx *d, int x, int y, u32 c, const float *gc)
+{
+   u32 *p;
+   u32 old;
+   int oldRgb;
+
+   if ((x < 0) || (y < 0) || (x >= d->W) || (y >= d->H)) return;
+   if (d->stamp[y * d->W + x] == d->stampId) return;
+   if (d->clipMode == 2) {
+      if ((x < d->ux0) || (x > d->ux1) || (y < d->uy0) || (y > d->uy1)) return;
+   } else if (d->clipMode == 3) {
+      if ((x >= d->ux0) && (x <= d->ux1) && (y >= d->uy0) && (y <= d->uy1)) return;
+   }
+   /* Mesh : un pixel sur deux en damier (meme parite x/y = non trace). */
+   if (d->mesh && !((x ^ y) & 1)) return;
+
+   if (gc && (VDP1DBG_ALPHA(c) == VDP1DBG_RGB)) {
+      int r, g, b;
+      float fr, fg, fb2;
+      Vdp1DbgUnpack(c, &r, &g, &b);
+      fr  = (float)r / 31.0f + gc[0];
+      fg  = (float)g / 31.0f + gc[1];
+      fb2 = (float)b / 31.0f + gc[2];
+      fr  = fr  < 0.0f ? 0.0f : (fr  > 1.0f ? 1.0f : fr);
+      fg  = fg  < 0.0f ? 0.0f : (fg  > 1.0f ? 1.0f : fg);
+      fb2 = fb2 < 0.0f ? 0.0f : (fb2 > 1.0f ? 1.0f : fb2);
+      c = Vdp1DbgPack((int)(fr * 31.0f) & 0x1F, (int)(fg * 31.0f) & 0x1F,
+                      (int)(fb2 * 31.0f) & 0x1F, VDP1DBG_RGB);
+   }
+
+   p = &d->fb[y * d->W + x];
+   old = *p;
+   oldRgb = (VDP1DBG_ALPHA(old) == VDP1DBG_RGB);
+
+   switch (d->cc) {
+      case 1:   /* ombre : seulement sur un fond RGB, le sprite n'est jamais ecrit */
+         if (oldRgb) {
+            int r, g, b;
+            Vdp1DbgUnpack(old, &r, &g, &b);
+            c = Vdp1DbgPack(r >> 1, g >> 1, b >> 1, VDP1DBG_RGB);
+         } else {
+            return;
+         }
+         break;
+      case 2:   /* demi-luminance (donnee RGB seulement) */
+         if (VDP1DBG_ALPHA(c) == VDP1DBG_RGB) {
+            int r, g, b;
+            Vdp1DbgUnpack(c, &r, &g, &b);
+            c = Vdp1DbgPack(r >> 1, g >> 1, b >> 1, VDP1DBG_RGB);
+         }
+         break;
+      case 3:   /* demi-transparence : melange avec un fond RGB, sinon remplace */
+         if (oldRgb && (VDP1DBG_ALPHA(c) == VDP1DBG_RGB)) {
+            int r, g, b, ro, go, bo;
+            Vdp1DbgUnpack(c, &r, &g, &b);
+            Vdp1DbgUnpack(old, &ro, &go, &bo);
+            c = Vdp1DbgPack((r + ro) >> 1, (g + go) >> 1, (b + bo) >> 1, VDP1DBG_RGB);
+         }
+         break;
+      default:
+         break;
+   }
+   d->stamp[y * d->W + x] = d->stampId;
+   *p = c;
+}
+
+/* ga / gb : corrections Gouraud (3 flottants) des deux extremites, NULL si
+ * pas de Gouraud ; interpolees le long de la ligne. */
+static void Vdp1DbgDrawLine(Vdp1DbgCtx *d, int x0, int y0, int x1, int y1, u32 c,
+                            const float *ga, const float *gb)
 {
    int dx = abs(x1 - x0), sx = (x0 < x1) ? 1 : -1;
    int dy = -abs(y1 - y0), sy = (y0 < y1) ? 1 : -1;
    int err = dx + dy;
+   int total = MAX(dx, -dy);
+   int n = 0;
    int guard = 0;
    for (;;) {
-      Vdp1DebugPlot(fb, W, H, x0, y0, c);
+      float gc[3];
+      const float *pg = NULL;
+      if (d->gouraud && ga && gb) {
+         float t = (total > 0) ? (float)n / (float)total : 0.0f;
+         gc[0] = ga[0] + (gb[0] - ga[0]) * t;
+         gc[1] = ga[1] + (gb[1] - ga[1]) * t;
+         gc[2] = ga[2] + (gb[2] - ga[2]) * t;
+         pg = gc;
+      }
+      Vdp1DbgPlot(d, x0, y0, c, pg);
       if (((x0 == x1) && (y0 == y1)) || (++guard > 8192)) break;
-      int e2 = 2 * err;
-      if (e2 >= dy) { err += dy; x0 += sx; }
-      if (e2 <= dx) { err += dx; y0 += sy; }
+      {
+         int e2 = 2 * err;
+         if (e2 >= dy) { err += dy; x0 += sx; }
+         if (e2 <= dx) { err += dx; y0 += sy; }
+      }
+      n++;
    }
 }
- 
+
+/* Correction Gouraud au point (u, v) du quadrilatere : arete A-D et arete
+ * B-C interpolees en v, puis entre les deux en u (comme le moteur). */
+static void Vdp1DbgGouraudAt(const Vdp1DbgCtx *d, float u, float v, float *gc)
+{
+   int ch;
+   for (ch = 0; ch < 3; ch++) {
+      float l = d->g[ch]     + (d->g[9 + ch] - d->g[ch])     * v;   /* A -> D */
+      float r = d->g[3 + ch] + (d->g[6 + ch] - d->g[3 + ch]) * v;   /* B -> C */
+      gc[ch] = l + (r - l) * u;
+   }
+}
+
 /* Plaque la texture tw x th sur le quadrilatere A B C D (A = coin haut
  * gauche de la texture, B haut droit, C bas droit, D bas gauche) par
  * echantillonnage direct : chaque point (u, v) est interpole bilineairement
  * entre les coins puis trace. Ce n'est PAS le rasteriseur du VDP1 (pas de
  * pas de Bresenham, pas de pixels "trous" ni de recouvrement identiques) :
  * c'est un apercu, suffisant pour voir ou chaque commande se place. */
-static void Vdp1DebugDrawQuad(u32 *fb, int W, int H, const int *qx, const int *qy,
-                              const u32 *tex, int tw, int th, int flipH, int flipV)
+static void Vdp1DbgDrawQuad(Vdp1DbgCtx *d, const int *qx, const int *qy,
+                            const u32 *tex, int tw, int th, int flipH, int flipV)
 {
    int lenU = MAX(MAX(abs(qx[1] - qx[0]), abs(qy[1] - qy[0])),
                   MAX(abs(qx[2] - qx[3]), abs(qy[2] - qy[3])));
@@ -4844,7 +5008,7 @@ static void Vdp1DebugDrawQuad(u32 *fb, int W, int H, const int *qx, const int *q
    int nu = MIN(2048, MAX(tw, lenU) * 2 + 1);
    int nv = MIN(2048, MAX(th, lenV) * 2 + 1);
    int iu, iv;
- 
+
    for (iv = 0; iv <= nv; iv++) {
       float v = (float)iv / (float)nv;
       int ty = MIN(th - 1, (int)(v * th));
@@ -4853,18 +5017,20 @@ static void Vdp1DebugDrawQuad(u32 *fb, int W, int H, const int *qx, const int *q
          float u = (float)iu / (float)nu;
          int tx = MIN(tw - 1, (int)(u * tw));
          u32 c;
-         float topX, topY, botX, botY;
+         float topX, topY, botX, botY, gc[3];
          if (flipH) tx = tw - 1 - tx;
          c = tex[ty * tw + tx];
          if (c == 0) continue; // transparent
          topX = qx[0] + (qx[1] - qx[0]) * u;  topY = qy[0] + (qy[1] - qy[0]) * u;
          botX = qx[3] + (qx[2] - qx[3]) * u;  botY = qy[3] + (qy[2] - qy[3]) * u;
-         Vdp1DebugPlot(fb, W, H, (int)floorf(topX + (botX - topX) * v + 0.5f),
-                                 (int)floorf(topY + (botY - topY) * v + 0.5f), c);
+         if (d->gouraud) Vdp1DbgGouraudAt(d, u, v, gc);
+         Vdp1DbgPlot(d, (int)floorf(topX + (botX - topX) * v + 0.5f),
+                        (int)floorf(topY + (botY - topY) * v + 0.5f),
+                     c, d->gouraud ? gc : NULL);
       }
    }
 }
- 
+
 /* Assemble toutes les commandes de addrs[] dans une image ARGB (meme format
  * que Vdp1DebugTextureAtAddr, 0 = transparent) de la taille du clipping
  * systeme (320x224 si aucune commande System Clipping ne le fixe).
@@ -4877,19 +5043,24 @@ static void Vdp1DebugDrawQuad(u32 *fb, int W, int H, const int *qx, const int *q
  * Pris en compte : coordonnees locales, inversions H/V, zoom point des
  * scaled sprites (meme decomposition que Vdp1NormalSpriteDraw et voisins),
  * quadrilateres des distorted sprites et polygones, polylignes et lignes,
- * transparence et end codes (via Vdp1DebugTextureAtAddr).
- * Ignores : calcul de couleur (demi-transparence, ombre, Gouraud), mesh,
- * clipping utilisateur, HSS. */
+ * transparence et end codes (via Vdp1DebugTextureAtAddr), et le calcul de
+ * couleur (CMDPMOD bits 2-0 : ombre, demi-luminance, demi-transparence,
+ * Gouraud et leurs combinaisons, memes formules que les shaders), le mesh
+ * (damier) et le clipping utilisateur (derniere commande type 8).
+ * Ignores : HSS, MON (CMDPMOD bit 15), pre-clipping. Le Gouraud ne touche
+ * que les texels RGB, comme le moteur (modes palette : aucun effet). */
 u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, int *boxes, int *quads)
 {
    u8 *ram = Vdp1DebugMem();
    int W = 320, H = 224;
    s32 localX = 0, localY = 0;
+   int usrX0 = 0, usrY0 = 0, usrX1 = 0xFFFF, usrY1 = 0xFFFF;
    u32 *fb;
+   Vdp1DbgCtx ctx;
    int i;
- 
+
    if ((ram == NULL) || (addrs == NULL) || (count <= 0)) return NULL;
- 
+
    /* Taille de la toile : derniere commande System Clipping de la liste. */
    for (i = 0; i < count; i++) {
       u16 ctrl = T1ReadWord(ram, addrs[i]);
@@ -4900,43 +5071,56 @@ u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, i
    }
    W = MAX(8, MIN(1024, W));
    H = MAX(8, MIN(512, H));
- 
+
    fb = (u32 *)calloc((size_t)W * H, sizeof(u32));
    if (fb == NULL) return NULL;
- 
+   memset(&ctx, 0, sizeof(ctx));
+   ctx.fb = fb;
+   ctx.W = W;
+   ctx.H = H;
+   ctx.stamp = (u32 *)calloc((size_t)W * H, sizeof(u32));
+   if (ctx.stamp == NULL) { free(fb); return NULL; }
+
    for (i = 0; i < count; i++) {
       vdp1cmd_struct cmd;
       int qx[4], qy[4];
-      int type, k;
+      int type, k, ccm;
       s32 rawX, rawY;
       u32 *tex = NULL;
       int tw = 0, th = 0;
- 
+
       if (boxes) { boxes[4*i] = 0; boxes[4*i+1] = 0; boxes[4*i+2] = -1; boxes[4*i+3] = -1; }
       if (quads) memset(&quads[8*i], 0, 8 * sizeof(int));
- 
+
       Vdp1ReadCommand(&cmd, addrs[i], ram);
       if (cmd.CMDCTRL & 0x8000) break;       // Draw End
       if (cmd.CMDCTRL & 0x4000) continue;    // commande sautee
       type = cmd.CMDCTRL & 0xF;
       rawX = cmd.CMDXA;   // Local Coordinates : 11 bits signes, pas les 13 des sommets
       rawY = cmd.CMDYA;
- 
+
       CONVERTCMD(&cmd.CMDXA); CONVERTCMD(&cmd.CMDYA);
       CONVERTCMD(&cmd.CMDXB); CONVERTCMD(&cmd.CMDYB);
       CONVERTCMD(&cmd.CMDXC); CONVERTCMD(&cmd.CMDYC);
       CONVERTCMD(&cmd.CMDXD); CONVERTCMD(&cmd.CMDYD);
- 
+
       if (type == 10) {                       // Local Coordinates
          localX = Vdp1DebugLocalDecode(rawX);
          localY = Vdp1DebugLocalDecode(rawY);
          continue;
       }
-      if (type > 7) continue;                 // clipping, invalide
- 
+      if (type == 8) {                        // User Clipping (coordonnees absolues)
+         usrX0 = cmd.CMDXA; usrY0 = cmd.CMDYA;
+         usrX1 = cmd.CMDXC; usrY1 = cmd.CMDYC;
+         continue;
+      }
+      if (type > 7) continue;                 // clipping systeme, invalide
+
+      s_vdp1dbgTagRgb = 1;                    // texels RGB reperes par alpha = 0xFE
       tex = Vdp1DebugTextureAtAddr(addrs[i], &tw, &th);
+      s_vdp1dbgTagRgb = 0;
       if (tex == NULL) continue;
- 
+
       switch (type) {
          case 0: // Normal Sprite
             qx[0] = cmd.CMDXA;          qy[0] = cmd.CMDYA;
@@ -4974,9 +5158,9 @@ u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, i
             qx[3] = cmd.CMDXD; qy[3] = cmd.CMDYD;
             break;
       }
- 
+
       for (k = 0; k < 4; k++) { qx[k] += localX; qy[k] += localY; }
- 
+
       if (quads) {
          for (k = 0; k < 4; k++) {
             const int kk = (type == 6 && k >= 2) ? 1 : k;   // Line : A-B seulement
@@ -4984,7 +5168,7 @@ u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, i
             quads[8*i + 2*k + 1] = qy[kk];
          }
       }
- 
+
       if (boxes) {
          int nk = (type == 6) ? 2 : 4;
          boxes[4*i] = boxes[4*i+2] = qx[0];
@@ -4996,7 +5180,25 @@ u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, i
             boxes[4*i+3] = MAX(boxes[4*i+3], qy[k]);
          }
       }
- 
+
+      /* Etat de dessin de la commande : calcul de couleur, mesh, clipping. */
+      ccm = cmd.CMDPMOD & 7;
+      ctx.stampId = (u32)i + 1;
+      ctx.gouraud = (ccm & 4) != 0;
+      ctx.cc = (ccm == 5) ? 0 : (ccm & 3);
+      ctx.mesh = (cmd.CMDPMOD & 0x100) != 0;
+      ctx.clipMode = (cmd.CMDPMOD >> 9) & 3;
+      ctx.ux0 = usrX0; ctx.uy0 = usrY0; ctx.ux1 = usrX1; ctx.uy1 = usrY1;
+      if (ctx.gouraud) {
+         u32 base = (u32)cmd.CMDGRDA << 3;
+         for (k = 0; k < 4; k++) {
+            u16 w = T1ReadWord(ram, (base + (k << 1)) & 0x7FFFF);
+            ctx.g[3*k + 0] = (float)((int)(w & 0x1F)          - 0x10) / 31.0f;
+            ctx.g[3*k + 1] = (float)((int)((w >> 5) & 0x1F)   - 0x10) / 31.0f;
+            ctx.g[3*k + 2] = (float)((int)((w >> 10) & 0x1F)  - 0x10) / 31.0f;
+         }
+      }
+
       if (type == 0) {
          /* Copie exacte texel a texel. */
          int flipH = (cmd.CMDCTRL >> 4) & 1, flipV = (cmd.CMDCTRL >> 5) & 1;
@@ -5004,27 +5206,40 @@ u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, i
          for (y = 0; y < th; y++)
             for (x = 0; x < tw; x++) {
                u32 c = tex[(flipV ? th - 1 - y : y) * tw + (flipH ? tw - 1 - x : x)];
-               if (c != 0) Vdp1DebugPlot(fb, W, H, qx[0] + x, qy[0] + y, c);
+               float gc[3];
+               if (c == 0) continue;
+               if (ctx.gouraud)
+                  Vdp1DbgGouraudAt(&ctx, ((float)x + 0.5f) / (float)tw, ((float)y + 0.5f) / (float)th, gc);
+               Vdp1DbgPlot(&ctx, qx[0] + x, qy[0] + y, c, ctx.gouraud ? gc : NULL);
             }
       } else if (type <= 4) {
          /* Scaled/Distorted : texture ; Polygon : texture 1x1 de CMDCOLR. */
          int flip = (type <= 3) ? cmd.CMDCTRL : 0;
-         Vdp1DebugDrawQuad(fb, W, H, qx, qy, tex, tw, th, (flip >> 4) & 1, (flip >> 5) & 1);
+         Vdp1DbgDrawQuad(&ctx, qx, qy, tex, tw, th, (flip >> 4) & 1, (flip >> 5) & 1);
       } else if (type == 6) {                  // Line
-         Vdp1DebugDrawLine(fb, W, H, qx[0], qy[0], qx[1], qy[1], tex[0]);
+         Vdp1DbgDrawLine(&ctx, qx[0], qy[0], qx[1], qy[1], tex[0], &ctx.g[0], &ctx.g[3]);
       } else {                                 // Polyline
          for (k = 0; k < 4; k++)
-            Vdp1DebugDrawLine(fb, W, H, qx[k], qy[k], qx[(k + 1) & 3], qy[(k + 1) & 3], tex[0]);
+            Vdp1DbgDrawLine(&ctx, qx[k], qy[k], qx[(k + 1) & 3], qy[(k + 1) & 3], tex[0],
+                            &ctx.g[3 * k], &ctx.g[3 * ((k + 1) & 3)]);
       }
- 
+
       free(tex);
    }
- 
+
+   free(ctx.stamp);
+   /* Les pixels RGB (drapeau 0xFE) redeviennent opaques normaux. */
+   {
+      size_t n, total = (size_t)W * H;
+      for (n = 0; n < total; n++)
+         if (VDP1DBG_ALPHA(fb[n]) == VDP1DBG_RGB) fb[n] = VDP1DBG_OPAQUE(fb[n]);
+   }
+
    *outW = W;
    *outH = H;
    return fb;
 }
- 
+
 u32 *Vdp1DebugRenderFrame(const u32 *addrs, int count, int *outW, int *outH, int *boxes)
 {
    return Vdp1DebugRenderFrameEx(addrs, count, outW, outH, boxes, NULL);
@@ -5055,7 +5270,7 @@ void ToggleVDP1(void)
  *
  * Capacity (p.49): {(pixels in 1 raster) - 200} per non-display raster.
  */
-static int getVdp1ErasePixelLine() {
+static int vdp1EraseCalc(int *outCycles, int *outUsable, int *outW, int *outH) {
     int is8bpp = (Vdp1Regs->TVMR & 0x1);
     int xunit  = is8bpp ? 16 : 8;
  
@@ -5109,6 +5324,9 @@ static int getVdp1ErasePixelLine() {
     int pixels_per_cycle = is8bpp ? 2 : 1;
     int total_cycles     = (area_pixels + pixels_per_cycle - 1)
                            / pixels_per_cycle;
+    if (outCycles) *outCycles = total_cycles;
+    if (outW) *outW = area_w;
+    if (outH) *outH = area_h;
  
     /* p.49: usable pixels per raster = (pixels in 1 raster) - 200.
      *
@@ -5119,9 +5337,36 @@ static int getVdp1ErasePixelLine() {
      * precisely when the bus was most contended. The erase capacity is a
      * property of the video mode, not of who currently owns the bus. */
     int usable_per_line = rasterValue - 200;
+    if (outUsable) *outUsable = usable_per_line;
     if (usable_per_line <= 0) return 0;
  
     return (total_cycles + usable_per_line - 1) / usable_per_line;
+}
+
+static int getVdp1ErasePixelLine() {
+    return vdp1EraseCalc(NULL, NULL, NULL, NULL);
+}
+
+/* Cout de l'erase/write courant (parametres verrouilles au dernier swap) face
+ * a la capacite du V-blank du manuel (ST-013-R3 p.49, Tables 4.4 et 4.5), pour
+ * le debogueur. Observationnel : ne modifie rien. */
+void Vdp1DebugGetEraseInfo(Vdp1EraseInfo *out) {
+    int cycles = 0, usable = 0, w = 0, h = 0, lines;
+    if (out == NULL) return;
+    memset(out, 0, sizeof(*out));
+    lines = vdp1EraseCalc(&cycles, &usable, &w, &h);
+    out->cycles          = (u32)cycles;
+    out->usablePerLine   = usable > 0 ? (u32)usable : 0;
+    out->areaWidth       = (u32)w;
+    out->areaHeight      = (u32)h;
+    out->linesNeeded     = (u32)lines;
+    out->linesAvailable  = (u32)MAX(0, (yabsys.MaxLineCount - 1) - (yabsys.VBlankLineCount + 1));
+    out->capacityCycles  = (u64)out->usablePerLine * out->linesAvailable;
+    out->is8bpp          = (Vdp1Regs->TVMR & 0x1) ? 1 : 0;
+    out->doubleInterlace = (Vdp1Regs->FBCR & 0x8) ? 1 : 0;
+    out->vblankErase     = Vdp1External.useVBlankErase ? 1 : 0;
+    out->lastOverrun     = Vdp1External.eraseOverrun ? 1 : 0;
+    out->lastOverrunLines = (u32)Vdp1External.eraseOverrunLines;
 }
  
 static void Vdp1EraseWrite(int id){
