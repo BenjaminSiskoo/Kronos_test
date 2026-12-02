@@ -9,6 +9,9 @@
 */
 #include "UIDebugVDP1.h"
 #include "UIDebugGfxEditor.h"
+#include "UIDebugMemUsage.h"
+#include "UIDebugStepBar.h"
+#include "UIDebugStyle.h"
 #include "UIEditsExport.h"
 #include "CommonDialogs.h"
 
@@ -39,6 +42,7 @@
 #include <QGraphicsSimpleTextItem>
 #include <QCheckBox>
 #include <QPushButton>
+#include <QProgressBar>
 #include <QFileDialog>
 #include <QPainterPath>
 #include <QImage>
@@ -247,6 +251,82 @@ double vdp1EstLoadPercent(const Vdp1CycleStats &st)
     return 100.0 * (double)(st.estCycles + st.cpuCycles) / (double)st.budgetCycles;
 }
 
+// Ventilation de l'estimation : ou passent les cycles. Le reste (pixels
+// x cycles par pixel) se decompose en pixels de base et surcout de relecture
+// du frame buffer (ST-013-R3 p.95 : ombre et demi-transparence = 6 fois plus
+// long). Chaque part est donnee en % de estCycles.
+struct Vdp1Share { const char *label; u64 cycles; };
+
+static int vdp1EstShares(const Vdp1CycleStats &st, Vdp1Share out[6])
+{
+    const u64 rmwExtra = st.estRmwPixels * 5;                 // 6 cycles au lieu de 1
+    const u64 known = st.estSetupCycles + st.estTableCycles + st.estAdjustCycles
+                    + st.estTableReadCycles + rmwExtra;
+    const u64 pixelsBase = (st.estCycles > known) ? (st.estCycles - known) : st.estPixels;
+    int n = 0;
+    out[n++] = { "pixels (1 cycle each)", pixelsBase };
+    out[n++] = { "frame buffer read (+5 per pixel)", rmwExtra };
+    out[n++] = { "line setup (8, +4 pre-clipping)", st.estSetupCycles };
+    out[n++] = { "pixel overhead (+19 % at 16 bpp)", st.estAdjustCycles };
+    out[n++] = { "Gouraud / color tables", st.estTableCycles };
+    out[n++] = { "command table reads (16 each)", st.estTableReadCycles };
+    return n;
+}
+
+static QString vdp1EstDominantText(const Vdp1CycleStats &st)
+{
+    if (st.estCycles == 0) return QString();
+    Vdp1Share sh[6];
+    const int n = vdp1EstShares(st, sh);
+    // Les trois parts les plus fortes (>= 5 %), de la plus grande a la plus petite.
+    int order[6] = { 0, 1, 2, 3, 4, 5 };
+    for (int i = 0; i < n; i++)
+        for (int j = i + 1; j < n; j++)
+            if (sh[order[j]].cycles > sh[order[i]].cycles) std::swap(order[i], order[j]);
+    QStringList parts;
+    for (int k = 0; k < 3 && k < n; k++) {
+        const double pct = 100.0 * (double)sh[order[k]].cycles / (double)st.estCycles;
+        if (pct < 5.0) break;
+        parts << QStringLiteral("%1 %2 %").arg(QString::fromLatin1(sh[order[k]].label).section(QLatin1Char('('), 0, 0).trimmed())
+                     .arg(pct, 0, 'f', 0);
+    }
+    if (parts.isEmpty()) return QString();
+    return QStringLiteral("Where the estimate goes: ") + parts.join(QStringLiteral(", "));
+}
+
+void appendCycleBreakdown(std::stringstream &s, const Vdp1CycleStats &st)
+{
+    if (st.estCycles == 0) return;
+    Vdp1Share sh[6];
+    const int n = vdp1EstShares(st, sh);
+    s << std::fixed << std::setprecision(1);
+    s << "    where the estimate goes:\n";
+    for (int i = 0; i < n; i++)
+        s << "      " << std::left << std::setw(36) << sh[i].label << std::right << std::setw(12) << sh[i].cycles
+          << "  " << std::setw(5) << (100.0 * (double)sh[i].cycles / (double)st.estCycles) << " %\n";
+    s.unsetf(std::ios::floatfield);
+}
+
+void appendEraseInfo(std::stringstream &s)
+{
+    Vdp1EraseInfo e;
+    Vdp1DebugGetEraseInfo(&e);
+    s << "  Erase/write (ST-013-R3 p.49, Tables 4.4 / 4.5): " << e.areaWidth << " x " << e.areaHeight
+      << " px, " << (e.is8bpp ? "8" : "16") << " bpp" << (e.doubleInterlace ? ", double interlace" : "") << "\n";
+    s << "    cost " << e.cycles << " cyc; V-blank capacity " << e.capacityCycles << " cyc ("
+      << e.usablePerLine << " per raster x " << e.linesAvailable << " raster(s))";
+    if (e.capacityCycles) {
+        s << std::fixed << std::setprecision(0) << "  ->  "
+          << (100.0 * (double)e.cycles / (double)e.capacityCycles) << " %";
+        s.unsetf(std::ios::floatfield);
+    }
+    s << "\n    needs " << e.linesNeeded << " raster(s) of " << e.linesAvailable
+      << (e.vblankErase ? "   (V-blank erase ON)" : "   (V-blank erase off: erase runs with the display)")
+      << (e.vblankErase && e.linesNeeded > e.linesAvailable ? "   DOES NOT FIT" : "") << "\n";
+    if (e.lastOverrun)
+        s << "    last V-blank erase overran by " << e.lastOverrunLines << " raster(s)\n";
+}
+
 void appendCyclePeriod(std::stringstream &s, const char *title, const Vdp1CycleStats &st, bool isFrame)
 {
     s << "  " << title << ": ";
@@ -268,6 +348,8 @@ void appendCyclePeriod(std::stringstream &s, const char *title, const Vdp1CycleS
     if (st.estPixels)
         s << "      " << st.estOffPixels << " line pixels walked outside the clip area ("
           << (100.0 * (double)st.estOffPixels / (double)st.estPixels) << " % of pixels)\n";
+    appendCycleBreakdown(s, st);
+    s << std::fixed << std::setprecision(1);
     s << "    emulator model = " << st.cmdCycles << " (commands) + " << st.cpuCycles
       << " (CPU stolen)  ->  " << vdp1LoadPercent(st) << " %\n";
     s.unsetf(std::ios::floatfield);
@@ -662,6 +744,7 @@ void UIDebugVDP1::updateVdp1Registers()
           << "  Neither is a hardware measurement.\n";
         appendCyclePeriod(s, "Last frame (between FB changes)", frame, true);
         appendCyclePeriod(s, "Last field", field, false);
+        appendEraseInfo(s);
         if (histCount > 0) {
             std::vector<int> est(VDP1_CYCLE_HISTORY);
             const int n = Vdp1DebugGetLoadHistory(nullptr, est.data(), nullptr, VDP1_CYCLE_HISTORY);
@@ -688,10 +771,22 @@ void UIDebugVDP1::fillCommandList()
     // Budget de la dernière image, pour la part de chaque commande, et
     // classement des commandes les plus coûteuses.
     double frameBudget = 0.0;
+    // Position de chaque commande dans le temps de trace : cycles estimes
+    // cumules (dans l'ordre de la liste) convertis en lignes de balayage.
+    // Montre ou le VDP1 en est a chaque ligne et quelle commande depasse la
+    // capacite de l'image (liste encore en cours au changement de frame
+    // buffer, BEF). Les cycles voles par le CPU ne sont pas repartis par
+    // commande : la position est un minimum.
+    u32 posCyclesPerLine = 0, posLinesPerField = 0;
+    double cumEst = 0.0;
+    int firstOverRow = -1;
+    u32 firstOverAddr = 0;
     {
         Vdp1CycleStats lastFrame;
         Vdp1DebugGetCycleStats(&lastFrame, nullptr, nullptr, nullptr, nullptr);
         frameBudget = (double)lastFrame.budgetCycles;
+        posCyclesPerLine = lastFrame.cyclesPerLine;
+        if (lastFrame.fields > 0) posLinesPerField = lastFrame.lines / lastFrame.fields;
     }
     std::vector<std::pair<u32, int>> costRank;
     // Ligne sélectionnée avant le rafraîchissement : "Image suivante"
@@ -770,11 +865,29 @@ void UIDebugVDP1::fillCommandList()
                             itemText += QStringLiteral(" (%1 %)").arg(100.0 * cost.estCycles / frameBudget, 0, 'f', 1);
                         if (cost.offPixels)
                             itemText += QStringLiteral("   off-zone ") + groupedNumber(cost.offPixels) + QStringLiteral(" px");
+                        // Position temporelle (fin de la commande dans le trace).
+                        QString posTip;
+                        if (isVdp1DrawCommand(type) && posCyclesPerLine > 0 && posLinesPerField > 0) {
+                            cumEst += (double)cost.estCycles;
+                            const u32 endLine = (u32)(cumEst / (double)posCyclesPerLine);
+                            const u32 fieldNo = endLine / posLinesPerField + 1;
+                            const u32 lineInField = endLine % posLinesPerField;
+                            const bool over = frameBudget > 0.0 && cumEst > frameBudget;
+                            itemText += QStringLiteral("   @F%1:L%2").arg(fieldNo).arg(lineInField);
+                            if (over) itemText += QStringLiteral(" OVER");
+                            posTip = QStringLiteral("\nEnds around field %1, line %2 of %3 (estimate, cumulated from the list start, CPU-stolen cycles not included)")
+                                         .arg(fieldNo).arg(lineInField).arg(posLinesPerField);
+                            if (over) {
+                                posTip += QStringLiteral("\nBeyond the frame budget: the VDP1 would still be drawing at the frame buffer change");
+                                if (firstOverRow < 0) { firstOverRow = (int)i; firstOverAddr = addr; }
+                            }
+                        }
                         costTooltip = QStringLiteral("\nCost in this draw: estimate %1 cyc, emulator model %2 cyc"
                                                      "\n%3 line(s), %4 pixel(s), %5 with frame buffer read, %6 outside the clip area%7")
                             .arg(cost.estCycles).arg(cost.kronosCycles)
                             .arg(cost.lines).arg(cost.pixels).arg(cost.rmwPixels).arg(cost.offPixels)
                             .arg(cost.executions > 1 ? QStringLiteral("\nExecuted %1 times").arg(cost.executions) : QString());
+                        costTooltip += posTip;
                         if (isVdp1DrawCommand(type))
                             costRank.push_back(std::make_pair(cost.estCycles, (int)i));
                     } else if (Vdp1DebugGetFrameRam()) {
@@ -917,6 +1030,24 @@ void UIDebugVDP1::fillCommandList()
             if (frame.runningAtSwap)
                 info += QtYabause::translate(" OVERRUN");
             infoLines << info;
+            const QString split = vdp1EstDominantText(frame);
+            if (!split.isEmpty()) infoLines << split;
+            if (firstOverRow >= 0)
+                infoLines << QStringLiteral("Estimate exceeds the frame budget at command #%1 (0x%2)")
+                                 .arg(firstOverRow).arg(firstOverAddr, 0, 16);
+        }
+        {
+            // Une seule ligne, seulement quand l'erase se fait pendant le V-blank
+            // (VBE) : c'est le cas ou la capacite du manuel (p.49) s'applique.
+            // Le detail est dans l'export (.txt).
+            Vdp1EraseInfo er;
+            Vdp1DebugGetEraseInfo(&er);
+            if (er.vblankErase && er.capacityCycles) {
+                QString e = QStringLiteral("V-blank erase: %1 % of the V-blank capacity")
+                                .arg(100.0 * er.cycles / (double)er.capacityCycles, 0, 'f', 0);
+                if (er.linesNeeded > er.linesAvailable) e += QStringLiteral(" - DOES NOT FIT");
+                infoLines << e;
+            }
         }
     }
     infoLines << (Vdp1DebugGetFrameRam()
@@ -963,6 +1094,12 @@ void UIDebugVDP1::clearVdp1Display()
 UIDebugVDP1::UIDebugVDP1(QWidget* p, YabauseLocker* lock) : QDialog(p), mLock(lock)
 {
     setupUi(this);
+
+    // Barre de pas, au-dessus de la rangee de boutons du bas.
+    mStepBar = new UIDebugStepBar(this);
+    mStepBar->setUsable(mLock != NULL);
+    mStepBar->onMoved = [this]() { fillCommandList(); };
+    verticalLayout_12->insertWidget(verticalLayout_12->count() - 1, mStepBar);
 
     // L'option reste active apres la fermeture de la fenetre : la refleter.
     cbBillDetailed->blockSignals(true);
@@ -1013,10 +1150,20 @@ UIDebugVDP1::UIDebugVDP1(QWidget* p, YabauseLocker* lock) : QDialog(p), mLock(lo
     // après le premier "Image suivante" -- au lieu de la VRAM vivante.
     Vdp1DebugSetCapture(1);
 
-    // Graphe de charge à droite du bandeau (horizontalLayout_info, .ui).
+    // Graphe de charge : a droite de la barre de pas, sur la meme ligne que
+    // les boutons d'avance (et non plus dans le bandeau d'information).
     mLoadGraph = new Vdp1LoadGraph(this);
     mLoadGraph->setToolTip(QString());
-    horizontalLayout_info->addWidget(mLoadGraph, 2);
+    mLoadGraph->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    mLoadGraph->setFixedWidth(340);
+    {
+        QHBoxLayout *barRow = new QHBoxLayout();
+        barRow->setContentsMargins(0, 0, 0, 0);
+        verticalLayout_12->removeWidget(mStepBar);
+        barRow->addWidget(mStepBar, 1);
+        barRow->addWidget(mLoadGraph, 0);
+        verticalLayout_12->insertLayout(verticalLayout_12->count() - 1, barRow);
+    }
 
     // Liste des commandes : la colonne Jump, en premier, a la largeur de
     // son contenu ; la colonne Command prend le reste, si bien que les deux
@@ -1100,6 +1247,7 @@ UIDebugVDP1::~UIDebugVDP1()
         mMapView = nullptr;
         mMapInfo = nullptr;
         mMapSummary = nullptr;
+        mMapBar = nullptr;
         mMapSelItems.clear();
     }
     if (mFrameDlg) {
@@ -1521,14 +1669,30 @@ bool UIDebugVDP1::eventFilter(QObject *watched, QEvent *event)
             break;
         }
         case QEvent::Resize:
-            fitFrame();
+            // Plus d'ajustement force : le zoom choisi est conserve. Seule la
+            // case « Auto-fit » (decochee par defaut) le refait.
+            if (mFrameCbAuto && mFrameCbAuto->isChecked())
+                fitFrame();
             break;
         case QEvent::Wheel:
         {
+            // Molette = zoom autour du curseur (continu, 0.1x a 128x). Maj :
+            // pas fin. Le defilement se fait au bouton milieu ou droit.
             QWheelEvent *we = static_cast<QWheelEvent*>(event);
-            if (we->modifiers() & Qt::ControlModifier) {
-                const double f = (we->angleDelta().y() > 0) ? 1.15 : 1.0 / 1.15;
-                mFrameView->scale(f, f);
+            const double steps = we->angleDelta().y() / 120.0;
+            const double base = (we->modifiers() & Qt::ShiftModifier) ? 1.05 : 1.25;
+            setFrameScale(mFrameView->transform().m11() * std::pow(base, steps), true);
+            return true;
+        }
+        case QEvent::Leave:
+            updateFrameHover(-1);
+            break;
+        case QEvent::MouseButtonRelease:
+        {
+            QMouseEvent *me = static_cast<QMouseEvent*>(event);
+            if (mFramePanning && (me->button() == Qt::MiddleButton || me->button() == Qt::RightButton)) {
+                mFramePanning = false;
+                mFrameView->viewport()->unsetCursor();
                 return true;
             }
             break;
@@ -1537,6 +1701,20 @@ bool UIDebugVDP1::eventFilter(QObject *watched, QEvent *event)
         case QEvent::MouseButtonPress:
         {
             QMouseEvent *me = static_cast<QMouseEvent*>(event);
+            if (event->type() == QEvent::MouseButtonPress &&
+                (me->button() == Qt::MiddleButton || me->button() == Qt::RightButton)) {
+                mFramePanning = true;
+                mFramePanLast = me->pos();
+                mFrameView->viewport()->setCursor(Qt::ClosedHandCursor);
+                return true;
+            }
+            if (event->type() == QEvent::MouseMove && mFramePanning) {
+                const QPoint d = me->pos() - mFramePanLast;
+                mFramePanLast = me->pos();
+                mFrameView->horizontalScrollBar()->setValue(mFrameView->horizontalScrollBar()->value() - d.x());
+                mFrameView->verticalScrollBar()->setValue(mFrameView->verticalScrollBar()->value() - d.y());
+                return true;
+            }
             const QPointF sp = mFrameView->mapToScene(me->pos());
             const int x = (int)std::floor(sp.x()), y = (int)std::floor(sp.y());
             const int idx = commandAtFramePoint(x, y);
@@ -1544,6 +1722,7 @@ bool UIDebugVDP1::eventFilter(QObject *watched, QEvent *event)
                 if (me->button() == Qt::LeftButton && idx >= 0)
                     syncOnVdp1Entry(idx);
             } else {
+                updateFrameHover(idx);
                 QString t = QString("(%1, %2)").arg(x).arg(y);
                 if (idx >= 0 && idx < commandCount())
                     t += "   " + QtYabause::translate("Command #%1 at 0x%2: %3")
@@ -1640,10 +1819,13 @@ bool UIDebugVDP1::eventFilter(QObject *watched, QEvent *event)
 //  à leurs coordonnées, avec la commande sélectionnée encadrée, pour voir à
 //  quoi correspond chaque ligne. Cliquer un sprite sélectionne sa commande.
 //
-//  Ce n'est pas le rendu du VDP1 : pas de calcul de couleur (demi-
-//  transparence, ombre, Gouraud), ni mesh, ni clipping utilisateur ; les
-//  scaled/distorted sprites sont plaqués par échantillonnage direct. Voir
-//  Vdp1DebugRenderFrame (vdp1.c).
+//  Ce n'est pas le rendu exact du VDP1 : le calcul de couleur (ombre, demi-
+//  luminance, demi-transparence, Gouraud), le mesh et le clipping utilisateur
+//  sont dessinés avec les formules des shaders, mais HSS et MON sont ignorés
+//  et les scaled/distorted sprites sont plaqués par échantillonnage direct.
+//  Voir Vdp1DebugRenderFrameEx (vdp1.c).
+//  Vue : molette = zoom au curseur, bouton milieu/droit = défilement, boutons
+//  - / + / Fit / 1:1 ; l'ajustement automatique est optionnel.
 // ============================================================
 void UIDebugVDP1::on_pbFramePreview_clicked()
 {
@@ -1661,7 +1843,9 @@ void UIDebugVDP1::on_pbFramePreview_clicked()
         mFrameView->setMouseTracking(true);
         mFrameView->viewport()->setMouseTracking(true);
         mFrameView->viewport()->installEventFilter(this);
-        mFrameView->setToolTip(QtYabause::translate("Ctrl+wheel to zoom, click a sprite to select its command"));
+        mFrameView->setToolTip(QtYabause::translate("Wheel: zoom at the cursor (Shift = fine). Middle or right button drag: pan. Click: select the command under the cursor."));
+        mFrameView->setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
+        mFrameView->setResizeAnchor(QGraphicsView::NoAnchor);
         lay->addWidget(mFrameView, 1);
 
         // Options d'affichage de la commande selectionnee.
@@ -1672,14 +1856,45 @@ void UIDebugVDP1::on_pbFramePreview_clicked()
         mFrameCbFill->setToolTip(QtYabause::translate("Translucent fill of the area covered by the quad"));
         mFrameCbLabels = new QCheckBox(QtYabause::translate("Labels"), mFrameDlg);
         mFrameCbLabels->setToolTip(QtYabause::translate("Vertices A B C D (as written in the command) and command number / address"));
+        mFrameCbAll = new QCheckBox(QtYabause::translate("All shapes"), mFrameDlg);
+        mFrameCbAll->setToolTip(QtYabause::translate("Outline every primitive with its real shape: normal sprite (cyan), scaled (green), distorted (yellow), polygon (orange), polyline (red), line (violet)"));
+        mFrameCbAuto = new QCheckBox(QtYabause::translate("Auto-fit"), mFrameDlg);
+        mFrameCbAuto->setToolTip(QtYabause::translate("Refit the zoom each time the window is resized (off: your zoom is kept)"));
         mFrameCbOutline->setChecked(true);
         mFrameCbFill->setChecked(true);
         mFrameCbLabels->setChecked(true);
+        mFrameCbAll->setChecked(true);
+        mFrameCbAuto->setChecked(false);
         opt->addWidget(mFrameCbOutline);
         opt->addWidget(mFrameCbFill);
         opt->addWidget(mFrameCbLabels);
+        opt->addWidget(mFrameCbAll);
         opt->addStretch(1);
+        // Zoom : - / + / Fit / 1:1, plus le facteur courant.
+        QPushButton *bMinus = new QPushButton(QStringLiteral("-"), mFrameDlg);
+        QPushButton *bPlus  = new QPushButton(QStringLiteral("+"), mFrameDlg);
+        QPushButton *bFit   = new QPushButton(QtYabause::translate("Fit"), mFrameDlg);
+        QPushButton *b11    = new QPushButton(QStringLiteral("1:1"), mFrameDlg);
+        bMinus->setFixedWidth(30);
+        bPlus->setFixedWidth(30);
+        bFit->setToolTip(QtYabause::translate("Fit the whole image in the window"));
+        b11->setToolTip(QtYabause::translate("Actual size (one VDP1 pixel = one screen pixel)"));
+        mFrameZoomLbl = new QLabel(QStringLiteral("x1"), mFrameDlg);
+        mFrameZoomLbl->setMinimumWidth(54);
+        mFrameZoomLbl->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        opt->addWidget(bMinus);
+        opt->addWidget(mFrameZoomLbl);
+        opt->addWidget(bPlus);
+        opt->addWidget(bFit);
+        opt->addWidget(b11);
+        opt->addWidget(mFrameCbAuto);
         lay->addLayout(opt);
+        connect(bMinus, &QPushButton::clicked, this, [this]() { setFrameScale(mFrameView->transform().m11() / 1.5, false); });
+        connect(bPlus,  &QPushButton::clicked, this, [this]() { setFrameScale(mFrameView->transform().m11() * 1.5, false); });
+        connect(bFit,   &QPushButton::clicked, this, [this]() { fitFrame(); });
+        connect(b11,    &QPushButton::clicked, this, [this]() { setFrameScale(1.0, false); });
+        connect(mFrameCbAuto, &QCheckBox::toggled, this, [this](bool on) { if (on) fitFrame(); });
+        connect(mFrameCbAll, &QCheckBox::toggled, this, [this](bool) { updateFrameAllShapes(); });
         connect(mFrameCbOutline, &QCheckBox::toggled, this, [this](bool) { updateFrameSelection(); });
         connect(mFrameCbFill,    &QCheckBox::toggled, this, [this](bool) { updateFrameSelection(); });
         connect(mFrameCbLabels,  &QCheckBox::toggled, this, [this](bool) { updateFrameSelection(); });
@@ -1693,7 +1908,12 @@ void UIDebugVDP1::on_pbFramePreview_clicked()
     mFrameDlg->show();
     mFrameDlg->raise();
     mFrameDlg->activateWindow();
-    fitFrame();
+    // Ajustement une seule fois (premiere ouverture, ou toile de taille
+    // differente) : rouvrir la fenetre ne doit pas perdre le zoom choisi.
+    if (mFrameNeedFit) {
+        fitFrame();
+        mFrameNeedFit = false;
+    }
 }
 
 void UIDebugVDP1::refreshFramePreview()
@@ -1701,9 +1921,14 @@ void UIDebugVDP1::refreshFramePreview()
     if (!mFrameDlg) return;
 
     QGraphicsScene *sc = mFrameView->scene();
+    const QSize prevSize = mFrameImage.size();
     sc->clear();
     clearFrameItems();
     mFrameImage = QImage();
+    mFrameTypes.assign(mCmdAddrs.size(), 0);
+    if (u8 *typeRam = Vdp1DebugGetRam())
+        for (size_t k = 0; k < mCmdAddrs.size(); k++)
+            mFrameTypes[k] = (int)(T1ReadWord(typeRam, mCmdAddrs[k] & 0x7FFFF) & 0xF);
     mFrameBoxes.assign(mCmdAddrs.size() * 4, 0);
     mFrameQuads.assign(mCmdAddrs.size() * 8, 0);
 
@@ -1722,6 +1947,17 @@ void UIDebugVDP1::refreshFramePreview()
         sc->addRect(r, border, Qt::NoBrush)->setZValue(-1);
         QGraphicsPixmapItem *pix = sc->addPixmap(QPixmap::fromImage(mFrameImage));
         pix->setTransformationMode(Qt::FastTransformation);
+        if (mFrameImage.size() != prevSize)
+            mFrameNeedFit = true;
+
+        // Primitive sous le curseur (jaune), sous la selection.
+        QPen hovPen(QColor(255, 235, 0));
+        hovPen.setCosmetic(true);
+        hovPen.setWidth(2);
+        hovPen.setJoinStyle(Qt::RoundJoin);
+        mFrameHover = sc->addPolygon(QPolygonF(), hovPen, QBrush(QColor(255, 235, 0, 55)));
+        mFrameHover->setZValue(8);
+        mFrameHover->setVisible(false);
 
         // Boite englobante (pointillee) : emprise de la commande, avant clipping.
         QPen boxPen(QColor(255, 0, 255, 200));
@@ -1768,18 +2004,22 @@ void UIDebugVDP1::refreshFramePreview()
 
         mFrameInfo->setText(QtYabause::translate("%1 x %2 px (system clipping)").arg(w).arg(h)
             + "   |   "
-            + QtYabause::translate("Approximation: no color calculation, mesh or user clipping"));
+            + QtYabause::translate("Approximation: color calculation, Gouraud, mesh and user clipping drawn; HSS and MON ignored"));
     }
     else
     {
         sc->setSceneRect(QRectF());
         mFrameInfo->setText(QtYabause::translate("Nothing to draw"));
     }
+    updateFrameAllShapes();
     updateFrameSelection();
 }
 
 void UIDebugVDP1::clearFrameItems()
 {
+    mFrameHover = nullptr;
+    mFrameAllBack = nullptr;
+    for (int i = 0; i < 6; i++) mFrameAll[i] = nullptr;
     mFrameSel = nullptr;
     mFrameQuad = nullptr;
     mFrameQuadBack = nullptr;
@@ -1869,9 +2109,115 @@ void UIDebugVDP1::updateFrameSelection()
     }
     // Sprite hors du clipping système : le cadre reste visible, la vue
     // s'étend pour l'inclure plutôt que de le perdre hors champ.
-    mFrameView->scene()->setSceneRect(
-        QRectF(0, 0, mFrameImage.width(), mFrameImage.height()).united(mFrameSel->rect()));
-    mFrameView->ensureVisible(mFrameSel->rect(), 8, 8);
+    const QRectF wanted = QRectF(0, 0, mFrameImage.width(), mFrameImage.height()).united(mFrameSel->rect());
+    if (mFrameView->scene()->sceneRect() != wanted)
+        mFrameView->scene()->setSceneRect(wanted);
+    // On ne fait defiler la vue que si la commande est entierement hors
+    // champ : avant, chaque selection recentrait l'image et faisait sauter
+    // le zoom/la position choisis.
+    const QRectF vis = mFrameView->mapToScene(mFrameView->viewport()->rect()).boundingRect();
+    if (!vis.intersects(mFrameSel->rect()))
+        mFrameView->ensureVisible(mFrameSel->rect(), 8, 8);
+}
+
+void UIDebugVDP1::updateFrameAllShapes()
+{
+    if (!mFrameView) return;
+    QGraphicsScene *sc = mFrameView->scene();
+    if (mFrameAllBack) { sc->removeItem(mFrameAllBack); delete mFrameAllBack; mFrameAllBack = nullptr; }
+    for (int g = 0; g < 6; g++)
+        if (mFrameAll[g]) { sc->removeItem(mFrameAll[g]); delete mFrameAll[g]; mFrameAll[g] = nullptr; }
+    if (!mFrameCbAll || !mFrameCbAll->isChecked() || mFrameImage.isNull()) return;
+
+    QPainterPath paths[6], all;
+    const int n = (int)mFrameBoxes.size() / 4;
+    for (int i = 0; i < n && (size_t)(8 * i + 7) < mFrameQuads.size() && (size_t)i < mFrameTypes.size(); i++) {
+        const int *b = &mFrameBoxes[4 * i];
+        if (b[2] < b[0]) continue;                      // rien de trace
+        const int *q = &mFrameQuads[8 * i];
+        const int t = mFrameTypes[i];
+        QPointF p[4];
+        for (int k = 0; k < 4; k++) p[k] = QPointF(q[2 * k] + 0.5, q[2 * k + 1] + 0.5);
+        int g;
+        QPainterPath sub;
+        switch (t) {
+            case 0:  g = 0; break;
+            case 1:  g = 1; break;
+            case 2:
+            case 3:  g = 2; break;
+            case 4:  g = 3; break;
+            case 6:  g = 5; break;
+            default: g = 4; break;                      // 5, 7 : polyligne
+        }
+        sub.moveTo(p[0]);
+        if (t == 6) {
+            sub.lineTo(p[1]);                           // ligne : A-B
+        } else {
+            sub.lineTo(p[1]); sub.lineTo(p[2]); sub.lineTo(p[3]);
+            sub.closeSubpath();                         // la polyligne se referme aussi (D-A)
+        }
+        paths[g].addPath(sub);
+        all.addPath(sub);
+    }
+    static const QColor col[6] = {
+        QColor(0, 200, 255), QColor(80, 225, 80), QColor(255, 210, 0),
+        QColor(255, 140, 0), QColor(255, 80, 80), QColor(205, 130, 255)
+    };
+    QPen backPen(QColor(0, 0, 0, 150));
+    backPen.setCosmetic(true);
+    backPen.setWidth(3);
+    backPen.setJoinStyle(Qt::RoundJoin);
+    mFrameAllBack = sc->addPath(all, backPen, Qt::NoBrush);
+    mFrameAllBack->setZValue(4);
+    for (int g = 0; g < 6; g++) {
+        QPen pen(col[g]);
+        pen.setCosmetic(true);
+        pen.setWidth(1);
+        pen.setJoinStyle(Qt::RoundJoin);
+        mFrameAll[g] = sc->addPath(paths[g], pen, Qt::NoBrush);
+        mFrameAll[g]->setZValue(5);
+    }
+}
+
+void UIDebugVDP1::updateFrameHover(int idx)
+{
+    if (!mFrameHover) return;
+    if (idx < 0 || idx == currentCommandRow() ||
+        (size_t)(8 * idx + 7) >= mFrameQuads.size() || (size_t)(4 * idx + 3) >= mFrameBoxes.size() ||
+        mFrameBoxes[4 * idx + 2] < mFrameBoxes[4 * idx]) {
+        mFrameHover->setVisible(false);
+        return;
+    }
+    const int *q = &mFrameQuads[8 * idx];
+    QPolygonF poly;
+    for (int k = 0; k < 4; k++)
+        poly << QPointF(q[2 * k] + 0.5, q[2 * k + 1] + 0.5);
+    mFrameHover->setPolygon(poly);
+    mFrameHover->setVisible(true);
+}
+
+void UIDebugVDP1::updateFrameZoomLabel()
+{
+    if (!mFrameZoomLbl || !mFrameView) return;
+    const double s = mFrameView->transform().m11();
+    mFrameZoomLbl->setText(s >= 10.0 ? QStringLiteral("x%1").arg(s, 0, 'f', 0)
+                                     : QStringLiteral("x%1").arg(s, 0, 'f', 2));
+}
+
+// Zoom borne a [0.1, 128]. atCursor : le point sous la souris reste fixe
+// (molette) ; sinon le centre de la vue (boutons - / +).
+void UIDebugVDP1::setFrameScale(double s, bool atCursor)
+{
+    if (!mFrameView) return;
+    const double cur = mFrameView->transform().m11();
+    s = std::min(std::max(s, 0.1), 128.0);
+    if (cur > 0.0 && std::fabs(s - cur) > 1e-9) {
+        const double f = s / cur;
+        mFrameView->setTransformationAnchor(atCursor ? QGraphicsView::AnchorUnderMouse
+                                                     : QGraphicsView::AnchorViewCenter);
+        mFrameView->scale(f, f);
+    }
+    updateFrameZoomLabel();
 }
 
 void UIDebugVDP1::fitFrame()
@@ -1885,17 +2231,62 @@ void UIDebugVDP1::fitFrame()
     const double s = (s0 >= 1.0) ? std::floor(s0) : (s0 > 0.0 ? s0 : 1.0);
     mFrameView->scale(s, s);
     mFrameView->centerOn(mFrameImage.width() / 2.0, mFrameImage.height() / 2.0);
+    updateFrameZoomLabel();
 }
 
-// Commande dessinée en dernier (donc visible au-dessus) dont l'emprise
-// contient (x, y). -1 si aucune.
+// Distance d'un point a un segment.
+static double frameSegDist(const QPointF &p, const QPointF &a, const QPointF &b)
+{
+    const QPointF ab = b - a;
+    const double len2 = ab.x() * ab.x() + ab.y() * ab.y();
+    double t = 0.0;
+    if (len2 > 0.0)
+        t = std::min(1.0, std::max(0.0, ((p.x() - a.x()) * ab.x() + (p.y() - a.y()) * ab.y()) / len2));
+    const QPointF d = p - (a + ab * t);
+    return std::sqrt(d.x() * d.x() + d.y() * d.y());
+}
+
+// Commande dessinée en dernier (donc visible au-dessus) dont la FORME contient
+// (x, y) : rectangle pour les sprites normaux et scaled, quadrilatere reel
+// pour distorted et polygone, segments pour lignes et polylignes (tolerance
+// d'environ 3 pixels ecran). Plus la simple boite englobante : un quad penche
+// ou une ligne diagonale n'accrochait que du vide. -1 si aucune.
 int UIDebugVDP1::commandAtFramePoint(int x, int y) const
 {
+    const double scale = mFrameView ? std::max(0.1, mFrameView->transform().m11()) : 1.0;
+    const double tol = std::max(0.75, 3.0 / scale);
+    const QPointF pt(x + 0.5, y + 0.5);
     for (int i = (int)mFrameBoxes.size() / 4 - 1; i >= 0; i--)
     {
         const int *b = &mFrameBoxes[4 * i];
-        if (b[2] >= b[0] && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3])
-            return i;
+        if (b[2] < b[0]) continue;
+        if (pt.x() < b[0] - tol || pt.x() > b[2] + 1 + tol ||
+            pt.y() < b[1] - tol || pt.y() > b[3] + 1 + tol)
+            continue;
+        const int t = ((size_t)i < mFrameTypes.size()) ? mFrameTypes[i] : 0;
+        if (t == 0 || t == 1) {
+            if (pt.x() >= b[0] && pt.x() <= b[2] + 1 && pt.y() >= b[1] && pt.y() <= b[3] + 1)
+                return i;
+            continue;
+        }
+        if ((size_t)(8 * i + 7) >= mFrameQuads.size()) continue;
+        const int *q = &mFrameQuads[8 * i];
+        QPointF p[4];
+        for (int k = 0; k < 4; k++) p[k] = QPointF(q[2 * k] + 0.5, q[2 * k + 1] + 0.5);
+        if (t == 6) {
+            if (frameSegDist(pt, p[0], p[1]) <= tol) return i;
+            continue;
+        }
+        if (t == 5 || t == 7) {
+            for (int k = 0; k < 4; k++)
+                if (frameSegDist(pt, p[k], p[(k + 1) & 3]) <= tol) return i;
+            continue;
+        }
+        QPolygonF poly;
+        poly << p[0] << p[1] << p[2] << p[3];
+        if (poly.containsPoint(pt, Qt::OddEvenFill)) return i;
+        for (int k = 0; k < 4; k++)
+            if (frameSegDist(pt, p[k], p[(k + 1) & 3]) <= tol) return i;
     }
     return -1;
 }
@@ -1911,11 +2302,23 @@ void UIDebugVDP1::on_pbVramMap_clicked()
     {
         mMapDlg = new QDialog(this);
         mMapDlg->setWindowTitle(QtYabause::translate("VDP1 VRAM Map"));
-        mMapDlg->resize(1180, 720);
+        mMapDlg->resize(1180, 740);
+        mMapDlg->setStyleSheet(DbgStyle::sheet());
 
         QVBoxLayout *lay = new QVBoxLayout(mMapDlg);
+        lay->setContentsMargins(16, 14, 16, 12);
+        lay->setSpacing(8);
+
+        QLabel *mapTitle = new QLabel(QtYabause::translate("VDP1 VRAM Map"), mMapDlg);
+        mapTitle->setObjectName(QStringLiteral("title"));
+        QLabel *mapSub = new QLabel(QtYabause::translate("What the current command list references in the 512 KB of VDP1 VRAM."), mMapDlg);
+        mapSub->setObjectName(QStringLiteral("subtitle"));
+        lay->addWidget(mapTitle);
+        lay->addWidget(mapSub);
 
         QLabel *legend = new QLabel(mMapDlg);
+        legend->setObjectName(QStringLiteral("metric"));
+        legend->setWordWrap(true);
         legend->setTextFormat(Qt::RichText);
         QString html;
         const int types[6] = { VDP1_BLK_TABLE, VDP1_BLK_TEX4, VDP1_BLK_TEX8, VDP1_BLK_TEX16, VDP1_BLK_GOURAUD, VDP1_BLK_CLUT };
@@ -1947,6 +2350,7 @@ void UIDebugVDP1::on_pbVramMap_clicked()
         opts->addWidget(mMapCbCost);
         opts->addStretch(1);
         QPushButton *pbExp = new QPushButton(QtYabause::translate("Export PNG..."), mMapDlg);
+        pbExp->setObjectName(QStringLiteral("flat"));
         connect(pbExp, &QPushButton::clicked, this, [this]() {
             const QString fn = QFileDialog::getSaveFileName(mMapDlg, QtYabause::translate("Export VRAM map"),
                                                             QStringLiteral("vdp1_vram_map.png"), QStringLiteral("PNG (*.png)"));
@@ -1963,6 +2367,12 @@ void UIDebugVDP1::on_pbVramMap_clicked()
         });
         opts->addWidget(pbExp);
         lay->addLayout(opts);
+
+        mMapBar = new QProgressBar(mMapDlg);
+        mMapBar->setRange(0, 100);
+        mMapBar->setFormat(QtYabause::translate("VRAM referenced by this command list: %p% of 512 KB"));
+        mMapBar->setToolTip(QtYabause::translate("Share of the 512 KB of VDP1 VRAM covered by command tables, textures, Gouraud tables and color tables used by the list (overlaps counted once)"));
+        lay->addWidget(mMapBar);
 
         mMapView = new QGraphicsView(mMapDlg);
         mMapView->setScene(new QGraphicsScene(mMapDlg));
@@ -1985,6 +2395,17 @@ void UIDebugVDP1::on_pbVramMap_clicked()
     mMapDlg->show();
     mMapDlg->raise();
     mMapDlg->activateWindow();
+}
+
+void UIDebugVDP1::on_pbUsage_clicked()
+{
+    UIDebugMemUsage dlg(this);
+    dlg.exec();
+    // la fenetre a pu faire avancer l'emulation
+    if (mStepBar) {
+        mStepBar->setUsable(mLock != NULL);
+        fillCommandList();
+    }
 }
 
 void UIDebugVDP1::refreshVramMap()
@@ -2191,6 +2612,7 @@ void UIDebugVDP1::refreshVramMap()
     }
 
     // Resume d'occupation.
+    if (mMapBar) mMapBar->setValue((int)(100.0 * used / 0x80000 + 0.5));
     quint32 bytes[6] = { 0, 0, 0, 0, 0, 0 };
     int counts[6] = { 0, 0, 0, 0, 0, 0 };
     for (int bi = 0; bi < nb; bi++) {
@@ -2358,6 +2780,7 @@ void UIDebugVDP1::on_pbNextButton_clicked()
 
         mLock->step();
         fillCommandList();
+        if (mStepBar) mStepBar->setUsable(true);
 
         QApplication::restoreOverrideCursor();
         pbNextButton->setEnabled(true);
