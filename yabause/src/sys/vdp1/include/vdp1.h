@@ -276,6 +276,42 @@ void Vdp1DebugSetCapture(int enable);
  * EDSR.CEF/BEF) et peut changer le comportement des jeux. */
 void Vdp1DebugSetBillDetailed(int enable);
 int Vdp1DebugGetBillDetailed(void);
+
+/* Carte de la VRAM VDP1 : ce que la liste de commandes reference.
+ * Vdp1DebugGetVramMap() parcourt les commandes addrs[0..count-1] (celles de
+ * Vdp1DebugGetCommandList) et range dans blocks[] un bloc par zone distincte :
+ *  - table de commande (0x20 octets, une par adresse, y compris Draw End et
+ *    commandes sautees) ;
+ *  - texture d'un sprite (types 0-3, non sautes) : taille selon le mode de
+ *    couleur CMDPMOD bits 5-3 (0-1 : 4 bpp, 2-4 : 8 bpp, autre : 16 bpp) ;
+ *  - table de couleurs (mode 1, CMDCOLR x 8, 16 couleurs de 16 bits = 32 octets) ;
+ *  - table Gouraud (CMDPMOD bit 2, CMDGRDA x 8, 4 mots = 8 octets).
+ * Une zone referencee par plusieurs commandes (meme adresse, taille et type)
+ * n'est rangee qu'une fois : refCount les compte, firstCmd est l'indice (dans
+ * addrs) de la premiere. refs[] associe chaque commande a ses blocs. Renvoie
+ * le nombre de blocs ; *numRefs = nombre d'entrees de refs[]. Les tableaux
+ * pleins sont tronques sans erreur. */
+#define VDP1_BLK_TABLE   0
+#define VDP1_BLK_TEX4    1
+#define VDP1_BLK_TEX8    2
+#define VDP1_BLK_TEX16   3
+#define VDP1_BLK_GOURAUD 4
+#define VDP1_BLK_CLUT    5
+typedef struct {
+   u32 addr;       /* adresse de debut dans la VRAM VDP1 */
+   u32 size;       /* octets (borne a la fin des 512 Ko) */
+   int type;       /* VDP1_BLK_* */
+   int w, h;       /* textures : dimensions en pixels, sinon 0 */
+   int firstCmd;   /* indice de la premiere commande qui y fait reference */
+   int refCount;   /* nombre de references */
+} Vdp1VramBlock;
+typedef struct { int block; int cmd; } Vdp1VramRef;
+
+/* Type de lien de la commande en addr (CMDCTRL bits 13-12) : 0 NEXT, 1 ASSIGN,
+ * 2 CALL, 3 RETURN ; -1 si la VRAM n'est pas disponible. */
+int Vdp1DebugGetLinkType(u32 addr);
+int Vdp1DebugGetVramMap(const u32 *addrs, int count, Vdp1VramBlock *blocks, int maxBlocks,
+                        Vdp1VramRef *refs, int maxRefs, int *numRefs);
 u8 *Vdp1DebugGetFrameRam(void);
 /* Memoire lue par toutes les fonctions Vdp1Debug* : l'instantane s'il existe,
  * la VRAM vivante sinon (jamais NULL une fois le VDP1 initialise). */
@@ -368,6 +404,11 @@ typedef struct {
    u32 listsEnded;     /* listes terminees par le bit de fin                */
    u32 listsAborted;   /* listes interrompues (PTMR, bascule PTMR=2, ...)   */
    u32 runningAtSwap;  /* image : liste encore en cours a la bascule        */
+   /* Ventilation de estCycles (le reste = pixels x cycles par pixel) :        */
+   u64 estSetupCycles;      /* mise en place des lignes (8, +4 pre-clipping)   */
+   u64 estTableCycles;      /* tables Gouraud et de couleurs                   */
+   u64 estAdjustCycles;     /* surcout des pixels (+48/256 en 16 bits)         */
+   u64 estTableReadCycles;  /* lecture des tables de commande (16 chacune)     */
 } Vdp1CycleStats;
 
 #define VDP1_CYCLE_HISTORY 120
@@ -404,6 +445,27 @@ typedef struct {
 /* Renvoie 1 et remplit *out si la commande en addr a ete executee dans le
  * trace capture, 0 sinon (liste interrompue avant elle, capture inactive). */
 int Vdp1DebugGetCommandCost(u32 addr, Vdp1CommandCost *out);
+
+/* Erase/write face a la capacite du V-blank (ST-013-R3 p.49, Tables 4.4 / 4.5).
+ * capacityCycles = (pixels par raster - 200) x lignes hors affichage ; cycles =
+ * cout de l'erase courant (2 pixels par cycle a 8 bits/pixel). lastOverrun /
+ * lastOverrunLines : resultat du dernier erase V-blank (Vdp1External). */
+typedef struct {
+   u32 cycles;           /* cout de l'erase/write courant                     */
+   u32 usablePerLine;    /* pixels utilisables par raster hors affichage      */
+   u32 linesNeeded;      /* lignes de V-blank necessaires                     */
+   u32 linesAvailable;   /* lignes de V-blank disponibles                     */
+   u64 capacityCycles;   /* usablePerLine x linesAvailable                    */
+   u32 areaWidth;        /* zone effacee, pixels (apres rectangle degenere)   */
+   u32 areaHeight;
+   u8  is8bpp;
+   u8  doubleInterlace;
+   u8  vblankErase;      /* VBE : l'erase se fait pendant le V-blank          */
+   u8  lastOverrun;
+   u32 lastOverrunLines;
+} Vdp1EraseInfo;
+
+void Vdp1DebugGetEraseInfo(Vdp1EraseInfo *out);
 
 #ifdef __cplusplus
 }
