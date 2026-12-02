@@ -169,6 +169,18 @@ typedef struct
 extern yabsys_struct yabsys;
 
 int YabauseEmulate(void);
+
+/* Emulation par tranches pour le debogueur : au plus maxDecilines pas de
+ * 1/YabauseSliceDecilinesPerLine() de ligne (-1 = jusqu'a la fin de l'image),
+ * le reste de l'image est repris a l'appel suivant. YabauseEmulate() equivaut
+ * a YabauseEmulateSlice(-1). */
+int YabauseEmulateSlice(int maxDecilines);
+int YabauseSliceIsMidFrame(void);
+int YabauseSliceGetPosition(void);   /* ligne * pas par ligne + pas ; 0 entre deux images */
+int YabauseSliceGetLength(void);     /* nombre de pas de l'image */
+int YabauseSliceDecilinesPerLine(void);
+int YabauseSliceRunTo(int pos);      /* -1 si pos est deja passee */
+int YabauseSliceNextEvent(int ev);   /* 0 HBlank-OUT, 1 HBlank-IN, 2 VBlank-IN, 3 VBlank-OUT ; -1 si aucun */
 extern void resetSyncVideo(void);
 
 extern void dropFrameDisplay();
