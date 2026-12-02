@@ -1031,7 +1031,7 @@ static u16 ScuDmaReadSourceWord(u32 addr)
              | (u16)DMAMappedMemoryReadByte(addr + 1));
 }
 
-void SucDmaExec(scudmainfo_struct * dma, int * time ) {
+static void SucDmaExecRaw(scudmainfo_struct * dma, int * time ) {
   //LOG("DoDMA src=%08X,dst=%08X,size=%d, ra:%d/wa:%d flame=%d:%d\n",
   //  dma->ReadAddress, dma->WriteAddress, dma->TransferNumber, dma->ReadAdd, dma->WriteAdd, yabsys.frame_count, yabsys.LineCount);
   u32 cycle = 0;
@@ -1409,6 +1409,73 @@ static void ScuDmaEndDelayTick(scudmainfo_struct * dma, u32 timing) {
     ScuDmaEndPending[dma->id] = 0;
     ScuDmaSendEnd(dma->mode);
   }
+}
+
+/* ---- Statistiques d'occupation des bus et des DMA (voir ScuBusFrame) ---- */
+static ScuBusFrame scuBusCur;
+static ScuBusFrame scuBusHist[SCU_BUS_HISTORY];
+static int scuBusCount = 0;
+static int scuBusPos = 0;
+
+/* 0 bus CPU (Work RAM), 1 A-Bus, 2 B-Bus, -1 autre. */
+static int ScuBusOf(u32 a) {
+  a &= 0x1FFFFFFF;
+  if (((a >= 0x06000000) && (a < 0x08000000)) || ((a >= 0x00200000) && (a < 0x00300000))) return 0;
+  if ((a >= 0x02000000) && (a <= 0x058FFFFF)) return 1;
+  if ((a >= 0x05A00000) && (a <= 0x05FBFFFF)) return 2;
+  return -1;
+}
+
+static void SucDmaExec(scudmainfo_struct * dma, int * time) {
+  const int t0 = *time;
+  const s32 n0 = dma->TransferNumber;
+  const int rb = ScuBusOf(dma->ReadAddress);
+  const int wb = ScuBusOf(dma->WriteAddress);
+  SucDmaExecRaw(dma, time);
+  if ((dma->id >= 1) && (dma->id <= 3)) {
+    const int lv = dma->id - 1;
+    if (t0 > *time) scuBusCur.dmaBusy[lv] += (u32)(t0 - *time);
+    if (n0 > dma->TransferNumber) {
+      const u32 moved = (u32)(n0 - dma->TransferNumber);
+      scuBusCur.dmaBytes[lv] += moved;
+      if (rb >= 0) scuBusCur.busBytes[rb] += moved;
+      if (wb >= 0) scuBusCur.busBytes[wb] += moved;
+    }
+  }
+}
+
+int ScuDebugGetBusHistory(ScuBusFrame *out, int maxCount) {
+  int n = scuBusCount, i;
+  if (out == NULL || maxCount <= 0) return 0;
+  if (n > maxCount) n = maxCount;
+  for (i = 0; i < n; i++) {
+    const int idx = (scuBusPos - n + i + SCU_BUS_HISTORY * 2) % SCU_BUS_HISTORY;
+    out[i] = scuBusHist[idx];
+  }
+  return n;
+}
+
+/* Compteurs de l'image en cours (depuis le dernier VBlank-IN), pour voir
+ * l'activite des bus et des DMA entre deux pas du debogueur. Meme contenu
+ * qu'une entree de l'historique ; cycles = temps ecoule depuis le VBlank-IN. */
+void ScuDebugGetBusCurrent(ScuBusFrame *out) {
+  if (out == NULL) return;
+  *out = scuBusCur;
+  memcpy(out->shDmaBytes, Sh2DmacBytes, sizeof(Sh2DmacBytes));
+  memcpy(out->shDmaBusy, Sh2DmacBusy, sizeof(Sh2DmacBusy));
+}
+
+static void ScuBusFramePush(void) {
+  memcpy(scuBusCur.shDmaBytes, Sh2DmacBytes, sizeof(Sh2DmacBytes));
+  memcpy(scuBusCur.shDmaBusy, Sh2DmacBusy, sizeof(Sh2DmacBusy));
+  memset(Sh2DmacBytes, 0, sizeof(Sh2DmacBytes));
+  memset(Sh2DmacBusy, 0, sizeof(Sh2DmacBusy));
+  if (scuBusCur.cycles != 0) {
+    scuBusHist[scuBusPos] = scuBusCur;
+    scuBusPos = (scuBusPos + 1) % SCU_BUS_HISTORY;
+    if (scuBusCount < SCU_BUS_HISTORY) scuBusCount++;
+  }
+  memset(&scuBusCur, 0, sizeof(scuBusCur));
 }
 
 void ScuDmaCheck(scudmainfo_struct * dma, int time) {
@@ -2181,6 +2248,9 @@ static void ScuDspExec(u32 timing) {
 //////////////////////////////////////////////////////////////////////////////
 void ScuExec(u32 timing) {
 
+  scuBusCur.cycles += timing;
+  if (accessCPUBus) scuBusCur.cpuBusHeld += timing;
+  if (accessVdp1Ram) scuBusCur.vdp1Held += timing;
   ScuTestAllInterrupt();
   ScuDmaEndDelayTick(&ScuRegs->dma0, timing);
   ScuDmaEndDelayTick(&ScuRegs->dma1, timing);
@@ -2195,6 +2265,7 @@ void ScuExec(u32 timing) {
 
    // is dsp executing?
    if (ScuDsp->ProgControlPort.part.EX) {
+     scuBusCur.dspCycles += timing;
      ScuDspExec(timing>>1);
    }
 
@@ -3674,6 +3745,7 @@ static INLINE void ScuChekIntrruptDMA(int id){
 //////////////////////////////////////////////////////////////////////////////
 
 void ScuSendVBlankIN(void) {
+   ScuBusFramePush();
    SetInterrupt(VBLANK_IN);
    ScuChekIntrruptDMA(0);
 }
