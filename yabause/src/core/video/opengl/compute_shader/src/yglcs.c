@@ -449,6 +449,12 @@ GLuint GetCSVDP1fb(int id) {
   else return get_vdp1_mesh(_Ygl->readframe);
 }
 
+/* Debug (VDP2 Viewer) : texture du framebuffer VDP1 'frame' (0 = A, 1 = B),
+ * quel que soit son role (affiche ou trace). */
+GLuint GetCSVDP1fbFrame(int frame) {
+  return get_vdp1_tex(frame & 1);
+}
+
 void finishCSRender() {
   for (int i=0; i<SPRITE; i++)
     YglReset(_Ygl->vdp2levels[i]);
