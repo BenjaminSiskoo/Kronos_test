@@ -154,6 +154,37 @@ extern Scu * ScuRegs;
  * d'interruption comprise. */
 void ScuForceDMAFinish(void);
 
+/* Statistiques d'occupation des bus et des DMA, une entree par trame (relevee
+ * a chaque VBlank-IN). Les durees sont en cycles SH-2 (ceux de ScuExec()), la
+ * trame etant la somme des appels a ScuExec(). C'est une mesure du modele de
+ * l'emulateur, pas du materiel :
+ *  - dmaBusy / dmaBytes : temps et octets des SCU-DMA niveaux 0, 1, 2 (le
+ *    temps est celui que le transfert a consomme sur son budget) ;
+ *  - busBytes : octets lus + ecrits par les SCU-DMA, classes par bus : 0 bus
+ *    CPU (Work RAM), 1 A-Bus (cartouche, CD-block), 2 B-Bus (VDP1, VDP2, SCSP) ;
+ *  - cpuBusHeld : temps ou un SCU-DMA tient le bus CPU et arrete les SH-2
+ *    (A_BUS_ACCESS) ; vdp1Held : temps ou un SCU-DMA bloque le VDP1 ;
+ *  - dspCycles : temps ou le DSP du SCU s'execute ;
+ *  - shDmaBytes / shDmaBusy : DMAC des SH-2 [0 maitre, 1 esclave][canal] ;
+ *    le temps est unites x cout par unite (getEatClock). */
+typedef struct {
+   u32 cycles;
+   u32 dmaBusy[3];
+   u32 dmaBytes[3];
+   u32 busBytes[3];
+   u32 cpuBusHeld;
+   u32 vdp1Held;
+   u32 dspCycles;
+   u32 shDmaBytes[2][2];
+   u32 shDmaBusy[2][2];
+} ScuBusFrame;
+#define SCU_BUS_HISTORY 120
+/* Ecrit jusqu'a maxCount trames, de la plus ancienne a la plus recente, et
+ * renvoie leur nombre. */
+int ScuDebugGetBusHistory(ScuBusFrame *out, int maxCount);
+/* Compteurs de l'image en cours (depuis le dernier VBlank-IN). */
+void ScuDebugGetBusCurrent(ScuBusFrame *out);
+
 static INLINE int ScuDmaIsRunning(void) {
   return (ScuRegs != NULL) &&
          ((ScuRegs->dma0.TransferNumber > 0) ||
