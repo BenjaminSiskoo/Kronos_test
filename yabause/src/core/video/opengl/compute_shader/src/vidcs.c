@@ -80,6 +80,7 @@ static void VIDCSVdp2DrawScreens(void);
 static void Vdp2SetResolution(u16 TVMD);
 
 extern GLuint GetCSVDP1fb(int id);
+extern GLuint GetCSVDP1fbFrame(int frame);
 
 // Correction : Double déclaration de baseVdp2Regs supprimée ici.
 
@@ -6716,6 +6717,23 @@ static pixel_t *VIDCSGetVdp2ScreenExtract(u32 screen, int * w, int * h)
     *w = _Ygl->vdp1width;
     *h = _Ygl->vdp1height;
     glBindTexture(GL_TEXTURE_2D, GetCSVDP1fb(0));
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    for (int i = 0; i<_Ygl->vdp1width*_Ygl->vdp1height; i++) {
+      if (pixels[i] != 0) pixels[i] |= 0xFF000000;
+    }
+    return pixels;
+  }
+  if ((screen == 0xF0) || (screen == 0xF1))
+  {
+    /* Debug : framebuffer VDP1 A (0xF0) ou B (0xF1), entier (zone hors ecran
+     * comprise), mots bruts comme la couche SPRITE. Le tampon trace peut
+     * encore avoir des commandes compute en cours : barriere avant la lecture. */
+    pixel_t* pixels = (pixel_t*)malloc(_Ygl->vdp1width*_Ygl->vdp1height * sizeof(pixel_t));
+    *w = _Ygl->vdp1width;
+    *h = _Ygl->vdp1height;
+    glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT);
+    glBindTexture(GL_TEXTURE_2D, GetCSVDP1fbFrame((int)(screen - 0xF0)));
     glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     glBindTexture(GL_TEXTURE_2D, 0);
     for (int i = 0; i<_Ygl->vdp1width*_Ygl->vdp1height; i++) {
