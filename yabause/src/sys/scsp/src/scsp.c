@@ -1134,6 +1134,34 @@ void scsp_debug_get_envelope(int chan, int * env, int * state)
    *state = new_scsp.slots[chan].state.envelope;
 }
 
+int ScspDebugGetSlotInfo(int chan, u32 *sa, u32 *nsamples, int *pcm8b, int *lpctl, int *keyed)
+{
+   const struct SlotRegs *r;
+   if (chan < 0 || chan > 31)
+      return 0;
+   r = &new_scsp.slots[chan].regs;
+   *sa = r->sa;
+   *nsamples = r->lea;
+   *pcm8b = r->pcm8b;
+   *lpctl = r->lpctl;
+   *keyed = (new_scsp.slots[chan].state.keyed || r->kb) ? 1 : 0;
+   return (r->lea != 0) || *keyed;
+}
+
+// ST-077-R2 : adresse d'un mot de l'anneau = (offset & ((0x2000 << RBL) - 1)) + (RBP << 12),
+// en mots de 16 bits (scspdsp.c, io_addr).
+int ScspDebugGetDspRing(u32 *addr, u32 *size)
+{
+   int i, used = 0;
+   for (i = 0; i < 128; i++)
+      if (scsp_dsp.mpro[i] != 0) { used = 1; break; }
+   if (!used)
+      return 0;
+   *addr = ((u32)scsp_dsp.rbp << 12) * 2;
+   *size = (0x2000u << scsp_dsp.rbl) * 2;
+   return 1;
+}
+
 // Start address of the sample a slot plays, as used to identify instruments
 u32 scsp_debug_get_slot_sa(int chan)
 {
