@@ -59,7 +59,10 @@ static void (*SH2StandardExec)(SH2_struct *context, u32 cycles);
 #define CACHE_LOG
 
 void DMATransferCycles(SH2_struct *context, Dmac * dmac, int cycles);
+static void DMATransferCyclesImpl(SH2_struct *context, Dmac * dmac, int cycles);
 int DMAProc(SH2_struct *context, int cycles );
+u32 Sh2DmacBytes[2][2];
+u32 Sh2DmacBusy[2][2];
 
 //////////////////////////////////////////////////////////////////////////////
 
@@ -634,9 +637,22 @@ void SH2DeInit()
 
 //////////////////////////////////////////////////////////////////////////////
 
+int SH2PipelineModel = 0;
+
+void SH2PipelineSetModel(int model)
+{
+   SH2PipelineModel = model & (SH2PIPE_MUL | SH2PIPE_LOAD);
+}
+
 void SH2Reset(SH2_struct *context)
 {
    int i;
+   static int pipelineEnvRead = 0;
+   if (!pipelineEnvRead) {
+      const char *e = getenv("KRONOS_SH2_PIPELINE");
+      pipelineEnvRead = 1;
+      if (e != NULL) SH2PipelineSetModel(atoi(e));
+   }
 CACHE_LOG("%s reset\n", (context==SSH2)?"SSH2":"MSH2" );
    context->SH2InterruptibleExec = SH2StandardExec;
    SH2Core->Reset(context);
@@ -657,6 +673,8 @@ CACHE_LOG("%s reset\n", (context==SSH2)?"SSH2":"MSH2" );
    context->target_cycles = 0x00000000;
    context->cycles = 0;
    context->divcycles = 0;
+   context->mulReadyAt = 0;
+   context->loadDest = -1;
    context->frtcycles = 0;
    context->wdtcycles = 0;
 
@@ -3259,7 +3277,26 @@ int getEatClock(u32 src, u32 dst) {
 
 }
 
+/* Enveloppe de statistiques : mesure les unites transferees d'apres la
+ * variation de TCR (compteur de 24 bits). Un TCR de depart a 0 (maximum)
+ * n'est pas compte. */
 void DMATransferCycles(SH2_struct *context, Dmac * dmac, int cycles ){
+   const int cpu = context->isslave ? 1 : 0;
+   const int ch = (dmac == &context->dma_ch1) ? 1 : 0;
+   const u32 tcr0 = *dmac->TCR & 0xFFFFFF;
+   const int type = (*dmac->CHCR & 0x0C00) >> 10;
+   const int eat = getEatClock(*dmac->SAR, *dmac->DAR);
+   u32 units;
+   DMATransferCyclesImpl(context, dmac, cycles);
+   units = (tcr0 - (*dmac->TCR & 0xFFFFFF)) & 0xFFFFFF;
+   if (units != 0 && tcr0 != 0) {
+      const u32 size = (type == 0) ? 1 : (type == 1) ? 2 : (type == 2) ? 4 : 16;
+      Sh2DmacBytes[cpu][ch] += units * size;
+      Sh2DmacBusy[cpu][ch] += units * (u32)eat;
+   }
+}
+
+static void DMATransferCyclesImpl(SH2_struct *context, Dmac * dmac, int cycles ){
    int size;
    u32 i = 0;
    int count;
