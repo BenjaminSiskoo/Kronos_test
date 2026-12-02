@@ -926,6 +926,7 @@ void UIDebugVDP2::updateViewerLayers()
     viewer->clearItems();
     for (int i = 0; i < 7; i++)
         if (mask & (1 << i)) viewer->addItem(i);   // 0-5 = NBG0..RBG1, 6 = SPRITE (enBG)
+    viewer->addFramebufferItems();                 // VDP1 FB A / B (toujours)
 }
 
 void UIDebugVDP2::updateAll()
