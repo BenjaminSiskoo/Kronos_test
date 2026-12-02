@@ -78,6 +78,55 @@ typedef struct
 int Vdp2DebugPixelSource(u32 screen, int x, int y, u32 spriteword,
                          vdp2debugpixel_struct *out);
 
+
+/* ------------------------------------------------------------------------
+ * Carte de la VRAM et de la CRAM du VDP2, derivee des registres en vigueur
+ * (NBG0-3 : plans de pattern names, donnees de caracteres reellement
+ * referencees, bitmaps ; tables de line scroll, de vertical cell scroll,
+ * ecran de fond, ecran de couleur de ligne ; adresse des tables de rotation
+ * si RBG0/RBG1 sont actifs). RBG0/RBG1 (cartes, cellules, coefficients) et
+ * les sprites VDP1 ne sont pas decodes : info->note bit 0 = RBG1 actif (les
+ * NBG ne sont pas decodes), bit 1 = RBG actif.
+ * cramUse (cramUseSize octets, 2048 conseille) recoit, par entree de CRAM, un
+ * masque des ecrans NBG qui la lisent (bit n = NBGn), en parcourant les
+ * points des cellules / bitmaps en 16, 256 et 2048 couleurs. Il peut etre NULL.
+ * ---------------------------------------------------------------------- */
+#define VDP2_BLK_MAP         0   /* plan de pattern names                    */
+#define VDP2_BLK_CELL        1   /* donnees de caracteres referencees        */
+#define VDP2_BLK_BITMAP      2
+#define VDP2_BLK_LINESCROLL  3
+#define VDP2_BLK_VCELLSCROLL 4
+#define VDP2_BLK_BACK        5
+#define VDP2_BLK_LINECOLOR   6
+#define VDP2_BLK_ROTPARAM    7
+typedef struct {
+   u32 addr;       /* adresse de debut dans la VRAM VDP2                      */
+   u32 size;       /* octets                                                  */
+   int type;       /* VDP2_BLK_*                                              */
+   int screen;     /* 0-3 : NBG0-3, -1 : commun                               */
+   int w, h;       /* cartes : taille en caracteres ; bitmaps : en points     */
+   int count;      /* diverses (composantes d'un line scroll, ...)            */
+} Vdp2VramBlock;
+typedef struct {
+   int splitA, splitB;      /* RAMCTL VRAMD / VRBMD : banque A / B coupee en deux */
+   int cramMode;            /* RAMCTL CRMD                                    */
+   int cramEntries;         /* 1024 ou 2048                                   */
+   int hres, lines;         /* resolution affichee                            */
+   int rbg0, rbg1;
+   int nbgOn;               /* bit n = NBGn decode                            */
+   int note;                /* voir ci-dessus                                 */
+   int cycle[4][8];         /* cycle patterns CYCA0, CYCA1, CYCB0, CYCB1 : code de T0 a T7 (0xF = pas d'acces) */
+} Vdp2VramInfo;
+int Vdp2DebugGetVramMap(Vdp2VramBlock *blocks, int maxBlocks, Vdp2VramInfo *info, u8 *cramUse, int cramUseSize);
+/* Couleur 0x00RRGGBB (8 bits par composante) de l'entree de CRAM index. */
+u32 Vdp2DebugGetCramRgb(int index);
+/* Cycle patterns seuls (sans parcourir la VRAM) : cycle[banque][T0..T7] pour
+ * CYCA0, CYCA1, CYCB0, CYCB1, avec RAMCTL VRAMD / VRBMD dans *splitA / *splitB. */
+void Vdp2DebugGetCyclePatterns(int cycle[4][8], int *splitA, int *splitB);
+/* Nombre de creneaux T valides d'un cycle VRAM : 8 en mode normal, 4 en haute resolution
+ * ou en mode moniteur special (ST-058-R2 p.31-32 : T4-T7 sont ignores). */
+int Vdp2DebugGetCycleSlots(void);
+
 #ifdef __cplusplus
 }
 #endif
