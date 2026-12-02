@@ -621,7 +621,11 @@ typedef struct {
     * by YglGenerateOriginalBuffer(): it holds no previous field. The next
     * composition must then write both field rows (nbFrame = 2) instead of
     * keeping the rows of the other field from an image that no longer
-    * exists. Reset by YglBlitTexture's uniform setup (ogl_shader.c). */
+    * exists. Reset by YglBlitTexture's uniform setup (ogl_shader.c).
+    * The same rows are also written in both fields when emulated frames were
+    * dropped since the previous composition in an interlaced mode (adaptive
+    * skip, frame skip): YglBlitTexture() detects it from yabsys.frame_count,
+    * this flag is not set for that case. */
    int original_fbo_fresh;
 
    YglMatrix rbgModelView;
