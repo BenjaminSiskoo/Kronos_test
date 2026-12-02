@@ -443,8 +443,36 @@ static INLINE void SH2HwramWriteCost(SH2_struct *context, u32 rowChanged)
 
 static u32 lastHWRamBankCol = 0;
 
+/* Compteurs d'acces aux Work RAM : voir memory.h. */
+static volatile int memAccEnabled = 0;
+static u32 memAccCount[2][3][2][256];
+
+static INLINE void MemAccNote(int ram, SH2_struct *context, int rw, u32 addr)
+{
+   if (memAccEnabled)
+   {
+      const int src = (context == NULL) ? 2 : (context->isslave ? 1 : 0);
+      memAccCount[ram][src][rw][(addr >> 12) & 0xFF]++;
+   }
+}
+
+void MemDebugAccessEnable(int enable) { memAccEnabled = enable ? 1 : 0; }
+int  MemDebugAccessEnabled(void) { return memAccEnabled; }
+void MemDebugAccessReset(void) { memset(memAccCount, 0, sizeof(memAccCount)); }
+int  MemDebugAccessGet(int ram, u32 *out)
+{
+   int s, r, b;
+   if (out == NULL || ram < 0 || ram > 1) return 0;
+   for (s = 0; s < 3; s++)
+      for (r = 0; r < 2; r++)
+         for (b = 0; b < 256; b++)
+            out[(s * 2 + r) * 256 + b] = memAccCount[ram][s][r][b];
+   return 3 * 2 * 256;
+}
+
 static u8 FASTCALL HighWramMemoryReadByte(SH2_struct *context, u8* mem, u32 addr)
 {
+  MemAccNote(0, context, 0, addr);
   int rowBank = ((addr>>10)&0x3FF);
   if (rowBank != lastHWRamBankCol) {
    lastHWRamBankCol = rowBank;
@@ -457,6 +485,7 @@ static u8 FASTCALL HighWramMemoryReadByte(SH2_struct *context, u8* mem, u32 addr
 
 static u16 FASTCALL HighWramMemoryReadWord(SH2_struct *context, u8* mem, u32 addr)
 {
+  MemAccNote(0, context, 0, addr);
     int rowBank = ((addr>>10)&0x3FF);
     if (rowBank != lastHWRamBankCol) {
      lastHWRamBankCol = rowBank;
@@ -469,6 +498,7 @@ static u16 FASTCALL HighWramMemoryReadWord(SH2_struct *context, u8* mem, u32 add
 
 static u32 FASTCALL HighWramMemoryReadLong(SH2_struct *context, u8* mem, u32 addr)
 {
+  MemAccNote(0, context, 0, addr);
   int rowBank = ((addr>>10)&0x3FF);
   if (rowBank != lastHWRamBankCol) {
    lastHWRamBankCol = rowBank;
@@ -481,6 +511,7 @@ static u32 FASTCALL HighWramMemoryReadLong(SH2_struct *context, u8* mem, u32 add
 
 static void FASTCALL HighWramMemoryWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val)
 {
+  MemAccNote(0, context, 1, addr);
   const int rowBank = ((addr>>10)&0x3FF);
   const u32 rowChanged = (rowBank != (int)lastHWRamBankCol);
   lastHWRamBankCol = rowBank;
@@ -492,6 +523,7 @@ static void FASTCALL HighWramMemoryWriteByte(SH2_struct *context, u8* mem, u32 a
 
 static void FASTCALL HighWramMemoryWriteWord(SH2_struct *context, u8* mem, u32 addr, u16 val)
 {
+  MemAccNote(0, context, 1, addr);
   const int rowBank = ((addr>>10)&0x3FF);
   const u32 rowChanged = (rowBank != (int)lastHWRamBankCol);
   lastHWRamBankCol = rowBank;
@@ -503,6 +535,7 @@ static void FASTCALL HighWramMemoryWriteWord(SH2_struct *context, u8* mem, u32 a
 
 static void FASTCALL HighWramMemoryWriteLong(SH2_struct *context, u8* mem, u32 addr, u32 val)
 {
+  MemAccNote(0, context, 1, addr);
   const int rowBank = ((addr>>10)&0x3FF);
   const u32 rowChanged = (rowBank != (int)lastHWRamBankCol);
   lastHWRamBankCol = rowBank;
@@ -563,6 +596,7 @@ static INLINE void SH2LwramWriteCost(SH2_struct *context, int units)
 
 static u8 FASTCALL LowWramMemoryReadByte(SH2_struct *context, UNUSED u8* memory, u32 addr)
 {
+  MemAccNote(1, context, 0, addr);
     int rowBank = ((addr>>11)&0x1FF);
     if (rowBank != lastLWRamBankCol) {
      lastLWRamBankCol = rowBank;
@@ -575,6 +609,7 @@ static u8 FASTCALL LowWramMemoryReadByte(SH2_struct *context, UNUSED u8* memory,
 
 static u16 FASTCALL LowWramMemoryReadWord(SH2_struct *context, UNUSED u8* memory, u32 addr)
 {
+  MemAccNote(1, context, 0, addr);
   int rowBank = ((addr>>11)&0x1FF);
   if (rowBank != lastLWRamBankCol) {
    lastLWRamBankCol = rowBank;
@@ -587,6 +622,7 @@ static u16 FASTCALL LowWramMemoryReadWord(SH2_struct *context, UNUSED u8* memory
 
 static u32 FASTCALL LowWramMemoryReadLong(SH2_struct *context, UNUSED u8* memory, u32 addr)
 {
+  MemAccNote(1, context, 0, addr);
   int rowBank = ((addr>>11)&0x1FF);
   if (rowBank != lastLWRamBankCol) {
    lastLWRamBankCol = rowBank;
@@ -599,6 +635,7 @@ static u32 FASTCALL LowWramMemoryReadLong(SH2_struct *context, UNUSED u8* memory
 
 static void FASTCALL LowWramMemoryWriteByte(SH2_struct *context, UNUSED u8* memory, u32 addr, u8 val)
 {
+  MemAccNote(1, context, 1, addr);
   lastLWRamBankCol = ((addr>>11)&0x1FF);
   if (context) SH2LwramWriteCost(context, 1);
    T2WriteByte(memory, addr & 0xFFFFF, val);
@@ -608,6 +645,7 @@ static void FASTCALL LowWramMemoryWriteByte(SH2_struct *context, UNUSED u8* memo
 
 static void FASTCALL LowWramMemoryWriteWord(SH2_struct *context, UNUSED u8* memory, u32 addr, u16 val)
 {
+  MemAccNote(1, context, 1, addr);
   lastLWRamBankCol = ((addr>>11)&0x1FF);
   if (context) SH2LwramWriteCost(context, 1);
    T2WriteWord(memory, addr & 0xFFFFF, val);
@@ -617,6 +655,7 @@ static void FASTCALL LowWramMemoryWriteWord(SH2_struct *context, UNUSED u8* memo
 
 static void FASTCALL LowWramMemoryWriteLong(SH2_struct *context, UNUSED u8* memory, u32 addr, u32 val)
 {
+  MemAccNote(1, context, 1, addr);
   lastLWRamBankCol = ((addr>>11)&0x1FF);
   if (context) SH2LwramWriteCost(context, 2);
    T2WriteLong(memory, addr & 0xFFFFF, val);
@@ -2140,6 +2179,41 @@ LOG("Unhandled Long W %x\n", addr);
 }
 
 //////////////////////////////////////////////////////////////////////////////
+
+int MemDebugBlockUsage(int kind, u32 blockSize, u8 *out, int maxBlocks, u32 *totalBytes)
+{
+   const u8 *mem = NULL;
+   u32 size = 0, b, nb;
+
+   if (totalBytes) *totalBytes = 0;
+   switch (kind) {
+      case 0: mem = HighWram; size = 0x100000; break;
+      case 1: mem = LowWram; size = 0x100000; break;
+      case 2: mem = SoundRam; size = 0x80000; break;
+      case 4: mem = Vdp2Ram; size = 0x80000; break;
+      case 3:
+         if (CartridgeArea != NULL && CartridgeArea->dram != NULL) {
+            if (CartridgeArea->carttype == CART_DRAM8MBIT) { mem = CartridgeArea->dram; size = 0x100000; }
+            else if (CartridgeArea->carttype == CART_DRAM32MBIT) { mem = CartridgeArea->dram; size = 0x400000; }
+         }
+         break;
+      default: break;
+   }
+   if (mem == NULL || out == NULL || blockSize < 4 || (blockSize & (blockSize - 1)) != 0)
+      return 0;
+   if (totalBytes) *totalBytes = size;
+   nb = size / blockSize;
+   if ((int)nb > maxBlocks) nb = (u32)maxBlocks;
+   for (b = 0; b < nb; b++) {
+      const u32 *p = (const u32 *)(mem + (size_t)b * blockSize);
+      const u32 words = blockSize / 4;
+      u32 i, nz = 0;
+      for (i = 0; i < words; i++)
+         if (p[i] != 0) nz++;
+      out[b] = (u8)((nz * 100 + words / 2) / words);
+   }
+   return (int)nb;
+}
 
 int MappedMemoryLoad(SH2_struct *sh, const char *filename, u32 addr)
 {
