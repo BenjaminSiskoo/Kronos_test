@@ -380,6 +380,28 @@ extern "C" {
   void FASTCALL DMAMappedMemoryWriteWord(u32 addr, u16 val);
   void FASTCALL DMAMappedMemoryWriteLong(u32 addr, u32 val);
 
+  /* Occupation d'une RAM par blocs de blockSize octets (puissance de 2) : out[i]
+   * = pourcentage (0-100) des mots de 32 bits non nuls du bloc i. kind : 0 Work
+   * RAM-H (1 Mo), 1 Work RAM-L (1 Mo), 2 Sound RAM (512 Ko), 3 RAM de la
+   * cartouche d'extension (1 ou 4 Mo, 0 bloc si absente), 4 VRAM VDP2 (512 Ko). Renvoie le nombre de
+   * blocs ecrits ; *totalBytes = taille de la RAM. "Non nul" est une
+   * heuristique : une RAM jamais effacee ou volontairement remplie de zeros
+   * ne se distingue pas d'une zone libre. */
+  int MemDebugBlockUsage(int kind, u32 blockSize, u8 *out, int maxBlocks, u32 *totalBytes);
+
+  /* Compteurs d'acces aux Work RAM (statistiques du debogueur), par bloc de
+   * 4 Ko, source et sens : ram 0 = Work RAM-H, 1 = Work RAM-L ; src 0 = SH-2
+   * maitre, 1 = SH-2 esclave, 2 = DMA / autre (contexte NULL) ; rw 0 = lecture,
+   * 1 = ecriture. Un acces compte pour 1 quelle que soit sa taille. Seuls les
+   * acces qui atteignent le bus passent par ces compteurs : les lectures
+   * servies par le cache du SH-2 et la recherche d'instructions n'y sont pas
+   * comptees. Desactives par defaut (aucun cout) ; out = 3 x 2 x 256 u32 dans
+   * l'ordre [src][rw][bloc]. */
+  void MemDebugAccessEnable(int enable);
+  int  MemDebugAccessEnabled(void);
+  void MemDebugAccessReset(void);
+  int  MemDebugAccessGet(int ram, u32 *out);
+
   extern u8 *HighWram;
   extern u8 *LowWram;
   extern u8 *BiosRom;
