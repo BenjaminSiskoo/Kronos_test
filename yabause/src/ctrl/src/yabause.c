@@ -1113,7 +1113,13 @@ void YabauseDeInit(void) {
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* Etat de YabauseEmulateSlice (voir plus bas) : tranche d'image en cours. */
+static int sliceActive = 0;
+static u64 sliceScspFrameCycles = 0;
+static u64 sliceScspFedCycles = 0;
+
 void YabauseResetNoLoad(void) {
+   sliceActive = 0; /* une tranche en cours est abandonnee */
    SH2Reset(MSH2);
    YabauseStopSlave();
    memset(HighWram, 0, 0x100000);
@@ -1319,14 +1325,87 @@ void SyncCPUtoSCSP();
 u64 g_m68K_dec_cycle = 0;
 
 
+/* ---- Emulation par tranches (debogueur : pas sous l'image) ---------------
+ * YabauseEmulate() n'est plus qu'un appel de YabauseEmulateSlice(-1). Une
+ * tranche execute au plus maxDecilines pas de 1/DECILINE_STEP de ligne, puis
+ * rend la main au milieu de l'image. L'appel suivant reprend la ou on s'est
+ * arrete, sans refaire le debut d'image (RAZ des compteurs de cycles, entree
+ * des manettes, son). Tant que sliceActive vaut 0 la fonction se comporte
+ * exactement comme avant. Le cycle son de l'image en cours (scsp_*_cycles)
+ * est garde ici entre deux tranches. */
 int YabauseEmulate(void) {
+   return YabauseEmulateSlice(-1);
+}
+
+int YabauseSliceIsMidFrame(void) {
+   return sliceActive;
+}
+
+/* Position dans l'image : ligne * DECILINE_STEP + deciline. 0 entre deux
+ * images (la trame suivante n'a pas commence). */
+int YabauseSliceGetPosition(void) {
+   return sliceActive ? (yabsys.LineCount * DECILINE_STEP + yabsys.DecilineCount) : 0;
+}
+
+int YabauseSliceGetLength(void) {
+   return yabsys.MaxLineCount * DECILINE_STEP;
+}
+
+int YabauseSliceDecilinesPerLine(void) {
+   return DECILINE_STEP;
+}
+
+/* Avance jusqu'a la position pos (voir YabauseSliceGetPosition) : le pas
+ * numero pos n'est pas encore execute. pos = YabauseSliceGetLength() va
+ * jusqu'a la fin de l'image. -1 si pos est derriere la position courante. */
+int YabauseSliceRunTo(int pos) {
+   const int cur = YabauseSliceGetPosition();
+   if (pos < cur) return -1;
+   if (pos == cur) return 0;
+   if (pos > YabauseSliceGetLength()) pos = YabauseSliceGetLength();
+   return YabauseEmulateSlice(pos - cur);
+}
+
+/* Position (apres le pas qui le declenche) du prochain evenement de ligne :
+ * 0 debut de ligne visible (HBlank-OUT), 1 HBlank-IN, 2 VBlank-IN,
+ * 3 VBlank-OUT. Strictement apres la position courante, ou -1 s'il n'y en a
+ * plus dans cette image. */
+int YabauseSliceNextEvent(int ev) {
+   const int cur = YabauseSliceGetPosition();
+   const int len = YabauseSliceGetLength();
+   int step, line, pos;
+   switch (ev) {
+   case 0: step = HBLANKOUT_STEP; break;
+   case 1: step = HBLANKIN_STEP; break;
+   case 2: step = VBLANKIN_STEP; break;
+   case 3: step = VBLANKOUT_STEP; break;
+   default: return -1;
+   }
+   if (ev <= 1) {
+      for (line = 0; line < yabsys.MaxLineCount; line++) {
+         pos = line * DECILINE_STEP + step + 1;
+         if (pos > cur) return pos;
+      }
+      return -1;
+   }
+   line = (ev == 2) ? yabsys.VBlankLineCount : (yabsys.MaxLineCount - 2);
+   pos = line * DECILINE_STEP + step + 1;
+   return (pos > cur && pos <= len) ? pos : -1;
+}
+
+int YabauseEmulateSlice(int maxDecilines) {
    int ret = 0;
-   yabsys.frame_count++;
 
    unsigned int m68kcycles;       // Integral M68k cycles per call
    unsigned int m68kcenticycles;  // 1/100 M68k cycles per call
 
    u32 scsp_frame_samples;
+   u64 scsp_frame_cycles = sliceScspFrameCycles;
+   u64 scsp_fed_cycles = sliceScspFedCycles;
+   u64 cpu_emutime = 0;
+
+   if (!sliceActive) {
+   yabsys.frame_count++;
 
    /* Outputs that depend on time (SBom Joycard turbo / SLOW switch), before
       DoMovie() records the port data or replaces them with a movie's. */
@@ -1355,10 +1434,6 @@ int YabauseEmulate(void) {
    SSH2->wdtcycles = 0;
 //   SH2OnFrame(MSH2);
 //   SH2OnFrame(SSH2);
-   u64 cpu_emutime = 0;
-   u64 scsp_frame_cycles;
-   u64 scsp_fed_cycles;
-
    TRACE_EMULATOR("YabauseEmulate");
    yabsys.LineCount = 0;
    yabsys.DecilineCount = 0;
@@ -1375,9 +1450,12 @@ int YabauseEmulate(void) {
    /* 256 68000 cycles (11.2896 MHz) per sample */
    scsp_frame_cycles = (u64)scsp_frame_samples * 256;
    scsp_fed_cycles = 0;
+   sliceActive = 1;
+   }
 
-   while (yabsys.LineCount < yabsys.MaxLineCount)
+   while (yabsys.LineCount < yabsys.MaxLineCount && maxDecilines != 0)
    {
+      if (maxDecilines > 0) maxDecilines--;
       PROFILE_START("Total Emulation");
       VIDCore->setupFrame();
 #ifdef YAB_STATICS
@@ -1506,6 +1584,14 @@ int YabauseEmulate(void) {
       }
       PROFILE_STOP("Total Emulation");
    }
+
+   if (yabsys.LineCount < yabsys.MaxLineCount) {
+      /* tranche finie au milieu de l'image */
+      sliceScspFrameCycles = scsp_frame_cycles;
+      sliceScspFedCycles = scsp_fed_cycles;
+      return ret;
+   }
+   sliceActive = 0;
 
    /* all of this frame's sound cycles have been handed out: wait for the
       sound thread to run them and release it for the next frame (the
