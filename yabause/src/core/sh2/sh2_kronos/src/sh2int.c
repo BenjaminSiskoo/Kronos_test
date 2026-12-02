@@ -148,6 +148,7 @@ void SH2HandleInterrupts(SH2_struct *context)
      * modelise par INTERRUPT_HANDLING_DELAY ; les acces de la sauvegarde
      * ajoutent leur propre cout memoire au-dela du minimum. */
     context->cycles += SH2_INT_EXCEPTION_CYCLES;
+    context->loadDest = -1;   /* pipeline vide par l'exception */
     context->regs.R[15] -= 4;
     SH2MappedMemoryWriteLong(context, context->regs.R[15], context->regs.SR.all);
     context->regs.R[15] -= 4;
@@ -785,7 +786,11 @@ FASTCALL void SH2KronosInterpreterExec(SH2_struct *context, u32 cycles)
     u32 id = cacheId[page];
     /* KRONOS_NO_FETCH_COST restores the old behaviour at runtime, so a
        regression can be pinned on this change without rebuilding. */
-    if (chargeFetch) (void)krfetchlist[page](context, context->regs.PC);
+    if (SH2PipelineModel) {
+      /* Le modele de pipeline a besoin de l'instruction : lecture meme si
+         KRONOS_NO_FETCH_COST est positionne. */
+      SH2PipelineBefore(context, krfetchlist[page](context, context->regs.PC));
+    } else if (chargeFetch) (void)krfetchlist[page](context, context->regs.PC);
     cacheCode[context->isslave][id][(context->regs.PC >> 1) & cacheMask[id]](context);
   }
   context->target_cycles = 0;
@@ -803,6 +808,7 @@ FASTCALL void SH2KronosInterpreterExecSave(SH2_struct *context, u32 cycles, sh2r
     int id = (context->regs.PC >> 20) & 0xFFF;
     // if (context == SSH2) YuiMsg("%x\n", context->regs.PC);
     u16 opcode = krfetchlist[id](context, context->regs.PC);
+    if (SH2PipelineModel) SH2PipelineBefore(context, opcode);
     (void)SH2TakeInstructionCommit(context);
     if(context->isBlocked == 0) opcodeTable[opcode](context);
     if(context->isBlocked != 0) {
@@ -913,6 +919,7 @@ FASTCALL void SH2KronosDebugInterpreterExecSave(SH2_struct *context, u32 cycles,
       // Execute it
       if (shallExecute != 0) {
         context->instruction = krfetchlist[id](context, context->regs.PC);
+        if (SH2PipelineModel) SH2PipelineBefore(context, context->instruction);
 #ifdef HAVE_SH2TRACE
         if (SH2TraceActive) TraceInstr(context);
 #endif
@@ -1059,6 +1066,7 @@ FASTCALL void SH2KronosDebugInterpreterExec(SH2_struct *context, u32 cycles)
       // Execute it
       if (shallExecute != 0) {
         context->instruction = krfetchlist[id](context, context->regs.PC);
+        if (SH2PipelineModel) SH2PipelineBefore(context, context->instruction);
 #ifdef HAVE_SH2TRACE
         if (SH2TraceActive) TraceInstr(context);
 #endif
