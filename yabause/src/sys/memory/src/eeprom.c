@@ -1,3 +1,4 @@
+#include <string.h>
 #include "eeprom.h"
 #include "memory.h"
 
@@ -14,7 +15,7 @@ static u8 di = 0;
 static u8 d_o = 0;
 
 static u8 reg[64*2*2];
-static u32 input; 
+static u32 input;
 /* Bit position of the next DI bit in the 26-bit frame (25..0), -1 once the
    frame is complete. It was a u8: the "di_index >= 0" test below was always
    true, the index wrapped to 255 after bit 0 and "1<<di_index" shifted by
@@ -27,11 +28,14 @@ static u16 ext_data;
 
 static char eeprom_filename[4096];
 
-#define EEPROM_LOG
-#define EEPROM_CMD_LOG
+/* Journal desactive. Etait "#define EEPROM_LOG" (vide) : chaque appel devenait
+   une expression a virgules evaluee pour rien (avertissements), et la boucle
+   de vidage des 128 octets tournait a chaque ecriture. Pour reactiver :
+   #define EEPROM_LOG(...) printf(__VA_ARGS__) */
+#define EEPROM_LOG(...) ((void)0)
+#define EEPROM_CMD_LOG(...) ((void)0)
 
-static void executeCmd() {
-  int i,j;
+static void executeCmd(void) {
   d_o = 1;
   EEPROM_LOG("Cmd = %d\n", cmd);
   if (di_index == 22) {
@@ -87,13 +91,7 @@ static void executeCmd() {
     //WRITE
     reg[addr*2+1] = (data & 0xFF);
     reg[addr*2] = (data>>8)&0xFF;
-    EEPROM_CMD_LOG("WRITE 0x%04x@%d 0x%04x@%d\n", reg[addr*2], addr*2, reg[addr*2+1], addr*2+1);
-    for (i =0; i< 0x8; i++) {
-      for (j =0; j< 16; j++) {
-        EEPROM_CMD_LOG("0x%02x,",reg[i*16+j]);
-      }
-      EEPROM_CMD_LOG("\n");
-    }
+    EEPROM_CMD_LOG("WRITE 0x%02x@%d 0x%02x@%d\n", reg[addr*2], addr*2, reg[addr*2+1], addr*2+1);
   }
   if ((di_index == 16) && (cmd == 2)) {
     u8 addr = ((input>>16)&0x3F);
@@ -167,17 +165,47 @@ int eeprom_do_read(void) {
   return d_o;
 }
 
+/* Un .nv enregistre avant la correction de la permutation d'octets de
+   tsuribor.nv / pclubsc5.nv (stv.c, copyFile) contient l'EEPROM avec les
+   octets de chaque mot inverses : en-tete "ESAG" (45 53 41 47) au lieu de
+   "SEGA" (53 45 47 41). Le jeu le prenait pour invalide. On le remet dans
+   l'ordre. Ne couvre pas un .nv que le jeu a deja reecrit lui-meme apres
+   avoir juge l'EEPROM invalide : celui-la porte un en-tete "SEGA" correct. */
+static void eeprom_fix_swapped_header(void) {
+  if (reg[0] == 0x45 && reg[1] == 0x53 && reg[2] == 0x41 && reg[3] == 0x47) {
+    int i;
+    for (i = 0; i < 0x80; i += 2) {
+      u8 t = reg[i];
+      reg[i] = reg[i + 1];
+      reg[i + 1] = t;
+    }
+  }
+}
+
 void eeprom_init(const char* filename) {
-  memcpy(eeprom_filename, filename, sizeof(eeprom_filename));
+  /* Etait memcpy(eeprom_filename, filename, sizeof(eeprom_filename)) : copie
+     de 4096 octets depuis une chaine bien plus courte, donc lecture hors du
+     tampon de l'appelant (plantage possible si le tampon n'a pas 4096
+     octets). */
+  if (filename == NULL) {
+    eeprom_filename[0] = '\0';
+    return;
+  }
+  strncpy(eeprom_filename, filename, sizeof(eeprom_filename) - 1);
+  eeprom_filename[sizeof(eeprom_filename) - 1] = '\0';
   T123Load((u8*)reg, 0x80, 1, eeprom_filename);
+  eeprom_fix_swapped_header();
 }
 
 void eeprom_deinit() {
+  /* eeprom_init() jamais appele (ou nom NULL) : rien a enregistrer, et
+     T123Save() ne doit pas recevoir un nom vide. */
+  if (eeprom_filename[0] == '\0')
+    return;
   T123Save((u8*)reg, 0x80, 1, eeprom_filename);
 }
 
 void eeprom_start(const u8* table) {
-  int i,j;
   u8 init[128] = {
     0x53,0x45,0x47,0x41,0xff,0xff,0xff,0xff,0xdf,0xf9,0xff,0xff,0x00,0x00,0x00,0x04,
     0x01,0x00,0x01,0x01,0x00,0x00,0x00,0x00,0x00,0x08,0x08,0xfd,0x01,0x01,0x01,0x02,
@@ -192,12 +220,6 @@ void eeprom_start(const u8* table) {
     memcpy((u8*)reg, init, 0x80);
   } else {
     memcpy((u8*)reg, table, 0x80);
-  }
-  for (i =0; i< 0x8; i++) {
-    for (j =0; j< 16; j++) {
-      EEPROM_CMD_LOG("0x%02x,",reg[i*16+j]);
-    }
-    EEPROM_CMD_LOG("\n");
   }
 }
 
