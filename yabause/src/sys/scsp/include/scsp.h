@@ -167,6 +167,15 @@ void M68KClearCodeBreakpoints(void);
 int scsp_debug_instrument_count(void);
 int scsp_debug_instrument_capacity(void);
 u32 scsp_debug_get_slot_sa(int chan);
+
+/* Zone de la Sound RAM lue par le slot chan : sa = adresse de depart en
+ * octets, nsamples = LEA (nombre d'echantillons depuis SA), pcm8b = 1 si 8 bits
+ * (2 octets par echantillon sinon), lpctl, keyed = 1 si la note est declenchee.
+ * Renvoie 0 si le slot n'est pas configure (LEA = 0 et pas de note). */
+int ScspDebugGetSlotInfo(int chan, u32 *sa, u32 *nsamples, int *pcm8b, int *lpctl, int *keyed);
+/* Anneau du DSP (RBP/RBL) : adresse et taille en octets. Renvoie 0 si le
+ * programme du DSP est vide. */
+int ScspDebugGetDspRing(u32 *addr, u32 *size);
 void scsp_debug_instrument_get_data(int i, u32 * sa, int * is_muted);
 void scsp_debug_instrument_set_mute(u32 sa, int mute);
 void scsp_debug_instrument_clear();
