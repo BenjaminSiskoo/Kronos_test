@@ -1303,7 +1303,7 @@ void FASTCALL Vdp1WriteByte(SH2_struct *context, u8* mem, u32 addr, UNUSED u8 va
  
 static u8 FBCRChangeUpdated = 0;
 /* VDP1 Manual §4.2 Table 4.3 p.41-42: frame buffer mode from
- * (VBE=TVMR[3], FCT=FBCR[1], FCM=FBCR[0]). Returns a bitfield:
+ * (VBE=TVMR[3], FCM=FBCR[1], FCT=FBCR[0], ST-013-R3 FBCR section). Returns a bitfield:
  *   bit 0 = useVBlankErase
  *   bit 1 = manualchange
  *   bit 2 = onecyclechange
