@@ -35,6 +35,7 @@
 #include "UIDebugVDP2.h"
 #include "UIDebugVDP2Viewer.h"
 #include "UIDebugGfxEditor.h"
+#include "UIDebugStepBar.h"
 #include "CommonDialogs.h"
 #include "../YabauseThread.h"
 
@@ -687,6 +688,15 @@ void UIDebugVDP2::buildUi()
     footer->addWidget(pbLive);
     footer->addSpacing(12);
     footer->addWidget(bb);
+    // Barre de pas : avance / retour par image, ligne ou 1/18 de ligne, saut a
+    // une ligne ou a un evenement. Grisee pendant Live.
+    stepBar = new UIDebugStepBar(this);
+    stepBar->setUsable(mLock != NULL);
+    stepBar->onMoved = [this]() {
+        updateAll();
+        if (viewer->isVisible()) viewer->refresh();
+    };
+    main->addWidget(stepBar);
     main->addLayout(footer);
 
     // Boutons crees apres setupUi() : connexions explicites (des slots
@@ -1017,6 +1027,7 @@ void UIDebugVDP2::onNextFrame()
     pbNextButton->setEnabled(false);
     QApplication::setOverrideCursor(Qt::WaitCursor);
     mLock->step();
+    if (stepBar) stepBar->setUsable(true);
     updateAll();
     if (viewer->isVisible()) viewer->refresh();
     QApplication::restoreOverrideCursor();
@@ -1040,6 +1051,7 @@ void UIDebugVDP2::setLive(bool live)
     mLive = live;
     if (live) liveTimer->start(); else liveTimer->stop();
     pbNextButton->setEnabled(!live && mLock != NULL);
+    if (stepBar) stepBar->setUsable(!live && mLock != NULL);
     if (pbLive->isChecked() != live) { pbLive->blockSignals(true); pbLive->setChecked(live); pbLive->blockSignals(false); }
     pbLive->setText(live ? tr_("Pause") : tr_("Live"));
 }
