@@ -26,6 +26,13 @@
 
 class QTreeWidget;
 class QTreeWidgetItem;
+class QCheckBox;
+
+// Identifiants de "couches" supplementaires du viewer : les deux framebuffers
+// VDP1 (A = tampon 0, B = tampon 1 du renderer), mots bruts, en entier (zone
+// hors ecran comprise). Meme valeurs que dans VIDCSGetVdp2ScreenExtract
+// (vidcs.c) ; ils ne chevauchent ni NBG0-RBG1/SPRITE ni 0xFF (ecran complet).
+enum { VDP2VIEWER_FB_A = 0xF0, VDP2VIEWER_FB_B = 0xF1 };
 
 // Remplit 'tree' (sous 'parent', ou a la racine si parent == NULL) avec le
 // texte d'une fonction Vdp2DebugStatsXXX(), regroupe par theme (Alertes,
@@ -42,6 +49,7 @@ public:
     UIDebugVDP2Viewer(QWidget *parent = 0);
     ~UIDebugVDP2Viewer();
     void addItem(int i);
+    void addFramebufferItems();   // entrees "VDP1 FB A" / "VDP1 FB B"
     void clearItems();
     int  exec() override;
     void showEvent(QShowEvent *) override;
@@ -58,6 +66,8 @@ private:
     // (voir UIDebugVDP2.cpp), pour la couche actuellement selectionnee dans
     // cbScreen. Meme source de verite cote noyau, pas de logique dupliquee.
     void updateLayerInfo(int screenId);
+    // Etat des framebuffers VDP1 A/B (role affiche/trace, registres, tampons).
+    QString framebufferInfo(int id) const;
     // Base et taille de la banque VRAM selectionnee dans cbVramBank.
     // Factorise entre updateVramHex() et on_pbVramExport_clicked() pour
     // que l'affichage hexa et le fichier exporte ne puissent pas diverger.
@@ -86,6 +96,8 @@ protected:
     // L'inspecteur de pixel y relit le mot ; currentImage, elle, contient
     // les couleurs reelles.
     QImage mSpriteRaw;
+    // Case "Full framebuffer" : couche SPRITE sans decoupe sur la zone affichee.
+    QCheckBox *cbFullFb = nullptr;
 
 private:
     // Mémorisation de la sélection courante de cbScreen entre un
