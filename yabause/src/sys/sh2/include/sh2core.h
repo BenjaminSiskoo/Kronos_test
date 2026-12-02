@@ -23,6 +23,7 @@
 
 #include "core.h"
 #include "threads.h"
+#include "sh2pipeline.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -572,6 +573,11 @@ typedef struct SH2_struct_s
     u32 isDelayed;
     u32 divcycles;
 //ENd debug
+    /* Modele de pipeline optionnel (sh2pipeline.h) : cycle ou le
+       multiplicateur est libre, et registre charge par l'instruction
+       precedente (-1 si aucun). */
+    u32 mulReadyAt;
+    s32 loadDest;
 } SH2_struct;
 
 typedef struct
@@ -646,6 +652,22 @@ static INLINE int SH2HandleBreakpoints(SH2_struct *context)
 }
 
 extern SH2_struct *MSH2;
+/* Modele de pipeline SH-2 (voir sh2pipeline.h). 0 = comportement historique,
+ * 1 = attente du multiplicateur, 2 = chargement puis utilisation, 3 = les deux.
+ * Variable d'environnement KRONOS_SH2_PIPELINE (lue au premier SH2Reset), ou
+ * SH2PipelineSetModel(). Ne concerne que les coeurs Kronos (Performance et
+ * Debug). */
+extern int SH2PipelineModel;
+void SH2PipelineSetModel(int model);
+static INLINE void SH2PipelineBefore(SH2_struct *context, u16 opcode)
+{
+   Sh2PipeStep(SH2PipelineModel, &context->cycles, &context->loadDest, &context->mulReadyAt, opcode);
+}
+/* Octets et temps (unites x cout) transferes par le DMAC de chaque SH-2,
+ * [maitre/esclave][canal] ; cumules, remis a zero par ScuSendVBlankIN()
+ * (statistiques du debogueur, voir ScuBusFrame dans scu.h). */
+extern u32 Sh2DmacBytes[2][2];
+extern u32 Sh2DmacBusy[2][2];
 extern SH2_struct *SSH2;
 extern SH2Interface_struct *SH2Core;
 
