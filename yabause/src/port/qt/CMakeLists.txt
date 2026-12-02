@@ -236,6 +236,8 @@ set( kronos_qt_MOC_HEADERS
     ui/UIDebugCPU.h
     ui/UIDebugM68K.h
     ui/UIDebugSH2Profile.h
+    ui/UIDebugMemUsage.h
+    ui/UIDebugStepBar.h
     ui/UIDebugSCSP.h
     ui/UIDebugSCSPChan.h
     ui/UIDebugSCSPDSP.h
@@ -298,6 +300,8 @@ set( kronos_qt_SOURCES
     ui/UIDebugCPU.cpp
     ui/UIDebugM68K.cpp
     ui/UIDebugSH2Profile.cpp
+    ui/UIDebugMemUsage.cpp
+    ui/UIDebugStepBar.cpp
     ui/UIDebugSCSP.cpp
     ui/UIDebugSCSPChan.cpp
     ui/UIDebugSCSPDSP.cpp
