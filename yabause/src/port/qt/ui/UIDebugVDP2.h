@@ -34,6 +34,7 @@ class QLabel;
 class QPushButton;
 class QTimer;
 class QTreeWidget;
+class UIDebugStepBar;
 class QButtonGroup;
 
 // ============================================================
@@ -176,6 +177,7 @@ private:
     QPushButton *pbGfxEditor = nullptr;
     QPushButton *pbExport = nullptr, *pbShowAll = nullptr;
     QTimer *liveTimer = nullptr;
+    UIDebugStepBar *stepBar = nullptr;   // pas d'une image / ligne / 1/18 de ligne, avant et arriere
 
     int  mTab = 0;          // 0-5 couches, 6 sprite, 7 general
     QString mShownText;     // texte deja affiche dans l'arbre (evite les reconstructions)
