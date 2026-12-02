@@ -14,6 +14,10 @@
 #include <QApplication>
 #include <QGraphicsPixmapItem>
 #include <QGraphicsRectItem>
+#include <QGraphicsPathItem>
+#include <QPainterPath>
+#include <QCheckBox>
+#include <QBoxLayout>
 #include <sstream>
 #include <iomanip>
 #include <cstdio>
@@ -1185,6 +1189,21 @@ void UIDebugVDP2Viewer::addItem(int id)
     }
 }
 
+// Entrees "VDP1 FB A" / "VDP1 FB B" : toujours presentes tant que le VDP2 est
+// actif (un framebuffer peut etre utile meme quand la couche SPRITE est
+// coupee). Appelee par UIDebugVDP2::updateViewerLayers() apres les addItem().
+void UIDebugVDP2Viewer::addFramebufferItems()
+{
+    const int ids[2] = { VDP2VIEWER_FB_A, VDP2VIEWER_FB_B };
+    for (int k = 0; k < 2; k++) {
+        cbScreen->addItem(QString::fromLatin1("VDP1 FB %1").arg(k ? 'B' : 'A'), ids[k]);
+        if (mRestoreScreenId && ids[k] == mScreenIdToRestore) {
+            cbScreen->setCurrentIndex(cbScreen->count() - 1);
+            mRestoreScreenId = false;
+        }
+    }
+}
+
 int UIDebugVDP2Viewer::exec() { return QDialog::exec(); }
 
 UIDebugVDP2Viewer::UIDebugVDP2Viewer(QWidget *p) : QDialog(p)
@@ -1193,6 +1212,29 @@ UIDebugVDP2Viewer::UIDebugVDP2Viewer(QWidget *p) : QDialog(p)
     QGraphicsScene *sc = new QGraphicsScene(this); gvScreen->setScene(sc);
     QGraphicsScene *sc2= new QGraphicsScene(this); gvColorRam->setScene(sc2);
     vdp2texture=NULL; width=0; height=0;
+
+    // Case "Full framebuffer" juste apres "Opaque" (cherchee dans les layouts
+    // imbriques du .ui, cbOpaque n'etant pas dans le layout racine).
+    cbFullFb = new QCheckBox(QtYabause::translate("Full framebuffer"), this);
+    cbFullFb->setToolTip(QtYabause::translate(
+        "SPRITE layer: show the whole VDP1 framebuffer, including the area outside the\n"
+        "displayed screen (dimmed, displayed area outlined). VDP1 FB A/B always show it."));
+    {
+        struct Finder {
+            static QBoxLayout *find(QLayout *l, QWidget *w) {
+                if (!l) return nullptr;
+                if (l->indexOf(w) >= 0) return qobject_cast<QBoxLayout *>(l);
+                for (int i = 0; i < l->count(); i++)
+                    if (QLayout *c = l->itemAt(i)->layout())
+                        if (QBoxLayout *r = find(c, w)) return r;
+                return nullptr;
+            }
+        };
+        QBoxLayout *box = Finder::find(layout(), cbOpaque);
+        if (box) box->insertWidget(box->indexOf(cbOpaque) + 1, cbFullFb);
+        else cbFullFb->hide();
+    }
+    connect(cbFullFb, &QCheckBox::toggled, this, [this](bool) { displayCurrentScreen(); });
 
     // Filtre d'evenements plutot que surcharger mouseMoveEvent : la cible
     // reelle des mouvements de souris est gvScreen->viewport() (l'enfant
@@ -1344,8 +1386,14 @@ static QImage colorizeSprite(const QImage &raw, bool opaque)
 //    hauteur = 224/240/256 (TVMD VRESO), doublee si le framebuffer est en
 //              double densite (512 lignes logiques).
 //  Les coordonnees de l'inspecteur sont ainsi celles du framebuffer VDP1.
+//
+//  full = true : pas de decoupe, on rend tout le framebuffer (zone hors
+//  ecran comprise : les jeux y tracent aussi, ex. textures intermediaires
+//  relues par le CPU). L'origine reste (0,0) : les coordonnees de
+//  l'inspecteur sont inchangees. *shown recoit alors la zone affichee, pour
+//  l'encadrer dans la vue.
 // ============================================================
-static QImage spriteLogicalImage(const QImage &tex)
+static QImage spriteLogicalImage(const QImage &tex, bool full = false, QRect *shown = nullptr)
 {
     if (tex.isNull() || !_Ygl || !Vdp2Regs) return tex;
     int scale = 1;
@@ -1370,7 +1418,10 @@ static QImage spriteLogicalImage(const QImage &tex)
     if (w >= 640 && !vdp1Hires) w /= 2;
     int h = vres[(Vdp2Regs->TVMD >> 4) & 3];
     if (lh >= 512) h *= 2;
-    return out.copy(0, 0, qMin(w, lw), qMin(h, lh));
+    const QRect area(0, 0, qMin(w, lw), qMin(h, lh));
+    if (shown) *shown = area;
+    if (full) return out;
+    return out.copy(area);
 }
 
 void UIDebugVDP2Viewer::displayCurrentScreen()
@@ -1386,6 +1437,10 @@ void UIDebugVDP2Viewer::displayCurrentScreen()
     }
     int idx = cbScreen->itemData(cbScreen->currentIndex()).toInt();
     if (vdp2texture) { free(vdp2texture); vdp2texture = NULL; }
+    const bool isFb  = (idx == VDP2VIEWER_FB_A || idx == VDP2VIEWER_FB_B);
+    const bool isSpr = (idx == SPRITE) || isFb;           // mots VDP1 bruts
+    const bool fullFb = isFb || (idx == SPRITE && cbFullFb && cbFullFb->isChecked());
+    if (cbFullFb) cbFullFb->setEnabled(idx == SPRITE);    // A/B : toujours en entier
     vdp2texture = Vdp2DebugTexture(idx, &width, &height);
     if (vdp2texture) {
         pbSaveAsBitmap->setEnabled(true);
@@ -1414,19 +1469,34 @@ void UIDebugVDP2Viewer::displayCurrentScreen()
         // glGetTexImage, dont la convention "bas en haut" impose ce miroir
         // vertical -- sauf SPRITE, deja dans le bon sens cote framebuffer
         // VDP1 (cf. VIDCSGetVdp2ScreenExtract, vidcs.c).
-        currentImage = img.mirrored(false,idx!=SPRITE).copy();
+        currentImage = img.mirrored(false,!isSpr).copy();
         // La texture SPRITE est le framebuffer VDP1 brut : sans conversion,
         // les codes couleur s'affichaient comme des teintes de rouge/vert
         // quasi noires. On les passe par la CRAM comme le fait le VDP2.
-        if (idx == SPRITE) {
-            mSpriteRaw = spriteLogicalImage(currentImage);
+        QRect shownArea;
+        if (isSpr) {
+            mSpriteRaw = spriteLogicalImage(currentImage, fullFb, &shownArea);
             currentImage = colorizeSprite(mSpriteRaw, cbOpaque->isChecked());
         } else {
             mSpriteRaw = QImage();
         }
         QPixmap px=QPixmap::fromImage(currentImage);
         sc->clear(); sc->setBackgroundBrush(Qt::Dense7Pattern);
-        sc->addPixmap(px); sc->setSceneRect(sc->itemsBoundingRect());
+        sc->addPixmap(px);
+        if (isSpr && fullFb && shownArea.isValid() && shownArea.size() != currentImage.size()) {
+            // Zone hors ecran assombrie + contour de la zone affichee.
+            QPainterPath outside;
+            outside.setFillRule(Qt::OddEvenFill);
+            outside.addRect(QRectF(QPointF(0, 0), QSizeF(currentImage.size())));
+            outside.addRect(QRectF(shownArea));
+            QGraphicsPathItem *dim = sc->addPath(outside, Qt::NoPen, QBrush(QColor(0, 0, 0, 90)));
+            dim->setZValue(1);
+            QPen pen(QColor(255, 210, 0));
+            pen.setCosmetic(true);
+            QGraphicsRectItem *frame = sc->addRect(QRectF(shownArea), pen, Qt::NoBrush);
+            frame->setZValue(2);
+        }
+        sc->setSceneRect(QRectF(QPointF(0, 0), QSizeF(currentImage.size())));
     } else {
         // La couche sélectionnée n'a pas produit de texture. Le cas le plus
         // courant est BGON=off (couche désactivée par le jeu) : le dire
@@ -1435,8 +1505,10 @@ void UIDebugVDP2Viewer::displayCurrentScreen()
         // deux se ressemblaient avant ce message.
         currentImage = QImage();
         gvScreen->scene()->clear();
-        QGraphicsTextItem *msg = gvScreen->scene()->addText(
-            QtYabause::translate("This layer isn't producing any output right now.\n"
+        QGraphicsTextItem *msg = gvScreen->scene()->addText(isFb
+            ? QtYabause::translate("VDP1 framebuffer not available with this video renderer\n"
+               "(only the compute-shader renderer exposes FB A/B).")
+            : QtYabause::translate("This layer isn't producing any output right now.\n"
                "Most likely its BGON enable bit is off -- see the\n"
                "Registers tab (BGON) or the main VDP2 Debug window."));
         msg->setDefaultTextColor(Qt::gray);
@@ -1459,6 +1531,10 @@ void UIDebugVDP2Viewer::updateLayerInfo(int screenId)
 {
     if (!Vdp2Regs) {
         pteScreenInfo->setPlainText(QtYabause::translate("VDP2 not initialised."));
+        return;
+    }
+    if (screenId == VDP2VIEWER_FB_A || screenId == VDP2VIEWER_FB_B) {
+        pteScreenInfo->setPlainText(framebufferInfo(screenId));
         return;
     }
 
@@ -1486,6 +1562,83 @@ void UIDebugVDP2Viewer::updateLayerInfo(int screenId)
         ? QString::fromUtf8(buf)
         : QtYabause::translate("(layer disabled -- BGON bit off)\n");
     pteScreenInfo->setPlainText(text);
+}
+
+// ============================================================
+//  framebufferInfo -- etat des framebuffers VDP1 A (tampon 0) et B (tampon 1)
+//  du renderer compute : lequel est affiche (readframe, lu par le VDP2) et
+//  lequel est trace (drawframe, cible du VDP1 et des acces CPU/DMA), les
+//  registres VDP1 qui pilotent les bascules/effacements, et l'etat des
+//  tampons d'acces CPU. Registres : TVMR/FBCR/EWDR/EWLR/EWRR/EDSR (manuel
+//  VDP1 ST-013 ; tailles par TVM : cf. vdp1FBWidth/vdp1FBHeight, vdp1.c).
+// ============================================================
+QString UIDebugVDP2Viewer::framebufferInfo(int id) const
+{
+    const int frame = (id == VDP2VIEWER_FB_B) ? 1 : 0;
+    QString t = QString::fromLatin1("VDP1 framebuffer %1\n").arg(frame ? 'B' : 'A');
+    if (!_Ygl) { t += QLatin1String("Renderer data unavailable.\n"); return t; }
+
+    const bool isDisp = (_Ygl->readframe == frame);
+    const bool isDraw = (_Ygl->drawframe == frame);
+    QString role;
+    if (isDisp && isDraw) role = QLatin1String("displayed AND drawn (not swapped yet)");
+    else if (isDisp)      role = QLatin1String("DISPLAYED (read by VDP2)");
+    else if (isDraw)      role = QLatin1String("DRAWN (VDP1 target, CPU/DMA access)");
+    else                  role = QLatin1String("unknown");
+    t += QString::fromLatin1("Role: %1\n").arg(role);
+    t += QString::fromLatin1("displayed = %1, drawn = %2\n\n").arg(_Ygl->readframe ? 'B' : 'A').arg(_Ygl->drawframe ? 'B' : 'A');
+
+    if (Vdp1Regs) {
+        static const char *tvmName[8] = {
+            "Normal 16bpp 512x256", "Hi-Res 8bpp 1024x256", "Rotation 16bpp 512x256",
+            "Rotation 8bpp 512x512", "HDTV 16bpp 512x256", "reserved", "reserved", "reserved" };
+        const u16 tvmr = Vdp1Regs->TVMR, fbcr = Vdp1Regs->FBCR;
+        t += QString::fromLatin1("TVMR = 0x%1  TVM=%2 (%3)  VBE=%4\n")
+                 .arg(hexs(tvmr, 4)).arg(tvmr & 7).arg(QLatin1String(tvmName[tvmr & 7])).arg((tvmr >> 3) & 1);
+        // ST-013-R3 : FBCR bit0 FCT, bit1 FCM, bit2 DIL, bit3 DIE, bit4 EOS ;
+        // VBE = TVMR bit 3. Table VBE/FCM/FCT -> mode (section FBCR).
+        const int vbe = (tvmr >> 3) & 1, fcm = (fbcr >> 1) & 1, fct = fbcr & 1;
+        t += QString::fromLatin1("FBCR = 0x%1  FCM(bit1)=%2 FCT(bit0)=%3 DIE(bit3)=%4 DIL(bit2)=%5 EOS(bit4)=%6\n")
+                 .arg(hexs(fbcr, 4)).arg(fcm).arg(fct).arg((fbcr >> 3) & 1).arg((fbcr >> 2) & 1).arg((fbcr >> 4) & 1);
+        const char *mode;
+        if (vbe == 0 && fcm == 0 && fct == 0)      mode = "1-cycle mode (erase + change every frame)";
+        else if (vbe == 0 && fcm == 1 && fct == 0) mode = "manual mode: erase";
+        else if (vbe == 0 && fcm == 1 && fct == 1) mode = "manual mode: change";
+        else if (vbe == 1 && fcm == 1 && fct == 1) mode = "manual mode: erase and change (erase at V-blank)";
+        else                                       mode = "setting prohibited";
+        t += QString::fromLatin1("Change mode (VBE/FCM/FCT = %1/%2/%3): %4\n").arg(vbe).arg(fcm).arg(fct).arg(QLatin1String(mode));
+        t += QString::fromLatin1("PTMR = 0x%1\n").arg(hexs(Vdp1Regs->PTMR, 4));
+        const u16 ewlr = Vdp1Regs->EWLR, ewrr = Vdp1Regs->EWRR;
+        t += QString::fromLatin1("Erase window: EWDR=0x%1 EWLR=0x%2 EWRR=0x%3\n")
+                 .arg(hexs(Vdp1Regs->EWDR, 4)).arg(hexs(ewlr, 4)).arg(hexs(ewrr, 4));
+        // ST-013-R3 : EWLR = X1 (bits 14-9), Y1 (bits 8-0) ; EWRR = X3 (bits 15-9),
+        // Y3 (bits 8-0). X : unites de 8 points (16 bpp) ou 16 points (8 bpp),
+        // X1 = reg x unite, X3 = reg x unite - 1. Double entrelacement : le
+        // registre Y vaut la moitie de la ligne reelle (223 <-> ligne 447).
+        const int ewUnit = (tvmr & 1) ? 16 : 8;
+        const bool die = ((fbcr >> 3) & 1) != 0;
+        const int ewY1 = (ewlr & 0x1FF) * (die ? 2 : 1);
+        const int ewY3 = die ? (ewrr & 0x1FF) * 2 + 1 : (ewrr & 0x1FF);
+        t += QString::fromLatin1("  (X1=%1 Y1=%2 X3=%3 Y3=%4 ; X unit %5 px%6)\n")
+                 .arg(((ewlr >> 9) & 0x3F) * ewUnit).arg(ewY1)
+                 .arg(((ewrr >> 9) & 0x7F) * ewUnit - 1).arg(ewY3)
+                 .arg(ewUnit).arg(die ? "; Y doubled (DIE)" : "");
+        t += QString::fromLatin1("System clip: (%1,%2)-(%3,%4)   local origin: (%5,%6)\n")
+                 .arg(Vdp1Regs->systemclipX1).arg(Vdp1Regs->systemclipY1)
+                 .arg(Vdp1Regs->systemclipX2).arg(Vdp1Regs->systemclipY2)
+                 .arg(Vdp1Regs->localX).arg(Vdp1Regs->localY);
+        t += QString::fromLatin1("EDSR = 0x%1  CEF(bit1)=%2 BEF(bit0)=%3\n")
+                 .arg(hexs(Vdp1Regs->EDSR, 4)).arg((Vdp1Regs->EDSR >> 1) & 1).arg(Vdp1Regs->EDSR & 1);
+    }
+
+    t += QString::fromLatin1("\nRenderer texture: %1 x %2 (VDP2 render %3 x %4)\n")
+             .arg(_Ygl->vdp1width).arg(_Ygl->vdp1height).arg(_Ygl->rwidth).arg(_Ygl->rheight);
+    t += QString::fromLatin1("Content to erase (FBDirty): %1\n").arg(_Ygl->FBDirty[frame] ? "yes" : "no");
+    t += QString::fromLatin1("Erase pending (shallVdp1Erase): %1\n").arg(_Ygl->shallVdp1Erase[frame] ? "yes" : "no");
+    t += QString::fromLatin1("CPU read copy cached: %1\n").arg(_Ygl->vdp1fb_read_buf[frame] ? "yes" : "no");
+    t += QString::fromLatin1("CPU write buffer open (upload pending): %1\n").arg(_Ygl->vdp1fb_write_buf[frame] ? "yes" : "no");
+    t += QLatin1String("\nWhole framebuffer shown: the dimmed area is outside the displayed screen.\n");
+    return t;
 }
 
 // ============================================================
@@ -1765,11 +1918,13 @@ QString UIDebugVDP2Viewer::describeScreenPixel(int px, int py, int *cramIndexOut
     const QColor dim = mixDim(palette());
     const QColor c = currentImage.pixelColor(px, py);
     const int screen = cbScreen->itemData(cbScreen->currentIndex()).toInt();
+    // Couche SPRITE et framebuffers VDP1 A/B : memes mots bruts, meme decodage.
+    const bool isSpr = (screen == SPRITE) || (screen == VDP2VIEWER_FB_A) || (screen == VDP2VIEWER_FB_B);
 
     QString l1 = QString::fromLatin1("Pixel (%1, %2) &nbsp;R=%3 G=%4 B=%5").arg(px).arg(py)
                      .arg(c.red()).arg(c.green()).arg(c.blue());
     u32 sprWord = 0;
-    if (screen == SPRITE)
+    if (isSpr)
     {
         const QColor rc = mSpriteRaw.isNull() ? c : mSpriteRaw.pixelColor(px, py);
         sprWord = (u32)rc.red() | ((u32)rc.green() << 8);
@@ -1784,13 +1939,13 @@ QString UIDebugVDP2Viewer::describeScreenPixel(int px, int py, int *cramIndexOut
     if (!Vdp2Regs) return l1;
 
     vdp2debugpixel_struct src;
-    if (!Vdp2DebugPixelSource((u32)screen, px, py, sprWord, &src))
+    if (!Vdp2DebugPixelSource((u32)(isSpr ? SPRITE : screen), px, py, sprWord, &src))
         return l1 + QString::fromLatin1("<br><span style='color:%1'>%2</span>").arg(dim.name())
                         .arg(QString::fromUtf8(src.note).toHtmlEscaped());
 
     static const char *cn[] = { "16c", "256c", "2048c", "RGB 32K", "RGB 16M" };
     QString l2;
-    if (screen == SPRITE)
+    if (isSpr)
     {
         l2 = QString::fromLatin1("Sprite type %1").arg(hexs(src.spritetype, 1));
         if (src.transparent) l2 += QLatin1String(" : ") + QtYabause::translate("transparent dot (word 0)");
@@ -1832,7 +1987,7 @@ QString UIDebugVDP2Viewer::describeScreenPixel(int px, int py, int *cramIndexOut
         if (src.coloroffset)
             l3 += QString::fromUtf8(" · CRAOF 0x%1").arg(hexs(src.coloroffset, 3));
         l3 += QString::fromUtf8(" · CRAM %1, %2, %3").arg(cc.red()).arg(cc.green()).arg(cc.blue());
-        if (screen != SPRITE)
+        if (!isSpr)
         {
             // Le bit 0 de B affiche porte le drapeau CC : on le masque.
             const bool same = cc.red() == c.red() && cc.green() == c.green() &&
