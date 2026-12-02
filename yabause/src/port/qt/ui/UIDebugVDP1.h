@@ -33,11 +33,13 @@ class QGraphicsPixmapItem;
 
 class QGraphicsView;
 class QGraphicsItem;
+class QProgressBar;
 class QGraphicsRectItem;
 class QGraphicsPolygonItem;
 class QGraphicsSimpleTextItem;
 class QCheckBox;
 class QLabel;
+class UIDebugStepBar;
 
 class UIDebugVDP1 : public QDialog, public Ui::UIDebugVDP1
 {
@@ -57,6 +59,8 @@ protected:
     int  vdp1texturew = 1, vdp1textureh = 1;
     int  vdp1RawW = 0, vdp1RawH = 0;
     YabauseLocker* mLock;
+    // Barre de pas (image / ligne / 1/18 de ligne, avant et arriere)
+    UIDebugStepBar *mStepBar = nullptr;
     // Copie de l'image de texture actuellement affichée (déjà convertie
     // rgbSwapped), pour que l'inspecteur de pixel (survol de gvTexture)
     // lise exactement ce qui est visible sans reconvertir le buffer brut.
@@ -103,7 +107,24 @@ protected:
     QCheckBox *mFrameCbOutline = nullptr;
     QCheckBox *mFrameCbFill = nullptr;
     QCheckBox *mFrameCbLabels = nullptr;
+    QCheckBox *mFrameCbAll = nullptr;     // contour de TOUTES les primitives
+    QCheckBox *mFrameCbAuto = nullptr;    // ajustement auto a chaque redimensionnement (desactive par defaut)
+    QLabel *mFrameZoomLbl = nullptr;
+    // Contours de toutes les primitives, un groupe par forme : 0 normal sprite,
+    // 1 scaled sprite, 2 distorted sprite, 3 polygone, 4 polyligne, 5 ligne.
+    // mFrameAllBack = meme trace en noir plus epais dessous (lisibilite).
+    QGraphicsPathItem *mFrameAll[6] = { nullptr, nullptr, nullptr, nullptr, nullptr, nullptr };
+    QGraphicsPathItem *mFrameAllBack = nullptr;
+    QGraphicsPolygonItem *mFrameHover = nullptr;  // primitive sous le curseur (jaune)
+    std::vector<int> mFrameTypes;   // type (CMDCTRL & 0xF) de chaque commande
+    bool mFrameNeedFit = true;      // ajuster au prochain affichage (premiere fois, ou toile redimensionnee)
+    bool mFramePanning = false;     // glisser avec le bouton milieu / droit
+    QPoint mFramePanLast;
     void clearFrameItems();   // remet a zero les pointeurs apres sc->clear()
+    void setFrameScale(double s, bool atCursor);
+    void updateFrameZoomLabel();
+    void updateFrameHover(int idx);
+    void updateFrameAllShapes();
 
     // Fenetre « Carte de la VRAM » : un bloc par table de commande, texture,
     // table Gouraud et table de couleurs referencee par la liste, a son adresse
@@ -114,6 +135,7 @@ protected:
     QGraphicsView *mMapView = nullptr;
     QLabel *mMapInfo = nullptr;
     QLabel *mMapSummary = nullptr;
+    QProgressBar *mMapBar = nullptr;     // % de la VRAM referencee
     QCheckBox *mMapCbType[6] = { nullptr, nullptr, nullptr, nullptr, nullptr, nullptr };   // filtres par type
     QCheckBox *mMapCbArrows = nullptr;   // fleches de saut
     QCheckBox *mMapCbCost = nullptr;     // couleur = cout estime
@@ -174,6 +196,7 @@ protected slots:
     void on_pbExportDebugInfo_clicked();
     void on_pbFramePreview_clicked();
     void on_pbVramMap_clicked();
+    void on_pbUsage_clicked();
 };
 
 #endif // UIDEBUGVDP1_H
