@@ -375,6 +375,16 @@
       </widget>
      </item>
      <item>
+      <widget class="QPushButton" name="pbUsage">
+       <property name="toolTip">
+        <string>Sound RAM, SH-2 RAM, bus and DMA load</string>
+       </property>
+       <property name="text">
+        <string>Memory &amp;&amp; Bus Usage...</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QCheckBox" name="cbBillDetailed">
        <property name="toolTip">
         <string>Make Kronos charge the detailed cost model (orange bars) instead of its surface model, so the blue line follows the bars. This changes emulated VDP1 timing and can change game behaviour. Stays on after closing this window until Kronos restarts.</string>
