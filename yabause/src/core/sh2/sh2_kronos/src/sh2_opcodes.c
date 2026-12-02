@@ -49,7 +49,10 @@ static void SH2delay(SH2_struct * sh, u32 addr)
       entry to the debugger is the branch target. */
    SH2HandleBreakpointsAt(sh, addr);
    sh->instruction = krfetchlist[(addr >> 20) & 0xFFF](sh, addr);
+   if (SH2PipelineModel) SH2PipelineBefore(sh, sh->instruction);
    opcodeTable[sh->instruction](sh);
+   /* Branche pris : le vidage du pipeline masque le delai de chargement. */
+   sh->loadDest = -1;
    sh->isDelayed = 0;
 }
 
