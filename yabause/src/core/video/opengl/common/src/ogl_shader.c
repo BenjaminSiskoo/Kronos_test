@@ -1384,7 +1384,26 @@ int YglBlitTexture(int* prioscreens, int* modescreens, int* isRGB, int * isBlur,
     glUniform1i(glGetUniformLocation(vdp2blit_prg, "u_field_weave"), weave);
   }
 
-  if ((_Ygl->interlace == NORMAL_INTERLACE) || _Ygl->original_fbo_fresh) {
+  /* Interlaced display, image composed after one or more dropped images
+   * (adaptive skip, frame skip): each composition only writes the half-lines
+   * of ITS field (nbFrame below) and the other field is kept from the
+   * previous composition. When emulated frames were skipped in between, that
+   * previous composition is 2 or more frames old (and has the same field
+   * parity when exactly one frame was skipped), so the picture mixed lines of
+   * two different moments (ghost image, 6xBRZ in Shienryu). The frame count
+   * tells how many frames separate two compositions, whatever the order in
+   * which the skip and the composition happen inside the frame. */
+  int staleOtherField = 0;
+  {
+    static u32 lastComposeFrame = 0;
+    static int lastComposeValid = 0;
+    const u32 nowFrame = (u32)yabsys.frame_count;
+    staleOtherField = (lastComposeValid == 0) || ((u32)(nowFrame - lastComposeFrame) != 1);
+    lastComposeFrame = nowFrame;
+    lastComposeValid = 1;
+  }
+
+  if ((_Ygl->interlace == NORMAL_INTERLACE) || _Ygl->original_fbo_fresh || staleOtherField) {
     //double density interlaced or progressive _ Do not mix fields. Maybe required by double density. To check
     /* Also when original_fbo has just been recreated (ygl.h): the rows of
      * the other field would come from an empty texture and show black
