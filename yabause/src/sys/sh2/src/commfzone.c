@@ -407,15 +407,20 @@ void FzoneEnable(int on)
    }
 }
 
-/* ===== Level music: an addition, NOT emulation =====
- * The game code analysed so far only asks for BGM 0-C from the SOUND TEST. This
- * plays them during the game, by dropping commands in the game's own sound
- * queue (0605610C: +1 write index, +4 32 longwords). It starts on the first
- * shot, stops in the shop, and moves to the next BGM after each shop visit and
- * every FZ_MUSIC_FRAMES of play. The list is one of the two BGM lists found in
- * the game ROM (06042268); their use by the game is not established. */
+/* ===== Round music: an addition, NOT emulation =====
+ * The game shows a title ("PROME", "HOT SNOW"...) for a round, but the code
+ * analysed so far only asks for BGM 0-C from the SOUND TEST. This plays one BGM
+ * per round (level word 06054966, from the card) by dropping commands in the
+ * game's own sound queue (0605610C: +1 write index, +4 32 longwords). It starts
+ * on the first shot and stops in the shop and in the attract. The list is one
+ * of the two 8-BGM lists found in the game ROM (06042268 has BGM A for round 5,
+ * 060422A8 has BGM 9); their use by the game is not established. */
 #define FZ_SOUND_QUEUE      0x5610C
-#define FZ_MUSIC_FRAMES     (90 * 60)
+#define FZ_SCREEN           0x56420   /* 1 = game, 4 = attract */
+#define FZ_STEP             0x56422
+#define FZ_LEVEL            0x54966   /* 0 = round 1 */
+#define FZ_PLAYED_FLAG      0x56298
+#define FZ_IDLE_TIMER       0x564F8
 #define FZ_FADE_FRAMES      150
 #define FZ_CMD_INIT         0xA00001FF
 #define FZ_CMD_STOP         0xA0031EFF
@@ -425,7 +430,7 @@ void FzoneEnable(int on)
 #define FZ_CMD_SHOT_UPGRADE 0xA01102FF
 #define FZ_CMD_BGM(n)       (0xA01000FF | ((u32)(n) << 8))
 
-static const u8 fz_bgm_list[] = { 0x0, 0x6, 0x7, 0x8, 0xA, 0xB, 0xC, 0x2 };
+static const u8 fz_round_bgm[7] = { 0x0, 0x6, 0x7, 0x8, 0xA, 0xB, 0xC };
 
 static void FzQueueSound(u32 cmd)
 {
@@ -434,14 +439,30 @@ static void FzQueueSound(u32 cmd)
    T2WriteByte(HighWram, FZ_SOUND_QUEUE + 1, (w + 1) & 31);
 }
 
+/* Start 1 leaves the attract: an addition, NOT emulation.
+   Called once per frame, for fanzonem only. */
+void FzSkipAttractFrame(int start)
+{
+   static int prev;
+   const int edge = start && !prev;
+   prev = start;
+   if (!edge || T2ReadWord(HighWram, FZ_SCREEN) != 4)
+      return;
+   T2WriteWord(HighWram, FZ_IDLE_TIMER, 7200);  /* inactivity timer, 2 minutes */
+   T2WriteWord(HighWram, FZ_PLAYED_FLAG, 1);
+   T2WriteWord(HighWram, FZ_STEP, 18);          /* last attract step: back to the game */
+}
+
 /* Called once per frame, for fanzonem only. */
 void FzLevelMusicFrame(void)
 {
-   static u32 pos, play_frames, wait;
-   static int armed, inshop, playing;
+   static u32 wait;
+   static int armed, inshop, playing = -1;      /* -1 = silent */
    static u8 seen;
    const u8 wr = T2ReadByte(HighWram, FZ_SOUND_QUEUE + 1) & 31;
-   int shop_entered = 0, want;
+   const u16 level = T2ReadWord(HighWram, FZ_LEVEL);
+   const int attract = T2ReadWord(HighWram, FZ_SCREEN) == 4;
+   int shop_entered = 0, want = -1;
 
    while (seen != wr)
    {
@@ -449,48 +470,40 @@ void FzLevelMusicFrame(void)
       seen = (u8)((seen + 1) & 31);
       if (cmd == FZ_CMD_INIT)
       {
-         armed = inshop = playing = 0;
-         pos = play_frames = wait = 0;
-      }
-      else if (cmd == FZ_CMD_SHOP_IN && !inshop)
-      {
-         inshop = 1;
-         shop_entered = 1;
-      }
-      else if (cmd == FZ_CMD_SHOP_OUT && inshop)
-      {
-         inshop = 0;
-         pos = (pos + 1) % sizeof(fz_bgm_list);
+         armed = inshop = 0;
+         playing = -1;
          wait = 0;
       }
+      else if (cmd == FZ_CMD_SHOP_IN && !inshop)
+         inshop = shop_entered = 1;
+      else if (cmd == FZ_CMD_SHOP_OUT)
+         inshop = 0;
       else if (cmd == FZ_CMD_SHOT || cmd == FZ_CMD_SHOT_UPGRADE)
          armed = 1;
    }
+   if (attract)
+      armed = inshop = 0;
+   if (wait > 0)
+      wait--;                                   /* previous BGM fading out */
 
-   if (wait > 0) wait--;   /* let the previous BGM fade out */
+   if (armed && !inshop && level < 7)
+      want = fz_round_bgm[level];
 
-   if (playing && !inshop && ++play_frames >= FZ_MUSIC_FRAMES)
+   if (want != playing)
    {
-      FzQueueSound(FZ_CMD_STOP);
-      playing = 0;
-      wait = FZ_FADE_FRAMES;
-      pos = (pos + 1) % sizeof(fz_bgm_list);
-   }
-   else
-   {
-      want = armed && !inshop;
-      if (want == playing || (want && wait > 0)) return;
-      if (want)
-      {
-         FzQueueSound(FZ_CMD_BGM(fz_bgm_list[pos]));
-         play_frames = 0;
-      }
-      else
+      if (playing >= 0)
       {
          FzQueueSound(FZ_CMD_STOP);
-         if (shop_entered) FzQueueSound(FZ_CMD_SHOP_IN); /* in case the stop cut it */
+         if (shop_entered)
+            FzQueueSound(FZ_CMD_SHOP_IN);       /* in case the stop cut it */
+         playing = -1;
+         wait = FZ_FADE_FRAMES;
       }
-      playing = want;
+      else if (wait == 0)
+      {
+         FzQueueSound(FZ_CMD_BGM(want));
+         playing = want;
+      }
    }
    seen = (u8)(T2ReadByte(HighWram, FZ_SOUND_QUEUE + 1) & 31);
 }
