@@ -1352,11 +1352,18 @@ static void ScuDmaUpdateStartAddresses(scudmainfo_struct * dma, int indirect) {
 static u8  ScuDmaImmediate[4];       /* indice : dma->id (1-3) */
 static s32 ScuDmaImmediateDelay[4];  /* delai calcule au lancement */
 static s32 ScuDmaEndPending[4];      /* >0 : fin a signaler dans N cycles */
+int ScuDmaEndPendingAny = 0;         /* OU des ScuDmaEndPending (voir scu.h) */
+
+static void ScuDmaEndPendingUpdate(void) {
+  ScuDmaEndPendingAny = (ScuDmaEndPending[1] > 0) || (ScuDmaEndPending[2] > 0) ||
+                        (ScuDmaEndPending[3] > 0);
+}
 
 static void ScuDmaEndReset(void) {
   memset(ScuDmaImmediate, 0, sizeof(ScuDmaImmediate));
   memset(ScuDmaImmediateDelay, 0, sizeof(ScuDmaImmediateDelay));
   memset(ScuDmaEndPending, 0, sizeof(ScuDmaEndPending));
+  ScuDmaEndPendingUpdate();
 }
 
 static void ScuDmaSendEnd(int mode) {
@@ -1386,6 +1393,7 @@ static void ScuDmaMarkImmediate(scudmainfo_struct * dma) {
   if (ScuDmaEndPending[dma->id] > 0) {
     /* Fin precedente pas encore signalee : ne pas la perdre. */
     ScuDmaEndPending[dma->id] = 0;
+    ScuDmaEndPendingUpdate();
     ScuDmaSendEnd(dma->mode);
   }
   if (count > 0) delay += ((count >> 4) < 32) ? (count >> 4) : 32;
@@ -1397,6 +1405,7 @@ static void ScuDmaSignalEnd(scudmainfo_struct * dma) {
   if ((dma->id < 4) && ScuDmaImmediate[dma->id]) {
     ScuDmaImmediate[dma->id] = 0;
     ScuDmaEndPending[dma->id] = ScuDmaImmediateDelay[dma->id];
+    ScuDmaEndPendingUpdate();
     return;
   }
   ScuDmaSendEnd(dma->mode);
@@ -1407,6 +1416,7 @@ static void ScuDmaEndDelayTick(scudmainfo_struct * dma, u32 timing) {
   ScuDmaEndPending[dma->id] -= (s32)timing;
   if (ScuDmaEndPending[dma->id] <= 0) {
     ScuDmaEndPending[dma->id] = 0;
+    ScuDmaEndPendingUpdate();
     ScuDmaSendEnd(dma->mode);
   }
 }
@@ -1637,6 +1647,22 @@ void ScuForceDMAFinish(void) {
   if (ScuRegs->dma2.TransferNumber > 0) ScuDmaProc(&ScuRegs->dma2, 0x7FFFFFFF);
   if (ScuRegs->dma1.TransferNumber > 0) ScuDmaProc(&ScuRegs->dma1, 0x7FFFFFFF);
   if (ScuRegs->dma0.TransferNumber > 0) ScuDmaProc(&ScuRegs->dma0, 0x7FFFFFFF);
+  /* Le CPU est bloque jusqu'a la fin du transfert (acces A-bus/B-bus) : le
+   * delai d'interruption de fin des DMA immediats (ScuDmaMarkImmediate) ne
+   * doit pas s'y ajouter, sinon le code qui teste son drapeau "DMA en cours"
+   * juste apres l'acces voit encore le DMA actif. Yatterman Plus : lecture de
+   * VCNT (25F8000A) puis test du drapeau [GBR+187] bit 4 avant de relancer un
+   * bloc de 800H octets vers la RAM son. */
+  {
+    int i;
+    for (i = 1; i <= 3; i++) {
+      if (ScuDmaEndPending[i] > 0) {
+        ScuDmaEndPending[i] = 0;
+        ScuDmaEndPendingUpdate();
+        ScuDmaSendEnd(i - 1);
+      }
+    }
+  }
 }
 
 static void ScuDspExec(u32 timing) {
@@ -4115,6 +4141,7 @@ int ScuLoadState(const void * stream, UNUSED int version, int size)
      MemStateRead(ScuDmaImmediate, sizeof(u8), 4, stream);
      MemStateRead(ScuDmaImmediateDelay, sizeof(s32), 4, stream);
      MemStateRead(ScuDmaEndPending, sizeof(s32), 4, stream);
+     ScuDmaEndPendingUpdate();
    }
    return size;
 }
