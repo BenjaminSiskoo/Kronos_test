@@ -96,6 +96,7 @@
 #include "commfzone.h"
 #include "yabause.h"
 #include "peripheral.h"
+#include "memory.h"
 
 /* defined in peripheral.c (repeated here so a local peripheral.h without it still builds cleanly) */
 u32 PerTakeCoinPresses(int index);
@@ -404,4 +405,92 @@ void FzoneEnable(int on)
       if (SCIGetCommPortDevice() == &FzoneDevice)
          SCISetCommPortDevice(NULL);
    }
+}
+
+/* ===== Level music: an addition, NOT emulation =====
+ * The game code analysed so far only asks for BGM 0-C from the SOUND TEST. This
+ * plays them during the game, by dropping commands in the game's own sound
+ * queue (0605610C: +1 write index, +4 32 longwords). It starts on the first
+ * shot, stops in the shop, and moves to the next BGM after each shop visit and
+ * every FZ_MUSIC_FRAMES of play. The list is one of the two BGM lists found in
+ * the game ROM (06042268); their use by the game is not established. */
+#define FZ_SOUND_QUEUE      0x5610C
+#define FZ_MUSIC_FRAMES     (90 * 60)
+#define FZ_FADE_FRAMES      150
+#define FZ_CMD_INIT         0xA00001FF
+#define FZ_CMD_STOP         0xA0031EFF
+#define FZ_CMD_SHOP_IN      0xA01133FF
+#define FZ_CMD_SHOP_OUT     0xA01134FF
+#define FZ_CMD_SHOT         0xA01101FF
+#define FZ_CMD_SHOT_UPGRADE 0xA01102FF
+#define FZ_CMD_BGM(n)       (0xA01000FF | ((u32)(n) << 8))
+
+static const u8 fz_bgm_list[] = { 0x0, 0x6, 0x7, 0x8, 0xA, 0xB, 0xC, 0x2 };
+
+static void FzQueueSound(u32 cmd)
+{
+   const u8 w = T2ReadByte(HighWram, FZ_SOUND_QUEUE + 1) & 31;
+   T2WriteLong(HighWram, FZ_SOUND_QUEUE + 4 + w * 4, cmd);
+   T2WriteByte(HighWram, FZ_SOUND_QUEUE + 1, (w + 1) & 31);
+}
+
+/* Called once per frame, for fanzonem only. */
+void FzLevelMusicFrame(void)
+{
+   static u32 pos, play_frames, wait;
+   static int armed, inshop, playing;
+   static u8 seen;
+   const u8 wr = T2ReadByte(HighWram, FZ_SOUND_QUEUE + 1) & 31;
+   int shop_entered = 0, want;
+
+   while (seen != wr)
+   {
+      const u32 cmd = T2ReadLong(HighWram, FZ_SOUND_QUEUE + 4 + seen * 4);
+      seen = (u8)((seen + 1) & 31);
+      if (cmd == FZ_CMD_INIT)
+      {
+         armed = inshop = playing = 0;
+         pos = play_frames = wait = 0;
+      }
+      else if (cmd == FZ_CMD_SHOP_IN && !inshop)
+      {
+         inshop = 1;
+         shop_entered = 1;
+      }
+      else if (cmd == FZ_CMD_SHOP_OUT && inshop)
+      {
+         inshop = 0;
+         pos = (pos + 1) % sizeof(fz_bgm_list);
+         wait = 0;
+      }
+      else if (cmd == FZ_CMD_SHOT || cmd == FZ_CMD_SHOT_UPGRADE)
+         armed = 1;
+   }
+
+   if (wait > 0) wait--;   /* let the previous BGM fade out */
+
+   if (playing && !inshop && ++play_frames >= FZ_MUSIC_FRAMES)
+   {
+      FzQueueSound(FZ_CMD_STOP);
+      playing = 0;
+      wait = FZ_FADE_FRAMES;
+      pos = (pos + 1) % sizeof(fz_bgm_list);
+   }
+   else
+   {
+      want = armed && !inshop;
+      if (want == playing || (want && wait > 0)) return;
+      if (want)
+      {
+         FzQueueSound(FZ_CMD_BGM(fz_bgm_list[pos]));
+         play_frames = 0;
+      }
+      else
+      {
+         FzQueueSound(FZ_CMD_STOP);
+         if (shop_entered) FzQueueSound(FZ_CMD_SHOP_IN); /* in case the stop cut it */
+      }
+      playing = want;
+   }
+   seen = (u8)(T2ReadByte(HighWram, FZ_SOUND_QUEUE + 1) & 31);
 }
