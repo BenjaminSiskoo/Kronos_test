@@ -101,6 +101,7 @@
 #include "m68kcore.h"
 #include "scu.h"
 #include "yabause.h"
+#include "stv.h"
 #include "scsp.h"
 #include "scspdsp.h"
 #include "threads.h"
@@ -2262,6 +2263,77 @@ void scsp_sound_interrupt (u32 id)
     scsp_trigger_sound_interrupt (id);
 }
 
+/* ===== Option de compatibilite : son de Yatterman Plus (ST-V yattrmnp) =====
+ * Le SH2 envoie "A2 01 00 FF" au pilote 68K du jeu (MVOL = 0) et aucune commande ne remonte ensuite le
+ * volume ; les sequences du pilote n'avancent que sur des octets MIDI-in 0xF8. Le mecanisme materiel qui rend
+ * le son audible n'est pas identifie : cette option n'emule PAS le materiel, elle est cochee par defaut
+ * (Qt : Outils > Yatterman Plus sound compatibility). Cochee ET jeu reconnu comme Yatterman Plus :
+ *   - une ecriture de MVOL a 0 devient 15 (volume maximal) ;
+ *   - 0,8 octet MIDI-in 0xF8 par image est injecte. */
+#define YATTER_COMPAT_MVOL 15
+#define YATTER_COMPAT_MIDI_X100 80
+/* Mono downmix of the final output (Qt option "Sound/MonoDownmix"), off by
+   default. Fantasy Zone also gets it automatically, see stv_mono(). */
+static volatile int scsp_mono_downmix = 0;
+void ScspSetMonoDownmix(int enable) { scsp_mono_downmix = enable ? 1 : 0; }
+int ScspGetMonoDownmix(void) { return scsp_mono_downmix; }
+
+/* Fantasy Zone: the two channels come out unbalanced, so both speakers get the
+ * average of left and right. */
+static int stv_mono(void)
+{
+  return yabsys.isSTV && yabsys.stvInputType == FANZONEM;
+}
+static volatile int yatter_compat = 0;
+
+void
+ScspSetYatterCompat (int enable)
+{
+  yatter_compat = enable ? 1 : 0;
+}
+
+/* Fantasy Zone (ST-V fanzonem) uses the same 68000 sound driver and always gets
+ * the same two substitutes, as soon as the game is loaded. */
+/* The loaded game, from the ST-V game table. The Work RAM signature of
+ * YatterSatIsGame() is not reliable for this. */
+static int is_yatterman(void)
+{
+  return yabsys.isSTV && yabsys.stvInputType == YATTERMNP;
+}
+
+static int compat_mvol(void)
+{
+  if (yabsys.isSTV && yabsys.stvInputType == FANZONEM)
+    return YATTER_COMPAT_MVOL;
+  return (yatter_compat && is_yatterman()) ? YATTER_COMPAT_MVOL : 0;
+}
+
+static int compat_clock(void)
+{
+  if (yabsys.isSTV && yabsys.stvInputType == FANZONEM)
+    return YATTER_COMPAT_MIDI_X100;
+  return (yatter_compat && is_yatterman()) ? YATTER_COMPAT_MIDI_X100 : 0;
+}
+
+static int compat_mvol_floor(int v)
+{
+  return (v == 0) ? compat_mvol() : v;
+}
+
+void scsp_midi_in_send (u8 data);
+static void compat_midi_clock(void)
+{
+  static int acc;
+  static u32 lastf = 0xFFFFFFFFu;
+  int x100;
+  if (yabsys.frame_count == lastf) return;
+  x100 = compat_clock();
+  if (x100 <= 0) return;
+  lastf = (u32)yabsys.frame_count;
+  acc += x100;
+  while (acc >= 100) { scsp_midi_in_send(0xF8); acc -= 100; }
+}
+
 ////////////////////////////////////////////////////////////////
 // Direct Memory Access
 // 100412h	DMEA[15:1] -
@@ -3046,6 +3118,7 @@ scsp_set_b (u32 a, u8 d)
 
     case 0x01: // VER/MVOL
       scsp.mvol = d & 0xF;
+      scsp.mvol = compat_mvol_floor(scsp.mvol);
       return;
 
     case 0x02: // RBL(high bit)
@@ -3199,6 +3272,7 @@ scsp_set_w (u32 a, u16 d)
     case 0x00: // MEM4MB/DAC18B/VER/MVOL
       scsp.mem4b = (d >> 9) & 0x1;
       scsp.mvol = d & 0xF;
+      scsp.mvol = compat_mvol_floor(scsp.mvol);
       if (scsp.mem4b)
         {
           M68K->SetFetch(0x000000, 0x080000, (pointer)SoundRam);
@@ -3558,11 +3632,9 @@ scsp_midi_in_send (u8 data)
     {
       scsp.midflag |= SCSP_MIDI_IN_OVF;
       YabThreadUnLock(g_scsp_midi_mtx);
+      scsp_sound_interrupt(0x8);
       if (raise)
-        {
-          scsp_sound_interrupt(0x8);
-          scsp_main_interrupt(0x8);
-        }
+        scsp_main_interrupt(0x8);
       return;
     }
 
@@ -3572,11 +3644,12 @@ scsp_midi_in_send (u8 data)
 
   YabThreadUnLock(g_scsp_midi_mtx);
 
+  /* The 68000 request is (re)asserted for every byte while the FIFO holds data:
+     if the sound driver clears SCIPD (SCIRE) right after a byte arrived, a
+     request raised only on "empty -> not empty" would be lost for good. */
+  scsp_sound_interrupt(0x8);
   if (raise)
-    {
-      scsp_sound_interrupt(0x8);
-      scsp_main_interrupt(0x8);
-    }
+    scsp_main_interrupt(0x8);
 }
 
 void
@@ -4981,6 +5054,7 @@ void new_scsp_run_sample()
    mix_l = out_l;
    mix_r = out_r;
    RaxRunSample(&mix_l, &mix_r);
+   if (scsp_mono_downmix || stv_mono()) mix_l = mix_r = (mix_l + mix_r) / 2;
 
    if (new_scsp_outbuf_pos < 900)
    {
@@ -5323,6 +5397,8 @@ void ScspAddCycles(u64 cycles)
 
 void ScspExecAsync() {
   u32 audiosize;
+
+  compat_midi_clock();
 
 
   if (ScspInternalVars->scsptiming1 >= scsplines)
