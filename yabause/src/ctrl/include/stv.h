@@ -59,6 +59,10 @@ typedef enum{
   // tsuribor: fishing rods on PORT-AD AN0 (P1) / AN1 (P2), driven by the cabinet
   // left/right keys (see peripheral.c).
   TSURIBOR,
+  // yattrmnp (Yatterman Plus): medal game with RS-422 satellite stations
+  // (commsatyatter.c). Jam sensors, door, CLEAN switch, lift and hopper
+  // are inputs of the I/O gate array that idle low (see peripheral.c).
+  YATTERMNP,
   // sfish2/sfish2j (Sport Fishing 2): fishing rod on PORT-AD AN0 (angle) and
   // PORT-G counter 1 (reel handle), see PerSfishExec() in peripheral.c.
   SFISH2
