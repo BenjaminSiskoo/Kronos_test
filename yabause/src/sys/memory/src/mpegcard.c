@@ -228,6 +228,8 @@ static void MpegCardAudioCallback(plm_t *plm, plm_samples_t *samples, void *user
 
 //////////////////////////////////////////////////////////////////////////////
 
+static int g_inject_hdr_pending = 0; // see "Headerless start" below
+
 int MpegCardInit(void)
 {
    if (g_mpegcard.initialized)
@@ -239,6 +241,7 @@ int MpegCardInit(void)
    MpegCardAudioLock();
    memset(&g_mpegcard, 0, sizeof(g_mpegcard));
    MpegCardAudioUnlock();
+   g_inject_hdr_pending = 3;
 
    // PLM_BUFFER_MODE_RING (create_with_capacity) auto-discards already
    // decoded bytes and grows on demand -- the right fit for a live,
@@ -329,6 +332,19 @@ double MpegCardGetFrameRate(void)
 
 //////////////////////////////////////////////////////////////////////////////
 
+// Headerless start (Sport Fishing 2): the game starts playing a clip in the
+// middle of its file, so the first hundreds of sectors hold GOPs and pictures
+// but no sequence header. A real decoder
+// keeps the picture parameters of the previous sequence and starts on the
+// first I picture; PL_MPEG ignores everything until a sequence header shows
+// up, so nothing was displayed for 4 to 10 seconds. The last sequence header
+// seen is remembered (decoder parameters survive a stream change) and handed
+// to the decoder at the start of each new stream; before any was seen, a
+// 352x240 / 29.97 Hz Video CD style header stands in.
+static u8 g_seqhdr[12];
+static int g_seqhdr_valid = 0;
+static const u8 g_seqhdr_default[12] = { 0x00, 0x00, 0x01, 0xB3, 0x16, 0x00, 0xF0, 0x14, 0xFF, 0xFF, 0xE0, 0x50 };
+
 void MpegCardPushData(const u8 *data, u32 length)
 {
    if (!g_mpegcard.initialized || data == NULL || length == 0)
@@ -338,6 +354,21 @@ void MpegCardPushData(const u8 *data, u32 length)
    // also supports write-then-read-in-place buffers elsewhere; it never
    // writes back into `bytes` itself, just memcpy()s out of it.
    plm_buffer_write(g_mpegcard.buffer, (u8 *)data, length);
+
+   // Remember the last sequence header seen (see "Headerless start" above).
+   {
+      u32 i;
+      for (i = 0; i + 11 < length; i++)
+      {
+         // 12 bytes when no quantiser matrix follows (load flags = 0)
+         if (data[i] == 0 && data[i + 1] == 0 && data[i + 2] == 1 && data[i + 3] == 0xB3 &&
+             (data[i + 11] & 3) == 0)
+         {
+            memcpy(g_seqhdr, &data[i], 12);
+            g_seqhdr_valid = 1;
+         }
+      }
+   }
 
    g_mpegcard.pushedsectors++;
 }
@@ -454,6 +485,26 @@ void MpegCardAdvance(double elapsedSeconds)
       elapsedSeconds = 0.5;
 
    MpegCardForceStreams();
+
+   // Hand the decoder a sequence header when it has none yet (see g_seqhdr
+   // above). Without one it throws away every byte it is given while looking
+   // for it, so its video buffer stays at a few leftover bytes: inject while
+   // the buffer is (nearly) empty, a few times per stream at most.
+   if (g_inject_hdr_pending > 0 && g_mpegcard.plm->video_buffer == NULL &&
+       g_mpegcard.plm->demux->has_headers)
+      plm_init_decoders(g_mpegcard.plm);
+   if (g_inject_hdr_pending > 0 && g_mpegcard.plm->has_decoders &&
+       g_mpegcard.plm->video_decoder != NULL && g_mpegcard.plm->video_buffer != NULL)
+   {
+      if (g_mpegcard.plm->video_decoder->has_sequence_header)
+         g_inject_hdr_pending = 0;
+      else if (plm_buffer_get_remaining(g_mpegcard.plm->video_buffer) < 64)
+      {
+         plm_buffer_write(g_mpegcard.plm->video_buffer,
+                          (u8 *)(g_seqhdr_valid ? g_seqhdr : g_seqhdr_default), 12);
+         g_inject_hdr_pending--;
+      }
+   }
 
    plm_decode(g_mpegcard.plm, elapsedSeconds);
 
