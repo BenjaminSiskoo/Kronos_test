@@ -2272,6 +2272,7 @@ void scsp_sound_interrupt (u32 id)
  *   - 0,8 octet MIDI-in 0xF8 par image est injecte. */
 #define YATTER_COMPAT_MVOL 15
 #define YATTER_COMPAT_MIDI_X100 80
+<<<<<<< HEAD
 /* Fantasy Zone: values chosen by ear, no hardware reference. */
 #define FZ_COMPAT_MIDI_X100 320
 /* Fantasy Zone listening balance, percent. The 68000 driver pans the sequenced
@@ -2279,6 +2280,10 @@ void scsp_sound_interrupt (u32 id)
  * fully to the other (right). */
 #define FZ_GAIN_MUSIC 800
 #define FZ_GAIN_SFX   140
+=======
+/* Fantasy Zone: provisional value chosen by ear, no hardware reference. */
+#define FZ_COMPAT_MIDI_X100 240
+>>>>>>> 50f02a93c45ddb00059b802540f82cbf27209708
 /* Mono downmix of the final output (Qt option "Sound/MonoDownmix"), off by
    default. Fantasy Zone has its own mix, see is_fantasyzone(). */
 static volatile int scsp_mono_downmix = 0;
