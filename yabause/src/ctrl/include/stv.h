@@ -12,6 +12,15 @@ int STVGetSingle(const char *pathfile, const char *biospath, char** romset);
 int STVSingleInit(const char *gamepath, const char *biospath, const char *eepromdir, int stv_favorite_region);
 int STVInit(const char* romset, const char *path, const char *eepromdir, int stv_favorite_region);
 int STVDeInit();
+/* Sport Fishing 2 (sfish2, sfish2j): a ST-V board with the CD-UNIT (Saturn CD block
+   on the A-bus CS2). STVRomsetHasCdUnit() tells it from the romset name alone
+   (usable before the game is loaded), STVHasCdUnit() for the game loaded. */
+int STVRomsetHasCdUnit(const char *romset);
+int STVHasCdUnit(void);
+/* SMPC area code (OREG9: 1 J, 2 T, 4 U, C E) of the ST-V game loaded: the
+   region of the board, from the game's regions and the favorite region. 0 if
+   no game. Used instead of the disc region for the games with a CD-UNIT. */
+int STVGetAreaCode(void);
 #ifdef __cplusplus
 }
 #endif
@@ -49,7 +58,10 @@ typedef enum{
   ACLUB,
   // tsuribor: fishing rods on PORT-AD AN0 (P1) / AN1 (P2), driven by the cabinet
   // left/right keys (see peripheral.c).
-  TSURIBOR
+  TSURIBOR,
+  // sfish2/sfish2j (Sport Fishing 2): fishing rod on PORT-AD AN0 (angle) and
+  // PORT-G counter 1 (reel handle), see PerSfishExec() in peripheral.c.
+  SFISH2
 } inputType;
 
 typedef enum{
