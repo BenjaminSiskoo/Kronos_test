@@ -77,6 +77,8 @@
 #define ACTION_REWIND 10
 
 extern "C" {
+void YatterSkipFmvRequest(void); /* commsatyatter.c : demande de saut du scenario (mode 7) en cours */
+void ScspSetYatterCompat(int enable); /* scsp.c : volume + horloge MIDI de compatibilite pour Yatterman Plus */
 #include "movie.h"
 #include "stv.h"
 #if defined(HAVE_REWIND) && HAVE_REWIND
@@ -1286,6 +1288,18 @@ void UIYabause::createMovieMenu()
 	aTasFrameAdvance->setShortcut( QKeySequence( "F6" ) );
 	aTasFrameAdvance->setStatusTip( QtYabause::translate( "Pause, then run one frame each time (hold the key to repeat)" ) );
 
+	aYatterSound = new QAction( QtYabause::translate( "Yatterman Plus &sound compatibility" ), this );
+	aYatterSound->setObjectName( "aYatterSound" );
+	aYatterSound->setCheckable( true );
+	aYatterSound->setChecked( vs->value( "Sound/YatterCompat", true ).toBool() );
+	aYatterSound->setStatusTip( QtYabause::translate( "ST-V Yatterman Plus only: raises the master volume the game leaves at 0 and feeds the MIDI clock its sound driver waits for. Not hardware behaviour" ) );
+	ScspSetYatterCompat( aYatterSound->isChecked() ? 1 : 0 );
+
+	aSkipFmv = new QAction( QtYabause::translate( "Skip &FMV (Yatterman Plus)" ), this );
+	aSkipFmv->setObjectName( "aSkipFmv" );
+	aSkipFmv->setShortcut( QKeySequence( "F8" ) );
+	aSkipFmv->setStatusTip( QtYabause::translate( "Skip the cartoon scene being played (ST-V Yatterman Plus only)" ) );
+
 	aTasSkipLag = new QAction( QtYabause::translate( "Skip &lag frames when advancing" ), this );
 	aTasSkipLag->setObjectName( "aTasSkipLag" );
 	aTasSkipLag->setCheckable( true );
@@ -1345,6 +1359,7 @@ void UIYabause::createMovieMenu()
 	mMovieMenu->addAction( aTasFrameAdvance );
 	mMovieMenu->addAction( aTasSkipLag );
 	mMovieMenu->addAction( aTasFastForward );
+	mMovieMenu->addAction( aSkipFmv );
 	mMovieMenu->addMenu( mTasSpeedMenu );
 	mMovieMenu->addSeparator();
 	mMovieMenu->addAction( aTasOSD );
@@ -1373,12 +1388,15 @@ void UIYabause::createMovieMenu()
 #endif
 
 	mTools->addSeparator();
+	mTools->addAction( aYatterSound );
+	mTools->addSeparator();
 	mTools->addMenu( mMovieMenu );
 
 	// Les raccourcis doivent rester actifs quand la barre de menus est cachee
 	// (plein ecran) : les actions appartiennent aussi a la fenetre.
 	addAction( aMovieReadOnly );
 	addAction( aTasFrameAdvance );
+	addAction( aSkipFmv );
 	addAction( aTasFastForward );
 	addAction( aTasSlower );
 	addAction( aTasFaster );
@@ -1390,6 +1408,8 @@ void UIYabause::createMovieMenu()
 	connect( aMovieStop, SIGNAL( triggered() ), this, SLOT( movieStopTriggered() ) );
 	connect( aMovieReadOnly, SIGNAL( triggered() ), this, SLOT( movieReadOnlyTriggered() ) );
 	connect( aTasFrameAdvance, SIGNAL( triggered() ), this, SLOT( tasFrameAdvance() ) );
+	connect( aSkipFmv, SIGNAL( triggered() ), this, SLOT( skipFmvTriggered() ) );
+	connect( aYatterSound, SIGNAL( toggled( bool ) ), this, SLOT( yatterSoundToggled( bool ) ) );
 	connect( aTasSkipLag, SIGNAL( toggled( bool ) ), this, SLOT( tasSkipLagToggled( bool ) ) );
 	connect( aTasFastForward, SIGNAL( toggled( bool ) ), this, SLOT( tasFastForwardToggled( bool ) ) );
 	connect( mTasSpeedGroup, SIGNAL( triggered( QAction* ) ), this, SLOT( tasSpeedTriggered( QAction* ) ) );
@@ -1552,6 +1572,18 @@ void UIYabause::movieTimerTick()
 // en pause, aucune trame n'est en cours et YabauseExec() peut etre appele
 // d'ici. La premiere pression met en pause, les suivantes avancent ; les
 // boutons tenus au moment de l'appui sont ceux de la trame.
+void UIYabause::skipFmvTriggered()
+{
+	// Sans effet hors du mode 7 de Yatterman Plus (verifie dans commsatyatter.c).
+	YatterSkipFmvRequest();
+}
+
+void UIYabause::yatterSoundToggled( bool toggled )
+{
+	QtYabause::settings()->setValue( "Sound/YatterCompat", toggled );
+	ScspSetYatterCompat( toggled ? 1 : 0 );
+}
+
 void UIYabause::tasFrameAdvance()
 {
 	if ( mYabauseThread->init() < 0 )
