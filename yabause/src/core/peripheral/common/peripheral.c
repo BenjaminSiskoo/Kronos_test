@@ -3009,13 +3009,18 @@ static void PerJoycardRefresh(PortData_struct * port)
    }
 }
 
-void FzLevelMusicFrame(void);   /* commfzone.c */
+void FzLevelMusicFrame(void);            /* commfzone.c */
+void FzSkipAttractFrame(int start);      /* commfzone.c */
 
 void PerInputFrameUpdate(void)
 {
    PerJoycardRefresh(NULL);
    if (yabsys.stvInputType == YATTERMNP) YatterSatFrame();
-   if (yabsys.isSTV && yabsys.stvInputType == FANZONEM) FzLevelMusicFrame();
+   if (yabsys.isSTV && yabsys.stvInputType == FANZONEM)
+   {
+      FzSkipAttractFrame(!(IOPORT[PORT_C] & 0x10));   /* Start 1, active low */
+      FzLevelMusicFrame();
+   }
 }
 
 void PerMovieRecordUpdate(void)
