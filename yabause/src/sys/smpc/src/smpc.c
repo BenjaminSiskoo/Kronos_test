@@ -36,6 +36,7 @@
 #include "yabause.h"
 #include "movie.h"
 #include "eeprom.h"
+#include "stv.h"
 
 #ifdef _arch_dreamcast
 # include "dreamcast/localtime.h"
@@ -114,6 +115,20 @@ void SmpcDeInit(void) {
 void SmpcRecheckRegion(void) {
    if (SmpcInternalVars == NULL)
       return;
+
+   /* ST-V with a CD-UNIT (Sport Fishing 2): the area code is the board's
+      region (game + favorite region), not the console region setting nor the
+      region of the disc. The BIOS of the game compares it with the cartridge
+      ("operation of this cartridge is disallowed in this country"). */
+   if (STVHasCdUnit())
+   {
+      u8 area = (u8)STVGetAreaCode();
+      if (area != 0)
+      {
+         SmpcInternalVars->regionid = area;
+         return;
+      }
+   }
 
    if (SmpcInternalVars->regionsetting == REGION_AUTODETECT)
    {
