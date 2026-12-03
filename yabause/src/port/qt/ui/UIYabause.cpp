@@ -78,6 +78,7 @@
 
 extern "C" {
 #include "movie.h"
+#include "stv.h"
 #if defined(HAVE_REWIND) && HAVE_REWIND
 #include "rewind.h"
 #endif
@@ -1151,6 +1152,15 @@ void UIYabause::on_aFileOpenISO_triggered()
 	}
 }
 
+// Sport Fishing 2 (sfish2, sfish2j) has a CD-UNIT: the disc image is its own
+// CD, so opening an image must keep the ST-V cartridge instead of leaving ST-V
+// mode (the other ST-V games have no CD at all and still switch back).
+static bool stvCdUnitSelected(Settings* s)
+{
+	return (s->value( "Cartridge/Type", 0 ).toInt() == CART_ROMSTV) &&
+		(STVRomsetHasCdUnit(s->value( "Cartridge/STVGame" ).toString().toLatin1().constData()) != 0);
+}
+
 int UIYabause::loadCDRom()
 {
 	QStringList list = getCdDriveList();
@@ -1174,7 +1184,7 @@ int UIYabause::loadCDRom()
 	} else {
 		s->setValue("General/CdRom", DummyCD.id);
 	}
-	if ((yabsys.isSTV == 1)||(s->value( "Cartridge/Type", 0 ).toInt() == CART_ROMSTV)) {
+	if (!stvCdUnitSelected(s) && ((yabsys.isSTV == 1)||(s->value( "Cartridge/Type", 0 ).toInt() == CART_ROMSTV))) {
 		int cartId = s->value("Cartridge/LastCart", CART_NONE).toInt();
 		if (cartId == CART_ROMSTV) //should never happen
 			cartId = CART_NONE;
@@ -2299,7 +2309,7 @@ int UIYabause::loadGameFromFile(QString const& fileName)
 		s->setValue("General/CdRom", DummyCD.id);
 	}
 	s->sync();
-	if ((yabsys.isSTV == 1)||(s->value( "Cartridge/Type", 0 ).toInt() == CART_ROMSTV)) {
+	if (!stvCdUnitSelected(s) && ((yabsys.isSTV == 1)||(s->value( "Cartridge/Type", 0 ).toInt() == CART_ROMSTV))) {
 		int cartId = s->value("Cartridge/LastCart", CART_NONE).toInt();
 		if (cartId == CART_ROMSTV) //should never happen
 			cartId = CART_NONE;
