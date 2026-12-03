@@ -984,6 +984,7 @@ void UISettings::loadSettings()
 
 	// sound
 	cbSoundCore->setCurrentIndex( cbSoundCore->findData( s->value( "Sound/SoundCore", QtYabause::defaultSNDCore().id ).toInt() ) );
+	cbMonoDownmix->setChecked( s->value( "Sound/MonoDownmix", false ).toBool() );
 
 	// cartridge/memory
 	tbCartridge->setEnabled(false);
@@ -1120,6 +1121,7 @@ void UISettings::saveSettings()
 
 	// sound
 	s->setValue( "Sound/SoundCore", cbSoundCore->itemData( cbSoundCore->currentIndex() ).toInt() );
+	s->setValue( "Sound/MonoDownmix", cbMonoDownmix->isChecked() );
 
 	// cartridge/memory
 	int currentCart = s->value( "Cartridge/Type").toInt();
