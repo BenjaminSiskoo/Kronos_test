@@ -148,6 +148,10 @@ PerBaseConfig_struct percabinetbaseconfig[] = {
 	{ PERJAMMA_TRACKBALL_DOWN, PERCB(PerCabTrackballDownPressed), PERCB(PerCabTrackballDownReleased), NULL, NULL },
 	{ PERJAMMA_TRACKBALL_LEFT, PERCB(PerCabTrackballLeftPressed), PERCB(PerCabTrackballLeftReleased), NULL, NULL },
 	{ PERJAMMA_TRACKBALL_RIGHT, PERCB(PerCabTrackballRightPressed), PERCB(PerCabTrackballRightReleased), NULL, NULL },
+	{ PERJAMMA_ROD_UP, PERCB(PerCabRodUpPressed), PERCB(PerCabRodUpReleased), NULL, NULL },
+	{ PERJAMMA_ROD_DOWN, PERCB(PerCabRodDownPressed), PERCB(PerCabRodDownReleased), NULL, NULL },
+	{ PERJAMMA_REEL_FORWARD, PERCB(PerCabReelForwardPressed), PERCB(PerCabReelForwardReleased), NULL, NULL },
+	{ PERJAMMA_REEL_BACKWARD, PERCB(PerCabReelBackwardPressed), PERCB(PerCabReelBackwardReleased), NULL, NULL },
 };
 
 PerBaseConfig_struct permahjongbaseconfig[] = {
@@ -307,6 +311,15 @@ static void IogaRodUpdate(void)
    }
 }
 
+/* Sport Fishing 2 : angle de la canne (PORT-AD AN0). Le jeu (0601CF54 /
+   060139A8 / 06013BF8) traite 0x8B..0x90 comme zone neutre, compare a 0x91 et
+   exploite la variation d'une image a l'autre ; le centre est 0x8D. */
+#define SFISH_ROD_CENTER 0x8D
+#define SFISH_ROD_STEP   12
+static u8 m_sfish_rod = SFISH_ROD_CENTER;
+
+extern int STVHasCdUnit(void);
+extern void Cs2StvRodPoke(void); /* cs2.c : contournement "canne presente" */
 static u8 IogaAnalogRead(int channel)
 {
    if (m_adc_set[channel])
@@ -322,6 +335,10 @@ static u8 IogaAnalogRead(int channel)
          return m_rod_pos[channel >> 1];
       }
    }
+   /* Sport Fishing 2 : le jeu (06027EFE -> 0606A710) traite 0x8B..0x90 comme
+      zone neutre sur la voie 0 ; 0xFF le faisait basculer en "actionne". */
+   if (yabsys.stvInputType == SFISH2 && channel == 0)
+      return m_sfish_rod;
    return 0xFF;
 }
 /* PORT_DIRECTION (0x11): bit n configures port n (A..G), 1 = input, 0 = output.
@@ -371,10 +388,17 @@ typedef struct {
    u8  last; /* RXDn register: last byte taken from the FIFO */
 } IogaSerialRx_struct;
 static IogaSerialRx_struct ioga_serial_rx[IOGA_SERIAL_CHANNELS];
+static u8 rod_rxd2 = 0x00;
+static u8 rod_flag = 0x00;
+static u8 rod_txd2 = 0x00;
+#define ROD_UP_SIZE 64
+static u8 rod_up[ROD_UP_SIZE];
+static int rod_up_n = 0;
 static PerIogaSerialTxFunc ioga_serial_peer[IOGA_SERIAL_CHANNELS];
 static u8 ioga_serial_warned[IOGA_SERIAL_CHANNELS];
 
 static void IogaSerialReset(void) {
+   rod_rxd2 = 0; rod_flag = 0; rod_txd2 = 0; rod_up_n = 0;
    memset(ioga_serial_rx, 0, sizeof(ioga_serial_rx));
    memset(ioga_serial_warned, 0, sizeof(ioga_serial_warned));
 }
@@ -420,6 +444,61 @@ static void IogaSerialWrite(int channel, u8 data) {
       ioga_serial_warned[channel] = 1;
       YuiMsg("ST-V IOGA: RS-422 channel %d transmits (first byte %02X), nothing is plugged in\n",
              channel + 1, data);
+   }
+}
+
+/* Sport Fishing 2 (sfish2, sfish2j) : esclave RS-422 "canne a peche" (Fish
+   Mecha). Aucune documentation Sega ni MAME ; deduit du code du jeu
+   (machine a etats 06010B40 de sfish2j, scene 06016AC8, trace du port serie) :
+     - le jeu ecrit 0x80 dans TXD1 (0x13) = "sonde l'esclave" ; il attend alors
+       FLAG bit 3 (RX2BF) a 1, sinon compteur de temps mort puis erreur ;
+     - FLAG bit 3 a 1 : le jeu lit RXD2 (0x19) : bit 6 = l'esclave a une donnee
+       (le jeu ecrit alors 0x81 dans TXD1 puis relit RXD2 = l'octet de donnee,
+       passe a son decodeur 06010E60) ; bit 6 a 0 = rien a dire ;
+     - octet emis par le jeu : TXD2 (0x15) = octet, puis TXD1 = 0x01 ; il
+       sonde ensuite (0x80) et RXD2 bit 7 doit etre 0 (acquittement).
+   Dialogue d'initialisation (scene 06016AC8, ecran "Warm-up") :
+     jeu -> 0x80 (ping)          canne -> 0x92 (quartet bas 2 = canne prete)
+     jeu -> 0xA1 (demarre)       canne -> 0xAF (quartet bas F = echauffee)
+     jeu -> 0xA2 (etat 4 -> 6)   canne -> 0xA2 (06060DB7 = 2 : ok, 8 = erreur)
+     jeu -> 10 <mot> B0 A3       canne -> 0xA3 (06060DB7 = 3)
+   Le jeu attend 0x9n avec n > 0 (n = 2 pour continuer) puis 0xAF (variable
+   06060DB7 = 0x0F) pendant ~960 images, sinon il abandonne (0xA8, erreur).
+   Les autres octets emis par le jeu sont ignores. */
+static void RodUpPush(u8 b) {
+   if (rod_up_n < ROD_UP_SIZE)
+      rod_up[rod_up_n++] = b;
+}
+static u8 RodUpPop(void) {
+   u8 b = 0x00;
+   if (rod_up_n > 0) {
+      b = rod_up[0];
+      memmove(rod_up, rod_up + 1, (size_t)(rod_up_n - 1));
+      rod_up_n--;
+   }
+   return b;
+}
+static void SfishRodRx(u8 b) { /* octet emis par le jeu vers la canne */
+   switch (b) {
+   case 0x80: RodUpPush(0x92); break; /* ping -> prete */
+   case 0xA1: RodUpPush(0xAF); break; /* demarrage -> echauffee */
+   case 0xA2: RodUpPush(0xA2); break; /* (scene 06017110) quartet 2 = ok ; 8 = erreur */
+   case 0xA3: RodUpPush(0xA3); break; /* apres "10 <mot 6000> B0" (060198DC : 06060DB7 doit valoir 3) */
+   case 0xA4: case 0xA5: case 0xA6: case 0xA7:
+      RodUpPush(b); break;            /* hypothese : acquittement par le meme code */
+   default: break;                    /* le reste : ignore */
+   }
+}
+static void SfishRodTxd1(u8 v) {
+   if (v == 0x80) {        /* sonde : bit 6 = donnee disponible, bit 7 (erreur) = 0 */
+      rod_rxd2 = rod_up_n > 0 ? 0x40 : 0x00;
+      rod_flag |= 0x08;    /* RX2BF */
+   } else if (v == 0x81) { /* lecture de la donnee */
+      rod_rxd2 = RodUpPop();
+      rod_flag |= 0x08;
+   } else if (v == 0x01) { /* octet de TXD2 emis vers la canne */
+      rod_rxd2 = 0x00;
+      SfishRodRx(rod_txd2);
    }
 }
 
@@ -526,6 +605,44 @@ void PerTrackballExec(void) {
   PerTrackballNudge(TRACKBALL_X, (trackball_right ? TRACKBALL_STEP : 0) - (trackball_left ? TRACKBALL_STEP : 0));
   PerTrackballNudge(TRACKBALL_Y, (trackball_down ? TRACKBALL_STEP : 0) - (trackball_up ? TRACKBALL_STEP : 0));
 }
+
+/* Sport Fishing 2 (sfish2/sfish2j) : canne a peche. Touches maintenues ->
+   drapeaux ; le mouvement est applique une fois par image (PerSfishExec).
+   - ROD_UP/ROD_DOWN : angle de la canne (PORT-AD AN0), centre 0x8D, retour au
+     centre au relachement. Le sens haut/bas est une hypothese.
+   - REEL_FORWARD/BACKWARD : manivelle du moulinet = compteur PORT-G 1 (Y), lu
+     par le jeu en 06027FFC/06028040 (valeur depuis le dernier verrouillage). */
+#define SFISH_REEL_STEP 24
+static u8 sfish_rod_up = 0, sfish_rod_down = 0, sfish_reel_fwd = 0, sfish_reel_back = 0;
+
+void PerSfishExec(void) {
+  int pos, target;
+  if (yabsys.stvInputType != SFISH2)
+    return;
+
+  target = SFISH_ROD_CENTER;
+  if (sfish_rod_up && !sfish_rod_down)
+    target = 0xFF;
+  else if (sfish_rod_down && !sfish_rod_up)
+    target = 0x00;
+  pos = m_sfish_rod;
+  if (pos < target)
+    pos = (pos + SFISH_ROD_STEP > target) ? target : pos + SFISH_ROD_STEP;
+  else if (pos > target)
+    pos = (pos - SFISH_ROD_STEP < target) ? target : pos - SFISH_ROD_STEP;
+  m_sfish_rod = (u8)pos;
+
+  PerTrackballNudge(TRACKBALL_Y, (sfish_reel_fwd ? SFISH_REEL_STEP : 0) - (sfish_reel_back ? SFISH_REEL_STEP : 0));
+}
+
+void PerCabRodUpPressed(PerCab_struct * pad) { (void)pad; sfish_rod_up = 1; }
+void PerCabRodUpReleased(PerCab_struct * pad) { (void)pad; sfish_rod_up = 0; }
+void PerCabRodDownPressed(PerCab_struct * pad) { (void)pad; sfish_rod_down = 1; }
+void PerCabRodDownReleased(PerCab_struct * pad) { (void)pad; sfish_rod_down = 0; }
+void PerCabReelForwardPressed(PerCab_struct * pad) { (void)pad; sfish_reel_fwd = 1; }
+void PerCabReelForwardReleased(PerCab_struct * pad) { (void)pad; sfish_reel_fwd = 0; }
+void PerCabReelBackwardPressed(PerCab_struct * pad) { (void)pad; sfish_reel_back = 1; }
+void PerCabReelBackwardReleased(PerCab_struct * pad) { (void)pad; sfish_reel_back = 0; }
 
 /* Sega Mahjong Panel row-scan matrix: one global MJPORT[] byte per row,
    active-low like IOPORT[]. Rows 0-4 are P1's KEY0-KEY4, rows 5-9 are
@@ -883,9 +1000,9 @@ u8 FASTCALL IOPortReadByte(SH2_struct *context, UNUSED u8* memory,  u32 addr)
            val = (u8)((val & ~0x0D) | PClubPrinterPortG());
        }
        break;
-     case 0x17: val = IogaSerialRead(0); break; // RS-422 RXD1
-     case 0x19: val = IogaSerialRead(1); break; // RS-422 RXD2
-     case 0x1b: val = IogaSerialFlag(); break;  // RS-422 FLAG
+     case 0x17: val = STVHasCdUnit() ? 0x00 : IogaSerialRead(0); break; // RS-422 RXD1
+     case 0x19: val = STVHasCdUnit() ? rod_rxd2 : IogaSerialRead(1); break; // RS-422 RXD2
+     case 0x1b: val = STVHasCdUnit() ? rod_flag : IogaSerialFlag(); break;  // RS-422 FLAG
      case 0x1d: val = m_ioga_mode; break;
      case 0x1f: // PORT-AD
        val = IogaAnalogRead(m_adc_channel);
@@ -956,11 +1073,16 @@ void FASTCALL IOPortWriteByte(SH2_struct *context, UNUSED u8* memory,UNUSED u32 
       break;
     case 0x11:
       m_port_direction = val;
+      /* Sport Fishing 2 : 0x47 = fin de l'init de la canne (voir cs2.c) */
+      if (val == 0x47 && STVHasCdUnit())
+         Cs2StvRodPoke();
       break;
     case 0x13: // RS-422 TXD1
+      if (STVHasCdUnit()) { SfishRodTxd1(val); break; } /* Sport Fishing 2 : canne */
       IogaSerialWrite(0, val);
       break;
     case 0x15: // RS-422 TXD2
+      if (STVHasCdUnit()) { rod_txd2 = val; break; }
       IogaSerialWrite(1, val);
       break;
     case 0x1d:
@@ -2855,6 +2977,7 @@ void PerIogaReset(void)
    m_adc_channel = 0;
    m_rod_pos[0] = m_rod_center[0]; m_rod_pos[1] = m_rod_center[1];
    m_rod_frame = 0xFFFFFFFF;
+   m_sfish_rod = SFISH_ROD_CENTER;
    for (i = 0; i < 8; i++)
       m_adc_set[i] = 0;
    for (i = 0; i < IOGA_PORT_COUNT; i++)
