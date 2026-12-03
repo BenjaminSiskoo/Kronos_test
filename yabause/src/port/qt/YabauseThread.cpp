@@ -30,6 +30,7 @@
 #include "sci.h"
 #include "commfdd.h"
 #include "memory.h"
+#include "stv.h"
 #ifdef HAVE_LIBGL
 #include "ogl_userfx.h"
 #endif
@@ -694,8 +695,20 @@ void YabauseThread::reloadSettings()
 	mYabauseConf.sndcoretype = vs->value( "Sound/SoundCore", mYabauseConf.sndcoretype ).toInt();
 	mYabauseConf.cdcoretype = vs->value( "General/CdRom", mYabauseConf.cdcoretype ).toInt();
 	mYabauseConf.carttype = vs->value( "Cartridge/Type", mYabauseConf.carttype ).toInt();
-	if (mYabauseConf.carttype == CART_ROMSTV) mYabauseConf.cdcoretype = CDCORE_DUMMY;
 	mYabauseConf.stvgame = confString( prev.stvgame, vs->value( "Cartridge/STVGame" ).toString().toLatin1() );
+	if (mYabauseConf.carttype == CART_ROMSTV) {
+		if (STVRomsetHasCdUnit(mYabauseConf.stvgame)) {
+			// Sport Fishing 2 (sfish2, sfish2j): the board has a CD-UNIT and the
+			// game needs its disc image (Settings > General > CD-ROM). Keep the
+			// configured CD core; a disc image is given but the core was left on
+			// the dummy drive: use the image anyway.
+			if (mYabauseConf.cdcoretype == CDCORE_DUMMY &&
+				QFile::exists(vs->value("General/CdRomISO").toString()))
+				mYabauseConf.cdcoretype = CDCORE_ISO;
+		}
+		else
+			mYabauseConf.cdcoretype = CDCORE_DUMMY;
+	}
 	/* Saturn console region (Settings > General > Console region). "Auto"
 	   or empty: the first area symbol of the disc, as before. Otherwise the
 	   letter of the area symbol (ST-040-R4 table 4.3), turned into the SMPC
