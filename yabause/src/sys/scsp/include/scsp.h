@@ -106,6 +106,9 @@ void ScspSyncToLine(void);
 /* Input movies (movie.c): wait for the sound thread at every line, with no
    time limit, so that the 68000 never runs alongside the SH-2. */
 void ScspSetStrictSync(int strict);
+/* Mono downmix of the final output ((L+R)/2 on both channels); 0 = off. */
+void ScspSetMonoDownmix(int enable);
+int ScspGetMonoDownmix(void);
 int ScspGetStrictSync(void);
 void ScspConvert32uto16s(s32 *srcL, s32 *srcR, s16 *dst, u32 len);
 void ScspReceiveCDDA(const u8 *sector);
@@ -132,6 +135,7 @@ void ScspClearRegisterWatchLog(void);
 void ScspMuteAudio(int flags);
 void ScspUnMuteAudio(int flags);
 void ScspSetVolume(int volume);
+void ScspSetYatterCompat(int enable);
 void ScspAsynMain(void * p);
 void ScspExecAsync();
 void FASTCALL scsp_w_b(SH2_struct *context, u8*, u32, u8);
