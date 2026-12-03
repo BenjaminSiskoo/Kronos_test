@@ -23,9 +23,12 @@
 #include "eeprom.h"
 #include "peripheral.h"
 #include "pclub.h"
+#include "commfzone.h"
 #include "decrypt.h"
 #include "zlib.h"
 #include "rax.h"
+#include "sci.h"
+#include "commsatyatter.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -2474,7 +2477,7 @@ Game GameList[NB_STV_GAMES]={
         // EEPROM_BLOB,    "315-5930.ic19", 	0x0000, 0x0117, 0xd1201563,		
         GAME_END, "", 0, 0, 0
     },
-    STV,
+    YATTERMNP, /* medal game + satellite stations on the SCI */
   },
   {
     "znpwfv",
@@ -3402,6 +3405,7 @@ int loadGame(const char *romset){
      the 0x7FFFF0-0x7FFFF8 CS0 interception. */
   RaxShutdown();
   PClubShutdown();
+  FzoneEnable(0);
   decathleteProtEnabled = 0;
   /* Idem pour la tranche d'entrelacement des SH-2 (init_sh2_step8). */
   yabsys.sh2StepRun = 0;
@@ -3442,11 +3446,17 @@ int loadGame(const char *romset){
     cryptoSetKey(availableGames[gameId].entry->key);
     yabsys.isRotated = availableGames[gameId].entry->rotated;
     yabsys.stvInputType = availableGames[gameId].entry->input;
+    /* Yatterman Plus: the satellite stations are on the SCI (communication connector). */
+    if (yabsys.stvInputType == YATTERMNP) SCISetCommPortDevice(YatterSatGetDevice());
     if (availableGames[gameId].entry->init != NULL) availableGames[gameId].entry->init();
     /* Print Club cabinets (MAME stvpc_state): video board 837-12936,
        camera and video printer. Every romset of the family starts with
        "pclub", "pclb" or "prc". See pclub.h. */
     if (STVIsPrintClub(availableGames[gameId].entry->romset)) PClubEnable();
+    /* Fantasy Zone (medal game): coin / medal I/O sub-board on the SCI of
+       the master SH-2 (commfzone.c). Without it the game shows ERROR 305
+       (COMMUNICATION ERROR) then DOOR OPEN. */
+    if (strcmp(availableGames[gameId].entry->romset, "fanzonem") == 0) FzoneEnable(1);
     return 0;
   }
   LOGSTV("Should not go there\n");
@@ -3755,6 +3765,7 @@ int STVDeInit(){
   if (CartridgeArea == NULL || CartridgeArea->carttype != CART_ROMSTV) return 0;
   RaxShutdown();
   PClubShutdown();
+  FzoneEnable(0);
   decathleteProtEnabled = 0;
   yabsys.sh2StepRun = 0;
   stvCdUnit = 0;
