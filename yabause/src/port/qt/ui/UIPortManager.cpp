@@ -21,6 +21,7 @@
 #include "UIPadSetting.h"
 #include "UISTVSetting.h"
 #include "UIPatocarSetting.h"
+#include "UISfishSetting.h"
 #include "UIMahjongSetting.h"
 #include "UI3DControlPadSetting.h"
 #include "UIWheelSetting.h"
@@ -46,6 +47,7 @@ const QString UIPortManager::mSettingsKey = "Input/Port/%1/Id/%2/Controller/%3/K
 const QString UIPortManager::mSettingsType = "Input/Port/%1/Id/%2/Type";
 const QString UIPortManager::mSettingsHopperUI = "Input/Port/%1/Id/%2/HopperCabinetUI";
 const QString UIPortManager::mSettingsMahjongUI = "Input/Port/%1/Id/%2/MahjongPanelUI";
+const QString UIPortManager::mSettingsSfishUI = "Input/Port/%1/Id/%2/SportFishingUI";
 
 UIPortManager::UIPortManager( QWidget* parent )
 	: QGroupBox( parent )
@@ -78,6 +80,7 @@ UIPortManager::UIPortManager( QWidget* parent )
 		cb->addItem( QtYabause::translate( "Mouse" ), PERMOUSE );
 		cb->addItem( QtYabause::translate( "ST-V Cabinet" ), PERCABINET );
 		cb->addItem( QtYabause::translate( "Hopper Cabinet" ), PERCABINET_HOPPER ); // same peripheral as ST-V Cabinet, opens patocar/skychal/supgoal/techbowl/micrombc's dedicated dialog directly
+		cb->addItem( QtYabause::translate( "Sport Fishing 2 (rod)" ), PERCABINET_SFISH ); // same peripheral as ST-V Cabinet, opens sfish2/sfish2j's dedicated dialog (rod + reel) directly
 		cb->addItem( QtYabause::translate( "Mahjong Panel" ), PERCABINET_MAHJONG ); // same peripheral as ST-V Cabinet, opens kiwames/vmahjong/myfairld's dedicated dialog directly
 		cb->addItem( QtYabause::translate( "Wheel" ), PERWHEEL );
 		connect( cb, SIGNAL( currentIndexChanged( int ) ), this, SLOT( cbTypeController_currentIndexChanged( int ) ) );
@@ -170,6 +173,8 @@ void UIPortManager::loadSettings()
 			type = PERCABINET_HOPPER;
 		else if ( type == PERCABINET && settings->value( QString( mSettingsMahjongUI ).arg( mPort ).arg( id ), false ).toBool() )
 			type = PERCABINET_MAHJONG;
+		else if ( type == PERCABINET && settings->value( QString( mSettingsSfishUI ).arg( mPort ).arg( id ), false ).toBool() )
+			type = PERCABINET_SFISH;
 		QComboBox* cb = findChild<QComboBox*>( QString( "cbTypeController%1" ).arg( id ) );
 		if ( cb )
 			cb->setCurrentIndex( cb->findData( type ) );
@@ -201,6 +206,7 @@ void UIPortManager::cbTypeController_currentIndexChanged( int id )
 		case PERCABINET:
 		case PERCABINET_HOPPER:
 		case PERCABINET_MAHJONG:
+		case PERCABINET_SFISH:
 			buttons.at( 0 )->setEnabled( true );
 			buttons.at( 1 )->setEnabled( true );
 			buttons.at( 2 )->setEnabled( true );
@@ -232,9 +238,11 @@ void UIPortManager::cbTypeController_currentIndexChanged( int id )
 	// mSettingsHopperUI/mSettingsMahjongUI.
 	const bool isHopperUI = ( type == PERCABINET_HOPPER );
 	const bool isMahjongUI = ( type == PERCABINET_MAHJONG );
-	settings->setValue( QString( mSettingsType ).arg( mPort ).arg( controllerId ), ( isHopperUI || isMahjongUI ) ? (uint)PERCABINET : type );
+	const bool isSfishUI = ( type == PERCABINET_SFISH );
+	settings->setValue( QString( mSettingsType ).arg( mPort ).arg( controllerId ), ( isHopperUI || isMahjongUI || isSfishUI ) ? (uint)PERCABINET : type );
 	settings->setValue( QString( mSettingsHopperUI ).arg( mPort ).arg( controllerId ), isHopperUI );
 	settings->setValue( QString( mSettingsMahjongUI ).arg( mPort ).arg( controllerId ), isMahjongUI );
+	settings->setValue( QString( mSettingsSfishUI ).arg( mPort ).arg( controllerId ), isSfishUI );
 }
 
 void UIPortManager::tbSetJoystick_clicked()
@@ -285,6 +293,7 @@ void UIPortManager::tbSetJoystick_clicked()
 		case PERCABINET:
 		case PERCABINET_HOPPER:
 		case PERCABINET_MAHJONG:
+		case PERCABINET_SFISH:
 		{
 			QMap<uint, PerCab_struct*>& padsbits = *QtYabause::portIOBits( );
 
@@ -328,6 +337,13 @@ void UIPortManager::tbSetJoystick_clicked()
 				// dialog rather than the generic ST-V Cabinet one.
 				UIPatocarSetting ups( mCore, mPort, controllerId, PERCABINET, this );
 				ups.exec();
+			}
+			else if ( type == PERCABINET_SFISH || yabsys.stvInputType == SFISH2 )
+			{
+				// sfish2/sfish2j (Sport Fishing 2): JAMMA controls plus the
+				// fishing rod (angle + reel handle), see UISfishSetting.
+				UISfishSetting uss( mCore, mPort, controllerId, PERCABINET, this );
+				uss.exec();
 			}
 			else
 			{
@@ -489,6 +505,7 @@ void UIPortManager::tbClearJoystick_clicked()
 	// to "ST-V Cabinet" on the next loadSettings().
 	const bool isHopperUI = settings->value( QString( mSettingsHopperUI ).arg( mPort ).arg( controllerId ), false ).toBool();
 	const bool isMahjongUI = settings->value( QString( mSettingsMahjongUI ).arg( mPort ).arg( controllerId ), false ).toBool();
+	const bool isSfishUI = settings->value( QString( mSettingsSfishUI ).arg( mPort ).arg( controllerId ), false ).toBool();
 
 	settings->remove( group );
 
@@ -497,6 +514,7 @@ void UIPortManager::tbClearJoystick_clicked()
 		settings->setValue( QString( mSettingsType ).arg( mPort ).arg( controllerId ), type );
 		settings->setValue( QString( mSettingsHopperUI ).arg( mPort ).arg( controllerId ), isHopperUI );
 		settings->setValue( QString( mSettingsMahjongUI ).arg( mPort ).arg( controllerId ), isMahjongUI );
+		settings->setValue( QString( mSettingsSfishUI ).arg( mPort ).arg( controllerId ), isSfishUI );
 	}
 }
 
