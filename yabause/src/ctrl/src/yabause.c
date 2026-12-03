@@ -1420,6 +1420,11 @@ int YabauseEmulateSlice(int maxDecilines) {
     * directe (hors fonctions BUP de haut niveau), voir memory.c. */
    BackupAutoFlush();
 
+   /* ST-V : SMPC SYSRES (0Dh) emis par le programme (voir SmpcSYSRES) : remise a
+      zero de la machine comme le bouton Reset, au debut de la trame. */
+   if (SmpcTakeSysres())
+      YabauseReset();
+
    MSH2->cycles = 0;
    MSH2->divcycles = 0;
    MSH2->frtcycles = 0;
