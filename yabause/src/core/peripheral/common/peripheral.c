@@ -27,6 +27,7 @@
 #include "movie.h"
 #include "ygl.h"
 #include "pclub.h"
+#include "commsatyatter.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -514,6 +515,20 @@ static u8 IogaSerialFlag(void) {
    Exposed through PerGetCoinCounter()/PerGetCoinLockout(). */
 static u32 per_coin_counter[2];
 static u8  per_coin_lockout[2];
+static u8  per_coin_down[2];  /* host coin key held (key repeat must not count again) */
+static u8  per_coin_last;     /* coin (0/1) of the last press */
+static u32 per_coin_frame;    /* frame of the last coin press (coin sensor simulation, Fantasy Zone) */
+#define PER_COIN_SENSOR_FRAMES 8 /* coin sensor (PORT-A) active for this many frames after a coin */
+/* The game (0600DBC4) wants the coin sensor event first (it is raised when the sensor
+   is RELEASED, 06005B20 reads the release latch) and the serial coin pulse after it,
+   within 300 ticks. The pulse used to arrive 4 frames after the sensor went on, i.e.
+   while it was still active: the game counted it as a coin without sensor and ended on
+   ERROR 310 NO COIN CHACKER IN after 10 of them (seen in the COIN IN TEST screen:
+   CHACKER IN counts, COIN IN(R) stays 0). The pulse now follows the end of the sensor. */
+#define PER_COIN_SHOT_FIRST    2 /* the trigger is "pulled" (sensors 1 + 2) from this frame after the coin ... */
+#define PER_COIN_SHOT_END      5 /* ... up to (excluded) this one, while the coin sensor is still active */
+#define PER_COIN_PULSE_DELAY   (PER_COIN_SENSOR_FRAMES + 4) /* serial coin pulse: this many frames after the sensor went on */
+static u32 per_coin_press[2]; /* host coin presses not yet taken by PerTakeCoinPresses() (Fantasy Zone sub-board) */
 
 /*
    Medal/ticket hopper simulation.
@@ -535,8 +550,9 @@ static u8  per_coin_lockout[2];
    generic pad "B" binding still targets the same PORT_A bit; avoid
    binding/pressing B while testing a hopper game until that mapping
    is added, or the two writers will fight over the bit. */
-#define HOPPER_SENSOR_PORT PORT_A
-#define HOPPER_SENSOR_MASK 0x02
+/* yattrmnp (Yatterman Plus): the hopper sensor is PORT-B bit 0x04 (idles low). */
+#define HOPPER_SENSOR_PORT (yabsys.stvInputType == YATTERMNP ? PORT_B : PORT_A)
+#define HOPPER_SENSOR_MASK (yabsys.stvInputType == YATTERMNP ? 0x04 : 0x02)
 #define HOPPER_MOTOR_MASK  0x80
 #define HOPPER_PULSE_MS    100
 
@@ -723,7 +739,74 @@ PerMahjongPanel_struct * PerMahjongAdd(PortData_struct * port) {
 }
 
 static int PerHopperEnabled(void) {
-  return (yabsys.stvInputType == PATOCAR) || (yabsys.stvInputType == MICROMBC);
+  return (yabsys.stvInputType == PATOCAR) || (yabsys.stvInputType == MICROMBC) ||
+         (yabsys.stvInputType == YATTERMNP);
+}
+
+/*
+   Yatterman Plus (yattrmnp, YATTERMNP): inputs of the I/O gate array.
+   The cabinet inputs below are active HIGH and idle LOW (the usual ST-V
+   panel idles high), found in the code of the game (sensor detector
+   06004E1C, door test 06004694, CLEAN-SW test 06013AFC / 0601397C, lift
+   test 06014A4E) :
+   - PORT-A bit 0 (S2) and bit 2 (S1): jam sensors of the medal paths. A
+     level that stays high for more than 227 loops is "SATELLITE CHACKER
+     JAM" (S ERR 305).
+   - PORT-B bit 0 (S3): medal sensor of the safe. A short high pulse that
+     falls back is one medal (counter [06050854], 06005068..06005080).
+     The MEDAL key (PERJAMMA_MEDAL) makes one pulse of YATT_MEDAL_FRAMES.
+   - PORT-B bit 1: CLEAN-SW. The start-up test wants OFF -> ON -> OFF, each
+     step within 900 loops: a periodic pulse does it.
+   - PORT-B bit 2: hopper sensor (hopper simulation above).
+   - PORT-C bit 6: door switch, must read 0.
+   - PORT-A bit 4: lift cam sensor (active low), toggling while the lift
+     motor (PORT-D bit 5) is on, else 1; without edges for 600 loops the
+     game raises S ERR 307.
+   The real timings are unknown: those below are what the game accepts.
+*/
+#define YATT_MEDAL_FRAMES 6
+#define YATT_LIFT_FRAMES  60
+#define YATT_CLEAN_PERIOD 480
+#define YATT_CLEAN_START  240
+#define YATT_CLEAN_LEN    120
+
+static u32 yatt_medal_until = 0; /* S3 reads 1 while the frame counter is before this */
+
+static u32 yatt_lift_t0 = 0;
+static u8  yatt_lift_last = 0;
+
+static u8 PerYattermnpInput(u8 port, u8 val, u8 system_output) {
+  const u32 fc = (u32)yabsys.frame_count;
+  switch (port) {
+    case PORT_A: {
+      u8 motor = (system_output & 0x20) ? 1 : 0;
+      val &= (u8)~0x05;
+      if (motor != yatt_lift_last) {
+        yatt_lift_last = motor;
+        yatt_lift_t0 = fc;
+      }
+      if (motor && (((fc - yatt_lift_t0) / YATT_LIFT_FRAMES) & 1))
+        val &= (u8)~0x10;
+      else
+        val |= 0x10;
+      break;
+    }
+    case PORT_B: {
+      u32 ph = fc % YATT_CLEAN_PERIOD;
+      val &= (u8)~0x01;
+      val = (u8)((val & ~0x04) | (hopper_status ? 0x04 : 0));
+      val = (u8)((val & ~0x02) | ((ph >= YATT_CLEAN_START && ph < YATT_CLEAN_START + YATT_CLEAN_LEN) ? 0x02 : 0));
+      if ((s32)(yatt_medal_until - fc) > 0)
+        val |= 0x01;
+      break;
+    }
+    case PORT_C:
+      val &= (u8)~0x40;
+      break;
+    default:
+      break;
+  }
+  return val;
 }
 
 static int PerHopperFramesPerPulse(void) {
@@ -880,6 +963,16 @@ static u8 PerMahjongPanelRead(int player) {
    return val;
 }
 
+/* Fantasy Zone: 1 during the short trigger pull that goes with an inserted coin. */
+static int PerCoinShotActive(void)
+{
+   u32 d;
+   if (per_coin_frame == 0)
+      return 0;
+   d = (u32)yabsys.frame_count - per_coin_frame;
+   return d >= PER_COIN_SHOT_FIRST && d < PER_COIN_SHOT_END;
+}
+
 /* Per-game wiring of the cabinet inputs, from MAME's INPUT_PORTS (stv.cpp).
    Lines MAME declares IPT_UNUSED read 1 (active low). Not user-bindable. */
 static u8 IogaInputOverride(u8 addr, u8 val)
@@ -895,11 +988,74 @@ static u8 IogaInputOverride(u8 addr, u8 val)
          if (!(val & 0x80)) lever |= 0x02; /* left  */
          if (!(val & 0x20)) lever |= 0x04; /* up    */
          if (!(val & 0x10)) lever |= 0x08; /* down  */
-         return (u8)(~lever & 0x0F);
+         {
+            /* coin checker sensors R (0x40) / L (0x80): active high, pulsed
+               for a few frames when a coin is inserted (the coin pulse of the
+               serial board then follows). Hypothesis from the game code
+               (06005B20, test at 0600DBC4), not checked on a real cabinet. */
+            u8 sensors = 0;
+            if (per_coin_frame != 0 && (u32)yabsys.frame_count - per_coin_frame < PER_COIN_SENSOR_FRAMES)
+               sensors = per_coin_last ? 0x80 : 0x40;
+            /* Shot of the coin: the game (06005EC6) only arms its coin event
+               (06054A32) when a trigger pull (sensor 1 and sensor 2 pressed in
+               the same scan) happens WHILE the coin sensor is active; the
+               release of the coin sensor then raises the COIN IN event
+               (06005DE0), which the serial coin pulse must find (0600DBC4).
+               Without the shot: BLANK SHOT, COIN IN(R/L) stuck at 0 and
+               ERROR 310 NO COIN CHACKER IN. So a coin = coin sensor on, a
+               short trigger pull, coin sensor off, then the serial pulse. */
+            if (PerCoinShotActive())
+               sensors |= per_coin_last ? 0x20 : 0x10;
+            /* trigger sensors 1 R/L (0x10/0x20, active high): driven by the
+               cabinet buttons A / B (stock PORT-A bits 0 / 1, active low) */
+            if (!(val & 0x01)) sensors |= 0x10;
+            if (!(val & 0x02)) sensors |= 0x20;
+            /* A trigger sensor 2 can't be active without its sensor 1 (game
+               code 06005F74: sensor 2 R/L alone raises ERROR 308/309
+               TRIGGER SENSOR(R)/(L)): buttons C / X (sensors 2, PORT-B)
+               also assert the matching sensor 1, like a pulled trigger. */
+            if (!(val & 0x04)) sensors |= 0x10;
+            if (!(val & 0x08)) sensors |= 0x20;
+            return (u8)((~lever & 0x0F) | sensors);
+         }
       }
-      /* PORTB: test/reset switches and door switches idle high, hopper
-         count and trigger sensor 2 idle low, bit 7 unused */
-      if (addr == 0x03) return 0x8F;
+      /* PORTB (MAME INPUT_PORTS fanzonem): 0x01 Test Switch (game), 0x02 Reset
+         Switch (game), 0x04 upper door, 0x08 machine door: active low, but
+         the game wants both at 0 (doors closed, tested: 0x8F gives DOOR
+         OPEN, 0x83 starts the demo); 0x01 and 0x02 idle high; 0x10 hopper count idles high and pulses low while the
+         hopper motor (PORT-D bit 4) runs, 0x60 trigger sensor 2 idle low;
+         bit 7 unused. The game's "ROM HAS CHANGED" screen (backup RAM
+         signature at 00180100h not yet written) is left by pressing the
+         Reset Switch (game), so it is bound to the cabinet Service key
+         (PORT-C bit 3, PERJAMMA_SERVICE). The Test Switch (game) is bound
+         to the cabinet Start 2 key (PORT-C bit 5, PERJAMMA_START2): it is
+         the "press" switch of the game's test menu. It can't use the Test
+         key (PORT-C bit 2): that one is the system TEST button, which
+         sends the game back to the BIOS service menu. */
+      if (addr == 0x03) {
+         /* The two door switches (bits 2 and 3, active low) must read 0
+            (doors closed): with 0x8F the game shows DOOR OPEN. */
+         u8 b = 0x83;
+         if (!(IOPORT[PORT_C] & 0x08)) b &= (u8)~0x02; /* Service key = Reset Switch (game) */
+         if (!(IOPORT[PORT_C] & 0x20)) b &= (u8)~0x01; /* Start 2 key = Test Switch (game): confirms in the test menu
+                                                          ("SELECT WITH RESET SWITCH AND PRESS TEST SWITCH") */
+         /* trigger sensors 2 R/L (PORT-B bits 5 / 6, active high): driven by
+            the cabinet buttons C / X (stock PORT-A bits 2 / 3, active low) */
+         if (!(IOPORT[PORT_A] & 0x04)) b |= 0x20;
+         if (!(IOPORT[PORT_A] & 0x08)) b |= 0x40;
+         /* Hopper medal-count sensor (PORT-B bit 4). From the game code
+            (state machine at 06006134): once it sets the hopper motor
+            (PORT-D bit 4) it waits, for 600 ticks, for a debounced press
+            edge (raw 0, debounce over 3 scans) on this bit, otherwise it
+            raises ERROR 304 S HOPPER EMPTY. So it idles high and is pulsed
+            low while the motor runs (6 frames low / 6 frames high). */
+         if (PerCoinShotActive())
+            b |= per_coin_last ? 0x40 : 0x20; /* trigger sensor 2 R/L of the coin shot */
+         b |= 0x10;
+         if ((m_system_output & 0x10) && ((u32)yabsys.frame_count % 12) < 6)
+            b &= (u8)~0x10;
+         return b;
+      }
       break;
    case WWSHIN:
    case WASAFARI:
@@ -976,11 +1132,19 @@ u8 FASTCALL IOPortReadByte(SH2_struct *context, UNUSED u8* memory,  u32 addr)
        val = IOPORT[PORT_A];
        if (hopper_test_override && PerHopperEnabled())
          val |= HOPPER_SENSOR_MASK; // force the sensor line active, like a held "Sensor Test" input
+       if (yabsys.stvInputType == YATTERMNP)
+         val = PerYattermnpInput(PORT_A, val, m_system_output);
        break;
      case 0x03: // P2
        val = (PerMahjongPanelEnabled() && !(m_port_direction & PORT_DIR_E_INPUT)) ? PerMahjongPanelRead(1) : IOPORT[PORT_B];
+       if (yabsys.stvInputType == YATTERMNP)
+         val = PerYattermnpInput(PORT_B, val, m_system_output);
        break;
-     case 0x05: val = IOPORT[PORT_C]; break; // SYSTEM //Return press status like declared in stv.cpp
+     case 0x05: // SYSTEM //Return press status like declared in stv.cpp
+       val = IOPORT[PORT_C];
+       if (yabsys.stvInputType == YATTERMNP)
+         val = PerYattermnpInput(PORT_C, val, m_system_output);
+       break;
      case 0x07: val = m_system_output; break; // port D, read-backs value written
      case 0x09: val = IOPORT[PORT_E]; break; // P3
      case 0x0b: val = IOPORT[PORT_F]; break; // P4
@@ -1629,6 +1793,10 @@ void PerCabPowerButtonReleased(PerCab_struct * pad) {
 //////////////////////////////////////////////////////////////////////////////
 
 void PerCabMedalPressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == YATTERMNP) { /* one medal in the safe: pulse on sensor S3 (PORT-B bit 0) */
+      yatt_medal_until = (u32)yabsys.frame_count + YATT_MEDAL_FRAMES;
+      return;
+   }
    pad[PORT_B] &= ~(0x1 << 0x5); // Coin3 / medal insert, PORT-B bit 0x20
 }
 
@@ -1643,10 +1811,15 @@ void PerCabMedalReleased(PerCab_struct * pad) {
    this input does ("hopper ?" in its port list) but it shares the same
    input port as the hopper sensor, so it's exposed here for parity. */
 void PerCabHopperBtn2Pressed(PerCab_struct * pad) {
+   /* Fantasy Zone: PORT-A bit 0 is the cabinet button A (active low, idles
+      high). Releasing this key (A by default, shared with COIN 1) cleared it
+      for good, which left the trigger sensor 1 R active after the first coin. */
+   if (yabsys.stvInputType == FANZONEM) return;
    pad[PORT_A] |= (0x1 << 0x0);
 }
 
 void PerCabHopperBtn2Released(PerCab_struct * pad) {
+   if (yabsys.stvInputType == FANZONEM) return;
    pad[PORT_A] &= ~(0x1 << 0x0);
 }
 
@@ -1739,12 +1912,16 @@ void PerCabTrackballRightReleased(PerCab_struct * pad) {
 /* System Inputs*/
 
 void PerCabCoin1Released(PerCab_struct * pad) {
+   per_coin_down[0] = 0;
    pad[PORT_C] |= (0x1 << 0x0);
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
 void PerCabCoin1Pressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == YATTERMNP) { YatterSatCoin(); return; } /* coin goes to the satellite (RS-422) */
+   if (!per_coin_down[0]) { per_coin_press[0]++; per_coin_last = 0; per_coin_frame = (u32)yabsys.frame_count; }
+   per_coin_down[0] = 1; /* counted even when the game locks the coin mech: Fantasy Zone's coins go through the serial sub-board */
    if (per_coin_lockout[0]) return; /* coin mech blocked by the game */
    pad[PORT_C] &= ~(0x1 << 0x0);
 }
@@ -1752,12 +1929,16 @@ void PerCabCoin1Pressed(PerCab_struct * pad) {
 //////////////////////////////////////////////////////////////////////////////
 
 void PerCabCoin2Released(PerCab_struct * pad) {
+   per_coin_down[1] = 0;
    pad[PORT_C] |= (0x1 << 0x1);
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
 void PerCabCoin2Pressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == YATTERMNP) { YatterSatCoin(); return; }
+   if (!per_coin_down[1]) { per_coin_press[1]++; per_coin_last = 1; per_coin_frame = (u32)yabsys.frame_count; }
+   per_coin_down[1] = 1; /* counted even when the game locks the coin mech: Fantasy Zone's coins go through the serial sub-board */
    if (per_coin_lockout[1]) return; /* coin mech blocked by the game */
    pad[PORT_C] &= ~(0x1 << 0x1);
 }
@@ -1795,6 +1976,7 @@ void PerCabStart1Released(PerCab_struct * pad) {
 //////////////////////////////////////////////////////////////////////////////
 
 void PerCabStart1Pressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == YATTERMNP) { YatterSatStart(); return; } /* start goes to the satellite (RS-422) */
    pad[PORT_C] &= ~(0x1 << 0x4);
 }
 
@@ -2830,6 +3012,7 @@ static void PerJoycardRefresh(PortData_struct * port)
 void PerInputFrameUpdate(void)
 {
    PerJoycardRefresh(NULL);
+   if (yabsys.stvInputType == YATTERMNP) YatterSatFrame();
 }
 
 void PerMovieRecordUpdate(void)
@@ -2975,6 +3158,9 @@ void PerIogaReset(void)
    m_ioga_mode = 0;
    m_ioga_portg = 0;
    m_adc_channel = 0;
+   per_coin_press[0] = per_coin_press[1] = 0;
+   per_coin_down[0] = per_coin_down[1] = 0;
+   per_coin_frame = 0;
    m_rod_pos[0] = m_rod_center[0]; m_rod_pos[1] = m_rod_center[1];
    m_rod_frame = 0xFFFFFFFF;
    m_sfish_rod = SFISH_ROD_CENTER;
@@ -3222,6 +3408,18 @@ void PERDummyFlush(void) {
 
 void PERDummyKeyName(UNUSED u32 key, char * name, UNUSED int size) {
 	*name = 0;
+}
+
+u32 PerTakeCoinPresses(int index) {
+   u32 n;
+   if (index != 0 && index != 1) return 0;
+   /* the coin checker sensor (PORT-A) must have been seen first: the game
+      shows ERROR 310 (NO COIN CHACKER IN) for a coin pulse with no sensor */
+   if ((u32)yabsys.frame_count - per_coin_frame < PER_COIN_PULSE_DELAY)
+      return 0;
+   n = per_coin_press[index];
+   per_coin_press[index] = 0;
+   return n;
 }
 
 u32 PerGetCoinCounter(int index) {
