@@ -2034,7 +2034,7 @@ Game GameList[NB_STV_GAMES]={
         GAME_WORD_BLOB, "mpr-18275.ic4",  0x0c00000, 0x0200000, 0x7691deca,
         GAME_END, "", 0, 0, 0
     },
-    STV,
+    SFISH2,
   },
   {
     "sfish2j",
@@ -2054,7 +2054,7 @@ Game GameList[NB_STV_GAMES]={
         GAME_WORD_BLOB, "mpr-18274.ic3", 0x0800000, 0x0400000, 0xa6d76d23,
         GAME_END, "", 0, 0, 0
     },
-    STV,
+    SFISH2,
   },
   {
     "sss",
@@ -3293,6 +3293,52 @@ int loadBios(int id){
   return isBiosFound;
 }
 
+/* Jeux ST-V avec CD-UNIT (carte 838-10834 + lecteur CD) : sfish2 et sfish2j.
+   Leur romset contient son propre BIOS (epr18343.bin, "special bios which
+   allows optical media reading"), alors que tous les autres jeux utilisent
+   un BIOS de stvbios.zip : c'est ce qui les distingue. Le CD block est
+   alors mappe en A-bus CS2 (0x05800000, MAME stvcd_mem) et le disque est
+   fourni par l'utilisateur (MAME : DISK_REGION "saturn_cd_hle"). */
+static int stvCdUnit = 0;
+static int stvLoadedGame = -1;
+
+static int gameHasCdUnit(const Game *g) {
+  int i;
+  if (g == NULL) return 0;
+  for (i = 0; i < MAX_GAME_FILES; i++) {
+    if (g->blobs[i].type == GAME_END) break;
+    if (g->blobs[i].type == BIOS_BLOB) return 1;
+  }
+  return 0;
+}
+
+int STVRomsetHasCdUnit(const char *romset) {
+  int i;
+  if (romset == NULL) return 0;
+  for (i = 0; i < NB_STV_GAMES; i++) {
+    if (GameList[i].romset == NULL) continue;
+    if (strcmp(GameList[i].romset, romset) == 0) return gameHasCdUnit(&GameList[i]);
+  }
+  return 0;
+}
+
+int STVHasCdUnit(void) {
+  return stvCdUnit;
+}
+
+int STVGetAreaCode(void) {
+  u32 r, pick;
+  if ((stvLoadedGame < 0) || (stvLoadedGame >= NB_STV_GAMES) ||
+      (availableGames[stvLoadedGame].entry == NULL)) return 0;
+  r = availableGames[stvLoadedGame].entry->regions;
+  pick = (r & (u32)stv_favorite_region) ? (u32)stv_favorite_region : r;
+  if (pick & STV_REGION_JP) return 0x01;
+  if (pick & STV_REGION_US) return 0x04;
+  if (pick & STV_REGION_EU) return 0x0C;
+  if (pick & STV_REGION_TW) return 0x02;
+  return 0;
+}
+
 static int STVIsPrintClub(const char *romset) {
   return romset != NULL &&
          (strncmp(romset, "pclub", 5) == 0 || strncmp(romset, "pclb", 4) == 0 ||
@@ -3340,6 +3386,8 @@ int loadGame(const char *romset){
      suivant. */
   biosloaded = 0xFF;
   hasEeprom = 0;
+  stvCdUnit = gameHasCdUnit(availableGames[gameId].entry);
+  stvLoadedGame = gameId;
   biosOk = loadBios(gameId);
   /* Et APRES : un BIOS propre au jeu (sfish2) compare l'indice de son blob a
      biosloaded, qui ne doit plus contenir celui du BIOS de stvbios.zip. */
@@ -3709,6 +3757,8 @@ int STVDeInit(){
   PClubShutdown();
   decathleteProtEnabled = 0;
   yabsys.sh2StepRun = 0;
+  stvCdUnit = 0;
+  stvLoadedGame = -1;
   eeprom_deinit();
   STVCoinBookkeepingSave();
   yabsys.isSTV = 0;
