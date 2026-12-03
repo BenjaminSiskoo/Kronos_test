@@ -2272,17 +2272,29 @@ void scsp_sound_interrupt (u32 id)
  *   - 0,8 octet MIDI-in 0xF8 par image est injecte. */
 #define YATTER_COMPAT_MVOL 15
 #define YATTER_COMPAT_MIDI_X100 80
+/* Fantasy Zone: values chosen by ear, no hardware reference. */
+#define FZ_COMPAT_MIDI_X100 320
+/* Fantasy Zone listening balance, percent. The 68000 driver pans the sequenced
+ * music fully to one output (left here) and the sound effects and the shop tune
+ * fully to the other (right). */
+#define FZ_GAIN_MUSIC 800
+#define FZ_GAIN_SFX   140
 /* Mono downmix of the final output (Qt option "Sound/MonoDownmix"), off by
-   default. Fantasy Zone also gets it automatically, see stv_mono(). */
+   default. Fantasy Zone has its own mix, see is_fantasyzone(). */
 static volatile int scsp_mono_downmix = 0;
 void ScspSetMonoDownmix(int enable) { scsp_mono_downmix = enable ? 1 : 0; }
 int ScspGetMonoDownmix(void) { return scsp_mono_downmix; }
 
-/* Fantasy Zone: the two channels come out unbalanced, so both speakers get the
- * average of left and right. */
-static int stv_mono(void)
+/* Fantasy Zone: apply the balance, then play both sides on both speakers. They
+ * are summed, not averaged: each source lives on one side only. */
+static int is_fantasyzone(void)
 {
   return yabsys.isSTV && yabsys.stvInputType == FANZONEM;
+}
+
+static s32 clamp16(s32 v)
+{
+  return (v > 32767) ? 32767 : (v < -32768) ? -32768 : v;
 }
 static volatile int yatter_compat = 0;
 
@@ -2311,7 +2323,7 @@ static int compat_mvol(void)
 static int compat_clock(void)
 {
   if (yabsys.isSTV && yabsys.stvInputType == FANZONEM)
-    return YATTER_COMPAT_MIDI_X100;
+    return FZ_COMPAT_MIDI_X100;
   return (yatter_compat && is_yatterman()) ? YATTER_COMPAT_MIDI_X100 : 0;
 }
 
@@ -5054,7 +5066,10 @@ void new_scsp_run_sample()
    mix_l = out_l;
    mix_r = out_r;
    RaxRunSample(&mix_l, &mix_r);
-   if (scsp_mono_downmix || stv_mono()) mix_l = mix_r = (mix_l + mix_r) / 2;
+   if (is_fantasyzone())
+      mix_l = mix_r = clamp16(mix_l * FZ_GAIN_MUSIC / 100 + mix_r * FZ_GAIN_SFX / 100);
+   else if (scsp_mono_downmix)
+      mix_l = mix_r = (mix_l + mix_r) / 2;
 
    if (new_scsp_outbuf_pos < 900)
    {
