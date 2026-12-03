@@ -154,6 +154,12 @@ extern Scu * ScuRegs;
  * d'interruption comprise. */
 void ScuForceDMAFinish(void);
 
+/* Non nul tant qu'une interruption de fin de DMA immediate est encore
+ * retardee (ScuDmaEndPending, scu.c). Un acces SH-2 A-bus/B-bus doit alors
+ * aussi attendre : le materiel bloque le CPU jusqu'a la fin du transfert et
+ * l'interruption de fin est prise des que l'acces se termine. */
+extern int ScuDmaEndPendingAny;
+
 /* Statistiques d'occupation des bus et des DMA, une entree par trame (relevee
  * a chaque VBlank-IN). Les durees sont en cycles SH-2 (ceux de ScuExec()), la
  * trame etant la somme des appels a ScuExec(). C'est une mesure du modele de
@@ -189,7 +195,8 @@ static INLINE int ScuDmaIsRunning(void) {
   return (ScuRegs != NULL) &&
          ((ScuRegs->dma0.TransferNumber > 0) ||
           (ScuRegs->dma1.TransferNumber > 0) ||
-          (ScuRegs->dma2.TransferNumber > 0));
+          (ScuRegs->dma2.TransferNumber > 0) ||
+          ScuDmaEndPendingAny);
 }
 
 /* addr : adresse SH-2 (zones 0x0/0x2/0x4 cache, cache-through, ...). */
