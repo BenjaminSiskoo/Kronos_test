@@ -179,6 +179,8 @@ protected:
 	QString mMovieTitleSuffix;
 	// Outils de TAS
 	QAction* aTasFrameAdvance;
+	QAction* aYatterSound; // case a cocher : volume + horloge MIDI de compatibilite (ST-V Yatterman Plus)
+	QAction* aSkipFmv; // F8 : passer la scene de dessin anime en cours (ST-V Yatterman Plus)
 	QAction* aTasSkipLag;
 	QAction* aTasFastForward;
 	QMenu* mTasSpeedMenu;
@@ -239,6 +241,8 @@ public slots:
 	void movieTimerTick();
 	// Outils de TAS
 	void tasFrameAdvance();
+	void skipFmvTriggered();
+	void yatterSoundToggled( bool toggled );
 	void rewindTriggered();
 	void rewindEnableToggled( bool toggled );
 	void rewindStepPaused();
