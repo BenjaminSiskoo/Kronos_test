@@ -167,6 +167,9 @@ static int  fz_plugged;
  *    tables of the ROM that depend on the round hold 7 entries). */
 #define FZ_BOSS_REPLY       30       /* frames before an answer */
 #define FZ_BOSS_COINS       600      /* frames of coin collection */
+#define FZ_BOSS_ATTACK      240      /* frames of counterattack: a choice, long
+                                        enough for the charge of round 1 and the
+                                        explosion of the ship */
 #define FZ_BOSS_GRACE       60       /* frames after the countdown, last reports */
 #define FZ_BOSS_KILL        100
 #define FZ_BOSS_ROUNDS      7
@@ -286,7 +289,7 @@ static void FzBossFrame(void)
       code = fz_boss_verdict ? fz_boss_verdict : 27;
       break;
    case 9:  code = (fz_boss_since >= FZ_BOSS_COINS) ? 31 : 28; break;
-   case 10: code = late ? 31 : 29; break;
+   case 10: code = (fz_boss_since >= FZ_BOSS_ATTACK) ? 31 : 29; break;
    case 12: code = late ? 3 : 31; break;
    default: code = 3; break;
    }
@@ -641,6 +644,18 @@ void FzSkipAttractFrame(int start)
    T2WriteWord(HighWram, FZ_STEP, 18);          /* last attract step: back to the game */
 }
 
+#define FZ_ERROR            0x54A02  /* code of the error on screen (06004BEE) */
+#define FZ_ERR_ROMCHANGE    10       /* ROM HAS CHANGED */
+
+/* Addition, not emulation: with no saved memory the game finds no ROM id in
+   it (060042C0), shows error 10 and waits for a button before it initialises
+   the memory and reboots (060058DA). Dismiss that error, and only that one. */
+static void FzFirstBootFrame(void)
+{
+   if (HighWram != NULL && T2ReadWord(HighWram, FZ_ERROR) == FZ_ERR_ROMCHANGE)
+      T2WriteWord(HighWram, FZ_ERROR, 0);
+}
+
 /* Called once per frame, for fanzonem only. */
 void FzLevelMusicFrame(void)
 {
@@ -652,6 +667,7 @@ void FzLevelMusicFrame(void)
    const int attract = T2ReadWord(HighWram, FZ_SCREEN) == 4;
    int shop_entered = 0, want = -1;
 
+   FzFirstBootFrame();
    FzBossFrame();
 
    while (seen != wr)
