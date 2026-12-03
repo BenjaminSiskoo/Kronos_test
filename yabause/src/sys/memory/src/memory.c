@@ -50,6 +50,7 @@
 #include "bios.h"
 #include "peripheral.h"
 #include "pclub.h"
+#include "stv.h"
 #include "sci.h"
 
 //#ifdef HAVE_LIBGL
@@ -1030,8 +1031,12 @@ void MappedMemoryInit()
       ecriture perdue), comme le reste de l'A-bus deja libre (0x500-0x57F,
       0x590-0x59F). Le CD block emule ne peut donc plus etre programme par
       un jeu ST-V : HIRQMASK reste a 0 (Cs2Reset) et il ne leve plus
-      d'interruption externe SCU 0 (Cs2SetIRQ). */
-   if (!yabsys.isSTV)
+      d'interruption externe SCU 0 (Cs2SetIRQ).
+      Exception : Sport Fishing 2 (sfish2, sfish2j) a un CD-UNIT, c'est-a-dire
+      un CD block Saturn en CS2 (MAME stvcd_mem : 0x05800000-0x0589FFFF). Son
+      BIOS propre le teste au demarrage ; sans lui : "le plateau du CD est
+      ouvert ou le CD-UNIT ne fonctionne pas, appelez un employe". */
+   if (!yabsys.isSTV || STVHasCdUnit())
       FillMemoryArea(0x580, 0x58F, &Cs2ReadByte,
                                    &Cs2ReadWord,
                                    &Cs2ReadLong,
