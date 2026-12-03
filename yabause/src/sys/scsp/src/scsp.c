@@ -2272,6 +2272,8 @@ void scsp_sound_interrupt (u32 id)
  *   - 0,8 octet MIDI-in 0xF8 par image est injecte. */
 #define YATTER_COMPAT_MVOL 15
 #define YATTER_COMPAT_MIDI_X100 80
+/* Fantasy Zone: provisional value chosen by ear, no hardware reference. */
+#define FZ_COMPAT_MIDI_X100 240
 /* Mono downmix of the final output (Qt option "Sound/MonoDownmix"), off by
    default. Fantasy Zone also gets it automatically, see stv_mono(). */
 static volatile int scsp_mono_downmix = 0;
@@ -2311,7 +2313,7 @@ static int compat_mvol(void)
 static int compat_clock(void)
 {
   if (yabsys.isSTV && yabsys.stvInputType == FANZONEM)
-    return YATTER_COMPAT_MIDI_X100;
+    return FZ_COMPAT_MIDI_X100;
   return (yatter_compat && is_yatterman()) ? YATTER_COMPAT_MIDI_X100 : 0;
 }
 
