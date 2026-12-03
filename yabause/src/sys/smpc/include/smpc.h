@@ -100,6 +100,7 @@ void SmpcRecheckRegion(void);
 int SmpcGetLanguage(void);
 void SmpcReset(void);
 void SmpcResetButton(void);
+int SmpcTakeSysres(void); /* 1 once if the program issued SYSRES on ST-V (reset to do at frame start) */
 void SmpcExec(s32 t);
 void SmpcINTBACKEnd(void);
 void SmpcCKCHG320(void);
