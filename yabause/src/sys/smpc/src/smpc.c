@@ -64,7 +64,7 @@ static int intback_status_pending = 0;
 #define SMPC_INTBACK_STATUS_TIME 300   /* us, ST-169-R1 p.17 */
 static u8 bustmp = 0;
 static u16 m_pmode;           /* defini plus bas (SmpcINTBACKPeripheral) */
-static u8 m_pdr2_readback;    /* definis plus bas (SmpcReadByte) */
+static u8 m_pdr2_readback = 0;   /* derniere valeur ecrite dans PDR2 (lignes en sortie) */
 static u8 m_pdr1_readback;
 /* Derniere valeur ECRITE par le SH-2 dans PDR1/PDR2 (lignes en sortie).
    SmpcRegsT[] garde, lui, la valeur calculee pour la relecture. */
@@ -274,10 +274,34 @@ static void SmpcSNDOFF(void) {
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* SYSRES (0Dh) sur ST-V : le programme demande une remise a zero de la machine.
+   Le BIOS ST-V ecrit 0Dh dans COMREG puis boucle sans fin en attendant ce reset
+   (BIOS 00000234h : bra 00000234h). Fantasy Zone medal (fanzonem) l'emet apres
+   avoir formate sa RAM de sauvegarde (erreur 10, "ROM HAS CHANGED") : sans reset
+   la machine reste figee. Le reset ne peut pas etre fait ici (on est dans
+   SmpcExec, en pleine tranche SH-2) : il est demande puis execute au debut de
+   la trame suivante par YabauseEmulate() (SmpcTakeSysres).
+   Source : SMPC User's Manual ST-169-R1, commande n.8 SYSRES (0Dh), p.29 :
+   "Resets the entire SATURN system ... causes the SH-2 to run the power on
+   vector, and starts up the boot ROM. None of the memory, except for 256 Kbit
+   battery backup RAM, will be retained." Temps d'execution : 100 ms + alpha.
+   Le reste (OREG31 = 0Dh) est inchange. Limite au ST-V : en mode Saturn le
+   comportement reste l'acquittement seul (non change ici, voir les appels
+   SYSRES du BIOS Saturn avant de l'etendre). */
+static int smpcSysresPending = 0;
+
+int SmpcTakeSysres(void) {
+  const int r = smpcSysresPending;
+  smpcSysresPending = 0;
+  return r;
+}
+
 static void SmpcSYSRES(void) {
   // SYSRES n'est plus groupe avec CKCHG dans SmpcSetTiming, donc plus de
   // ScspHalt() a equilibrer ici : le SCSP n'est pas touche.
   SmpcRegs->OREG[31] = 0xD;
+  if (yabsys.isSTV)
+    smpcSysresPending = 1;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -782,7 +806,7 @@ static void processCommand(void) {
         SmpcRegs->SF = 0;
         break;
      case 0xD:
-        SMPCLOG("smpc\t: SYSRES (OREG31 only, no reset)\n");
+        SMPCLOG("smpc\t: SYSRES (OREG31; ST-V: machine reset at next frame)\n");
         SmpcSYSRES();
         SmpcRegs->SF = 0;
         break;
@@ -979,7 +1003,6 @@ void SmpcINTBACKEnd(void) {
 }
 
 //////////////////////////////////////////////////////////////////////////////
-static u8 m_pdr2_readback = 0;
 static u8 m_pdr1_readback = 0;
 
 
@@ -1387,6 +1410,13 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
 	break;
 	  case 0x77: // PDR2
 		  m_pdr_out[1] = val;
+		  /* ST-V : le bit 4 de PDR2 commande le reset du 68000 son (1 = maintenu en reset, 0 = demarre,
+		     cf. SBL : 06026240 met le bit a 1 avant le chargement du pilote, 06026228 le remet a 0 apres).
+		     Il doit etre pris en compte des que la ligne est en sortie (DDR2 bit 4), quelle que soit la
+		     methode de controle selectionnee par DDR2 : avant, seul DDR2 & 0x7F == 0x18 agissait. */
+		  if (yabsys.isSTV && (SmpcRegs->DDR[1] & 0x10)) {
+		    if (val & 0x10) M68KStop(); else M68KStart();
+		  }
 		  // FIX ME (should support other peripherals)
 		  switch (SmpcRegs->DDR[1] & 0x7F) { // Which Control Method do we use?
 		  case 0x00:
@@ -1423,11 +1453,7 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
 			  break;
                   case 0x18:
                           m_pdr2_readback = ((val & SmpcRegs->DDR[1] ) & 0x7F);
-	                  if (m_pdr2_readback & 0x10){
-                            M68KStop();
-                          } else {
-                            M68KStart();
-                          }
+                          /* reset 68000 : traite avant le switch (bit 4 de DDR2) */
                           SmpcRegs->PDR[1] = m_pdr2_readback;
 	                  m_pdr2_readback |= val & 0x80;
                           break;
