@@ -41,6 +41,11 @@ class QCheckBox;
 // mSettingsMahjongUI).
 #define PERCABINET_MAHJONG (PERCABINET | 0x200)
 
+// Same idea again, for Sport Fishing 2 (sfish2/sfish2j): opens UISfishSetting
+// (fishing rod + reel handle + JAMMA controls). Normalized back down to
+// PERCABINET before being persisted (see mSettingsSfishUI).
+#define PERCABINET_SFISH (PERCABINET | 0x400)
+
 class UIPortManager : public QGroupBox, public Ui::UIPortManager
 {
 	Q_OBJECT
@@ -50,6 +55,7 @@ public:
 	static const QString mSettingsType;
 	static const QString mSettingsHopperUI; // UI-only: was "Hopper Cabinet" picked for this slot?
 	static const QString mSettingsMahjongUI; // UI-only: was "Mahjong Panel" picked for this slot?
+	static const QString mSettingsSfishUI; // UI-only: was "Sport Fishing 2" picked for this slot?
 
 	UIPortManager( QWidget* parent = 0 );
 	virtual ~UIPortManager();
