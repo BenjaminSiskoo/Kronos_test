@@ -40,6 +40,7 @@
 #include "yui.h"
 #include "db.h"
 #include "yabause.h"
+#include "stv.h"
 
 #define CDB_HIRQ_CMOK      0x0001
 #define CDB_HIRQ_DRDY      0x0002
@@ -90,6 +91,7 @@
 // buffer partitions it named are fed to the decoder (Cs2MpegDecoderPump()).
 // Kept out of Cs2Area on purpose so the savestate layout doesn't change.
 static int Cs2MpegConnSet = 0;
+static int Cs2MpegNextStaged = 0;
 
 
 // Set by MPEG Play (0x95), cleared by MPEG Init (0x93). Drives the MPEG
@@ -703,6 +705,7 @@ int Cs2Init(int coreid, const char *cdpath, const char *mpegpath) {
    // Video CD Card boot ROM: raw dump or .zip (see MpegCardLoadRom()).
    MpegCardLoadRom(mpegpath);
    Cs2MpegConnSet = 0;
+   Cs2MpegNextStaged = 0;
    Cs2MpegPlaying = 0;
    Cs2MpegIntPending = 0;
    Cs2Area->cdi=NULL;
@@ -770,8 +773,12 @@ int Cs2ChangeCDCore(int coreid, const char *cdpath)
    setStatus(CDB_STAT_PAUSE);
    SmpcRecheckRegion();
 
-   if (Cs2GetRegionID() >= 0xA) YabauseSetVideoFormat(VIDEOFORMATTYPE_PAL);
-   else YabauseSetVideoFormat(VIDEOFORMATTYPE_NTSC);
+   /* ST-V with a CD-UNIT: the video standard does not follow the disc. */
+   if (!STVHasCdUnit())
+   {
+      if (Cs2GetRegionID() >= 0xA) YabauseSetVideoFormat(VIDEOFORMATTYPE_PAL);
+      else YabauseSetVideoFormat(VIDEOFORMATTYPE_NTSC);
+   }
 
    return 0;
 }
@@ -1057,6 +1064,21 @@ void Cs2Reset(void) {
   Cs2Area->mpegstm[1].audstmid = Cs2Area->mpegstm[1].vidstmid = 0x00;
   Cs2Area->mpegstm[1].audchannum = Cs2Area->mpegstm[1].vidchannum = 0x00;
 
+  /* ST-V avec CD-UNIT (Sport Fishing 2). Desassemblage de la RAM du jeu
+     (vidage de sa RAM) : sa boucle principale lit HIRQ a chaque trame
+     (06010244 -> fonction 06031DF6, lecture de 0x25890008) et, si
+     HIRQ & 0x20 (DCHG, changement de disque) est different de 0, appelle
+     l'ecran d'erreur 0602EB8C avec le code 0 : "le plateau du CD est ouvert
+     ou le CD-UNIT ne fonctionne pas". Le jeu n'ecrit jamais HIRQ pour
+     effacer DCHG (seulement 0xFFFE, qui n'efface que CMOK) : avec
+     HIRQ = 0xFFFF a la mise sous tension, DCHG restait leve et l'erreur
+     apparaissait a coup sur. Pour ce CD-UNIT le disque est donc deja connu
+     au demarrage : ni DCHG ni "disque change". */
+  if (STVHasCdUnit())
+  {
+     Cs2Area->isdiskchanged = 0;
+     Cs2Area->reg.HIRQ &= ~CDB_HIRQ_DCHG;
+  }
 }
 
 
@@ -1086,7 +1108,7 @@ int Cs2ForceCloseTray( int coreid, const char * cdpath ){
      CD, Video CD...) keeps the current standard. */
   {
     u8 region = Cs2GetRegionID();
-    if (region != 0 && ((region >= 0xA) != (yabsys.IsPal != 0)))
+    if (!STVHasCdUnit() && region != 0 && ((region >= 0xA) != (yabsys.IsPal != 0)))
       YabauseSetVideoFormat(region >= 0xA ? VIDEOFORMATTYPE_PAL : VIDEOFORMATTYPE_NTSC);
   }
 
@@ -1111,6 +1133,36 @@ int Cs2ForceCloseTray( int coreid, const char * cdpath ){
 
 
 //////////////////////////////////////////////////////////////////////////////
+/* ST-V avec CD-UNIT (Sport Fishing 2) : contournement du dialogue avec la canne
+   ("Fish Mecha"). Le jeu lit sa configuration "canne" par un appel BIOS
+   (06010A12) et en deduit le drapeau 06060D74 : 0 = pas de canne (la scene
+   d'init de la canne est sautee, code d'etat 0x55), 1 = canne presente. Une
+   fois l'init RS-422 de l'IOGA faite (peripheral.c appelle Cs2StvRodPoke),
+   le drapeau est force a 1. 0606A704 (cumul du compteur Y de la manivelle,
+   06027FFC) doit rester dans 0x7200..0x8E00 quand 060B3398 vaut 1, sinon le
+   jeu signale l'erreur 3 (06010260) : il est ramene a 0x8000 s'il en sort.
+   Ni l'un ni l'autre n'a de source documentee : contournement, pas emulation. */
+static int stvRodPoke = 0;
+
+void Cs2StvRodPoke(void) { stvRodPoke = 1; }
+
+static void Cs2StvRodApply(void) {
+  u32 a704;
+  if (!stvRodPoke || !STVHasCdUnit()) return;
+  DMAMappedMemoryWriteByte(0x06060D74, 0);
+  DMAMappedMemoryWriteByte(0x06060D75, 0);
+  DMAMappedMemoryWriteByte(0x06060D76, 0);
+  DMAMappedMemoryWriteByte(0x06060D77, 1);
+  a704 = ((u32)DMAMappedMemoryReadByte(0x0606A704) << 24) | ((u32)DMAMappedMemoryReadByte(0x0606A705) << 16) |
+         ((u32)DMAMappedMemoryReadByte(0x0606A706) << 8) | (u32)DMAMappedMemoryReadByte(0x0606A707);
+  if (a704 < 0x7200 || a704 > 0x8E00) {
+    DMAMappedMemoryWriteByte(0x0606A704, 0);
+    DMAMappedMemoryWriteByte(0x0606A705, 0);
+    DMAMappedMemoryWriteByte(0x0606A706, 0x80);
+    DMAMappedMemoryWriteByte(0x0606A707, 0);
+  }
+}
+
 static int Cs2Exec_CMD_unit(u32 timing) {
   if (Cs2Area->_commandtiming > 0)
   {
@@ -1442,6 +1494,7 @@ static void Cs2Exec_unit(u32 timing) {
 
 void Cs2Exec(u32 timing) {
   int cycles = 0;
+  Cs2StvRodApply();
   for (int i = 0; i<timing; i++) {
     cycles++;
     if (Cs2Exec_CMD_unit(1) == 1) {
@@ -3963,6 +4016,10 @@ void Cs2MpegGetPts(void) {
 
 //////////////////////////////////////////////////////////////////////////////
 
+// Cs2MpegNextStaged (top of file): set by MPEG Set Connection (0x9A) with the
+// "next" bank, cleared once the decoder has moved on to it (natural switching,
+// see Cs2MpegDecoderPump) or when the connection is set/forced explicitly.
+
 void Cs2MpegSetConnection(void) {
    int mscnext = (Cs2Area->reg.CR3 >> 8);
    int wasoff = (Cs2Area->mpegcon[0].audcon == 0 && Cs2Area->mpegcon[0].vidcon == 0);
@@ -4028,6 +4085,7 @@ void Cs2MpegSetConnection(void) {
       }
 
 
+      Cs2MpegNextStaged = 0;
       Cs2MpegConnSet = 1;
       CS2_MPEG_CMD_TRACE("MPEG Set Connection decoded as above:");
    }
@@ -4040,7 +4098,7 @@ void Cs2MpegSetConnection(void) {
       Cs2Area->mpegcon[1].vidcon = Cs2Area->reg.CR3 & 0xFF;
       Cs2Area->mpegcon[1].vidlay = Cs2Area->reg.CR4 >> 8;
       Cs2Area->mpegcon[1].vidbufnum = Cs2Area->reg.CR4 & 0xFF;
-
+      Cs2MpegNextStaged = (Cs2Area->mpegcon[1].audcon != 0 || Cs2Area->mpegcon[1].vidcon != 0);
    }
 
    doMPEGReport(Cs2Area->status);
@@ -4144,6 +4202,9 @@ void Cs2MpegChangeConnection(void) {
    }
    else if (chg_v != 0xFF)
       Cs2Area->mpegcon[0].vidbufnum = 0xFF;   // CDC_MPCOF_ABT
+
+   if (chg_a == 0x01 || chg_v == 0x01)
+      Cs2MpegNextStaged = 0;
 
    (void)clr_a;
 
@@ -4409,6 +4470,10 @@ void Cs2MpegGetLSI(void) {
       case 0x000006: val = Cs2Area->mpeglsi.xpos; break;
       case 0x000008: val = Cs2Area->mpeglsi.ypos; break;
       case 0x000012: val = Cs2Area->mpeglsi.bordercolor; break;
+      case 0x010006:
+         /* ST-V CD-UNIT (Sport Fishing 2) : voir Cs2MpegSetLSI() */
+         if (STVHasCdUnit()) val = 0x4000;
+         break;
       default: break; // register outside the documented set: reads back 0
    }
 
@@ -4446,6 +4511,20 @@ void Cs2MpegSetLSI(void) {
    // player sends AF03 0008 0000 0000 after each display update and kept
    // retrying it, about 1300 commands a second.
    doMPEGReport(Cs2Area->status);
+
+   /* ST-V avec CD-UNIT (Sport Fishing 2). Le jeu sonde "Set LSI" zone 1,
+      registre 6, valeur 0 (AF01 0006 0000 0000) a chaque trame apres un film
+      et teste le bit 14 (0x4000) du mot de reponse (CR4) : fonction 060363FE
+      de la RAM du jeu. Tant que ce bit reste a 0, son compteur d'attente
+      (fonction 060369F4) monte jusqu'a declarer la carte MPEG en panne ;
+      s'il est a 1, le compteur est remis a zero. Ce bit n'est pas un bit de
+      stat_v (ST-162, MPEG 7.2.2 : bits 13 et 14 reserves) : la reponse est
+      donc le contenu du registre LSI, pas le rapport d'etat. Hypothese :
+      bit 14 = "decodeur video pret". A confirmer, aucun document n'existe
+      pour Get/Set LSI. */
+   if (STVHasCdUnit() && addr == 0x010006)
+      Cs2Area->reg.CR4 |= 0x4000;
+
    Cs2SetIRQ(CDB_HIRQ_CMOK | CDB_HIRQ_MPCM);
 }
 
@@ -4721,6 +4800,14 @@ static int Cs2MpegDiscUsesCard(void)
 }
 
 int Cs2IsMpegCardPresent(void) {
+  /* ST-V avec CD-UNIT (Sport Fishing 2) : la carte MPEG fait partie du
+     CD-UNIT, elle n'est ni une cartouche ni une ROM a charger. Le jeu
+     verifie sa presence (Get Hardware Info, bit 9 de CR2, puis
+     Authenticate Device) et affiche "carte MPEG absente ou en panne"
+     sinon. Toujours presente pour ces jeux, quel que soit le disque. */
+  if (STVHasCdUnit())
+     return 1;
+
   if (!MpegCardHasRom() &&
       !(CartridgeArea != NULL && CartridgeArea->carttype == CART_MPEGCARD))
      return 0;
@@ -4785,6 +4872,10 @@ void Cs2MpegAdvance(double seconds)
 {
    double fps;
 
+   /* ST-V avec CD-UNIT : le contournement de la canne est applique a chaque
+      image (et a chaque commande CD, voir Cs2Exec). */
+   Cs2StvRodApply();
+
    if (Cs2MpegPauTim == 1 || Cs2MpegPauTim == 0xFFFF)
    {
       MpegCardAdvance(seconds);
@@ -4818,6 +4909,30 @@ void Cs2MpegDecoderPump(void)
 
   if (Cs2Area == NULL || !Cs2MpegConnSet || !Cs2IsMpegCardPresent())
      return;
+
+  // Natural switching (Branching Playback Library manual 3.4: "switches to
+  // destination stream B upon completion of decoding stream A"): when the
+  // player has registered a "next" connection with MPEG Set Connection and
+  // the current stream's partitions have been emptied, the decoder moves on
+  // to the next one by itself, with no MPEG Change Connection command.
+  // Sport Fishing 2 chains its boat clip and sea video this way (0x9A with
+  // the next flag, never a 0x9C); without the switch the new clip's sectors
+  // sat in partitions 2/3 until the CD buffer was full and the movie froze.
+  if (Cs2MpegNextStaged)
+  {
+     u8 cv = Cs2Area->mpegcon[0].vidbufnum, ca = Cs2Area->mpegcon[0].audbufnum;
+     u8 nv = Cs2Area->mpegcon[1].vidbufnum, na = Cs2Area->mpegcon[1].audbufnum;
+     int curempty = (cv >= MAX_SELECTORS || Cs2Area->partition[cv].numblocks == 0) &&
+                    (ca >= MAX_SELECTORS || Cs2Area->partition[ca].numblocks == 0);
+     int nexthas = (nv < MAX_SELECTORS && Cs2Area->partition[nv].numblocks > 0) ||
+                   (na < MAX_SELECTORS && Cs2Area->partition[na].numblocks > 0);
+
+     if (curempty && nexthas)
+     {
+        Cs2Area->mpegcon[0] = Cs2Area->mpegcon[1];
+        Cs2MpegNextStaged = 0;
+     }
+  }
 
   bufs[0] = Cs2Area->mpegcon[0].vidbufnum;
   bufs[1] = Cs2Area->mpegcon[0].audbufnum;
