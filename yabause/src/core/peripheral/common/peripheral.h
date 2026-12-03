@@ -578,6 +578,13 @@ void PerMovieRecordUpdate(void);
 #define PERJAMMA_TRACKBALL_LEFT  55
 #define PERJAMMA_TRACKBALL_RIGHT 56
 
+/* Sport Fishing 2 (sfish2/sfish2j): fishing rod. The IDs stay in 100..103,
+   above PERMAHJONG_LAST (99); PerSetKey() takes a u8. See PerSfishExec(). */
+#define PERJAMMA_ROD_UP        100 /* rod raised: PORT-AD AN0 moves towards 0xFF */
+#define PERJAMMA_ROD_DOWN      101 /* rod lowered: PORT-AD AN0 moves towards 0x00 */
+#define PERJAMMA_REEL_FORWARD  102 /* reel handle turned: PORT-G counter 1 increases */
+#define PERJAMMA_REEL_BACKWARD 103 /* reel handle turned back: PORT-G counter 1 decreases */
+
 /* Sega Mahjong Panel (used by "Pro Mahjong Kiwame S" / kiwames [2P],
    "Virtual Mahjong" / vmahjong [1P] and "Virtual Mahjong 2 - My Fair
    Lady" / myfairld [1P]). Unlike the JAMMA cabinet controls above, this
@@ -866,6 +873,14 @@ void PerCabTrackballLeftPressed(PerCab_struct * pad);
 void PerCabTrackballLeftReleased(PerCab_struct * pad);
 void PerCabTrackballRightPressed(PerCab_struct * pad);
 void PerCabTrackballRightReleased(PerCab_struct * pad);
+void PerCabRodUpPressed(PerCab_struct * pad);
+void PerCabRodUpReleased(PerCab_struct * pad);
+void PerCabRodDownPressed(PerCab_struct * pad);
+void PerCabRodDownReleased(PerCab_struct * pad);
+void PerCabReelForwardPressed(PerCab_struct * pad);
+void PerCabReelForwardReleased(PerCab_struct * pad);
+void PerCabReelBackwardPressed(PerCab_struct * pad);
+void PerCabReelBackwardReleased(PerCab_struct * pad);
 
 /**
  * @brief Advance the digital trackball nudge by one frame.
@@ -877,6 +892,16 @@ void PerCabTrackballRightReleased(PerCab_struct * pad);
  * alongside PerHopperExec().
  */
 void PerTrackballExec(void);
+
+/**
+ * @brief Advance the Sport Fishing 2 fishing rod by one frame.
+ *
+ * Moves the rod angle (PORT-AD AN0) towards its end stop while ROD_UP/ROD_DOWN
+ * is held (back to the neutral 0x8D when released) and adds a step to PORT-G
+ * counter 1 (reel handle) while REEL_FORWARD/REEL_BACKWARD is held. No-op
+ * unless the loaded game is sfish2/sfish2j. Call once per frame.
+ */
+void PerSfishExec(void);
 
 /** @} */
 
