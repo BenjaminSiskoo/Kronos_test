@@ -3009,10 +3009,13 @@ static void PerJoycardRefresh(PortData_struct * port)
    }
 }
 
+void FzLevelMusicFrame(void);   /* commfzone.c */
+
 void PerInputFrameUpdate(void)
 {
    PerJoycardRefresh(NULL);
    if (yabsys.stvInputType == YATTERMNP) YatterSatFrame();
+   if (yabsys.isSTV && yabsys.stvInputType == FANZONEM) FzLevelMusicFrame();
 }
 
 void PerMovieRecordUpdate(void)
