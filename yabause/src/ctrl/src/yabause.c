@@ -936,7 +936,9 @@ TRACE_EMULATOR("YabauseInit");
       }
    }
 
-   if (Cs2GetRegionID() >= 0xA) YabauseSetVideoFormat(VIDEOFORMATTYPE_PAL);
+   /* ST-V with a CD-UNIT (Sport Fishing 2): the board is NTSC whatever the
+      region of the disc (a PAL disc used to switch the machine to PAL). */
+   if (!STVHasCdUnit() && Cs2GetRegionID() >= 0xA) YabauseSetVideoFormat(VIDEOFORMATTYPE_PAL);
    else YabauseSetVideoFormat(VIDEOFORMATTYPE_NTSC);
 
 #if defined(HAVE_GDBSTUB) && HAVE_GDBSTUB
@@ -1037,7 +1039,8 @@ static int YabauseRefreshInit(yabauseinit_struct *init) {
      }
   }
 
-  if (Cs2GetRegionID() >= 0xA) YabauseSetVideoFormat(VIDEOFORMATTYPE_PAL);
+  /* ST-V with a CD-UNIT: always NTSC (see YabauseInit). */
+  if (!STVHasCdUnit() && Cs2GetRegionID() >= 0xA) YabauseSetVideoFormat(VIDEOFORMATTYPE_PAL);
   else YabauseSetVideoFormat(VIDEOFORMATTYPE_NTSC);
 
   YabSemTryWait(g_cpu_ready);
@@ -1497,6 +1500,7 @@ int YabauseEmulateSlice(int maxDecilines) {
          trackball nudge (no-op unless a PATOCAR/MICROMBC game is loaded). */
       PerHopperExec();
       PerTrackballExec();
+      PerSfishExec();
       Vdp2VBlankIN_It();
       Vdp1VBlankIN_It();
       PROFILE_STOP("vblankin");
