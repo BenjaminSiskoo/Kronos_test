@@ -2272,18 +2272,13 @@ void scsp_sound_interrupt (u32 id)
  *   - 0,8 octet MIDI-in 0xF8 par image est injecte. */
 #define YATTER_COMPAT_MVOL 15
 #define YATTER_COMPAT_MIDI_X100 80
-<<<<<<< HEAD
 /* Fantasy Zone: values chosen by ear, no hardware reference. */
-#define FZ_COMPAT_MIDI_X100 320
+#define FZ_COMPAT_MIDI_X100 720
 /* Fantasy Zone listening balance, percent. The 68000 driver pans the sequenced
  * music fully to one output (left here) and the sound effects and the shop tune
  * fully to the other (right). */
 #define FZ_GAIN_MUSIC 800
 #define FZ_GAIN_SFX   140
-=======
-/* Fantasy Zone: provisional value chosen by ear, no hardware reference. */
-#define FZ_COMPAT_MIDI_X100 240
->>>>>>> 50f02a93c45ddb00059b802540f82cbf27209708
 /* Mono downmix of the final output (Qt option "Sound/MonoDownmix"), off by
    default. Fantasy Zone has its own mix, see is_fantasyzone(). */
 static volatile int scsp_mono_downmix = 0;
@@ -2338,11 +2333,30 @@ static int compat_mvol_floor(int v)
 }
 
 void scsp_midi_in_send (u8 data);
+
+/* Fantasy Zone: the clock bytes are spread evenly over the frame, from the
+ * sound thread: 7.2 bytes arriving at once would overflow the 4-byte MIDI-in
+ * FIFO. @p cycles 68000 cycles ran out of @p frame_cycles. */
+static void fz_midi_clock_run(int cycles, int frame_cycles)
+{
+  static s64 acc;
+  const s64 one = (s64)100 * frame_cycles;
+  if (!(yabsys.isSTV && yabsys.stvInputType == FANZONEM) || frame_cycles <= 0)
+    return;
+  acc += (s64)FZ_COMPAT_MIDI_X100 * cycles;
+  while (acc >= one)
+  {
+    scsp_midi_in_send(0xF8);
+    acc -= one;
+  }
+}
+
 static void compat_midi_clock(void)
 {
   static int acc;
   static u32 lastf = 0xFFFFFFFFu;
   int x100;
+  if (yabsys.isSTV && yabsys.stvInputType == FANZONEM) return; /* fz_midi_clock_run() */
   if (yabsys.frame_count == lastf) return;
   x100 = compat_clock();
   if (x100 <= 0) return;
@@ -4431,6 +4445,16 @@ c68k_byte_read (const u32 adr)
   }
   else if (adr < 0x101000) /* registres SCSP $100000-$100EE3 ; au-dela rien n'est decode : ne pas replier ($C00001 -> registre $001) */
     rtn = scsp_r_b(NULL, NULL, adr);
+  /* 0x600000-0x67FFFF : non decode. Le sound driver du BIOS ST-V
+     (" STV Master ") y lit un mot dont il tire l'etat des pieces (octet 4F1
+     de la RAM son, actif a 0). Un bus non pilote lit a 1 : aucune piece.
+     Renvoyer 0 faisait compter 2 pieces a chaque demarrage (credit en SRAM
+     de sauvegarde) et le BIOS postait un evenement " piece " avant
+     l'initialisation du driver son du jeu (Tsuribori Taikai : erreur
+     d'adresse du SH-2 maitre en 06032F80 tant que le credit n'etait pas
+     plein). */
+  else if (adr >= 0x600000 && adr < 0x680000)
+    rtn = 0xFF;
   return rtn;
 }
 
@@ -4463,6 +4487,8 @@ c68k_word_read (const u32 adr)
   }
   else if (adr < 0x101000) /* registres SCSP $100000-$100EE3 ; au-dela rien n'est decode : ne pas replier ($C00001 -> registre $001) */
     rtn = scsp_r_w(NULL, NULL, adr);
+  else if (adr >= 0x600000 && adr < 0x680000)
+    rtn = 0xFFFF; /* voir c68k_byte_read */
   return rtn;
 }
 
@@ -5355,6 +5381,7 @@ void* ScspAsynMainCpu( void * p ){
       m68k_inc = m68k_inc - samplecnt;
       MM68KExec(samplecnt);
       new_scsp_exec((samplecnt << 1));
+      fz_midi_clock_run(samplecnt, framecnt);
       scsp_pending_inc = m68k_inc;
 
       frame += samplecnt;
