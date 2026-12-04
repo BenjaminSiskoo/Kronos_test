@@ -231,6 +231,15 @@ static PerConfig_struct * perkeyconfig = NULL;
 static void PerUpdateConfig(PerBaseConfig_struct * baseconfig, int nelems, void * controller);
 
 u8 m_system_output = 0;
+/* Parallel printer of Stress Busters on the IOGA (from the game's code):
+   data on PORT-F (0x0B), strobe on PORT-E (0x09) bit 0 (3 -> 2 -> 3), status
+   on PORT-G (0x0D): bit 1 = busy (the send routine 06008820 waits for 0),
+   bit 2 = paper out, bit 3 = no fault, bit 4 = already selected (when 0 the
+   init routine 06022014 resets the printer first). PORT-G == 0xFF means no
+   printer ("ERROR CODE 2"), bits 3 and 2 = 0 give "ERROR CODE 1".
+   A non-zero PerStvPrinterStatus is read on PORT-G instead of the pull-ups.
+   Nothing is printed. */
+u8 PerStvPrinterStatus = 0;
 u8 m_ioga_mode = 0;
 u8 m_ioga_portg = 0;
 /* PORT-AD (0x1F): 8-channel analog mux. Write: bits 0-2 select the channel;
@@ -1196,6 +1205,8 @@ u8 FASTCALL IOPortReadByte(SH2_struct *context, UNUSED u8* memory,  u32 addr)
        }
        else {
          val = IOPORT[PORT_G];
+         if (PerStvPrinterStatus != 0)
+           val = PerStvPrinterStatus;
          /* Print Club: the video printer drives bits 0 (0 = error), 2
             (1 = printer off) and 3 (1 = printing) of PORT-G (pclub.h). */
          if (PClubIsEnabled())
