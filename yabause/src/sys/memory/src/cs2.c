@@ -6539,6 +6539,11 @@ int Cs2LoadState(const void * stream, int version, int size) {
       Cs2Area->outconhost = Cs2Area->filter + Cs2Area->outconhostnum;
 
    MemStateRead((void *)&Cs2Area->datatranspartitionnum, 1, 1, stream);
+   /* Le pointeur n'est pas dans l'etat : sans le reconstruire, un etat
+    * charge pendant un transfert (Get / Get Then Delete Sector) dereferencait
+    * le pointeur de la session courante, NULL juste apres le demarrage. */
+   Cs2Area->datatranspartition = (Cs2Area->datatranspartitionnum < MAX_SELECTORS) ?
+      Cs2Area->partition + Cs2Area->datatranspartitionnum : NULL;
    MemStateRead((void *)&Cs2Area->datatransoffset, 4, 1, stream);
    MemStateRead((void *)&Cs2Area->datanumsecttrans, 4, 1, stream);
    MemStateRead((void *)&Cs2Area->datatranssectpos, 2, 1, stream);
