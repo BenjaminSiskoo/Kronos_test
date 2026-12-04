@@ -134,6 +134,8 @@ void PerIogaAnalogSet(int channel, u8 value); /* ST-V PORT-AD: force channel 0-7
    device to the game; returns 0, or -1 when the receive FIFO is full. */
 typedef void (*PerIogaSerialTxFunc)(int channel, u8 data);
 void PerIogaSerialSetPeer(int channel, PerIogaSerialTxFunc tx);
+/* Called when the IOGA serial port is reset (NULL = none). */
+void PerIogaSerialSetResetHook(void (*hook)(void));
 int PerIogaSerialReceive(int channel, u8 data);
 
 /**
