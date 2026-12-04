@@ -140,6 +140,10 @@ void PerIogaSerialSetResetHook(void (*hook)(void));
    addr (0x01 PORT-A...) and returns it changed (NULL = none). */
 typedef u8 (*PerIogaInputFunc)(u8 addr, u8 val);
 void PerIogaSetInputHook(PerIogaInputFunc hook);
+/* Status of a parallel printer read on PORT-G (0 = nothing plugged in). */
+extern u8 PerStvPrinterStatus;
+/* Directory of the raw printer stream stress_print.prn. */
+void PerStvPrinterSetOutputDir(const char *dir);
 int PerIogaSerialReceive(int channel, u8 data);
 
 /**

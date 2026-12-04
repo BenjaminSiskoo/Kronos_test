@@ -147,6 +147,10 @@ static void init_5838_variant(int variant) {
    instructions de l'esclave. Mesure : 32 et 16 figent, 8 et 4 non. */
 void init_sh2_step8(void) { yabsys.sh2StepRun = 8; }
 
+/* Stress Busters: parallel printer on the IOGA, idle and ready (selected, no
+   fault, paper present, not busy). See PerStvPrinterStatus in peripheral.c. */
+void init_stv_printer(void) { PerStvPrinterStatus = 0xF9; }
+
 void init_decathlt(void)  { init_5838_variant(0); } /* 315-5838: DecAthlete */
 void init_5838_0229(void) { init_5838_variant(1); } /* Name Club 1/2 */
 void init_5838_0230(void) { init_5838_variant(2); } /* Print Club Pooh 2/3, Nightmare Before Christmas */
@@ -2091,7 +2095,7 @@ Game GameList[NB_STV_GAMES]={
     STV_REGION_JP,
     0,
     0,
-    NULL,
+    init_stv_printer,
     NV_2P,
     {
         HEADER_BLOB,	"epr-21300a.ic13",	0x0000001, 0x0100000, 0x899d829e,
@@ -3411,6 +3415,7 @@ int loadGame(const char *romset){
   decathleteProtEnabled = 0;
   /* Idem pour la tranche d'entrelacement des SH-2 (init_sh2_step8). */
   yabsys.sh2StepRun = 0;
+  PerStvPrinterStatus = 0;
 
   if(!(fp = fopen(availableGames[gameId].path, "rb"))) {
         LOGSTV("Couldn't open \"%s\"!\n", availableGames[gameId].path);
@@ -3732,6 +3737,7 @@ int STVSingleInit(const char *gamepath, const char *biospath, const char *eeprom
     STVCoinBookkeepingInit(eepromdir, romset);
     STVBackupRamInit(eepromdir, romset);
     PClubSetOutputDir(eepromdir); /* Print Club prints: next to the .nv */
+    PerStvPrinterSetOutputDir(eepromdir); /* Stress Busters printer stream */
     free(romset);
     yabsys.isSTV = 1;
     return 0;
@@ -3761,6 +3767,7 @@ int STVInit(const char* romset, const char *path, const char *eepromdir, int fav
     STVCoinBookkeepingInit(eepromdir, romset);
     STVBackupRamInit(eepromdir, romset);
     PClubSetOutputDir(eepromdir); /* Print Club prints: next to the .nv */
+    PerStvPrinterSetOutputDir(eepromdir); /* Stress Busters printer stream */
     yabsys.isSTV = 1;
     LOGSTV("Load is ok\n");
     return 0;
@@ -3777,6 +3784,7 @@ int STVDeInit(){
   OnseiEnable(0);
   decathleteProtEnabled = 0;
   yabsys.sh2StepRun = 0;
+  PerStvPrinterStatus = 0;
   stvCdUnit = 0;
   stvLoadedGame = -1;
   eeprom_deinit();
