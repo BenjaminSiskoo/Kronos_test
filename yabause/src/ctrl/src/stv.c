@@ -3441,7 +3441,10 @@ int loadGame(const char *romset){
   LOGSTV("isBlobFound %d isBiosFound %d hasBios %d\n",isBlobFound,isBiosFound,biosOk);
   if (isBlobFound & (isBiosFound|biosOk)) {
     LOGSTV("%s has been sucessfully loaded\n", availableGames[gameId].entry->name);
-    if (availableGames[gameId].entry->eeprom != NULL || hasEeprom == 0)
+    /* Une EEPROM deja chargee depuis le fichier .nv (hasEeprom == 1, voir le
+       cas NV_1P/NV_2P ci-dessus) ne doit pas etre ecrasee par la table par
+       defaut du jeu. */
+    if (hasEeprom == 0)
       eeprom_start(availableGames[gameId].entry->eeprom);
     cryptoSetKey(availableGames[gameId].entry->key);
     yabsys.isRotated = availableGames[gameId].entry->rotated;
