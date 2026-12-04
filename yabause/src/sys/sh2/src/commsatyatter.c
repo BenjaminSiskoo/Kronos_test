@@ -291,7 +291,9 @@ static int YsIsYattrmnp(void)
    if (T2ReadLong(HighWram, 0x13CA0) == 0x4F227FFCu && T2ReadLong(HighWram, 0x13CA4) == 0xD3372F42u &&
        T2ReadLong(HighWram, 0x14444) == 0xD219D11Au && T2ReadLong(HighWram, 0x14448) == 0x410B6422u &&
        T2ReadLong(HighWram, 0x124F8) == 0x2FE62FD6u && T2ReadLong(HighWram, 0x124FC) == 0x2FC62FB6u &&
-       T2ReadLong(HighWram, 0x16442) == 0xE500970Fu && T2ReadLong(HighWram, 0x16446) == 0xD30D6632u)
+       /* S loader 06016442: T2ReadLong aligns the address on 4 bytes, so aligned words are compared */
+       T2ReadLong(HighWram, 0x16440) == 0x0009E500u && T2ReadLong(HighWram, 0x16444) == 0x970FD30Du &&
+       T2ReadLong(HighWram, 0x16448) == 0x66327401u)
       known = 1;
    return known;
 }
