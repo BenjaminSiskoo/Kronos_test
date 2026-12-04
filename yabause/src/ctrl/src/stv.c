@@ -23,9 +23,7 @@
 #include "eeprom.h"
 #include "peripheral.h"
 #include "pclub.h"
-#ifndef __LIBRETRO__
 #include "onsei.h"
-#endif
 #include "commfzone.h"
 #include "decrypt.h"
 #include "zlib.h"
@@ -3409,9 +3407,7 @@ int loadGame(const char *romset){
   RaxShutdown();
   PClubShutdown();
   FzoneEnable(0);
-#ifndef __LIBRETRO__
   OnseiEnable(0);
-#endif
   decathleteProtEnabled = 0;
   /* Idem pour la tranche d'entrelacement des SH-2 (init_sh2_step8). */
   yabsys.sh2StepRun = 0;
@@ -3466,11 +3462,9 @@ int loadGame(const char *romset){
        the master SH-2 (commfzone.c). Without it the game shows ERROR 305
        (COMMUNICATION ERROR) then DOOR OPEN. */
     if (strcmp(availableGames[gameId].entry->romset, "fanzonem") == 0) FzoneEnable(1);
-#ifndef __LIBRETRO__
     /* Magical Zunou Power: voice recognition sub-board on the RS-422 of the
        IOGA (onsei.c). Without it: SUB BOARD CHECK / ONSEI BOARD ERROR. */
     if (strcmp(availableGames[gameId].entry->romset, "magzun") == 0) OnseiEnable(1);
-#endif
     return 0;
   }
   LOGSTV("Should not go there\n");
@@ -3780,9 +3774,7 @@ int STVDeInit(){
   RaxShutdown();
   PClubShutdown();
   FzoneEnable(0);
-#ifndef __LIBRETRO__
   OnseiEnable(0);
-#endif
   decathleteProtEnabled = 0;
   yabsys.sh2StepRun = 0;
   stvCdUnit = 0;
