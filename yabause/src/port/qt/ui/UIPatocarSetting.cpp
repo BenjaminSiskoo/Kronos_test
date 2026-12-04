@@ -86,8 +86,8 @@ UIPatocarSetting::UIPatocarSetting( PerInterface_struct* core, uint port, uint p
 	// patocar/skychal/supgoal/techbowl don't have the Magnet Sensor -
 	// grey out whichever one doesn't apply to the loaded game instead of
 	// silently letting the player bind a key that will never do anything.
-	// Yatterman Plus uses both: Button 2 and Button 5 are its two chacker
-	// sensors (S1 / S2).
+	// Yatterman Plus uses both: Button 2 and Button 5 are its right and left
+	// medal entry sensors.
 	if ( isMicrombc )
 		tbHopperBtn2->setEnabled( false );
 	else if ( yabsys.stvInputType != YATTERMNP )
@@ -117,6 +117,26 @@ UIPatocarSetting::UIPatocarSetting( PerInterface_struct* core, uint port, uint p
 	connect( mTimer, SIGNAL( timeout() ), this, SLOT( timer_timeout() ) );
 
 	QtYabause::retranslateWidget( this );
+
+	// Yatterman Plus: names of the cabinet's own test menu.
+	if ( yabsys.stvInputType == YATTERMNP )
+	{
+		const struct { QToolButton* tb; QString name; } renames[] = {
+			{ tbHopperBtn2, QtYabause::translate( "Medal Right" ) },
+			{ tbMagnetBtn5, QtYabause::translate( "Medal Left" ) },
+			{ tbMedal, QtYabause::translate( "Chacker" ) },
+			{ tbPowerButton, QtYabause::translate( "Clean Button" ) },
+			{ tbDoorSwitch, QtYabause::translate( "Door Open" ) },
+		};
+		for ( const auto& r : renames )
+		{
+			r.tb->setText( r.name );
+			r.tb->setToolTip( r.name );
+			mNames[ mButtons[ r.tb ] ] = r.name;
+		}
+		lNote_tbHopperBtn2->setText( QtYabause::translate( "Yatterman Plus: right medal entry" ) );
+		lNote_tbMagnetBtn5->setText( QtYabause::translate( "Yatterman Plus: left medal entry" ) );
+	}
 }
 
 UIPatocarSetting::~UIPatocarSetting()
