@@ -136,6 +136,10 @@ typedef void (*PerIogaSerialTxFunc)(int channel, u8 data);
 void PerIogaSerialSetPeer(int channel, PerIogaSerialTxFunc tx);
 /* Called when the IOGA serial port is reset (NULL = none). */
 void PerIogaSerialSetResetHook(void (*hook)(void));
+/* Board that drives some IOGA input lines: gets the value read at register
+   addr (0x01 PORT-A...) and returns it changed (NULL = none). */
+typedef u8 (*PerIogaInputFunc)(u8 addr, u8 val);
+void PerIogaSetInputHook(PerIogaInputFunc hook);
 int PerIogaSerialReceive(int channel, u8 data);
 
 /**
