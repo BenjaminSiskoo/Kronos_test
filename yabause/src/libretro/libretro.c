@@ -232,17 +232,28 @@ static KeyConfig_struct stv6b_key_config[] =
    { RETRO_DEVICE_ID_JOYPAD_R,      PERJAMMA_P2_BUTTON6, 1, "Button 6"  },
 };
 
-// Yatterman Plus (medal game): the two chacker sensors feed the payout pool,
-// PERJAMMA_MEDAL is the medal sensor of the safe. Chacker presses with no medal
-// in between end in S ERR 310 / 311.
+// Yatterman Plus (medal game): PERJAMMA_MEDAL is the chacker sensor S3 (start
+// gate), PERJAMMA_HOPPER_BTN2 / PERJAMMA_MAGNET_BTN5 are the right / left medal
+// entry sensors S1 / S2, they feed the payout pool. Medal entries with no
+// chacker in between end in S ERR 310 / 311.
+// Reset is on R3: R2 is already "Service" in system_key_config.
 static KeyConfig_struct yattermnp_key_config[] =
 {
-   { RETRO_DEVICE_ID_JOYPAD_SELECT, PERJAMMA_COIN1,      0, "Coin"      },
-   { RETRO_DEVICE_ID_JOYPAD_START,  PERJAMMA_START1,     0, "Start"     },
-   { RETRO_DEVICE_ID_JOYPAD_B,      PERJAMMA_MEDAL,      0, "Medal"     },
-   { RETRO_DEVICE_ID_JOYPAD_Y,      PERJAMMA_MAGNET_BTN5, 0, "Chacker Left"  },
-   { RETRO_DEVICE_ID_JOYPAD_A,      PERJAMMA_HOPPER_BTN2, 0, "Chacker Right" },
+   { RETRO_DEVICE_ID_JOYPAD_SELECT, PERJAMMA_COIN1,        0, "Coin"         },
+   { RETRO_DEVICE_ID_JOYPAD_START,  PERJAMMA_START1,       0, "Start"        },
+   { RETRO_DEVICE_ID_JOYPAD_B,      PERJAMMA_MEDAL,        0, "Chacker"      },
+   { RETRO_DEVICE_ID_JOYPAD_Y,      PERJAMMA_MAGNET_BTN5,  0, "Medal Left"   },
+   { RETRO_DEVICE_ID_JOYPAD_A,      PERJAMMA_HOPPER_BTN2,  0, "Medal Right"  },
+   { RETRO_DEVICE_ID_JOYPAD_X,      PERJAMMA_POWER_BUTTON, 0, "Clean Button" },
+   { RETRO_DEVICE_ID_JOYPAD_R,      PERJAMMA_DOOR_SWITCH,  0, "Door Open"    },
+   { RETRO_DEVICE_ID_JOYPAD_R3,     PERJAMMA_SERVICE,      0, "Reset"        },
+   { RETRO_DEVICE_ID_JOYPAD_UP,     PERPAD_UP,             0, "Test Up"      },
 };
+
+// Yatterman Plus medal entries: one medal per press. PerKeyDown() is repeated
+// every frame while a button is held, which would keep the sensor high until the
+// game reports a jam.
+static bool yatt_medal_held[2];
 
 static KeyConfig_struct stv_key_config[] =
 {
@@ -267,11 +278,6 @@ static KeyConfig_struct stv_key_config[] =
    { RETRO_DEVICE_ID_JOYPAD_Y,      PERJAMMA_P2_BUTTON3, 1, "Button 3"  },
    { RETRO_DEVICE_ID_JOYPAD_X,      PERJAMMA_P2_BUTTON4, 1, "Button 4"  },
 };
-
-// Yatterman Plus chackers: one medal per press. PerKeyDown() is repeated every
-// frame while a button is held, which would keep the sensor high until the game
-// reports a chacker jam.
-static bool yatt_chacker_held[2];
 
 static KeyConfig_struct* current_key_config = NULL;
 static unsigned current_key_config_nb = 0;
@@ -416,8 +422,8 @@ static int update_inputs(void)
          if (yabsys.stvInputType == YATTERMNP && (key == PERJAMMA_HOPPER_BTN2 || key == PERJAMMA_MAGNET_BTN5))
          {
             const int side = (key == PERJAMMA_HOPPER_BTN2) ? 0 : 1;
-            const bool pressed = down && !yatt_chacker_held[side];
-            yatt_chacker_held[side] = down;
+            const bool pressed = down && !yatt_medal_held[side];
+            yatt_medal_held[side] = down;
             if (down && !pressed)
                continue;
          }
