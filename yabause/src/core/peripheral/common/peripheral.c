@@ -749,9 +749,14 @@ static int PerHopperEnabled(void) {
    panel idles high), found in the code of the game (sensor detector
    06004E1C, door test 06004694, CLEAN-SW test 06013AFC / 0601397C, lift
    test 06014A4E) :
-   - PORT-A bit 0 (S2) and bit 2 (S1): jam sensors of the medal paths. A
-     level that stays high for more than 227 loops is "SATELLITE CHACKER
-     JAM" (S ERR 305).
+   - PORT-A bit 2 (S1) and bit 0 (S2): chacker (start gate) sensors of the two
+     medal lanes. A short pulse after more than 22 low loops is one medal
+     through the chacker (counters [06050850] / [06050852], 06004FA0..06005046):
+     it starts the normal game and, in 06017584, feeds the payout pool of the
+     lottery ([060748C0]+84h/+98h, from the PAYOUT setting). With an empty pool
+     06017B1C always returns the losing rank. A level that stays high for more
+     than 227 loops is "SATELLITE CHACKER JAM" (S ERR 305).
+     In the Hopper Cabinet dialog "Button 2" is S1 and "Button 5" is S2.
    - PORT-B bit 0 (S3): medal sensor of the safe. A short high pulse that
      falls back is one medal (counter [06050854], 06005068..06005080).
      The MEDAL key (PERJAMMA_MEDAL) makes one pulse of YATT_MEDAL_FRAMES.
@@ -771,6 +776,8 @@ static int PerHopperEnabled(void) {
 #define YATT_CLEAN_LEN    120
 
 static u32 yatt_medal_until = 0; /* S3 reads 1 while the frame counter is before this */
+static u32 yatt_s1_until = 0;    /* same for the chacker sensors S1 and S2 */
+static u32 yatt_s2_until = 0;
 
 static u32 yatt_lift_t0 = 0;
 static u8  yatt_lift_last = 0;
@@ -781,6 +788,10 @@ static u8 PerYattermnpInput(u8 port, u8 val, u8 system_output) {
     case PORT_A: {
       u8 motor = (system_output & 0x20) ? 1 : 0;
       val &= (u8)~0x05;
+      if ((s32)(yatt_s1_until - fc) > 0)
+        val |= 0x04;
+      if ((s32)(yatt_s2_until - fc) > 0)
+        val |= 0x01;
       if (motor != yatt_lift_last) {
         yatt_lift_last = motor;
         yatt_lift_t0 = fc;
@@ -1815,11 +1826,15 @@ void PerCabHopperBtn2Pressed(PerCab_struct * pad) {
       high). Releasing this key (A by default, shared with COIN 1) cleared it
       for good, which left the trigger sensor 1 R active after the first coin. */
    if (yabsys.stvInputType == FANZONEM) return;
+   if (yabsys.stvInputType == YATTERMNP) { /* one medal through chacker S1 */
+      yatt_s1_until = (u32)yabsys.frame_count + YATT_MEDAL_FRAMES;
+      return;
+   }
    pad[PORT_A] |= (0x1 << 0x0);
 }
 
 void PerCabHopperBtn2Released(PerCab_struct * pad) {
-   if (yabsys.stvInputType == FANZONEM) return;
+   if (yabsys.stvInputType == FANZONEM || yabsys.stvInputType == YATTERMNP) return;
    pad[PORT_A] &= ~(0x1 << 0x0);
 }
 
@@ -1840,10 +1855,15 @@ void PerCabDoorSwitchReleased(PerCab_struct * pad) {
    "Button 5" on patocar/skychal/supgoal/techbowl, the "Magnet Sensor" on
    micrombc. Same wiring, only the UI label differs (see libretro.c). */
 void PerCabMagnetBtn5Pressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == YATTERMNP) { /* one medal through chacker S2 */
+      yatt_s2_until = (u32)yabsys.frame_count + YATT_MEDAL_FRAMES;
+      return;
+   }
    pad[PORT_B] &= ~0x0c;
 }
 
 void PerCabMagnetBtn5Released(PerCab_struct * pad) {
+   if (yabsys.stvInputType == YATTERMNP) return;
    pad[PORT_B] |= 0x0c;
 }
 
