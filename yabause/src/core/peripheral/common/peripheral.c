@@ -749,21 +749,26 @@ static int PerHopperEnabled(void) {
    panel idles high), found in the code of the game (sensor detector
    06004E1C, door test 06004694, CLEAN-SW test 06013AFC / 0601397C, lift
    test 06014A4E) :
-   - PORT-A bit 2 (S1) and bit 0 (S2): chacker (start gate) sensors of the two
-     medal lanes. A short pulse after more than 22 low loops is one medal
-     through the chacker (counters [06050850] / [06050852], 06004FA0..06005046):
-     it starts the normal game and, in 06017584, feeds the payout pool of the
-     lottery ([060748C0]+84h/+98h, from the PAYOUT setting). With an empty pool
+   - PORT-A bit 2 (S1, "RIGHT IN") and bit 0 (S2, "LEFT IN"): medal entry
+     sensors (names of the COIN IN TEST screen, 0601A310). A short pulse after
+     more than 22 low loops is one medal (counters [06050850] / [06050852],
+     06004FA0..06005046). In 06017584 it feeds the payout pool of the lottery
+     ([060748C0]+84h/+98h, from the PAYOUT setting); with an empty pool
      06017B1C always returns the losing rank. A level that stays high for more
-     than 227 loops is "SATELLITE CHACKER JAM" (S ERR 305).
-     In the Hopper Cabinet dialog "Button 2" is S1 and "Button 5" is S2.
-   - PORT-B bit 0 (S3): medal sensor of the safe. A short high pulse that
-     falls back is one medal (counter [06050854], 06005068..06005080).
-     The MEDAL key (PERJAMMA_MEDAL) makes one pulse of YATT_MEDAL_FRAMES.
-   - PORT-B bit 1: CLEAN-SW. The start-up test wants OFF -> ON -> OFF, each
-     step within 900 loops: a periodic pulse does it.
+     than 227 loops is a jam. 50 medals on one side without a chacker medal
+     are S ERR 310 / 311. Hopper Cabinet dialog: "Button 2" = right,
+     "Button 5" = left.
+   - PORT-B bit 0 (S3, "CHACKER IN"): the start gate. A short high pulse that
+     falls back is one medal (counter [06050854], 06005068..06005080), it
+     gives a credit. MEDAL key (PERJAMMA_MEDAL).
+   - PORT-B bit 1: CLEAN HOME SW. With the CLEAN MOTOR (PORT-D bit 4) on, the
+     start-up test (06013BB0 / 06013AFC) wants raw 0 -> 1 -> 0 within 1800
+     frames (else S ERR 306): the cleaner leaves its home and comes back.
    - PORT-B bit 2: hopper sensor (hopper simulation above).
-   - PORT-C bit 6: door switch, must read 0.
+   - PORT-C bit 6: DOOR SW, 0 = closed. DOOR SWITCH key: open while held.
+   - PORT-C bit 5: CLEAN SW, player button (PERJAMMA_POWER_BUTTON or Start 2).
+   - PORT-C bit 3: RESET SW (Service key). PORT-A bit 5: used as TEST by the
+     game's own test menu.
    - PORT-A bit 4: lift cam sensor (active low), toggling while the lift
      motor (PORT-D bit 5) is on, else 1; without edges for 600 loops the
      game raises S ERR 307.
@@ -771,26 +776,34 @@ static int PerHopperEnabled(void) {
 */
 #define YATT_MEDAL_FRAMES 6
 #define YATT_LIFT_FRAMES  60
-#define YATT_CLEAN_PERIOD 480
-#define YATT_CLEAN_START  240
-#define YATT_CLEAN_LEN    120
+#define YATT_CLEAN_PERIOD 240 /* frames of motor for one sweep */
+#define YATT_CLEAN_START  60  /* the cleaner is away from home from this frame ... */
+#define YATT_CLEAN_LEN    120 /* ... for this long */
 
-static u32 yatt_medal_until = 0; /* S3 reads 1 while the frame counter is before this */
-static u32 yatt_s1_until = 0;    /* same for the chacker sensors S1 and S2 */
-static u32 yatt_s2_until = 0;
+static u32 yatt_chacker_until = 0; /* S3 reads 1 while the frame counter is before this */
+static u32 yatt_right_until = 0;   /* same for the entry sensors S1 (right) */
+static u32 yatt_left_until = 0;    /* and S2 (left) */
+static u32 yatt_clean_pos = 0;     /* cleaner position, moves with its motor */
+static u32 yatt_clean_fc = 0;
+static u8  yatt_door_open = 0;
 
 static u32 yatt_lift_t0 = 0;
 static u8  yatt_lift_last = 0;
 
 static u8 PerYattermnpInput(u8 port, u8 val, u8 system_output) {
   const u32 fc = (u32)yabsys.frame_count;
+  if (fc != yatt_clean_fc) {
+    yatt_clean_fc = fc;
+    if (system_output & 0x10)
+      yatt_clean_pos = (yatt_clean_pos + 1) % YATT_CLEAN_PERIOD;
+  }
   switch (port) {
     case PORT_A: {
       u8 motor = (system_output & 0x20) ? 1 : 0;
       val &= (u8)~0x05;
-      if ((s32)(yatt_s1_until - fc) > 0)
+      if ((s32)(yatt_right_until - fc) > 0)
         val |= 0x04;
-      if ((s32)(yatt_s2_until - fc) > 0)
+      if ((s32)(yatt_left_until - fc) > 0)
         val |= 0x01;
       if (motor != yatt_lift_last) {
         yatt_lift_last = motor;
@@ -803,16 +816,16 @@ static u8 PerYattermnpInput(u8 port, u8 val, u8 system_output) {
       break;
     }
     case PORT_B: {
-      u32 ph = fc % YATT_CLEAN_PERIOD;
+      u32 ph = yatt_clean_pos;
       val &= (u8)~0x01;
       val = (u8)((val & ~0x04) | (hopper_status ? 0x04 : 0));
       val = (u8)((val & ~0x02) | ((ph >= YATT_CLEAN_START && ph < YATT_CLEAN_START + YATT_CLEAN_LEN) ? 0x02 : 0));
-      if ((s32)(yatt_medal_until - fc) > 0)
+      if ((s32)(yatt_chacker_until - fc) > 0)
         val |= 0x01;
       break;
     }
     case PORT_C:
-      val &= (u8)~0x40;
+      val = (u8)((val & ~0x40) | (yatt_door_open ? 0x40 : 0));
       break;
     default:
       break;
@@ -1804,8 +1817,8 @@ void PerCabPowerButtonReleased(PerCab_struct * pad) {
 //////////////////////////////////////////////////////////////////////////////
 
 void PerCabMedalPressed(PerCab_struct * pad) {
-   if (yabsys.stvInputType == YATTERMNP) { /* one medal in the safe: pulse on sensor S3 (PORT-B bit 0) */
-      yatt_medal_until = (u32)yabsys.frame_count + YATT_MEDAL_FRAMES;
+   if (yabsys.stvInputType == YATTERMNP) { /* one medal in the chacker: pulse on sensor S3 (PORT-B bit 0) */
+      yatt_chacker_until = (u32)yabsys.frame_count + YATT_MEDAL_FRAMES;
       return;
    }
    pad[PORT_B] &= ~(0x1 << 0x5); // Coin3 / medal insert, PORT-B bit 0x20
@@ -1826,8 +1839,8 @@ void PerCabHopperBtn2Pressed(PerCab_struct * pad) {
       high). Releasing this key (A by default, shared with COIN 1) cleared it
       for good, which left the trigger sensor 1 R active after the first coin. */
    if (yabsys.stvInputType == FANZONEM) return;
-   if (yabsys.stvInputType == YATTERMNP) { /* one medal through chacker S1 */
-      yatt_s1_until = (u32)yabsys.frame_count + YATT_MEDAL_FRAMES;
+   if (yabsys.stvInputType == YATTERMNP) { /* one medal in the right entry (S1) */
+      yatt_right_until = (u32)yabsys.frame_count + YATT_MEDAL_FRAMES;
       return;
    }
    pad[PORT_A] |= (0x1 << 0x0);
@@ -1842,10 +1855,12 @@ void PerCabHopperBtn2Released(PerCab_struct * pad) {
 
 /* PORT-B bit 1 (door switch) is also active-high, idle = 0. */
 void PerCabDoorSwitchPressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == YATTERMNP) { yatt_door_open = 1; return; } /* PORT-C bit 6 */
    pad[PORT_B] |= (0x1 << 0x1);
 }
 
 void PerCabDoorSwitchReleased(PerCab_struct * pad) {
+   if (yabsys.stvInputType == YATTERMNP) { yatt_door_open = 0; return; }
    pad[PORT_B] &= ~(0x1 << 0x1);
 }
 
@@ -1855,8 +1870,8 @@ void PerCabDoorSwitchReleased(PerCab_struct * pad) {
    "Button 5" on patocar/skychal/supgoal/techbowl, the "Magnet Sensor" on
    micrombc. Same wiring, only the UI label differs (see libretro.c). */
 void PerCabMagnetBtn5Pressed(PerCab_struct * pad) {
-   if (yabsys.stvInputType == YATTERMNP) { /* one medal through chacker S2 */
-      yatt_s2_until = (u32)yabsys.frame_count + YATT_MEDAL_FRAMES;
+   if (yabsys.stvInputType == YATTERMNP) { /* one medal in the left entry (S2) */
+      yatt_left_until = (u32)yabsys.frame_count + YATT_MEDAL_FRAMES;
       return;
    }
    pad[PORT_B] &= ~0x0c;
