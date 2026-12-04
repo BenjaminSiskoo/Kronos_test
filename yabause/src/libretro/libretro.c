@@ -27,6 +27,7 @@
 
 #include "m68kcore.h"
 #include "vidcs.h"
+#include "movie.h"
 #include "ygl.h"
 #include "sh2int_kronos.h"
 #include "threads.h"
@@ -1392,19 +1393,21 @@ static void frame_savestate_reset(void) {
    frame_savestate.error = 0;
 }
 
+/* RetroArch demande que la taille annoncee reste un maximum : elle est fixee
+   a la premiere demande, avec une marge pour les blocs de longueur variable
+   (copie compressee de la RAM de sauvegarde). */
+#define STATE_MARGIN 0x10000
+static size_t state_max_size = 0;
+
 static int frame_savestate_store(void) {
-   if (frame_savestate.size == 0 && frame_savestate.buffer == NULL) {
-      frame_savestate.error = YabSaveStateBuffer (&frame_savestate.buffer, &frame_savestate.size);
-   }
+   /* Toujours refaire l'etat : un tampon conserve d'un appel precedent
+      (retro_serialize_size sans retro_serialize) contenait une trame
+      perimee. */
+   frame_savestate_reset();
+   MovieStateSetLight(1);
+   frame_savestate.error = YabSaveStateBuffer (&frame_savestate.buffer, &frame_savestate.size);
+   MovieStateSetLight(0);
    return frame_savestate.error;
-}
-
-static size_t frame_savestate_get_size(void) {
-   return frame_savestate.size;
-}
-
-static void * frame_savestate_get_buffer(void) {
-   return frame_savestate.buffer;
 }
 
 size_t retro_serialize_size(void)
@@ -1413,33 +1416,46 @@ size_t retro_serialize_size(void)
    if (!rendering_started)
       return 0;
 
-   frame_savestate_store();
+   if (state_max_size == 0) {
+      if (frame_savestate_store() == 0)
+         state_max_size = frame_savestate.size + STATE_MARGIN;
+      frame_savestate_reset();
+   }
 
-   return frame_savestate_get_size();
+   return state_max_size;
 }
 
 bool retro_serialize(void *data, size_t size)
 {
+   bool ok = false;
+
    // Disabling savestates until they are safe
-   if (!rendering_started)
-      return true;
+   if (!rendering_started || data == NULL)
+      return false;
 
-   int error = frame_savestate_store();
-
-   memcpy(data, frame_savestate_get_buffer(), size);
+   if (frame_savestate_store() == 0 && frame_savestate.buffer != NULL &&
+       frame_savestate.size <= size) {
+      /* Ne jamais lire au-dela de l'etat produit ; le reste est mis a zero. */
+      memcpy(data, frame_savestate.buffer, frame_savestate.size);
+      memset((u8 *)data + frame_savestate.size, 0, size - frame_savestate.size);
+      ok = true;
+   }
 
    frame_savestate_reset();
 
-   return !error;
+   return ok;
 }
 
 bool retro_unserialize(const void *data, size_t size)
 {
    // Disabling savestates until they are safe
-   if (!rendering_started)
-      return true;
+   if (!rendering_started || data == NULL)
+      return false;
 
+   frame_savestate_reset();
+   MovieStateSetLight(1);
    int error = YabLoadStateBuffer(data, size);
+   MovieStateSetLight(0);
    if (VIDCore) VIDCore->Resize(0, 0, window_width, window_height, 0);
 
    return !error;
@@ -1997,6 +2013,9 @@ bool retro_load_game_special(unsigned game_type, const struct retro_game_info *i
 
 void retro_unload_game(void)
 {
+   frame_savestate_reset();
+   state_max_size = 0;
+
    YabFlushBackups();
    YabauseDeInit();
    snd_ring_clear();

@@ -3693,10 +3693,10 @@ int SH2SaveState(SH2_struct *context, void ** stream)
 
    // Write header
    if (context->isslave == 0)
-      offset = MemStateWriteHeader(stream, "MSH2", 4);
+      offset = MemStateWriteHeader(stream, "MSH2", 5);
    else
    {
-      offset = MemStateWriteHeader(stream, "SSH2", 4);
+      offset = MemStateWriteHeader(stream, "SSH2", 5);
       MemStateWrite((void *)&yabsys.IsSSH2Running, 1, 1, stream);
    }
 
@@ -3734,6 +3734,14 @@ int SH2SaveState(SH2_struct *context, void ** stream)
     * BUPDetectInit() (coeur Kronos). Necessaire pour reposer les crochets
     * BUP apres un chargement (voir SH2KronosInterpreterPostLoadState()). */
    MemStateWrite((void *)&context->BUPTableAddr, sizeof(u32), 1, stream);
+
+   /* Version 5 : fraction du compteur WDT et cycles pas encore comptes. */
+   {
+      u32 wdtext[2];
+      wdtext[0] = context->wdt.leftover;
+      wdtext[1] = context->cycles - context->wdtcycles;
+      MemStateWrite((void *)wdtext, sizeof(wdtext), 1, stream);
+   }
 
    return MemStateFinishHeader(stream, offset);
 }
@@ -3826,6 +3834,13 @@ int SH2LoadState(SH2_struct *context, const void * stream, UNUSED int version, i
     * courante (comportement precedent). */
    if (version >= 4) {
      MemStateRead((void *)&context->BUPTableAddr, sizeof(u32), 1, stream);
+   }
+
+   if (version >= 5) {
+     u32 wdtext[2];
+     MemStateRead((void *)wdtext, sizeof(wdtext), 1, stream);
+     context->wdt.leftover = wdtext[0];
+     context->wdtcycles = context->cycles - wdtext[1];
    }
 
    return size;

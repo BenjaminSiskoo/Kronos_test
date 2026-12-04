@@ -5810,7 +5810,7 @@ int SoundSaveState(void ** stream)
   int offset;
   u8 nextphase;
 
-  offset = MemStateWriteHeader (stream, "SCSP", 4);
+  offset = MemStateWriteHeader (stream, "SCSP", 5);
 
   // Save 68k registers first
   MemStateWrite((void *)&IsM68KRunning, 1, 1, stream);
@@ -6112,6 +6112,9 @@ int SoundSaveState(void ** stream)
   MemStateWrite((void *)&scspsoundlen, sizeof(u32), 1, stream);
   MemStateWrite((void *)&scsplines, sizeof(u32), 1, stream);
 
+
+  /* Version 5 : generateur de bruit (SSCTL = 1). */
+  MemStateWrite((void *)&scsp_noise_lfsr, sizeof(u32), 1, stream);
 
   g_scsp_lock = 0;
 
@@ -6507,6 +6510,10 @@ if (IsM68KRunning != newM68state) {
       MemStateRead((void *)&scspsoundlen, sizeof(u32), 1, stream);
       MemStateRead((void *)&scsplines, sizeof(u32), 1, stream);
     }
+  scsp_noise_lfsr = 1;
+  if (version >= 5)
+    MemStateRead((void *)&scsp_noise_lfsr, sizeof(u32), 1, stream);
+
   return size;
 }
 

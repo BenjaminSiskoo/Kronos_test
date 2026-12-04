@@ -2274,7 +2274,7 @@ int Vdp2SaveState(void ** stream)
 {
    int offset;
 
-   offset = MemStateWriteHeader(stream, "VDP2", 1);
+   offset = MemStateWriteHeader(stream, "VDP2", 2);
 
    // Write registers
    MemStateWrite((void *)Vdp2Regs, sizeof(Vdp2), 1, stream);
@@ -2288,12 +2288,15 @@ int Vdp2SaveState(void ** stream)
    // Write internal variables
    MemStateWrite((void *)&Vdp2Internal, sizeof(Vdp2Internal_struct), 1, stream);
 
+   /* Version 2 : parite de la trame (TVSTAT.ODD) */
+   MemStateWrite((void *)&vdp2_is_odd_frame, sizeof(int), 1, stream);
+
    return MemStateFinishHeader(stream, offset);
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
-int Vdp2LoadState(const void * stream, UNUSED int version, int size)
+int Vdp2LoadState(const void * stream, int version, int size)
 {
    // Read registers
    MemStateRead((void *)Vdp2Regs, sizeof(Vdp2), 1, stream);
@@ -2315,6 +2318,9 @@ int Vdp2LoadState(const void * stream, UNUSED int version, int size)
    if(VIDCore) VIDCore->Resize(0,0,0,0,0);
 
    nbAddrToUpdate = 1;
+
+   if (version >= 2)
+      MemStateRead((void *)&vdp2_is_odd_frame, sizeof(int), 1, stream);
 
    return size;
 }

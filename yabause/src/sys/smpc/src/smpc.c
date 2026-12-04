@@ -1592,11 +1592,20 @@ void FASTCALL SmpcWriteLong(SH2_struct *context, UNUSED u8* mem, USED_IF_SMPC_DE
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* Version 4 : etat interne tenu dans les statiques de ce fichier, ajoute en
+ * fin de bloc. */
+#define SMPC_STATE_EXT(X) \
+   X(intback_wait_for_vblankout) X(vblankout_wait_frame) \
+   X(ckchg_reset_done) X(ckchg_start_pending) \
+   X(intback_sf_clear_pending) X(intback_sf_clear_line) \
+   X(intback_status_pending) X(bustmp) X(m_pmode) \
+   X(m_pdr1_readback) X(m_pdr2_readback) X(m_pdr_out) X(smpcSysresPending)
+
 int SmpcSaveState(void ** stream)
 {
    int offset;
 
-   offset = MemStateWriteHeader(stream, "SMPC", 3);
+   offset = MemStateWriteHeader(stream, "SMPC", 4);
 
    // Write registers
    MemStateWrite((void *)SmpcRegs->IREG, sizeof(u8), 7, stream);
@@ -1613,6 +1622,10 @@ int SmpcSaveState(void ** stream)
    MemStateWrite((void *)SmpcInternalVars, sizeof(SmpcInternal), 1, stream);
 
    // Write ID's of currently emulated peripherals(fix me)
+
+#define X(v) MemStateWrite((void *)&(v), sizeof(v), 1, stream);
+   SMPC_STATE_EXT(X)
+#undef X
 
    return MemStateFinishHeader(stream, offset);
 }
@@ -1674,6 +1687,14 @@ int SmpcLoadState(const void * stream, int version, int size)
    intback_status_pending = ((SmpcRegs->COMREG == 0x10) &&
                              (SmpcInternalVars->timing > 0) &&
                              ((SmpcRegs->IREG[0] & 0x81) == 0x01)) ? 1 : 0;
+
+   /* Version 4 : les valeurs sauvegardees remplacent les valeurs par defaut
+    * ci-dessus. */
+   if (version >= 4) {
+#define X(v) MemStateRead((void *)&(v), sizeof(v), 1, stream);
+      SMPC_STATE_EXT(X)
+#undef X
+   }
 
    return size;
 }

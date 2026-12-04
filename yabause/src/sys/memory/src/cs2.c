@@ -6338,12 +6338,60 @@ u8 Cs2GetRegionID(void)
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* Version 4 : champs absents des versions precedentes, ajoutes en fin de
+ * bloc (les etats plus anciens restent lisibles). Meme liste en ecriture et
+ * en lecture. */
+#define CS2_STATE_EXT(X) \
+   X(Cs2Area->curdirsize) X(Cs2Area->curdirfidoffset) X(Cs2Area->numfiles) \
+   X(Cs2Area->nextStatus) X(Cs2Area->isvideocd) \
+   X(Cs2Area->_statuscycles) X(Cs2Area->_statustiming) \
+   X(Cs2Area->_periodiccycles) X(Cs2Area->_periodictiming) \
+   X(Cs2Area->workblock) \
+   X(Cs2SeekRemaining) X(Cs2SeekReading) \
+   X(Cs2PlayEndReports) X(Cs2PlayEndPending) X(Cs2PlayEndIrqs) \
+   X(Cs2ScanMode) X(Cs2ScanCounter) \
+   X(Cs2PutCount) X(Cs2PutBase) X(Cs2PutFilter) X(Cs2PutBlkNum)
+
+static void Cs2SaveStateExt(void ** stream)
+{
+   int i;
+#define X(v) MemStateWrite((void *)&(v), sizeof(v), 1, stream);
+   CS2_STATE_EXT(X)
+#undef X
+   /* Put Sector en cours : les pointeurs sont ranges sous forme d'index. */
+   for (i = 0; i < MAX_BLOCKS; i++)
+   {
+      u32 index = 0xFFFFFFFF;
+      if ((u32)i < Cs2PutCount && Cs2PutBlk[i] != NULL)
+         index = (u32)(Cs2PutBlk[i] - Cs2Area->block);
+      MemStateWrite((void *)&index, 4, 1, stream);
+   }
+}
+
+static void Cs2LoadStateExt(const void * stream)
+{
+   int i;
+#define X(v) MemStateRead((void *)&(v), sizeof(v), 1, stream);
+   CS2_STATE_EXT(X)
+#undef X
+   for (i = 0; i < MAX_BLOCKS; i++)
+   {
+      u32 index;
+      MemStateRead((void *)&index, 4, 1, stream);
+      Cs2PutBlk[i] = (index < MAX_BLOCKS) ? Cs2Area->block + index : NULL;
+   }
+   if (Cs2PutCount > MAX_BLOCKS)
+      Cs2PutCount = 0;
+   if (Cs2PutFilter >= MAX_SELECTORS)
+      Cs2PutFilter = 0;
+}
+
 int Cs2SaveState(void ** stream) {
    int offset, i, i2;
 
    // This is mostly kludge, but it will have to do until I have time to rewrite it all
 
-   offset = MemStateWriteHeader(stream, "CS2 ", 3);
+   offset = MemStateWriteHeader(stream, "CS2 ", 4);
 
    // Write cart type
    MemStateWrite((void *)&Cs2Area->carttype, 4, 1, stream);
@@ -6447,6 +6495,7 @@ int Cs2SaveState(void ** stream) {
    MemStateWrite((void *)&Cs2Area->playtype, 4, 1, stream);
 
    MemStateWrite((void *)&Cs2Area->_seekToStop, 1, 1, stream);
+   Cs2SaveStateExt(stream);
    return MemStateFinishHeader(stream, offset);
 }
 
@@ -6539,6 +6588,11 @@ int Cs2LoadState(const void * stream, int version, int size) {
       Cs2Area->outconhost = Cs2Area->filter + Cs2Area->outconhostnum;
 
    MemStateRead((void *)&Cs2Area->datatranspartitionnum, 1, 1, stream);
+   /* Le pointeur n'est pas dans l'etat : sans le reconstruire, un etat
+    * charge pendant un transfert (Get / Get Then Delete Sector) dereferencait
+    * le pointeur de la session courante, NULL juste apres le demarrage. */
+   Cs2Area->datatranspartition = (Cs2Area->datatranspartitionnum < MAX_SELECTORS) ?
+      Cs2Area->partition + Cs2Area->datatranspartitionnum : NULL;
    MemStateRead((void *)&Cs2Area->datatransoffset, 4, 1, stream);
    MemStateRead((void *)&Cs2Area->datanumsecttrans, 4, 1, stream);
    MemStateRead((void *)&Cs2Area->datatranssectpos, 2, 1, stream);
@@ -6594,6 +6648,8 @@ int Cs2LoadState(const void * stream, int version, int size) {
    if (version > 2) {
      MemStateRead((void *)&Cs2Area->_seekToStop, 1, 1, stream);
    }
+   if (version >= 4)
+      Cs2LoadStateExt(stream);
    return size;
 }
 

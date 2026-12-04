@@ -274,63 +274,53 @@ void m68k_load_context(const void * stream){
 	int i;
 	uint32 regd[8];
 	uint32 rega[8];
-	uint32 val;
+	uint32 ppc, pc, usp, isp, msp, vbr, sfc, dfc, cacr, caar;
+	uint16 sr_dummy;
 
 	MemStateRead((void *)&regd, sizeof(uint32), 8, stream );
-	for (i = 0; i<8; i++) {
-		m68k_set_reg((m68k_register_t)(M68K_REG_D0 + i), regd[i]);
-	}
-
 	MemStateRead((void *)&rega, sizeof(uint32), 8, stream );
-	for (i = 0; i<8; i++) {
-		m68k_set_reg((m68k_register_t)(M68K_REG_A0 + i), rega[i]);
-	}
-
-	MemStateRead((void *)&val, sizeof(uint32), 1, stream );
-	m68k_set_reg(M68K_REG_PPC, val);
-
-	MemStateRead((void *)&val, sizeof(uint32), 1, stream );
-	m68k_set_reg(M68K_REG_PC, val);
-
-	MemStateRead((void *)&val, sizeof(uint32), 1, stream );
-	m68k_set_reg(M68K_REG_USP, val);
-
-	MemStateRead((void *)&val, sizeof(uint32), 1, stream );
-	m68k_set_reg(M68K_REG_ISP, val);
-
-	MemStateRead((void *)&val, sizeof(uint32), 1, stream );
-	m68k_set_reg(M68K_REG_MSP, val);
-
-	MemStateRead((void *)&val, sizeof(uint32), 1, stream );
-	m68k_set_reg(M68K_REG_VBR, val);
-
-	MemStateRead((void *)&val, sizeof(uint32), 1, stream );
-	m68k_set_reg(M68K_REG_SFC, val);
-
-	MemStateRead((void *)&val, sizeof(uint32), 1, stream );
-	m68k_set_reg(M68K_REG_DFC, val);
-
-	MemStateRead((void *)&val, sizeof(uint32), 1, stream );
-	m68k_set_reg(M68K_REG_CACR, val);
-
-	MemStateRead((void *)&val, sizeof(uint32), 1, stream );
-	m68k_set_reg(M68K_REG_CAAR, val);
-
-	MemStateRead((void *)&m68k_substate.sr, sizeof(uint16), 1, stream );
-	m68ki_set_sr_noint_nosp(val);
+	MemStateRead((void *)&ppc, sizeof(uint32), 1, stream );
+	MemStateRead((void *)&pc, sizeof(uint32), 1, stream );
+	MemStateRead((void *)&usp, sizeof(uint32), 1, stream );
+	MemStateRead((void *)&isp, sizeof(uint32), 1, stream );
+	MemStateRead((void *)&msp, sizeof(uint32), 1, stream );
+	MemStateRead((void *)&vbr, sizeof(uint32), 1, stream );
+	MemStateRead((void *)&sfc, sizeof(uint32), 1, stream );
+	MemStateRead((void *)&dfc, sizeof(uint32), 1, stream );
+	MemStateRead((void *)&cacr, sizeof(uint32), 1, stream );
+	MemStateRead((void *)&caar, sizeof(uint32), 1, stream );
+	MemStateRead((void *)&sr_dummy, sizeof(uint16), 1, stream );
+	m68k_substate.sr = sr_dummy;
 
 	MemStateRead((void *)&CPU_INT_LEVEL, sizeof(uint32), 1, stream );
-
 	MemStateRead((void *)&CPU_INT_CYCLES, sizeof(uint32), 1, stream );
-
 	MemStateRead((void *)&m68k_substate.stopped, sizeof(int), 1, stream );
 	MemStateRead((void *)&m68k_substate.halted, sizeof(int), 1, stream );
 	MemStateRead((void *)&CPU_PREF_ADDR, sizeof(uint32), 1, stream );
 	MemStateRead((void *)&CPU_PREF_DATA, sizeof(uint32), 1, stream );
 
+	/* SR d'abord : les bits S et M disent quel pointeur de pile est A7.
+	   Restaure apres USP/ISP/MSP, il les rangeait selon le mode de la
+	   session en cours et corrompait A7. */
 	m68ki_set_sr_noint_nosp(m68k_substate.sr);
-	CPU_STOPPED = m68k_substate.stopped ? STOP_LEVEL_STOP : 0
-						| m68k_substate.halted  ? STOP_LEVEL_HALT : 0;
+	for (i = 0; i<8; i++)
+		m68k_set_reg((m68k_register_t)(M68K_REG_D0 + i), regd[i]);
+	for (i = 0; i<7; i++)
+		m68k_set_reg((m68k_register_t)(M68K_REG_A0 + i), rega[i]);
+	m68k_set_reg(M68K_REG_USP, usp);
+	m68k_set_reg(M68K_REG_ISP, isp);
+	m68k_set_reg(M68K_REG_MSP, msp);
+	m68k_set_reg(M68K_REG_A7, rega[7]);
+	m68k_set_reg(M68K_REG_PPC, ppc);
+	m68k_set_reg(M68K_REG_PC, pc);
+	m68k_set_reg(M68K_REG_VBR, vbr);
+	m68k_set_reg(M68K_REG_SFC, sfc);
+	m68k_set_reg(M68K_REG_DFC, dfc);
+	m68k_set_reg(M68K_REG_CACR, cacr);
+	m68k_set_reg(M68K_REG_CAAR, caar);
+
+	CPU_STOPPED = (m68k_substate.stopped ? STOP_LEVEL_STOP : 0)
+	            | (m68k_substate.halted  ? STOP_LEVEL_HALT : 0);
 	m68ki_jump(REG_PC);
 }
 

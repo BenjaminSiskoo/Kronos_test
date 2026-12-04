@@ -3141,6 +3141,14 @@ static void FASTCALL Vdp1ReadCommand(vdp1cmd_struct *cmd, u32 addr, u8* ram) {
 //////////////////////////////////////////////////////////////////////////////
  
  
+/* Version 4 : verrous d'effacement et trace en cours, ajoutes en fin de bloc. */
+#define VDP1_STATE_EXT(X) \
+   X(Vdp1EraseLatchEWDR) X(Vdp1EraseLatchEWLR) X(Vdp1EraseLatchEWRR) \
+   X(vdp1_clock) X(nbCmdToProcess) X(CmdListInLoop) \
+   X(needVdp1draw) X(oldNeedVdp1draw) \
+   X(g_vdp1DrawReturnAddr) X(Vdp1LoopAddr) \
+   X(FBCRChangeUpdated) X(FBCREraseUpdated)
+
 int Vdp1SaveState(void ** stream)
 {
    int offset;
@@ -3150,7 +3158,7 @@ int Vdp1SaveState(void ** stream)
 #endif
  
    /* Version 3 : frame buffer sérialisé en 16 bits sans perte. */
-   offset = MemStateWriteHeader(stream, "VDP1", 3);
+   offset = MemStateWriteHeader(stream, "VDP1", 4);
  
    // Write registers
    MemStateWrite((void *)Vdp1Regs, sizeof(Vdp1), 1, stream);
@@ -3159,13 +3167,21 @@ int Vdp1SaveState(void ** stream)
    MemStateWrite((void *)Vdp1Ram, 0x80000, 1, stream);
  
 #ifdef IMPROVED_SAVESTATES
-   /* Lecture du pixel 16 bits complet via l'accesseur Word et stockage
-    * octet haut puis octet bas (ordre interne au savestate ; seule la
-    * cohérence save/load importe). */
-   for (i = 0; i < 0x40000; i += 2) {
-      u16 px = Vdp1FrameBuffer16bReadWord(NULL, NULL, i);
-      back_framebuffer[i]     = (u8)((px >> 8) & 0xFF);
-      back_framebuffer[i + 1] = (u8)( px       & 0xFF);
+   /* Lecture du pixel 16 bits complet, rangé octet haut puis octet bas
+    * (ordre interne au savestate ; seule la cohérence save/load importe).
+    * Lecture directe du tampon : sauvegarder n'est pas un accès du SH-2.
+    * Passer par Vdp1FrameBuffer16bReadWord() facturait 0x20000 accès de
+    * bus au VDP1 en plein tracé (262144 cycles retirés de vdp1_clock) : le
+    * tracé s'arrêtait environ une trame et l'état contenait ce retard. */
+   {
+      u32 *fb = getVDP1ReadFramebuffer();
+      for (i = 0; i < 0x40000; i += 2) {
+         const u32 pixIdx = i >> 1;
+         const u16 px = vdp1FBPixInBounds(pixIdx) ?
+            (u16)(T1ReadLong((u8*)fb, pixIdx * 4) & 0xFFFF) : 0;
+         back_framebuffer[i]     = (u8)((px >> 8) & 0xFF);
+         back_framebuffer[i + 1] = (u8)( px       & 0xFF);
+      }
    }
    MemStateWrite((void *)back_framebuffer, 0x40000, 1, stream);
 #endif
@@ -3174,6 +3190,9 @@ int Vdp1SaveState(void ** stream)
    int size = sizeof(Vdp1External_struct);
    MemStateWrite((void *)(&size), sizeof(int),1,stream);
    MemStateWrite((void *)(&Vdp1External), sizeof(Vdp1External_struct),1,stream);
+#define X(v) MemStateWrite((void *)&(v), sizeof(v), 1, stream);
+   VDP1_STATE_EXT(X)
+#undef X
    return MemStateFinishHeader(stream, offset);
 }
  
@@ -3195,6 +3214,9 @@ int Vdp1LoadState(const void * stream, UNUSED int version, int size)
 #ifdef IMPROVED_SAVESTATES
    MemStateRead((void *)back_framebuffer, 0x40000, 1, stream);
    YglGenerate();
+   /* Recopier le frame buffer n'est pas un accès du SH-2 : le budget de
+    * tracé ne doit pas être débité (états anciens, sans vdp1_clock). */
+   const int clockBeforeFB = vdp1_clock;
    if (version >= 3) {
       /* v3+ : restauration 16 bits sans perte. Les accesseurs Byte
        * ignorent (addr & 1) et mettent l'octet haut du pixel à zéro ;
@@ -3211,6 +3233,7 @@ int Vdp1LoadState(const void * stream, UNUSED int version, int size)
       for (i = 0; i < 0x40000; i++)
          Vdp1FrameBuffer16bWriteByte(NULL, NULL, i, back_framebuffer[i]);
    }
+   vdp1_clock = clockBeforeFB;
 #endif
    {
    /* disptoggle est le choix de l'utilisateur (ToggleVDP1, affichage des
@@ -3245,6 +3268,19 @@ int Vdp1LoadState(const void * stream, UNUSED int version, int size)
    Vdp1LatchEraseParameters();
    if (Vdp1Regs->TVMR & 0x1) switchFB8bit();
    else switchFB16bit();
+   if (version >= 4) {
+#define X(v) MemStateRead((void *)&(v), sizeof(v), 1, stream);
+      VDP1_STATE_EXT(X)
+#undef X
+   } else {
+      /* Etats anciens : un trace en cours se deduit du statut relu, sinon il
+       * ne reprenait jamais (needVdp1draw venait de la session courante). */
+      needVdp1draw = ((Vdp1External.status & VDP1_STATUS_MASK) == VDP1_STATUS_RUNNING);
+      oldNeedVdp1draw = needVdp1draw;
+      nbCmdToProcess = 0;
+      CmdListInLoop = 0;
+      g_vdp1DrawReturnAddr = 0xFFFFFFFF;
+   }
    return size;
 }
  
