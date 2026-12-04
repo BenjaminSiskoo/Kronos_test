@@ -32,6 +32,7 @@
 #include "UIDebugGfxEditor.h"
 #include "UIDebugTextEditor.h"
 #include "UIEditsExport.h"
+#include "UIOnseiWords.h"
 #include <QPointer>
 #include "UIDebugM68K.h"
 #include "UIDebugSH2Profile.h"
@@ -192,6 +193,8 @@ UIYabause::UIYabause( QWidget* parent )
 
 	// create emulator thread
 	mYabauseThread = new YabauseThread( this );
+	// word list of the voice recognition board (ST-V magzun)
+	UIOnseiWords::install( this );
 	// create hide mouse timer
 	hideMouseTimer = new QTimer();
 	// create mouse cursor timer
