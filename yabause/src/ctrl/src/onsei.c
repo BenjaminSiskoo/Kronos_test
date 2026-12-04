@@ -32,7 +32,11 @@
                         FLAG & 0Ch != 0; the answer is the RXD2 byte (0604A6EE)
 
     Registers of the board:
-      1, 4, 6  outputs (lamps), written by 0604B2B0 / 0604B2F4 / 0604B380
+      1, 4, 6  outputs, written by 0604B2B0 / 0604B2F4 / 0604B380
+               1: bits 5:0 six lamps, bit 6 / 7 lamp of player 1 / 2
+               4: bit 0 lamp of player 3 (lamps active low, not shown),
+                  bits 3:2 motor of the microphone: 10 = turn left,
+                  01 = turn right, 11 = stop (0604BB70)
       3        control lines: bit 0 HA0, bit 1 HA1, bit 2 = 0 selects the
                host port of the voice processor, bit 3 = 0 selects a second
                chip, bit 4 = its address (0) / data (1) line
@@ -70,6 +74,15 @@
       candidate i (negative = none), 7 + 2i its score (the quiz rejects an
       answer above 900h, 0602DF80).
 
+    Motorised microphone: its three position sensors are read on PORT-B,
+    active high, one at a time: 01h left, 02h centre, 04h right (0604BB70,
+    0604BDAE; the INPUT TEST names them "MIKE POSITION", the OUTPUT TEST
+    moves the "MIKE"). The three player buttons are buttons 1, 2, 3 of
+    PORT-A (INPUT TEST, table 06064250). The travel time and the start lag
+    of the motor are choices: a move command of the game lasts at most 60
+    frames, its return to the centre 32 (0604BC3E), and it brakes with a
+    2 frame reverse pulse.
+
     The recognition itself is not emulated: OnseiSay() gives the board the
     word the player "says". The user interface that calls it is not written
     yet. For tests, KRONOS_ONSEI_ANSWER=<index> makes the board hear that
@@ -82,6 +95,7 @@
 
 #include "onsei.h"
 #include "peripheral.h"
+#include "yabause.h"
 #include "yui.h"
 
 #define ST_HWEF 0x01
@@ -101,6 +115,15 @@
 #define RESULT_WORDS 15   /* words after the count */
 #define SCORE_GOOD   0x0100
 #define AUX_REGS     32
+/* motorised microphone */
+#define MIKE_TRAVEL  24   /* frames from the centre to one end (choice) */
+#define MIKE_LAG     3    /* frames before the motor moves (choice) */
+#define MIKE_CENTRE  MIKE_TRAVEL
+#define MIKE_END     (2 * MIKE_TRAVEL)
+#define MIKE_S_LEFT   0x01
+#define MIKE_S_CENTRE 0x02
+#define MIKE_S_RIGHT  0x04
+
 #define ANSWER_DELAY 60   /* status polls (about one per frame) before the test answer */
 
 /* kind of the word at the head of the reply queue */
@@ -125,6 +148,60 @@ static int  test_answer = -1;
 
 static u8 txd2, ctl, aux_addr, dsp_lo;
 static u8 regs[8], aux[AUX_REGS];
+
+static int mike_pos, mike_dir;    /* 0 = left end; -1 left, 0 stop, 1 right */
+static u32 mike_held, mike_frame; /* frames the drive has been held */
+
+/* Brings the microphone up to the current frame. */
+static void MikeUpdate(void) {
+   u32 now = yabsys.frame_count;
+   u32 n = now - mike_frame;
+   if (now < mike_frame)
+      n = 0;
+   if (n > MIKE_END + MIKE_LAG)
+      n = MIKE_END + MIKE_LAG;
+   mike_frame = now;
+   while (n--) {
+      if (mike_dir == 0 || ++mike_held <= MIKE_LAG)
+         continue;
+      mike_pos += mike_dir;
+      if (mike_pos < 0)
+         mike_pos = 0;
+      if (mike_pos > MIKE_END)
+         mike_pos = MIKE_END;
+   }
+}
+
+static void MikeDrive(u8 reg4) {
+   int dir = 0;
+   if ((reg4 & 0x0C) == 0x08)
+      dir = -1;
+   else if ((reg4 & 0x0C) == 0x04)
+      dir = 1;
+   MikeUpdate();
+   if (dir != mike_dir) {
+      mike_dir = dir;
+      mike_held = 0;
+   }
+}
+
+static u8 MikeSensors(void) {
+   MikeUpdate();
+   if (mike_pos == 0)
+      return MIKE_S_LEFT;
+   if (mike_pos == MIKE_END)
+      return MIKE_S_RIGHT;
+   if (mike_pos >= MIKE_CENTRE - 1 && mike_pos <= MIKE_CENTRE + 1)
+      return MIKE_S_CENTRE;
+   return 0;
+}
+
+/* PORT-B: the sensors replace the lines of player 2 buttons 1 to 3. */
+static u8 OnseiInput(u8 addr, u8 val) {
+   if (addr == 0x03)
+      return (u8)((val & ~0x07) | MikeSensors());
+   return val;
+}
 
 static void Push(u16 w, u8 kind) {
    if (qlen >= QUEUE_SIZE)
@@ -151,6 +228,10 @@ void OnseiReset(void) {
    memset(regs, 0, sizeof(regs));
    memset(aux, 0, sizeof(aux));
    memset(vocab, 0, sizeof(vocab));
+   mike_pos = MIKE_CENTRE;
+   mike_dir = 0;
+   mike_held = 0;
+   mike_frame = yabsys.frame_count;
 }
 
 int OnseiIsListening(void) { return listening; }
@@ -350,6 +431,8 @@ static u8 RegRead(u8 reg) {
 
 static void RegWrite(u8 reg, u8 v) {
    regs[reg & 7] = v;
+   if (reg == 4)
+      MikeDrive(v);
    if (reg == 3) {
       ctl = v;
    } else if (reg == 7) {
@@ -387,11 +470,13 @@ void OnseiEnable(int on) {
       PerIogaSerialSetPeer(0, OnseiSerialTx);
       PerIogaSerialSetPeer(1, OnseiSerialTx);
       PerIogaSerialSetResetHook(OnseiReset);
+      PerIogaSetInputHook(OnseiInput);
       plugged = 1;
    } else if (plugged) {
       PerIogaSerialSetPeer(0, NULL);
       PerIogaSerialSetPeer(1, NULL);
       PerIogaSerialSetResetHook(NULL);
+      PerIogaSetInputHook(NULL);
       plugged = 0;
    }
 }
