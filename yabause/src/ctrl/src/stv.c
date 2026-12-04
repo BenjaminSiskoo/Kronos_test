@@ -3737,6 +3737,7 @@ int STVSingleInit(const char *gamepath, const char *biospath, const char *eeprom
     STVCoinBookkeepingInit(eepromdir, romset);
     STVBackupRamInit(eepromdir, romset);
     PClubSetOutputDir(eepromdir); /* Print Club prints: next to the .nv */
+    PerStvPrinterSetOutputDir(eepromdir); /* Stress Busters printer stream */
     free(romset);
     yabsys.isSTV = 1;
     return 0;
@@ -3766,6 +3767,7 @@ int STVInit(const char* romset, const char *path, const char *eepromdir, int fav
     STVCoinBookkeepingInit(eepromdir, romset);
     STVBackupRamInit(eepromdir, romset);
     PClubSetOutputDir(eepromdir); /* Print Club prints: next to the .nv */
+    PerStvPrinterSetOutputDir(eepromdir); /* Stress Busters printer stream */
     yabsys.isSTV = 1;
     LOGSTV("Load is ok\n");
     return 0;
