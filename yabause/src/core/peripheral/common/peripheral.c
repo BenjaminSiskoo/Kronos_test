@@ -238,7 +238,8 @@ u8 m_system_output = 0;
    init routine 06022014 resets the printer first). PORT-G == 0xFF means no
    printer ("ERROR CODE 2"), bits 3 and 2 = 0 give "ERROR CODE 1".
    A non-zero PerStvPrinterStatus is read on PORT-G instead of the pull-ups.
-   Nothing is printed. */
+   The page is not rendered: the raw bytes sent to the printer are appended
+   to stress_print.prn (PerStvPrinterStrobe()). */
 u8 PerStvPrinterStatus = 0;
 u8 m_ioga_mode = 0;
 u8 m_ioga_portg = 0;
@@ -1242,9 +1243,38 @@ u32 FASTCALL IOPortReadLong(SH2_struct *context, UNUSED u8* memory, u32 addr)
    return (hi << 16) | lo;
 }
 
+/* Raw printer stream, next to the .nv file (empty = not recorded). */
+static char stv_printer_path[4096];
+
+void PerStvPrinterSetOutputDir(const char *dir)
+{
+   if (dir == NULL)
+      stv_printer_path[0] = '\0';
+   else
+      snprintf(stv_printer_path, sizeof(stv_printer_path), "%s/stress_print.prn", dir);
+}
+
+/* Falling edge of the strobe (PORT-E bit 0): the printer takes the byte on
+   PORT-F. */
+static void PerStvPrinterStrobe(u8 old_e, u8 new_e)
+{
+   FILE *f;
+   if (PerStvPrinterStatus == 0 || stv_printer_path[0] == '\0')
+      return;
+   if (!(old_e & 0x01) || (new_e & 0x01))
+      return;
+   f = fopen(stv_printer_path, "ab");
+   if (f == NULL)
+      return;
+   fputc(m_ioga_port_latch[0x0B >> 1], f);
+   fclose(f);
+}
+
 void FASTCALL IOPortWriteByte(SH2_struct *context, UNUSED u8* memory,UNUSED u32 addr, UNUSED u8 val)
 {
    addr = addr&0x1F;
+   if (addr == 0x09)
+     PerStvPrinterStrobe(m_ioga_port_latch[0x09 >> 1], val); /* before the latch changes */
    if (addr >= 0x01 && addr <= 0x0d && (addr & 1))
      m_ioga_port_latch[addr >> 1] = val; /* output latch, read back when the port is an output */
   switch(addr)
