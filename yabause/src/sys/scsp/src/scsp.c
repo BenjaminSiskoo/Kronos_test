@@ -2168,6 +2168,40 @@ static void scsp_slot_update_keyon(slot_t *slot);
 
 static int scsp_mute_flags = 0;
 static int scsp_volume = 100;
+
+/* Output level of the emulator (a host feature, not Saturn hardware). It is
+   applied here, once, to the samples that go to the output ring, so that every
+   sound core behaves the same: the sound cores themselves stay at unity.
+   Gain in Q16, 65536 = original level. Above unity a soft clipper replaces the
+   hard 16 bit clamp of the sound cores. */
+#define SCSP_GAIN_UNITY   65536
+#define SCSP_GAIN_MAX     (4 * SCSP_GAIN_UNITY)
+#define SCSP_CLIP_KNEE    24576
+static volatile s32 scsp_out_gain = SCSP_GAIN_UNITY;
+static volatile s32 scsp_cdda_gain = SCSP_GAIN_UNITY;
+static volatile int scsp_mute_on_turbo = 0;
+
+/* Linear below the knee, then a curve with the same slope at the knee that
+   tends to full scale without reaching it. */
+static s32 scsp_soft_clip(s64 v)
+{
+  const s64 range = 32767 - SCSP_CLIP_KNEE;
+  s64 a = (v < 0) ? -v : v;
+  if (a > SCSP_CLIP_KNEE) {
+    s64 d = a - SCSP_CLIP_KNEE;
+    a = SCSP_CLIP_KNEE + (range * d) / (d + range);
+  }
+  return (s32)((v < 0) ? -a : a);
+}
+
+static s32 scsp_apply_gain(s32 sample, s32 gain)
+{
+  if (gain == SCSP_GAIN_UNITY)
+    return sample;              /* bit exact */
+  if (gain < SCSP_GAIN_UNITY)
+    return (s32)(((s64)sample * gain) / SCSP_GAIN_UNITY);
+  return scsp_soft_clip(((s64)sample * gain) / SCSP_GAIN_UNITY);
+}
 static bool thread_running = false;
 static int scsp_sample_count = 0;
 static int scsp_checktime = 0;
@@ -4882,7 +4916,8 @@ ScspChangeSoundCore (int coreid)
     {
       if (scsp_mute_flags) SNDCore->MuteAudio();
       else SNDCore->UnMuteAudio();
-      SNDCore->SetVolume(scsp_volume);
+      /* the level is applied by scsp_apply_gain() */
+      SNDCore->SetVolume(100);
     }
 
   return 0;
@@ -4893,8 +4928,9 @@ ScspChangeSoundCore (int coreid)
 void
 ScspDeInit (void)
 {
-  ScspUnMuteAudio(1);
-  scsp_mute_flags = 0;
+  /* the mutes asked by the user outlive the core: the front end keeps
+     showing them */
+  scsp_mute_flags &= (SCSP_MUTE_USER | SCSP_MUTE_FOCUS);
   thread_running = false;
   YabThreadCondSignal(g_scsp_set_cyc_cond);
   YabSemPost(g_cpu_ready);
@@ -5078,6 +5114,13 @@ void new_scsp_run_sample()
 
       cd_in_l = (s16)((buf[1] << 8) | buf[0]);
       cd_in_r = (s16)((buf[3] << 8) | buf[2]);
+
+      /* user CD audio level (0..unity): not hardware, unity by default */
+      if (scsp_cdda_gain != SCSP_GAIN_UNITY)
+      {
+         cd_in_l = (s16)(((s32)cd_in_l * (scsp_cdda_gain >> 2)) / (SCSP_GAIN_UNITY >> 2));
+         cd_in_r = (s16)(((s32)cd_in_r * (scsp_cdda_gain >> 2)) / (SCSP_GAIN_UNITY >> 2));
+      }
 
       cdda_rd_pos += 4;
       if (cdda_rd_pos >= sizeof(cddabuf.data))
@@ -5479,11 +5522,17 @@ void ScspExecAsync() {
         scspsoundoutleft -= overrun;
      }
 
-     for (i = 0; i < len; i++)
      {
-        u32 pos = (scspsoundgenpos + i) % scspsoundbufsize;
-        scspchannel[0].data32[pos] = (u32)new_scsp_outbuf_l[i];
-        scspchannel[1].data32[pos] = (u32)new_scsp_outbuf_r[i];
+        /* fast forward mute sends silence rather than nothing: a sound core
+           that loops over its buffer (OpenAL) would replay stale audio */
+        const s32 gain = (scsp_mute_on_turbo && YabauseGetTurbo()) ? 0 : scsp_out_gain;
+
+        for (i = 0; i < len; i++)
+        {
+           u32 pos = (scspsoundgenpos + i) % scspsoundbufsize;
+           scspchannel[0].data32[pos] = (u32)scsp_apply_gain(new_scsp_outbuf_l[i], gain);
+           scspchannel[1].data32[pos] = (u32)scsp_apply_gain(new_scsp_outbuf_r[i], gain);
+        }
      }
      new_scsp_outbuf_pos = 0;
      scspsoundgenpos = (scspsoundgenpos + len) % scspsoundbufsize;
@@ -5613,9 +5662,38 @@ ScspUnMuteAudio (int flags)
 void
 ScspSetVolume (int volume)
 {
+  if (volume < 0) volume = 0;
+  if (volume > 400) volume = 400;
   scsp_volume = volume;
-  if (SNDCore)
-    SNDCore->SetVolume (volume);
+  ScspSetOutputGain (((s32)volume * SCSP_GAIN_UNITY) / 100);
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+void
+ScspSetOutputGain (s32 gain)
+{
+  if (gain < 0) gain = 0;
+  if (gain > SCSP_GAIN_MAX) gain = SCSP_GAIN_MAX;
+  scsp_out_gain = gain;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+void
+ScspSetCddaVolume (int percent)
+{
+  if (percent < 0) percent = 0;
+  if (percent > 100) percent = 100;
+  scsp_cdda_gain = ((s32)percent * SCSP_GAIN_UNITY) / 100;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+void
+ScspSetMuteOnTurbo (int enable)
+{
+  scsp_mute_on_turbo = enable ? 1 : 0;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -6419,7 +6497,13 @@ if (IsM68KRunning != newM68state) {
          cdda_out_left = sizeof(cddabuf.data);
       cdda_out_left &= ~3u;
       cdda_rd_pos = (cdda_next_in + sizeof(cddabuf.data) - cdda_out_left) % sizeof(cddabuf.data);
-      MemStateRead((void *)&scsp_mute_flags, sizeof(u32), 1, stream);
+      /* The mute flags belong to the running session (pause, mute button,
+         focus), not to the saved machine: read to keep the state format,
+         then ignored. */
+      {
+        u32 saved_mute_flags;
+        MemStateRead((void *)&saved_mute_flags, sizeof(u32), 1, stream);
+      }
       MemStateRead((void *)&scspsoundlen, sizeof(u32), 1, stream);
       MemStateRead((void *)&scsplines, sizeof(u32), 1, stream);
     }

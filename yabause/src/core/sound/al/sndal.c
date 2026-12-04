@@ -64,6 +64,8 @@ SoundInterface_struct SNDAL =   {
 
 #define SOUND_BUFFERS   12
 #define SOUND_FREQ      44100
+/* initial size (2048 samples per block); the video formats use less */
+#define SOUND_BUFFER_MAX (2048 * SOUND_BUFFERS * 2 * 2)
 
 static ALCdevice *device = NULL;
 static ALCcontext *context = NULL;
@@ -77,8 +79,10 @@ static volatile u32 soundpos;
 
 static int thd_done = 0;
 
-static int soundvolume = 1;
+static int soundvolume = 100;
 static int soundlen;
+/* protects buffer positions and size, shared with the update thread */
+static YabMutex *al_mutex = NULL;
 
 //#define AL_DEBUG
 #ifdef AL_DEBUG
@@ -91,7 +95,6 @@ static void* sound_update_thd(void *ptr __attribute__((unused)))    {
 
     u8 data[2048];
 
-    u8 *soundbuf = (u8 *)buffer;
     int i;
     u32 alerror;
 
@@ -144,14 +147,15 @@ static void* sound_update_thd(void *ptr __attribute__((unused)))    {
                 continue;
             }
 #if 1
+            YabThreadLock(al_mutex);
             for(i = 0; i < 2048; ++i)   {
                 if(soundpos >= soundbufsize)
                     soundpos = 0;
 
-                data[i] = soundbuf[soundpos];
-                //if( data[i]!= 0 ){ printf("wav %d\n",data[i]); };
+                data[i] = ((u8 *)buffer)[soundpos];
                 ++soundpos;
             }
+            YabThreadUnLock(al_mutex);
 #endif
             LOG("sound_update_thd soundpos = %d\n",soundpos);
 
@@ -188,17 +192,17 @@ static void sdlConvert32uto16s(s32 *srcL, s32 *srcR, s16 *dst, u32 len)    {
         dst++;
 #else
         // Left Channel
-        *srcL = ( *srcL *soundvolume ) / 100;
-        if (*srcL > 0x7FFF) *dst = 0x7FFF;
-        else if (*srcL < -0x8000) *dst = -0x8000;
-        else *dst = *srcL;
+        s32 v = *srcL;
+        if (v > 0x7FFF) *dst = 0x7FFF;
+        else if (v < -0x8000) *dst = -0x8000;
+        else *dst = (s16)v;
         srcL++;
         dst++;
         // Right Channel
-        *srcR = ( *srcR *soundvolume ) / 100;
-        if (*srcR > 0x7FFF) *dst = 0x7FFF;
-        else if (*srcR < -0x8000) *dst = -0x8000;
-        else *dst = *srcR;
+        v = *srcR;
+        if (v > 0x7FFF) *dst = 0x7FFF;
+        else if (v < -0x8000) *dst = -0x8000;
+        else *dst = (s16)v;
         srcR++;
         dst++;
 #endif
@@ -207,6 +211,8 @@ static void sdlConvert32uto16s(s32 *srcL, s32 *srcR, s16 *dst, u32 len)    {
 
 void SNDALUpdateAudio(u32 *left, u32 *right, u32 num_samples)   {
     u32 copy1size = 0, copy2size = 0;
+
+    YabThreadLock(al_mutex);
 
     if((soundbufsize - soundoffset) < (num_samples * sizeof(s16) * 2))  {
         copy1size = (soundbufsize - soundoffset);
@@ -229,6 +235,7 @@ void SNDALUpdateAudio(u32 *left, u32 *right, u32 num_samples)   {
     soundoffset += copy1size + copy2size;
     soundoffset %= soundbufsize;
 
+    YabThreadUnLock(al_mutex);
 }
 
 int SNDALInit() {
@@ -290,13 +297,21 @@ int SNDALInit() {
 
     soundbufsize = soundlen * SOUND_BUFFERS * 2 * 2;
     soundvolume = 100;
+    soundoffset = 0;
+    soundpos = 0;
 
-    if((buffer = (u16 *)malloc(soundbufsize)) == NULL)  {
+    if((al_mutex = YabThreadCreateMutex()) == NULL)  {
         rv = -5;
         goto err5;
     }
 
-    memset(buffer, 0, soundbufsize);
+    /* allocated once for the largest size used, never moved afterwards */
+    if((buffer = (u16 *)malloc(SOUND_BUFFER_MAX)) == NULL)  {
+        rv = -5;
+        goto err5;
+    }
+
+    memset(buffer, 0, SOUND_BUFFER_MAX);
 #if 0
     {
         int i=0;
@@ -342,6 +357,10 @@ int SNDALInit() {
     /* Error conditions. Errors cause cascading deinitialization, so hence this
        chain of labels. */
 err5:
+    if(al_mutex) {
+        YabThreadFreeMutex(al_mutex);
+        al_mutex = NULL;
+    }
     alDeleteSources(1, &source);
 
 err4:
@@ -377,6 +396,11 @@ void SNDALDeInit()  {
     alcDestroyContext(context);
     alcCloseDevice(device);
 
+    free(buffer);
+    buffer = NULL;
+    YabThreadFreeMutex(al_mutex);
+    al_mutex = NULL;
+
     context = NULL;
     device = NULL;
     thd_done = 0;
@@ -387,16 +411,22 @@ int SNDALReset()    {
 }
 
 int SNDALChangeVideoFormat(int vertfreq)    {
-    soundlen = SOUND_FREQ / vertfreq;
-    soundbufsize = soundlen * SOUND_BUFFERS * 2 * 2;
+    u32 size;
 
-    if(buffer)
-        free(buffer);
-
-    if((buffer = (u16 *)malloc(soundbufsize)) == NULL)
+    if(buffer == NULL || vertfreq <= 0)
         return -1;
 
-    memset(buffer, 0, soundbufsize);
+    size = (SOUND_FREQ / vertfreq) * SOUND_BUFFERS * 2 * 2;
+    if(size > SOUND_BUFFER_MAX)
+        return -1;
+
+    YabThreadLock(al_mutex);
+    soundlen = SOUND_FREQ / vertfreq;
+    soundbufsize = size;
+    soundoffset = 0;
+    soundpos = 0;
+    memset(buffer, 0, SOUND_BUFFER_MAX);
+    YabThreadUnLock(al_mutex);
 
     return 0;
 }
@@ -427,12 +457,16 @@ void SNDALMuteAudio()   {
 void SNDALUnMuteAudio() {
     if( sound_pause == 1){
         alSourcePlay(source);
-        alSourcef(source, AL_GAIN, 1.0f);
+        alSourcef(source, AL_GAIN, soundvolume / 100.0f);
         sound_pause = 0;
     }
 }
 
 void SNDALSetVolume(int vol)    {
-    soundvolume = 100; //(int)((128.0 / 100.0) * vol);
+    if(vol < 0) vol = 0;
+    if(vol > 100) vol = 100;
+    soundvolume = vol;
+    if(source && !sound_pause)
+        alSourcef(source, AL_GAIN, soundvolume / 100.0f);
 }
 #endif /* HAVE_LIBAL */

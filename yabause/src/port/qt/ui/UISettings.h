@@ -30,6 +30,7 @@ QStringList getCdDriveList();
 class UISettings : public QDialog, public Ui::UISettings
 {
 	Q_OBJECT
+	int mLoadedVolume = 100; // value of the volume slider when loaded
 
 public:
 	UISettings(QList <translation_struct> *translations, QWidget* parent = 0 );

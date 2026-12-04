@@ -1167,6 +1167,11 @@ void check_variables(void)
          force_downsampling = 1;
    }
 
+   var.key = "kronos_audio_gain";
+   var.value = NULL;
+   if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+      ScspSetVolume(atoi(var.value));
+
    var.key = "kronos_meshmode";
    var.value = NULL;
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)

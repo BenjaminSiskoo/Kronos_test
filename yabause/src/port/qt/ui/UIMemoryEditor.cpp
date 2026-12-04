@@ -51,6 +51,12 @@ void MemorySearch::setStartAddress( u32 address )
    curAddress = startAddress = address;
 }
 
+void MemorySearch::setRange( u32 start, u32 end )
+{
+   curAddress = startAddress = start;
+   endAddress = end;
+}
+
 void MemorySearch::process()
 {
    result_struct *results;
@@ -201,19 +207,44 @@ void UIMemoryEditor::on_pbSearchMemory_clicked()
    memorySearch.setParameters(searchType, searchString, searchStartAddress, searchEndAddress);
    if (memorySearch.exec() == QDialog::Accepted)
    {
-      MemorySearch search( &memorySearch );
-      QProgressDialog progress;
+      bool ok;
+      searchType = memorySearch.cbType->itemData(memorySearch.cbType->currentIndex()).toInt();
+      searchString = memorySearch.leValue->text();
+      searchStartAddress = memorySearch.leStartAddress->text().toUInt(&ok, 16);
+      searchEndAddress = memorySearch.leEndAddress->text().toUInt(&ok, 16);
 
-      progress.setLabelText(QtYabause::translate("Searching memory..."));
+      UIHexEditorWnd *wnd = (UIHexEditorWnd *)saMemoryEditor->currentWidget();
+      const u32 areaStart = wnd->getStartAddress();
 
-      connect(&search, SIGNAL(searchResult(bool, bool, u32)), this, SLOT(searchResult(bool, bool, u32)));
-      connect(this, SIGNAL(killProgressDialog()), &progress, SLOT(accept()));
-      connect(&progress, SIGNAL(canceled()), &search, SLOT(cancel()));
-      connect(&search, SIGNAL(setBarValue(int)), &progress, SLOT(setValue(int)));
-      connect(&search, SIGNAL(setBarRange(int, int)), &progress, SLOT(setRange(int, int)));
+      mWrapPass = false;
+      do
+      {
+         MemorySearch search( &memorySearch );
+         QProgressDialog progress;
 
-      search.start();
-      progress.exec();
+         mWrapRequested = false;
+         if (mWrapPass)
+         {
+            /* from the beginning of the area up to the first start address,
+               with a margin for a match that straddles it */
+            u32 end = searchStartAddress + 0x100;
+            if (end > searchEndAddress)
+               end = searchEndAddress;
+            search.setRange(areaStart, end);
+         }
+
+         progress.setLabelText(QtYabause::translate("Searching memory..."));
+
+         connect(&search, SIGNAL(searchResult(bool, bool, u32)), this, SLOT(searchResult(bool, bool, u32)));
+         connect(this, SIGNAL(killProgressDialog()), &progress, SLOT(accept()));
+         connect(&progress, SIGNAL(canceled()), &search, SLOT(cancel()));
+         connect(&search, SIGNAL(setBarValue(int)), &progress, SLOT(setValue(int)));
+         connect(&search, SIGNAL(setBarRange(int, int)), &progress, SLOT(setRange(int, int)));
+
+         search.start();
+         progress.exec();
+         mWrapPass = mWrapRequested;
+      } while (mWrapRequested);
    }
 }
 
@@ -226,13 +257,10 @@ void UIMemoryEditor::searchResult(bool found, bool cancel, u32 address)
          saMemoryEditor->goToAddress(address);
       else
       {
-         if (searchStartAddress != saMemoryEditor->getStartAddress())
+         UIHexEditorWnd *wnd = (UIHexEditorWnd *)saMemoryEditor->currentWidget();
+         if (!mWrapPass && searchStartAddress > wnd->getStartAddress())
          {
-            if (CommonDialogs::question(QtYabause::translate("Finished searching up to end of memory, continue from the beginning?")))
-            {
-               //search->setStartAddress(saMemoryEditor->getStartAddress());
-               //search->start();
-            }
+            mWrapRequested = CommonDialogs::question(QtYabause::translate("Finished searching up to end of memory, continue from the beginning?"));
          }
          else
             CommonDialogs::error( QtYabause::translate( "No matches found." ) );

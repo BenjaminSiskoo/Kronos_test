@@ -34,6 +34,7 @@ extern "C" {
 
 #define SCSP_MUTE_SYSTEM    1
 #define SCSP_MUTE_USER      2
+#define SCSP_MUTE_FOCUS     4
 
 typedef struct
 {
@@ -134,7 +135,10 @@ int ScspSaveRegisterWatchLog(const char *filename);
 void ScspClearRegisterWatchLog(void);
 void ScspMuteAudio(int flags);
 void ScspUnMuteAudio(int flags);
-void ScspSetVolume(int volume);
+void ScspSetVolume(int volume);          /* percent, linear; > 100 = boost */
+void ScspSetOutputGain(s32 gain);        /* Q16, 65536 = original level */
+void ScspSetCddaVolume(int percent);     /* CD audio level, 0..100 */
+void ScspSetMuteOnTurbo(int enable);     /* silence during fast forward */
 void ScspSetYatterCompat(int enable);
 void ScspAsynMain(void * p);
 void ScspExecAsync();

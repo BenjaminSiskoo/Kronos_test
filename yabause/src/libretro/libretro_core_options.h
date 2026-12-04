@@ -165,6 +165,19 @@ struct retro_core_option_definition option_defs_us[] = {
       "disabled"
    },
    {
+      "kronos_audio_gain",
+      "Audio gain",
+      "Amplifies the core output, with a soft clipper above 100%. 100% is the original level.",
+      {
+         { "100", "100%" },
+         { "125", "125%" },
+         { "150", "150%" },
+         { "200", "200%" },
+         { NULL, NULL},
+      },
+      "100"
+   },
+   {
       "kronos_meshmode",
       "Improved mesh",
       "Replace meshed transparency by real transparency.",

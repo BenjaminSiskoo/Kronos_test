@@ -81,6 +81,7 @@ extern "C" {
 void YatterSkipFmvRequest(void); /* commsatyatter.c : demande de saut du scenario (mode 7) en cours */
 void ScspSetYatterCompat(int enable); /* scsp.c : volume + horloge MIDI de compatibilite pour Yatterman Plus */
 #include "movie.h"
+#include "osdcore.h"
 #include "stv.h"
 #if defined(HAVE_REWIND) && HAVE_REWIND
 #include "rewind.h"
@@ -112,6 +113,7 @@ UIYabause::UIYabause( QWidget* parent )
 	: QMainWindow( parent )
 {
 	mInit = false;
+	mStartupDone = false;
 	teLog = NULL; // compared in eventFilter(), which is installed before the log exists
 	mLogDock = NULL;
    search.clear();
@@ -151,8 +153,14 @@ UIYabause::UIYabause( QWidget* parent )
 	this->setAcceptDrops(true);
 
 	//bind auto start to trigger when gl is initialized. before this emulation will fail due to missing GL context
+	/* glInitialized() is emitted at every resize of the GL window: the start
+	   up actions must run only once, otherwise resizing a paused window
+	   resumed the emulation. */
 	connect(mYabauseGL, &YabauseGL::glInitialized, [&]
 	{
+		if (mStartupDone)
+			return;
+		mStartupDone = true;
 		auto const * const vs = QtYabause::volatileSettings();
 		if (vs->value("Video/Fullscreen").toBool()) {
 			fullscreenRequested(true);
@@ -202,7 +210,8 @@ UIYabause::UIYabause( QWidget* parent )
 	// connections
 	connect( mYabauseThread, SIGNAL( requestSize( const QSize& ) ), this, SLOT( sizeRequested( const QSize& ) ) );
 	// connect( mYabauseThread, SIGNAL( requestFullscreen( bool ) ), this, SLOT( fullscreenRequested( bool ) ) );
-	connect( mYabauseThread, SIGNAL( requestVolumeChange( int ) ), this, SLOT( on_sVolume_valueChanged( int ) ) );
+	connect( mYabauseThread, SIGNAL( soundSettingsChanged() ), this, SLOT( applySoundSettings() ) );
+	connect( qApp, SIGNAL( applicationStateChanged( Qt::ApplicationState ) ), this, SLOT( applicationStateChanged( Qt::ApplicationState ) ) );
 	connect( aViewLog, SIGNAL( toggled( bool ) ), mLogDock, SLOT( setVisible( bool ) ) );
 	connect( mLogDock->toggleViewAction(), SIGNAL( toggled( bool ) ), aViewLog, SLOT( setChecked( bool ) ) );
 	connect( mYabauseThread, SIGNAL( error( const QString&, bool ) ), this, SLOT( errorReceived( const QString&, bool ) ) );
@@ -224,6 +233,8 @@ UIYabause::UIYabause( QWidget* parent )
 	// Films d'entrees (avant la lecture des raccourcis, pour qu'ils puissent
 	// en recevoir un)
 	createMovieMenu();
+	// Raccourcis du son, eux aussi avant la lecture des raccourcis
+	createSoundActions();
 
 	// Load shortcuts
 	VolatileSettings* vs = QtYabause::volatileSettings();
@@ -257,6 +268,8 @@ UIYabause::UIYabause( QWidget* parent )
 	mouseSensitivity = vs->value( "Input/GunMouseSensitivity", 100 ).toInt();
 	showMenuBarHeight = menubar->height();
 	translations = QtYabause::getTranslationList();
+	// the volume and the mute of the last session
+	applySoundSettings();
 }
 
 UIYabause::~UIYabause()
@@ -1044,6 +1057,7 @@ void UIYabause::openSettingsOnTabs(int index) {
 		aEmulationVSync->setChecked( vs->value( "General/EnableVSync", 1 ).toBool() );
 		aViewFPS->setChecked( vs->value( "General/ShowFPS" ).toBool() );
 		mouseSensitivity = vs->value( "Input/GunMouseSensitivity" ).toInt();
+		applySoundSettings();
 
 		if(isFullScreen())
 		{
@@ -2253,29 +2267,180 @@ void UIYabause::on_aHelpAbout_triggered()
 	UIAbout( window() ).exec();
 }
 
+/* Sound level
+ *
+ * Sound/Volume (0..200 %) is the global level; with Sound/PerGameVolume, a
+ * level changed while a game runs is kept for that game only. --volume sets
+ * Sound/Override/Volume in the volatile settings: it applies to this run, is
+ * never saved, and is dropped as soon as the user moves the volume. */
+#define SOUND_VOLUME_MAX  200
+#define SOUND_VOLUME_STEP 5
+
+/* Gain (Q16) of a slider position. Linear: 100 = original, 200 = +6 dB.
+   Decibel curve: 0.5 dB per step below 100 (1 % = -49.5 dB, 0 = silence),
+   0.06 dB per step above (200 = +6 dB). */
+static s32 soundGain( int volume, bool decibels )
+{
+	if ( volume <= 0 )
+		return 0;
+	if ( !decibels )
+		return (s32)( ( (qint64)volume * 65536 ) / 100 );
+	const double db = ( volume <= 100 ) ? ( volume - 100 ) * 0.5 : ( volume - 100 ) * 0.06;
+	return (s32)( 65536.0 * std::pow( 10.0, db / 20.0 ) + 0.5 );
+}
+
+QString UIYabause::soundVolumeText( int volume, bool decibels )
+{
+	const s32 gain = soundGain( volume, decibels );
+	if ( gain == 0 )
+		return QString( "%1 %" ).arg( volume );
+	const double db = 20.0 * std::log10( gain / 65536.0 );
+	return QString( "%1 % (%2%3 dB)" ).arg( volume ).arg( db > 0.05 ? "+" : "" ).arg( db, 0, 'f', 1 );
+}
+
+/* Name of the loaded game in the settings, empty when none is running. */
+QString UIYabause::soundGameId() const
+{
+	if ( !mYabauseThread || mYabauseThread->init() < 0 )
+		return QString();
+	QString id;
+	if ( yabsys.isSTV )
+		id = QtYabause::volatileSettings()->value( "Cartridge/STVGame" ).toString();
+	else
+		id = QString::fromLatin1( QtYabause::getCurrentCdSerial() );
+	id = id.trimmed();
+	id.replace( QRegExp( "[^A-Za-z0-9_.-]" ), "_" );
+	return id;
+}
+
+int UIYabause::soundVolume() const
+{
+	VolatileSettings* vs = QtYabause::volatileSettings();
+	const QVariant cli = vs->value( "Sound/Override/Volume" );
+	int volume;
+	if ( cli.isValid() )
+		volume = cli.toInt();
+	else
+	{
+		volume = vs->value( "Sound/Volume", 100 ).toInt();
+		const QString id = soundGameId();
+		if ( !id.isEmpty() && vs->value( "Sound/PerGameVolume", false ).toBool() )
+			volume = vs->value( QString( "Sound/Game/%1/Volume" ).arg( id ), volume ).toInt();
+	}
+	return qBound( 0, volume, SOUND_VOLUME_MAX );
+}
+
+/* Applies every sound setting to the core and to the volume popup. Writes
+   nothing in the settings. */
+void UIYabause::applySoundSettings()
+{
+	VolatileSettings* vs = QtYabause::volatileSettings();
+	const int volume = soundVolume();
+	const bool decibels = vs->value( "Sound/VolumeDecibels", false ).toBool();
+	const bool muted = vs->value( "Sound/Muted", false ).toBool();
+
+	ScspSetOutputGain( soundGain( volume, decibels ) );
+	ScspSetCddaVolume( vs->value( "Sound/CddaVolume", 100 ).toInt() );
+	ScspSetMuteOnTurbo( vs->value( "Sound/MuteFastForward", false ).toBool() ? 1 : 0 );
+	ScspSetMonoDownmix( vs->value( "Sound/MonoDownmix", false ).toBool() ? 1 : 0 );
+	if ( muted )
+		ScspMuteAudio( SCSP_MUTE_USER );
+	else
+		ScspUnMuteAudio( SCSP_MUTE_USER );
+	applicationStateChanged( QGuiApplication::applicationState() );
+
+	{
+		const QSignalBlocker blockSlider( sVolume );
+		const QSignalBlocker blockMute( cbSound );
+		sVolume->setValue( volume );
+		cbSound->setChecked( !muted );
+	}
+	cbSound->setIcon( QIcon( muted ? ":/actions/mute.png" : ":/actions/sound.png" ) );
+	lVolume->setText( QString( "%1 %" ).arg( volume ) );
+	sVolume->setToolTip( soundVolumeText( volume, decibels ) );
+	if ( aSoundMute )
+	{
+		const QSignalBlocker blockAction( aSoundMute );
+		aSoundMute->setChecked( muted );
+	}
+}
+
+void UIYabause::applicationStateChanged( Qt::ApplicationState state )
+{
+	if ( state != Qt::ApplicationActive && QtYabause::volatileSettings()->value( "Sound/MuteInBackground", false ).toBool() )
+		ScspMuteAudio( SCSP_MUTE_FOCUS );
+	else
+		ScspUnMuteAudio( SCSP_MUTE_FOCUS );
+}
+
+void UIYabause::soundOsd( const QString& text )
+{
+	if ( mYabauseThread->init() >= 0 )
+		OSDPushMessage( OSDMSG_STATUS, 90, "%s", text.toLatin1().constData() );
+}
+
+void UIYabause::createSoundActions()
+{
+	QAction* up = new QAction( QtYabause::translate( "Volume up" ), this );
+	up->setObjectName( "aSoundVolumeUp" );
+	QAction* down = new QAction( QtYabause::translate( "Volume down" ), this );
+	down->setObjectName( "aSoundVolumeDown" );
+	aSoundMute = new QAction( QtYabause::translate( "Mute sound" ), this );
+	aSoundMute->setObjectName( "aSoundMute" );
+	aSoundMute->setCheckable( true );
+
+	mEmulation->addSeparator();
+	mEmulation->addAction( up );
+	mEmulation->addAction( down );
+	mEmulation->addAction( aSoundMute );
+	// also on the window: the shortcuts work in full screen (menu bar hidden)
+	addAction( up );
+	addAction( down );
+	addAction( aSoundMute );
+
+	connect( up, &QAction::triggered, this, [this]{ stepVolume( SOUND_VOLUME_STEP ); } );
+	connect( down, &QAction::triggered, this, [this]{ stepVolume( -SOUND_VOLUME_STEP ); } );
+	connect( aSoundMute, &QAction::toggled, this, [this]( bool muted ){
+		on_cbSound_toggled( !muted );
+		soundOsd( muted ? QString( "Sound muted" ) : QString( "Sound on" ) );
+	} );
+}
+
+void UIYabause::stepVolume( int delta )
+{
+	const int volume = qBound( 0, soundVolume() + delta, SOUND_VOLUME_MAX );
+	on_sVolume_valueChanged( volume );
+	soundOsd( "Volume " + soundVolumeText( volume, QtYabause::volatileSettings()->value( "Sound/VolumeDecibels", false ).toBool() ) );
+}
+
 void UIYabause::on_aSound_triggered()
 {
 	// show volume widget
-	sVolume->setValue(QtYabause::volatileSettings()->value( "Sound/Volume").toInt());
+	applySoundSettings();
 	QWidget* ab = toolBar->widgetForAction( aSound );
+	fSound->adjustSize();
 	fSound->move( ab->mapToGlobal( ab->rect().bottomLeft() ) );
 	fSound->show();
 }
 
 void UIYabause::on_cbSound_toggled( bool toggled )
 {
-	if ( toggled )
-		ScspUnMuteAudio(SCSP_MUTE_USER);
-	else
-		ScspMuteAudio(SCSP_MUTE_USER);
-	cbSound->setIcon( QIcon( toggled ? ":/actions/sound.png" : ":/actions/mute.png" ) );
+	QtYabause::settings()->setValue( "Sound/Muted", !toggled );
+	applySoundSettings();
 }
 
+/* The user changed the volume (popup or shortcut): saved. */
 void UIYabause::on_sVolume_valueChanged( int value )
 {
-	ScspSetVolume( value );
-	Settings* vs = QtYabause::settings();
-	vs->setValue("Sound/Volume", value );
+	Settings* s = QtYabause::settings();
+	const QString id = soundGameId();
+
+	QtYabause::volatileSettings()->removeValue( "Sound/Override/Volume" );
+	if ( !id.isEmpty() && s->value( "Sound/PerGameVolume", false ).toBool() )
+		s->setValue( QString( "Sound/Game/%1/Volume" ).arg( id ), value );
+	else
+		s->setValue( "Sound/Volume", value );
+	applySoundSettings();
 }
 
 void UIYabause::on_cbVideoDriver_currentIndexChanged( int id )
@@ -2304,6 +2469,7 @@ void UIYabause::pause( bool paused )
 void UIYabause::reset()
 {
 	refreshStatesActions();
+	applySoundSettings(); // another disc may have its own volume
 	mYabauseGL->updateView();
 	// Packs de l'editeur graphique faits pour ce disque (numero de produit de
 	// l'IP.BIN) : charges depuis le dossier mods a chaque reset. Les edits

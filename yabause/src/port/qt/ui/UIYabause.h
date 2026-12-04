@@ -179,6 +179,16 @@ protected:
 	QString mMovieTitleSuffix;
 	// Outils de TAS
 	QAction* aTasFrameAdvance;
+	bool mStartupDone;          // start up actions of the first GL resize done
+	QAction* aSoundMute = nullptr;
+	void createSoundActions();
+	void stepVolume( int delta );
+	void soundOsd( const QString& text );
+	QString soundGameId() const;
+	int soundVolume() const;
+public:
+	static QString soundVolumeText( int volume, bool decibels );
+protected:
 	QAction* aYatterSound; // case a cocher : volume + horloge MIDI de compatibilite (ST-V Yatterman Plus)
 	QAction* aSkipFmv; // F8 : passer la scene de dessin anime en cours (ST-V Yatterman Plus)
 	QAction* aTasSkipLag;
@@ -318,6 +328,8 @@ protected slots:
 	void on_aSound_triggered();
 	void on_cbSound_toggled( bool toggled );
 	void on_sVolume_valueChanged( int value );
+	void applySoundSettings();
+	void applicationStateChanged( Qt::ApplicationState state );
 	void on_cbVideoDriver_currentIndexChanged( int id );
 	void sendThreadReset();
 	void threadInitialized();

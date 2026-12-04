@@ -20,6 +20,7 @@
 */
 #include <QFile>
 #include "UISettings.h"
+#include "UIYabause.h"
 #include "../Settings.h"
 #include "../CommonDialogs.h"
 #include "ygl.h"
@@ -985,6 +986,23 @@ void UISettings::loadSettings()
 	// sound
 	cbSoundCore->setCurrentIndex( cbSoundCore->findData( s->value( "Sound/SoundCore", QtYabause::defaultSNDCore().id ).toInt() ) );
 	cbMonoDownmix->setChecked( s->value( "Sound/MonoDownmix", false ).toBool() );
+	cbVolumeDecibels->setChecked( s->value( "Sound/VolumeDecibels", false ).toBool() );
+	cbPerGameVolume->setChecked( s->value( "Sound/PerGameVolume", false ).toBool() );
+	cbMuteBackground->setChecked( s->value( "Sound/MuteInBackground", false ).toBool() );
+	cbMuteFastForward->setChecked( s->value( "Sound/MuteFastForward", false ).toBool() );
+	hsVolume->setValue( s->value( "Sound/Volume", 100 ).toInt() );
+	hsCddaVolume->setValue( s->value( "Sound/CddaVolume", 100 ).toInt() );
+	mLoadedVolume = hsVolume->value();
+	{
+		auto const showLevels = [this]{
+			lVolumeValue->setText( UIYabause::soundVolumeText( hsVolume->value(), cbVolumeDecibels->isChecked() ) );
+			lCddaValue->setText( QString( "%1 %" ).arg( hsCddaVolume->value() ) );
+		};
+		connect( hsVolume, &QSlider::valueChanged, this, showLevels );
+		connect( hsCddaVolume, &QSlider::valueChanged, this, showLevels );
+		connect( cbVolumeDecibels, &QCheckBox::toggled, this, showLevels );
+		showLevels();
+	}
 
 	// cartridge/memory
 	tbCartridge->setEnabled(false);
@@ -1058,9 +1076,9 @@ void UISettings::loadSettings()
 	}
 }
 
-void UISettings::on_cbAutostart_toggled(bool enable){
-	VolatileSettings * const vs = QtYabause::volatileSettings();
-	vs->setValue( "autostart", enable);
+/* Applied by saveSettings() only: writing it here changed the running session
+   even when the dialog was cancelled. */
+void UISettings::on_cbAutostart_toggled(bool){
 }
 
 void UISettings::saveSettings()
@@ -1091,6 +1109,7 @@ void UISettings::saveSettings()
 	s->setValue( "General/EnableVSync", cbEnableVSync->isChecked() );
 	s->setValue( "General/ShowFPS", cbShowFPS->isChecked() );
 	s->setValue( "autostart", cbAutostart->isChecked() );
+	QtYabause::volatileSettings()->setValue( "autostart", cbAutostart->isChecked() );
 
 	// video
 #if YAB_PORT_OSD
@@ -1122,6 +1141,15 @@ void UISettings::saveSettings()
 	// sound
 	s->setValue( "Sound/SoundCore", cbSoundCore->itemData( cbSoundCore->currentIndex() ).toInt() );
 	s->setValue( "Sound/MonoDownmix", cbMonoDownmix->isChecked() );
+	s->setValue( "Sound/VolumeDecibels", cbVolumeDecibels->isChecked() );
+	s->setValue( "Sound/PerGameVolume", cbPerGameVolume->isChecked() );
+	s->setValue( "Sound/MuteInBackground", cbMuteBackground->isChecked() );
+	s->setValue( "Sound/MuteFastForward", cbMuteFastForward->isChecked() );
+	s->setValue( "Sound/CddaVolume", hsCddaVolume->value() );
+	s->setValue( "Sound/Volume", hsVolume->value() );
+	// a volume chosen here replaces the one given with --volume
+	if ( hsVolume->value() != mLoadedVolume )
+		QtYabause::volatileSettings()->removeValue( "Sound/Override/Volume" );
 
 	// cartridge/memory
 	int currentCart = s->value( "Cartridge/Type").toInt();

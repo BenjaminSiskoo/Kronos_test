@@ -30,7 +30,7 @@
       <x>10</x>
       <y>10</y>
       <width>64</width>
-      <height>121</height>
+      <height>145</height>
      </rect>
     </property>
     <property name="sizePolicy">
@@ -58,7 +58,7 @@
         <string>Volume</string>
        </property>
        <property name="maximum">
-        <number>100</number>
+        <number>200</number>
        </property>
        <property name="value">
         <number>100</number>
@@ -70,7 +70,17 @@
         <enum>QSlider::TicksBothSides</enum>
        </property>
        <property name="tickInterval">
-        <number>15</number>
+        <number>25</number>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="lVolume">
+       <property name="text">
+        <string>100 %</string>
+       </property>
+       <property name="alignment">
+        <set>Qt::AlignCenter</set>
        </property>
       </widget>
      </item>

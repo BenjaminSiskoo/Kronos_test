@@ -1,8 +1,4 @@
-/* Modifié pour Kronos : Support du plein écran et de l'auto-start 
-   via invokeMethod pour contourner les membres protégés.
-*/
 #include <QApplication>
-#include <QTimer>
 
 #include "QtYabause.h"
 #include "VolatileSettings.h"
@@ -63,36 +59,10 @@ int main( int argc, char** argv )
     QtYabause::updateTitle();
     UIYabause* window = QtYabause::mainWindow();
 
-    // --- LOGIQUE PLEIN ÉCRAN ET AUTO-START VIA INVOKE ---
-    QStringList args = QCoreApplication::arguments();
-    bool fullscreen = args.contains("-f") || args.contains("--fullscreen");
-    bool autostart = args.contains("-a") || args.contains("--autostart");
-
-    if (fullscreen) {
-        window->show();
-
-        QTimer::singleShot(500, [window, autostart]() {
-            // On utilise invokeMethod pour appeler le slot protégé 'fullscreenRequested'
-            QMetaObject::invokeMethod(window, "fullscreenRequested", Q_ARG(bool, true));
-
-            if (autostart) {
-                // On cherche l'action de run et on la déclenche
-                QAction* runAction = window->findChild<QAction*>("aEmulationRun");
-                if (runAction) {
-                    runAction->trigger();
-                }
-            }
-        });
-    } else {
-        window->show();
-        if (autostart) {
-            QTimer::singleShot(100, [window]() {
-                QAction* runAction = window->findChild<QAction*>("aEmulationRun");
-                if (runAction) runAction->trigger();
-            });
-        }
-    }
-    // ----------------------------------------------------
+    /* -f / --fullscreen and -a / --autostart are read by Arguments::parse()
+       and applied by UIYabause once the GL window exists. They were handled a
+       second time here. */
+    window->show();
 
     QObject::connect( &app, SIGNAL( lastWindowClosed() ), &app, SLOT( quit() ) );
     

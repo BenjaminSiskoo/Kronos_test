@@ -33,6 +33,7 @@ public:
    MemorySearch( class UIMemorySearch *memorySearch, QObject* owner = 0 );
    ~MemorySearch();
    void setStartAddress( u32 address );
+   void setRange( u32 start, u32 end );
    void start();
 
 public slots:
@@ -65,6 +66,8 @@ private:
    u32 searchStartAddress;
    u32 searchEndAddress;
    enum UIDebugCPU::PROCTYPE proc;
+   bool mWrapRequested = false;  // the user asked to continue from the beginning
+   bool mWrapPass = false;       // second pass of a search
 
 signals:
    void killProgressDialog();

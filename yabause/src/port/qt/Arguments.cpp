@@ -789,7 +789,7 @@ const std::vector<Option>& buildOptions()
 
 	o.push_back(heading("Audio"));
 	o.push_back(flag("-ns", "--no-sound", "Turn the sound off.", PrioNormal, doNoSound));
-	o.push_back(value(NULL, "--volume", "<0-100>", "Sound volume.", setInteger("Sound/Volume", 0, 100)));
+	o.push_back(value(NULL, "--volume", "<0-200>", "Sound volume for this run (not saved); above 100 = amplified.", setInteger("Sound/Override/Volume", 0, 200)));
 	{
 		Option s = choice(NULL, "--sound-core", "<CORE>", "Sound output backend.", "Sound/SoundCore", soundCores);
 		s.handler = setCore("Sound/SoundCore", soundCores, SNDCoreList, "sound");

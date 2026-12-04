@@ -99,6 +99,9 @@ void YabauseThread::initEmulation()
 			// Settings once and it gets rewired as a side effect.
 			reloadControllers();
 		if ( mInit >= 0 )
+			// the game is now identified (per game volume)
+			emit soundSettingsChanged();
+		if ( mInit >= 0 )
 			loadCommandLineBinary();
 	}
 }
@@ -189,7 +192,10 @@ void YabauseThread::reloadCamera()
 
 void YabauseThread::deInitEmulation()
 {
-	YabauseDeInit();
+	/* Never initialised (the program is closed before any emulation):
+	   YabauseDeInit() posted semaphores that did not exist and crashed. */
+	if ( mInit >= 0 )
+		YabauseDeInit();
 	mInit = -1;
 	/* Le coeur est arrete : plus aucun pointeur vers les chaines remplacees. */
 	freeRetiredStrings();
@@ -220,11 +226,14 @@ bool YabauseThread::pauseEmulation( bool pause, bool reset )
 
 	VolatileSettings * vs = QtYabause::volatileSettings();
 
-	if (vs->value("autostart").toBool())
+	/* --load-slot: loaded once, when the emulation first runs. The request was
+	   never removed, so every later pause or resume loaded the state again. */
+	if (!mPause && vs->value("autostart").toBool() && vs->value("autorun/load").toBool())
 	{
-		if (vs->value("autorun/load").toBool()) {
-			YabLoadStateSlot( QFile::encodeName( QtYabause::volatileSettings()->value( "General/SaveStates", getDataDirPath() ).toString() ).constData(), vs->value("autorun/load/slot").toInt() );
-		}
+		const int slot = vs->value("autorun/load/slot").toInt();
+		vs->removeValue("autorun/load");
+		vs->removeValue("autorun/load/slot");
+		YabLoadStateSlot( QFile::encodeName( vs->value( "General/SaveStates", getDataDirPath() ).toString() ).constData(), slot );
 	}
 
 	emit this->pause( mPause );
@@ -518,23 +527,6 @@ void YabauseThread::reloadControllers()
 	}
 }
 
-static struct tm *localtime_qt(const QDateTime &input, struct tm *result)
-{
-	QDate date(input.date());
-	result->tm_year = date.year() - 1900;
-	result->tm_mon = date.month();
-	result->tm_mday = date.day();
-	result->tm_wday = date.dayOfWeek();
-	result->tm_yday = date.dayOfYear();
-
-	QTime time(input.time());
-	result->tm_sec = time.second();
-	result->tm_min = time.minute();
-	result->tm_hour = time.hour();
-
-	return result;
-}
-
 void YabauseThread::reloadClock()
 {
 	QString tmp;
@@ -814,8 +806,7 @@ void YabauseThread::reloadSettings()
 
 	emit requestSize( QSize( vs->value( "Video/WinWidth", 0 ).toInt(), vs->value( "Video/WinHeight", 0 ).toInt() ) );
 	// emit requestFullscreen( vs->value( "Video/Fullscreen", false ).toBool() );
-	emit requestVolumeChange( vs->value( "Sound/Volume", 100 ).toInt() );
-	ScspSetMonoDownmix( vs->value( "Sound/MonoDownmix", false ).toBool() ? 1 : 0 );
+	emit soundSettingsChanged();
 
 	/* Chaines de l'ancienne configuration qui ne sont plus utilisees. */
 	retireConfStrings( prev );
