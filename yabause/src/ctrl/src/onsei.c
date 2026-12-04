@@ -477,6 +477,7 @@ void OnseiEnable(int on) {
       PerIogaSerialSetPeer(1, NULL);
       PerIogaSerialSetResetHook(NULL);
       PerIogaSetInputHook(NULL);
+      OnseiReset(); /* no longer listening */
       plugged = 0;
    }
 }
