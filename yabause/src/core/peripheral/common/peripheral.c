@@ -1007,6 +1007,12 @@ static int PerCoinShotActive(void)
 
 /* Per-game wiring of the cabinet inputs, from MAME's INPUT_PORTS (stv.cpp).
    Lines MAME declares IPT_UNUSED read 1 (active low). Not user-bindable. */
+static PerIogaInputFunc ioga_input_hook; /* lines driven by a plugged board */
+
+void PerIogaSetInputHook(PerIogaInputFunc hook) {
+   ioga_input_hook = hook;
+}
+
 static u8 IogaInputOverride(u8 addr, u8 val)
 {
    switch (yabsys.stvInputType) {
@@ -1205,7 +1211,10 @@ u8 FASTCALL IOPortReadByte(SH2_struct *context, UNUSED u8* memory,  u32 addr)
        m_adc_channel = (m_adc_channel + 1) & 7;
        break;
    }
-   return IogaInputOverride(addr, val);
+   val = IogaInputOverride(addr, val);
+   if (ioga_input_hook != NULL)
+      val = ioga_input_hook(addr, val);
+   return val;
 }
 
 u16 FASTCALL IOPortReadWord(SH2_struct *context, UNUSED u8* memory, u32 addr)
