@@ -61,6 +61,21 @@
     decoded yet. The game sends 02 01 00 00 00 03 04 00 NN, NN a counter
     (7 bits) that goes up by one for each frame, about every 16 frames.
 
+    Boss sequence (screen 06056420 = 2, 0600CADC), read in the ROM and
+    checked in game: the board has a part in it, see "Boss sequence" below.
+    Data byte 0 of the game frames is then the phase of the sequence + 19
+    (06008C22), data byte 1 bits 4:0 an index: the data of index 15 are the
+    damage done to the boss since the last such frame (BCD, 0600CAB0). A
+    frame of the board with type 12 in data byte 1 bits 4:0 carries in data
+    bytes 3-6 the BCD damage of the four stations (0600C898); 0600C9CA adds
+    them and compares the sum with 12, 24 ... 84, 99.
+
+    Data byte 7 (060562D0) bit 10h (06008D90): while it is 0 and 9 targets
+    are destroyed, 0600A042 forbids the random pick of sequence 7 (06054955),
+    which leads to the 10th one: the boss never comes. The same bit is also
+    tested by 0600DD22 (role not established), so it is only set from 9
+    destroyed targets on. When the real board sets it is not known.
+
     What this device does (hypothesis, to be confirmed):
       - a status frame (9 data bytes) as soon as the console resets (the receiver of the
         SCI is off until the game turns it on, the bytes wait),
@@ -104,7 +119,8 @@ u32 PerTakeCoinPresses(int index);
 #define FZ_STATUS_LEN   9
 #define FZ_TXQ_SIZE     512
 #define FZ_RXF_SIZE     64
-#define FZ_STATE_VERSION 1
+#define FZ_STATE_VERSION 2
+#define FZ_BOSS_STATE   17       /* phase, frames, damage, frames over, verdict */
 
 #define FZ_START 0xF0
 #define FZ_END   0xF1
@@ -128,6 +144,157 @@ static u32 fz_frames_in, fz_frames_out;
 
 static int  fz_env_done;
 static int  fz_plugged;
+
+/* work RAM-H of the game */
+#define FZ_SCREEN           0x56420   /* 1 = game, 2 = boss, 4 = attract */
+#define FZ_LEVEL            0x54966   /* 0 = round 1 */
+#define FZ_BOSS_PHASE       0x563F4
+#define FZ_BOSS_TIME        0x563F6   /* frames left in the fight, 2400 = 40 s */
+
+/* ===== Boss sequence =====
+ * The game reports its phase and waits for a code of the board in data byte 0;
+ * the usual 03 aborts the sequence while the phase is 1 to 11. The codes are
+ * read in 0600CADC. What the real board does with them is not known:
+ *  - the boss is destroyed when the damage of this station (the only one
+ *    emulated) reaches 100, the first value above the last step of the gauge
+ *    (99). One byte holds 99, the last point goes to station 2;
+ *  - 28 = victory (coins to collect with the lever), 29 = time is up: names
+ *    given from what the game shows;
+ *  - the coins are collected in phase 9 as long as the board repeats 28
+ *    (0600CE78 leaves on any other code): the length is a choice, 10 s;
+ *  - the end of the fight is taken from the countdown of the game;
+ *  - after a victory the board asks for the next round (1 to 7, then 1: the
+ *    tables of the ROM that depend on the round hold 7 entries). */
+#define FZ_BOSS_REPLY       30       /* frames before an answer */
+#define FZ_BOSS_COINS       600      /* frames of coin collection */
+#define FZ_BOSS_ATTACK      240      /* frames of counterattack: a choice, long
+                                        enough for the charge of round 1 and the
+                                        explosion of the ship */
+#define FZ_BOSS_GRACE       60       /* frames after the countdown, last reports */
+#define FZ_BOSS_KILL        100
+#define FZ_BOSS_ROUNDS      7
+#define FZ_PROGRESS         0x5496C  /* targets destroyed, 10 = boss */
+#define FZ_PROGRESS_GATE    9
+#define FZ_BOSS_GATE        0x10     /* data byte 7: the 10th target may come */
+
+static int fz_boss_phase = -1;       /* -1 = no boss sequence */
+static u32 fz_boss_since;            /* frames in this phase */
+static u32 fz_boss_damage;
+static u32 fz_boss_over;             /* frames since the countdown ended */
+static u8  fz_boss_verdict;          /* 0 = fighting, 28 or 29 */
+static int fz_boss_gate;             /* data byte 7 bit 10h, set every frame */
+static int fz_boss_code = -1;        /* data byte 0 to send, -1 = fz_status */
+
+static u8 FzBcd(u32 v)
+{
+   return (u8)(((v / 10) << 4) | (v % 10));
+}
+
+/* Frame accepted from the game. */
+static void FzBossReport(const u8 * d)
+{
+   u32 i, v = 0;
+   if (fz_boss_phase != 8 || fz_boss_verdict != 0 || d[0] != 27 || (d[1] & 31) != 15)
+      return;
+   for (i = 3; i <= 6; i++)
+      v = v * 100 + (d[i] >> 4) * 10 + (d[i] & 15);
+   if (v < 1000)
+      fz_boss_damage += v;
+   if (fz_boss_damage > FZ_BOSS_KILL)
+      fz_boss_damage = FZ_BOSS_KILL;
+}
+
+/* Boss part of a status frame. */
+static void FzBossStatus(u8 * d)
+{
+   if (fz_boss_code < 0)
+      return;
+   d[0] = (u8)fz_boss_code;
+   if (fz_boss_phase >= 8)
+   {
+      d[1] = 12;
+      d[3] = FzBcd(fz_boss_damage > 99 ? 99 : fz_boss_damage);
+      d[4] = (fz_boss_damage >= FZ_BOSS_KILL) ? 1 : 0;
+      d[5] = d[6] = 0;
+   }
+}
+
+static void FzBossReset(void)
+{
+   fz_boss_phase = -1;
+   fz_boss_since = 0;
+   fz_boss_damage = 0;
+   fz_boss_over = 0;
+   fz_boss_verdict = 0;
+   fz_boss_code = -1;
+}
+
+/* Boss part of a status frame: the permission for the 10th target. */
+static void FzBossGate(u8 * d)
+{
+   if (fz_boss_gate)
+      d[7] |= FZ_BOSS_GATE;
+}
+
+/* Called once per frame, for fanzonem only. */
+static void FzBossFrame(void)
+{
+   int p, late, code = 3;
+
+   fz_boss_gate = T2ReadWord(HighWram, FZ_SCREEN) == 1
+               && T2ReadByte(HighWram, FZ_PROGRESS) >= FZ_PROGRESS_GATE;
+   if (T2ReadWord(HighWram, FZ_SCREEN) != 2)
+   {
+      FzBossReset();
+      return;
+   }
+   p = T2ReadWord(HighWram, FZ_BOSS_PHASE);
+   if (p != fz_boss_phase)
+   {
+      if (p == 8)
+      {
+         fz_boss_damage = 0;
+         fz_boss_over = 0;
+         fz_boss_verdict = 0;
+      }
+      if (p == 9)      /* victory: next round, bits 5:3 of data byte 2 */
+      {
+         const u32 next = (T2ReadWord(HighWram, FZ_LEVEL) + 1) % FZ_BOSS_ROUNDS;
+         fz_status[2] = (u8)((fz_status[2] & ~0x38) | (next << 3));
+      }
+      fz_boss_phase = p;
+      fz_boss_since = 0;
+   }
+   fz_boss_since++;
+   late = fz_boss_since >= FZ_BOSS_REPLY;
+   switch (p)
+   {
+   case 0:  code = 20; break;
+   case 1:  code = late ? 25 : 20; break;
+   case 6:  code = late ? 26 : 25; break;
+   case 7:  code = late ? 27 : 26; break;
+   case 8:
+      if (fz_boss_verdict == 0)
+      {
+         if (fz_boss_damage >= FZ_BOSS_KILL)
+         {
+            if (late)
+               fz_boss_verdict = 28;
+         }
+         else if (T2ReadWord(HighWram, FZ_BOSS_TIME) != 0)
+            fz_boss_over = 0;
+         else if (++fz_boss_over >= FZ_BOSS_GRACE)
+            fz_boss_verdict = 29;
+      }
+      code = fz_boss_verdict ? fz_boss_verdict : 27;
+      break;
+   case 9:  code = (fz_boss_since >= FZ_BOSS_COINS) ? 31 : 28; break;
+   case 10: code = (fz_boss_since >= FZ_BOSS_ATTACK) ? 31 : 29; break;
+   case 12: code = late ? 3 : 31; break;
+   default: code = 3; break;
+   }
+   fz_boss_code = code;
+}
 
 static int FzHex(char c)
 {
@@ -199,6 +366,8 @@ static void FzPushLast(void)
 static void FzPushStatus(void)
 {
    memcpy(fz_last, fz_status, FZ_STATUS_LEN);
+   FzBossStatus(fz_last);
+   FzBossGate(fz_last);
    if (fz_coin)
    {
       u32 n;
@@ -222,6 +391,8 @@ static void FzReset(void)
    fz_idle = 0;
    fz_resync = 0;
    fz_pulses = 0;
+   FzBossReset();
+   fz_boss_gate = 0;
    memcpy(fz_last, fz_status, FZ_STATUS_LEN);
    fz_frames_in = fz_frames_out = 0;
    fz_last_frame = yabsys.frame_count;
@@ -261,6 +432,7 @@ static void FzTransmit(int cpu, u8 data, int sync)
 
       if (ok)
       {
+         FzBossReport(fz_rx);
          FzPush(FZ_ACK);
          FzPushStatus();
       }
@@ -354,16 +526,37 @@ static void FzSaveState(void ** stream)
    MemStateWrite((void *)&n, sizeof(n), 1, stream);
    if (n)
       MemStateWrite((void *)(fz_txq + fz_txi), 1, n, stream);
+   {
+      u8 b[FZ_BOSS_STATE];
+      const u32 w[4] = { (u32)fz_boss_phase, fz_boss_since, fz_boss_damage, fz_boss_over };
+      memcpy(b, w, sizeof(w));
+      b[16] = fz_boss_verdict;
+      MemStateWrite((void *)b, 1, FZ_BOSS_STATE, stream);
+   }
 }
 
 static int FzLoadState(const u8 * data, u32 size)
 {
    u32 n;
-   if (data == NULL || size < 1 + FZ_STATUS_LEN + sizeof(n) || data[0] != FZ_STATE_VERSION)
+   if (data == NULL || size < 1 + FZ_STATUS_LEN + sizeof(n) || data[0] < 1 || data[0] > FZ_STATE_VERSION)
       return -1;
    memcpy(&n, data + 1 + FZ_STATUS_LEN, sizeof(n));
    if (n > FZ_TXQ_SIZE || size < 1 + FZ_STATUS_LEN + sizeof(n) + n)
       return -1;
+   if (data[0] >= 2 && size < 1 + FZ_STATUS_LEN + sizeof(n) + n + FZ_BOSS_STATE)
+      return -1;
+   FzBossReset();               /* version 1: no boss data */
+   if (data[0] >= 2)
+   {
+      const u8 * b = data + 1 + FZ_STATUS_LEN + sizeof(n) + n;
+      u32 w[4];
+      memcpy(w, b, sizeof(w));
+      fz_boss_phase = (int)w[0];
+      fz_boss_since = w[1];
+      fz_boss_damage = w[2];
+      fz_boss_over = w[3];
+      fz_boss_verdict = b[16];
+   }
    memcpy(fz_status, data + 1, FZ_STATUS_LEN);
    memcpy(fz_last, fz_status, FZ_STATUS_LEN);
    fz_pulses = 0;
@@ -407,15 +600,18 @@ void FzoneEnable(int on)
    }
 }
 
-/* ===== Level music: an addition, NOT emulation =====
- * The game code analysed so far only asks for BGM 0-C from the SOUND TEST. This
- * plays them during the game, by dropping commands in the game's own sound
- * queue (0605610C: +1 write index, +4 32 longwords). It starts on the first
- * shot, stops in the shop, and moves to the next BGM after each shop visit and
- * every FZ_MUSIC_FRAMES of play. The list is one of the two BGM lists found in
- * the game ROM (06042268); their use by the game is not established. */
+/* ===== Round music: an addition, NOT emulation =====
+ * The game shows a title ("PROME", "HOT SNOW"...) for a round, but the code
+ * analysed so far only asks for BGM 0-C from the SOUND TEST. This plays one BGM
+ * per round (level word 06054966, from the card) by dropping commands in the
+ * game's own sound queue (0605610C: +1 write index, +4 32 longwords). It starts
+ * on the first shot and stops in the shop and in the attract. The list is one
+ * of the two 8-BGM lists found in the game ROM (06042268 has BGM A for round 5,
+ * 060422A8 has BGM 9); their use by the game is not established. */
 #define FZ_SOUND_QUEUE      0x5610C
-#define FZ_MUSIC_FRAMES     (90 * 60)
+#define FZ_STEP             0x56422
+#define FZ_PLAYED_FLAG      0x56298
+#define FZ_IDLE_TIMER       0x564F8
 #define FZ_FADE_FRAMES      150
 #define FZ_CMD_INIT         0xA00001FF
 #define FZ_CMD_STOP         0xA0031EFF
@@ -425,7 +621,7 @@ void FzoneEnable(int on)
 #define FZ_CMD_SHOT_UPGRADE 0xA01102FF
 #define FZ_CMD_BGM(n)       (0xA01000FF | ((u32)(n) << 8))
 
-static const u8 fz_bgm_list[] = { 0x0, 0x6, 0x7, 0x8, 0xA, 0xB, 0xC, 0x2 };
+static const u8 fz_round_bgm[7] = { 0x0, 0x6, 0x7, 0x8, 0xA, 0xB, 0xC };
 
 static void FzQueueSound(u32 cmd)
 {
@@ -434,14 +630,45 @@ static void FzQueueSound(u32 cmd)
    T2WriteByte(HighWram, FZ_SOUND_QUEUE + 1, (w + 1) & 31);
 }
 
+/* Start 1 leaves the attract: an addition, NOT emulation.
+   Called once per frame, for fanzonem only. */
+void FzSkipAttractFrame(int start)
+{
+   static int prev;
+   const int edge = start && !prev;
+   prev = start;
+   if (!edge || T2ReadWord(HighWram, FZ_SCREEN) != 4)
+      return;
+   T2WriteWord(HighWram, FZ_IDLE_TIMER, 7200);  /* inactivity timer, 2 minutes */
+   T2WriteWord(HighWram, FZ_PLAYED_FLAG, 1);
+   T2WriteWord(HighWram, FZ_STEP, 18);          /* last attract step: back to the game */
+}
+
+#define FZ_ERROR            0x54A02  /* code of the error on screen (06004BEE) */
+#define FZ_ERR_ROMCHANGE    10       /* ROM HAS CHANGED */
+
+/* Addition, not emulation: with no saved memory the game finds no ROM id in
+   it (060042C0), shows error 10 and waits for a button before it initialises
+   the memory and reboots (060058DA). Dismiss that error, and only that one. */
+static void FzFirstBootFrame(void)
+{
+   if (HighWram != NULL && T2ReadWord(HighWram, FZ_ERROR) == FZ_ERR_ROMCHANGE)
+      T2WriteWord(HighWram, FZ_ERROR, 0);
+}
+
 /* Called once per frame, for fanzonem only. */
 void FzLevelMusicFrame(void)
 {
-   static u32 pos, play_frames, wait;
-   static int armed, inshop, playing;
+   static u32 wait;
+   static int armed, inshop, playing = -1;      /* -1 = silent */
    static u8 seen;
    const u8 wr = T2ReadByte(HighWram, FZ_SOUND_QUEUE + 1) & 31;
-   int shop_entered = 0, want;
+   const u16 level = T2ReadWord(HighWram, FZ_LEVEL);
+   const int attract = T2ReadWord(HighWram, FZ_SCREEN) == 4;
+   int shop_entered = 0, want = -1;
+
+   FzFirstBootFrame();
+   FzBossFrame();
 
    while (seen != wr)
    {
@@ -449,48 +676,40 @@ void FzLevelMusicFrame(void)
       seen = (u8)((seen + 1) & 31);
       if (cmd == FZ_CMD_INIT)
       {
-         armed = inshop = playing = 0;
-         pos = play_frames = wait = 0;
-      }
-      else if (cmd == FZ_CMD_SHOP_IN && !inshop)
-      {
-         inshop = 1;
-         shop_entered = 1;
-      }
-      else if (cmd == FZ_CMD_SHOP_OUT && inshop)
-      {
-         inshop = 0;
-         pos = (pos + 1) % sizeof(fz_bgm_list);
+         armed = inshop = 0;
+         playing = -1;
          wait = 0;
       }
+      else if (cmd == FZ_CMD_SHOP_IN && !inshop)
+         inshop = shop_entered = 1;
+      else if (cmd == FZ_CMD_SHOP_OUT)
+         inshop = 0;
       else if (cmd == FZ_CMD_SHOT || cmd == FZ_CMD_SHOT_UPGRADE)
          armed = 1;
    }
+   if (attract)
+      armed = inshop = 0;
+   if (wait > 0)
+      wait--;                                   /* previous BGM fading out */
 
-   if (wait > 0) wait--;   /* let the previous BGM fade out */
+   if (armed && !inshop && level < 7)
+      want = fz_round_bgm[level];
 
-   if (playing && !inshop && ++play_frames >= FZ_MUSIC_FRAMES)
+   if (want != playing)
    {
-      FzQueueSound(FZ_CMD_STOP);
-      playing = 0;
-      wait = FZ_FADE_FRAMES;
-      pos = (pos + 1) % sizeof(fz_bgm_list);
-   }
-   else
-   {
-      want = armed && !inshop;
-      if (want == playing || (want && wait > 0)) return;
-      if (want)
-      {
-         FzQueueSound(FZ_CMD_BGM(fz_bgm_list[pos]));
-         play_frames = 0;
-      }
-      else
+      if (playing >= 0)
       {
          FzQueueSound(FZ_CMD_STOP);
-         if (shop_entered) FzQueueSound(FZ_CMD_SHOP_IN); /* in case the stop cut it */
+         if (shop_entered)
+            FzQueueSound(FZ_CMD_SHOP_IN);       /* in case the stop cut it */
+         playing = -1;
+         wait = FZ_FADE_FRAMES;
       }
-      playing = want;
+      else if (wait == 0)
+      {
+         FzQueueSound(FZ_CMD_BGM(want));
+         playing = want;
+      }
    }
    seen = (u8)(T2ReadByte(HighWram, FZ_SOUND_QUEUE + 1) & 31);
 }
