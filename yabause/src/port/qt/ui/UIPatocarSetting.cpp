@@ -86,9 +86,11 @@ UIPatocarSetting::UIPatocarSetting( PerInterface_struct* core, uint port, uint p
 	// patocar/skychal/supgoal/techbowl don't have the Magnet Sensor -
 	// grey out whichever one doesn't apply to the loaded game instead of
 	// silently letting the player bind a key that will never do anything.
+	// Yatterman Plus uses both: Button 2 and Button 5 are its two chacker
+	// sensors (S1 / S2).
 	if ( isMicrombc )
 		tbHopperBtn2->setEnabled( false );
-	else
+	else if ( yabsys.stvInputType != YATTERMNP )
 		tbMagnetBtn5->setEnabled( false );
 
 	// micrombc explicitly has no trackball (see MAME's micrombc PORTG.0/.1
