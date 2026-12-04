@@ -40,8 +40,16 @@
              08 / 09 (seat, [06074438] = 0 / 1 = mission type),
              0A..0E ([0607444C] = 1, [06074450] = 0), 0B ([0607444C] =
              [06074450] = 1: mission accepted), 10, 11 (arm the coin,
-             [060747B0] = 0), 12 (coin, amount in BCD in b4..b7), 13.
+             [060747B0] = 0 and [0607446C] = 1: step type 4 of a scenario),
+             12 (jackpot award, amount in BCD in b4..b7, needs [060747B0] = 0:
+             adds 1 to the JACKPOT soft meter and the amount to TOTAL OUT,
+             sets [06074468]: step type 5 of a scenario), 13.
         any other b1 (we send 03): no effect.
+    - The cartoon scenarios of mode 7 wait for these two messages: step types
+      in the table 06042ECC + scenario * 0x6C + step * 4 (scenarios 0..13).
+      They are sent only while the game waits for them. A coin key sends
+      nothing: sent on a coin, 11 + 12 counted a jackpot at every press
+      (checked on the soft meters). The real jackpot amount is unknown: 1.
     - Mission of type 1 (09): when the medal counter [060508DC] reaches 0
       the game sends the out-of-band poll F0 08 00 <station> .. (b2 = 0,
       06015EFC) and waits for [0607444C] != 0 and [06074450] == 1
@@ -79,6 +87,13 @@ extern yabsys_struct yabsys;
 #define YS_MAINSTART_PERIOD 5
 #define YS_MAINSTART_ADDR 0x06050834 /* game sequencer, 3 = waiting for MAIN START */
 #define YS_MODE_ADDR 0x060743D8      /* game mode: 6 = mission */
+#define YS_STEP_ADDR  0x06074358 /* scenario step */
+#define YS_SCEN_ADDR  0x0607435C /* scenario number */
+#define YS_SCSTATE_ADDR 0x060743DC /* 3 = scenario interpreter running */
+#define YS_STEPTYPE_TABLE 0x06042ECC
+#define YS_SCEN_COUNT 14
+#define YS_STEP_COUNT 27
+#define YS_JP_RESEND 30       /* polls before an unanswered 11 / 12 is sent again */
 #define YS_STATE_VERSION 1
 
 static u8  ys_fifo[YS_FIFO];
@@ -86,7 +101,8 @@ static int ys_head, ys_tail;
 static u8  ys_rx[16];
 static int ys_n, ys_in;
 
-static int ys_coin_pending, ys_start_pending, ys_coin_stage;
+static int ys_start_pending;
+static int ys_jp_key = -1, ys_jp_wait; /* scenario step already answered (not saved) */
 static int ys_mainstart_wait;
 static int ys_mission_pending;
 static u32 ys_mission_at;
@@ -126,21 +142,54 @@ static void YsReset(void)
    YsConfig();
    ys_head = ys_tail = 0;
    ys_n = ys_in = 0;
-   ys_coin_pending = ys_start_pending = ys_coin_stage = 0;
+   ys_start_pending = 0;
+   ys_jp_key = -1; ys_jp_wait = 0;
    ys_mainstart_wait = 0;
    ys_mission_pending = 0;
    ys_mission_at = 0;
    ys_end_pending = 0;
 }
 
+/* Coin keys: nothing goes on the serial link (see the header). The medals of
+   the cabinet are I/O sensors (peripheral.c). */
 void YatterSatCoin(void)
 {
-   if (ys_coin_pending < 99) ys_coin_pending++;
 }
 
 void YatterSatStart(void)
 {
    if (ys_start_pending < 9) ys_start_pending++;
+}
+
+static int YsIsYattrmnp(void);
+
+/* Message the running scenario is waiting for: 0x11, 0x12 or 0 (none). */
+static u8 YsScenarioWait(void)
+{
+   u32 scen, step, type;
+   int key;
+   u8 msg;
+
+   if (MSH2 == NULL || HighWram == NULL || !YsIsYattrmnp() ||
+       SH2MappedMemoryReadLong(MSH2, YS_MODE_ADDR) != 7 ||
+       SH2MappedMemoryReadLong(MSH2, YS_SCSTATE_ADDR) != 3)
+   {
+      ys_jp_key = -1;
+      return 0;
+   }
+   scen = SH2MappedMemoryReadLong(MSH2, YS_SCEN_ADDR);
+   step = SH2MappedMemoryReadLong(MSH2, YS_STEP_ADDR);
+   if (scen >= YS_SCEN_COUNT || step >= YS_STEP_COUNT) return 0;
+   type = SH2MappedMemoryReadLong(MSH2, YS_STEPTYPE_TABLE + scen * 0x6C + step * 4);
+   if (type == 4) msg = 0x11;
+   else if (type == 5) msg = 0x12;
+   else { ys_jp_key = -1; return 0; }
+
+   key = (int)(scen * YS_STEP_COUNT + step);
+   if (key == ys_jp_key && ++ys_jp_wait < YS_JP_RESEND) return 0;
+   ys_jp_key = key;
+   ys_jp_wait = 0;
+   return msg;
 }
 
 /* One complete poll received: build and queue the answer. */
@@ -194,20 +243,19 @@ static void YsReply(void)
          f[4] = YsBcd(ys_param_sec); f[5] = YsBcd(ys_param_medals); f[6] = YsBcd(ys_param_reward); f[7] = 0;
          ys_mission_pending = 0;
       }
-      else if (ys_start_pending > 0 && ys_coin_pending == 0 && ys_coin_stage == 0)
+      else if (ys_start_pending > 0)
       {
          f[1] = 0x07; ys_start_pending--;
          ys_mission_pending = 1; ys_mission_at = frame + YS_MISSION_DELAY;
       }
-      else if (ys_coin_pending > 0)
+      else
       {
-         if (ys_coin_stage == 0)
+         const u8 msg = YsScenarioWait();
+         if (msg == 0x11)
+            f[1] = 0x11;
+         else if (msg == 0x12)
          {
-            f[1] = 0x11; ys_coin_stage = 1;
-         }
-         else
-         {
-            f[1] = 0x12; f[2] = 0x01; f[7] = 0x01; ys_coin_stage = 0; ys_coin_pending--;
+            f[1] = 0x12; f[2] = 0x01; f[7] = 0x01;
          }
       }
    }
@@ -331,9 +379,9 @@ static void YsSaveState(void ** stream)
       if (left < 0) left = 0;
    }
    YsW8(stream, YS_STATE_VERSION);
-   YsW32(stream, ys_coin_pending);
+   YsW32(stream, 0); /* was: coins pending */
    YsW32(stream, ys_start_pending);
-   YsW32(stream, ys_coin_stage);
+   YsW32(stream, 0); /* was: coin stage */
    YsW32(stream, ys_mainstart_wait);
    YsW32(stream, ys_mission_pending);
    YsW32(stream, ys_end_pending);
@@ -359,7 +407,8 @@ static int YsLoadState(const u8 * data, u32 size)
        v[9] < 0 || v[9] > (int)sizeof(ys_rx) || v[0] < 0 || v[0] > 99 || v[1] < 0 || v[1] > 9 ||
        v[2] < 0 || v[2] > 1 || v[6] < 0 || v[6] > 100000)
       return -1;
-   ys_coin_pending = v[0]; ys_start_pending = v[1]; ys_coin_stage = v[2];
+   ys_start_pending = v[1];
+   ys_jp_key = -1; ys_jp_wait = 0;
    ys_mainstart_wait = (v[3] >= 0 && v[3] < YS_MAINSTART_PERIOD) ? v[3] : 0;
    ys_mission_pending = v[4] ? 1 : 0;
    ys_end_pending = v[5] ? 1 : 0;
