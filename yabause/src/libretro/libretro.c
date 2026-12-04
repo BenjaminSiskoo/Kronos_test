@@ -232,6 +232,18 @@ static KeyConfig_struct stv6b_key_config[] =
    { RETRO_DEVICE_ID_JOYPAD_R,      PERJAMMA_P2_BUTTON6, 1, "Button 6"  },
 };
 
+// Yatterman Plus (medal game): the two chacker sensors feed the payout pool,
+// PERJAMMA_MEDAL is the medal sensor of the safe. Chacker presses with no medal
+// in between end in S ERR 310 / 311.
+static KeyConfig_struct yattermnp_key_config[] =
+{
+   { RETRO_DEVICE_ID_JOYPAD_SELECT, PERJAMMA_COIN1,      0, "Coin"      },
+   { RETRO_DEVICE_ID_JOYPAD_START,  PERJAMMA_START1,     0, "Start"     },
+   { RETRO_DEVICE_ID_JOYPAD_B,      PERJAMMA_MEDAL,      0, "Medal"     },
+   { RETRO_DEVICE_ID_JOYPAD_Y,      PERJAMMA_MAGNET_BTN5, 0, "Chacker Left"  },
+   { RETRO_DEVICE_ID_JOYPAD_A,      PERJAMMA_HOPPER_BTN2, 0, "Chacker Right" },
+};
+
 static KeyConfig_struct stv_key_config[] =
 {
    { RETRO_DEVICE_ID_JOYPAD_SELECT, PERJAMMA_COIN1,      0, "Coin"      },
@@ -255,6 +267,11 @@ static KeyConfig_struct stv_key_config[] =
    { RETRO_DEVICE_ID_JOYPAD_Y,      PERJAMMA_P2_BUTTON3, 1, "Button 3"  },
    { RETRO_DEVICE_ID_JOYPAD_X,      PERJAMMA_P2_BUTTON4, 1, "Button 4"  },
 };
+
+// Yatterman Plus chackers: one medal per press. PerKeyDown() is repeated every
+// frame while a button is held, which would keep the sensor high until the game
+// reports a chacker jam.
+static bool yatt_chacker_held[2];
 
 static KeyConfig_struct* current_key_config = NULL;
 static unsigned current_key_config_nb = 0;
@@ -280,6 +297,10 @@ int PERLIBRETROInit(void)
          case STV6B:
             current_key_config_nb = (sizeof(stv6b_key_config) / sizeof(stv6b_key_config[0]));
             current_key_config = stv6b_key_config;
+            break;
+         case YATTERMNP:
+            current_key_config_nb = (sizeof(yattermnp_key_config) / sizeof(yattermnp_key_config[0]));
+            current_key_config = yattermnp_key_config;
             break;
          case STV:
          default:
@@ -390,10 +411,20 @@ static int update_inputs(void)
       // poll game keys
       for (i = 0; i < current_key_config_nb; i++)
       {
-         if (input_state_cb_wrapper(current_key_config[i].player, RETRO_DEVICE_JOYPAD, 0, current_key_config[i].id))
-            PerKeyDown(current_key_config[i].key);
+         const unsigned key = current_key_config[i].key;
+         const bool down = input_state_cb_wrapper(current_key_config[i].player, RETRO_DEVICE_JOYPAD, 0, current_key_config[i].id) != 0;
+         if (yabsys.stvInputType == YATTERMNP && (key == PERJAMMA_HOPPER_BTN2 || key == PERJAMMA_MAGNET_BTN5))
+         {
+            const int side = (key == PERJAMMA_HOPPER_BTN2) ? 0 : 1;
+            const bool pressed = down && !yatt_chacker_held[side];
+            yatt_chacker_held[side] = down;
+            if (down && !pressed)
+               continue;
+         }
+         if (down)
+            PerKeyDown(key);
          else
-            PerKeyUp(current_key_config[i].key);
+            PerKeyUp(key);
       }
    }
    else
