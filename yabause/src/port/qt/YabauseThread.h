@@ -87,6 +87,7 @@ signals:
 	void requestSize( const QSize& size );
 	void requestFullscreen( bool fullscreen );
 	void soundSettingsChanged();
+	void gameLoaded();
 	void error( const QString& error, bool internal = true );
 	void pause( bool paused );
 	void reset();

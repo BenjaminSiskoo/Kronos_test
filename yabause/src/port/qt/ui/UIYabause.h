@@ -182,6 +182,12 @@ protected:
 	bool mStartupDone;          // start up actions of the first GL resize done
 	QAction* aSoundMute = nullptr;
 	void createSoundActions();
+	void createLibraryActions();
+	void openGameLibrary();
+	void openStateBrowser();
+	void openGame( const QString& path );
+	void screenshotMessage( const QString& file );
+	QString statesDir() const;
 	void stepVolume( int delta );
 	void soundOsd( const QString& text );
 	QString soundGameId() const;
@@ -329,6 +335,7 @@ protected slots:
 	void on_cbSound_toggled( bool toggled );
 	void on_sVolume_valueChanged( int value );
 	void applySoundSettings();
+	void rememberGame();
 	void applicationStateChanged( Qt::ApplicationState state );
 	void on_cbVideoDriver_currentIndexChanged( int id );
 	void sendThreadReset();

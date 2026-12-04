@@ -330,6 +330,17 @@ void YabauseGL::paintGL()
     YglRepresentLastFrame();
 }
 
+/* The picture on screen. After a swap the back buffer is undefined: the last
+   composed frame is blitted again before it is read (see paintGL()). */
+QImage YabauseGL::grabPresentedFrame()
+{
+  if ( mInFrame || !VIDCore || !context() )
+    return QImage();
+  QOpenGLWindow::makeCurrent();
+  YglRepresentLastFrame();
+  return grabFramebuffer();
+}
+
 QImage YabauseGL::grabFrameBuffer()
 {
 	int width, height;

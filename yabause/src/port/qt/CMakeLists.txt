@@ -252,6 +252,7 @@ set( kronos_qt_MOC_HEADERS
     ui/UIMovieEditor.h
     ui/UIRamWatch.h
     ui/UIOnseiWords.h
+    ui/UIGameLibrary.h
 	TextTools.h
     ui/UIDebugVDP2.h
     ui/UIDebugVDP2Viewer.h
@@ -318,6 +319,7 @@ set( kronos_qt_SOURCES
     ui/UIMovieEditor.cpp
     ui/UIRamWatch.cpp
     ui/UIOnseiWords.cpp
+    ui/UIGameLibrary.cpp
     ui/UIDebugVDP2.cpp
     ui/UIDebugVDP2Viewer.cpp
     ui/UIDisasm.cpp

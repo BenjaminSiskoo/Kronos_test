@@ -29,77 +29,201 @@
      <rect>
       <x>10</x>
       <y>10</y>
-      <width>64</width>
-      <height>145</height>
+      <width>320</width>
+      <height>112</height>
      </rect>
     </property>
-    <property name="sizePolicy">
-     <sizepolicy hsizetype="Maximum" vsizetype="Fixed">
-      <horstretch>0</horstretch>
-      <verstretch>0</verstretch>
-     </sizepolicy>
-    </property>
-    <property name="frameShape">
-     <enum>QFrame::StyledPanel</enum>
-    </property>
-    <property name="frameShadow">
-     <enum>QFrame::Sunken</enum>
-    </property>
-    <layout class="QVBoxLayout">
-     <item>
-      <widget class="QSlider" name="sVolume">
-       <property name="sizePolicy">
-        <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-         <horstretch>0</horstretch>
-         <verstretch>0</verstretch>
-        </sizepolicy>
-       </property>
-       <property name="toolTip">
-        <string>Volume</string>
-       </property>
-       <property name="maximum">
-        <number>200</number>
-       </property>
-       <property name="value">
-        <number>100</number>
-       </property>
-       <property name="orientation">
-        <enum>Qt::Vertical</enum>
-       </property>
-       <property name="tickPosition">
-        <enum>QSlider::TicksBothSides</enum>
-       </property>
-       <property name="tickInterval">
-        <number>25</number>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QLabel" name="lVolume">
-       <property name="text">
-        <string>100 %</string>
-       </property>
-       <property name="alignment">
-        <set>Qt::AlignCenter</set>
-       </property>
-      </widget>
-     </item>
-     <item>
-      <widget class="QCheckBox" name="cbSound">
-       <property name="toolTip">
-        <string>Mute/UnMute Sound</string>
-       </property>
-       <property name="icon">
-        <iconset resource="../resources/resources.qrc">
-         <normaloff>:/actions/sound.png</normaloff>:/actions/sound.png</iconset>
-       </property>
-       <property name="checked">
-        <bool>true</bool>
-       </property>
-      </widget>
-     </item>
-    </layout>
-   </widget>
+    <property name="styleSheet">
+     <string notr="true">QFrame#fSound { background: #1f2128; border: 1px solid #3a3f4b; border-radius: 12px; }
+      QFrame#fSound QLabel { color: #e8eaf0; background: transparent; }
+      QLabel#lVolumeTitle { font-weight: bold; }
+      QLabel#lVolume { font-size: 20px; font-weight: bold; }
+      QLabel#lVolumeDb, QLabel#lVolumeKeys { color: #9097a6; font-size: 11px; }
+      QToolButton#cbSound { background: #2c303a; border: none; border-radius: 16px; min-width: 32px; min-height: 32px; }
+      QToolButton#cbSound:hover, QToolButton#bVolumeDown:hover, QToolButton#bVolumeUp:hover { background: #3d4352; }
+      QToolButton#cbSound:!checked { background: #6b2d35; }
+      QToolButton#bVolumeDown, QToolButton#bVolumeUp { color: #e8eaf0; background: #2c303a; border: none; border-radius: 13px; min-width: 26px; min-height: 26px; font-size: 11px; }
+      QToolButton#bVolumeDown:pressed, QToolButton#bVolumeUp:pressed { background: #4c9aff; }</string>
+     </property>
+     <property name="frameShape">
+      <enum>QFrame::StyledPanel</enum>
+     </property>
+     <layout class="QVBoxLayout" name="vlSound">
+      <property name="spacing">
+       <number>6</number>
+      </property>
+      <property name="leftMargin">
+       <number>12</number>
+      </property>
+      <property name="topMargin">
+       <number>10</number>
+      </property>
+      <property name="rightMargin">
+       <number>12</number>
+      </property>
+      <property name="bottomMargin">
+       <number>10</number>
+      </property>
+      <item>
+       <layout class="QHBoxLayout" name="hlSoundTop">
+        <property name="spacing">
+         <number>10</number>
+        </property>
+        <item>
+         <widget class="QToolButton" name="cbSound">
+          <property name="toolTip">
+           <string>Mute/UnMute Sound</string>
+          </property>
+          <property name="focusPolicy">
+           <enum>Qt::NoFocus</enum>
+          </property>
+          <property name="icon">
+           <iconset resource="../resources/resources.qrc">
+            <normaloff>:/actions/sound.png</normaloff>:/actions/sound.png</iconset>
+           </property>
+           <property name="iconSize">
+            <size>
+             <width>20</width>
+             <height>20</height>
+            </size>
+           </property>
+           <property name="checkable">
+            <bool>true</bool>
+           </property>
+           <property name="checked">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="lVolumeTitle">
+           <property name="text">
+            <string>Volume</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="spSound">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QLabel" name="lVolume">
+           <property name="minimumSize">
+            <size>
+             <width>70</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="text">
+            <string>100 %</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignRight|Qt::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="hlSound">
+         <property name="spacing">
+          <number>6</number>
+         </property>
+         <item>
+          <widget class="QToolButton" name="bVolumeDown">
+           <property name="toolTip">
+            <string>Volume -1</string>
+           </property>
+           <property name="focusPolicy">
+            <enum>Qt::NoFocus</enum>
+           </property>
+           <property name="text">
+            <string>&#9664;</string>
+           </property>
+           <property name="autoRepeat">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="UIVolumeSlider" name="sVolume">
+           <property name="minimumSize">
+            <size>
+             <width>220</width>
+             <height>26</height>
+            </size>
+           </property>
+           <property name="toolTip">
+            <string>Volume</string>
+           </property>
+           <property name="maximum">
+            <number>200</number>
+           </property>
+           <property name="singleStep">
+            <number>1</number>
+           </property>
+           <property name="pageStep">
+            <number>10</number>
+           </property>
+           <property name="value">
+            <number>100</number>
+           </property>
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QToolButton" name="bVolumeUp">
+           <property name="toolTip">
+            <string>Volume +1</string>
+           </property>
+           <property name="focusPolicy">
+            <enum>Qt::NoFocus</enum>
+           </property>
+           <property name="text">
+            <string>&#9654;</string>
+           </property>
+           <property name="autoRepeat">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="hlSoundBottom">
+         <item>
+          <widget class="QLabel" name="lVolumeDb">
+           <property name="text">
+            <string>0.0 dB</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="spSoundBottom">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QLabel" name="lVolumeKeys">
+           <property name="text">
+            <string>Arrows: &#177;1   PgUp/PgDn: &#177;10</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignRight|Qt::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+      </layout>
+     </widget>
    <widget class="QFrame" name="fVideoDriver">
     <property name="geometry">
      <rect>
@@ -1054,6 +1178,13 @@
    </property>
   </action>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>UIVolumeSlider</class>
+   <extends>QSlider</extends>
+   <header>UIVolumeSlider.h</header>
+  </customwidget>
+ </customwidgets>
  <resources>
   <include location="../resources/resources.qrc"/>
  </resources>

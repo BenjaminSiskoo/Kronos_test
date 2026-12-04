@@ -102,6 +102,8 @@ void YabauseThread::initEmulation()
 			// the game is now identified (per game volume)
 			emit soundSettingsChanged();
 		if ( mInit >= 0 )
+			emit gameLoaded();
+		if ( mInit >= 0 )
 			loadCommandLineBinary();
 	}
 }

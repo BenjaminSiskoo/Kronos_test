@@ -76,6 +76,9 @@ private:
 	void applySwapInterval();
 Q_SIGNALS:
 	void glInitialized();
+public:
+	QImage grabPresentedFrame();
+signals:
 	void emulationPaused();
 	/* The movie code asked to stop on this very frame (seek target reached,
 	   end of a read-only playback): no further frame has been requested. */

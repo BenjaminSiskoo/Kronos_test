@@ -18,6 +18,7 @@
 	along with Yabause; if not, write to the Free Software
 	Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
+#include <QPainterPath>
 #include <QFile>
 #include "UIYabause.h"
 #include "UISettings.h"
@@ -33,6 +34,9 @@
 #include "UIDebugTextEditor.h"
 #include "UIEditsExport.h"
 #include "UIOnseiWords.h"
+#include "UIGameLibrary.h"
+#include <QToolTip>
+#include <QTextCodec>
 #include <QPointer>
 #include "UIDebugM68K.h"
 #include "UIDebugSH2Profile.h"
@@ -109,6 +113,9 @@ void UIYabause::threadInitialized() {
 	}
 }
 
+/* step of the volume arrows, buttons and shortcuts */
+#define SOUND_VOLUME_STEP 1
+
 UIYabause::UIYabause( QWidget* parent )
 	: QMainWindow( parent )
 {
@@ -130,7 +137,10 @@ UIYabause::UIYabause( QWidget* parent )
 #ifdef USE_UNIFIED_TITLE_TOOLBAR
 	setUnifiedTitleAndToolBarOnMac( true );
 #endif
-	fSound->setParent( 0, Qt::Popup );
+	// volume panel: frameless popup with rounded corners
+	fSound->setParent( 0, Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint );
+	connect( bVolumeDown, &QToolButton::clicked, this, [this]{ sVolume->setValue( sVolume->value() - SOUND_VOLUME_STEP ); } );
+	connect( bVolumeUp, &QToolButton::clicked, this, [this]{ sVolume->setValue( sVolume->value() + SOUND_VOLUME_STEP ); } );
 	fVideoDriver->setParent( 0, Qt::Popup );
 	fSound->installEventFilter( this );
 	fVideoDriver->installEventFilter( this );
@@ -211,6 +221,7 @@ UIYabause::UIYabause( QWidget* parent )
 	connect( mYabauseThread, SIGNAL( requestSize( const QSize& ) ), this, SLOT( sizeRequested( const QSize& ) ) );
 	// connect( mYabauseThread, SIGNAL( requestFullscreen( bool ) ), this, SLOT( fullscreenRequested( bool ) ) );
 	connect( mYabauseThread, SIGNAL( soundSettingsChanged() ), this, SLOT( applySoundSettings() ) );
+	connect( mYabauseThread, SIGNAL( gameLoaded() ), this, SLOT( rememberGame() ) );
 	connect( qApp, SIGNAL( applicationStateChanged( Qt::ApplicationState ) ), this, SLOT( applicationStateChanged( Qt::ApplicationState ) ) );
 	connect( aViewLog, SIGNAL( toggled( bool ) ), mLogDock, SLOT( setVisible( bool ) ) );
 	connect( mLogDock->toggleViewAction(), SIGNAL( toggled( bool ) ), aViewLog, SLOT( setChecked( bool ) ) );
@@ -235,6 +246,7 @@ UIYabause::UIYabause( QWidget* parent )
 	createMovieMenu();
 	// Raccourcis du son, eux aussi avant la lecture des raccourcis
 	createSoundActions();
+	createLibraryActions();
 
 	// Load shortcuts
 	VolatileSettings* vs = QtYabause::volatileSettings();
@@ -998,6 +1010,7 @@ void UIYabause::refreshStatesActions()
 		a->setToolTip( a->text() );
 		a->setStatusTip( a->text() );
 		a->setData( i );
+		a->setIcon( QIcon() );
 	}
 	// reset load actions
 	foreach ( QAction* a, findChildren<QAction*>( QRegExp( "aFileLoadState*" ) ) )
@@ -1009,6 +1022,7 @@ void UIYabause::refreshStatesActions()
 		a->setToolTip( a->text() );
 		a->setStatusTip( a->text() );
 		a->setData( i );
+		a->setIcon( QIcon() );
 		a->setEnabled( false );
 	}
 	// get states files of this game
@@ -1035,6 +1049,18 @@ void UIYabause::refreshStatesActions()
 				a->setToolTip( caption );
 				a->setStatusTip( caption );
 				a->setEnabled( true );
+				// thumbnail of the slot, also shown as a tooltip of the menu
+				const QPixmap thumb = StateThumbs::load( fi.absoluteFilePath() );
+				if ( !thumb.isNull() )
+				{
+					const QString tip = QString( "<img src=\"%1\" width=\"240\">" ).arg( StateThumbs::thumbFile( fi.absoluteFilePath() ).toHtmlEscaped() );
+					foreach ( const char* prefix, QList<const char*>() << "aFileSaveState" << "aFileLoadState" )
+						if ( QAction* t = findChild<QAction*>( QString( "%1%2" ).arg( prefix ).arg( slot ) ) )
+						{
+							t->setIcon( QIcon( thumb ) );
+							t->setToolTip( tip );
+						}
+				}
 			}
 		}
 	}
@@ -1227,10 +1253,16 @@ void UIYabause::on_aFileOpenCDRom_triggered()
 }
 
 void UIYabause::saveSlot(int a) {
-	if ( YabSaveStateSlot( QFile::encodeName( QtYabause::volatileSettings()->value( "General/SaveStates", getDataDirPath() ).toString() ).constData(), a ) != 0 )
+	const QString dir = statesDir();
+	// grabbed first: an error box would otherwise be part of the picture
+	const QImage frame = mYabauseGL->grabPresentedFrame();
+	if ( YabSaveStateSlot( QFile::encodeName( dir ).constData(), a ) != 0 )
 		CommonDialogs::error( QtYabause::translate( "Couldn't save state file" ) );
 	else
+	{
+		StateThumbs::save( StateThumbs::slotFile( dir, QtYabause::getCurrentCdSerial(), a ), frame );
 		refreshStatesActions();
+	}
 }
 
 void UIYabause::loadSlot(int a) {
@@ -1242,8 +1274,11 @@ void UIYabause::saveSlotAs() {
 	const QString fn = CommonDialogs::getSaveFileName( QtYabause::volatileSettings()->value( "General/SaveStates", getDataDirPath() ).toString(), QtYabause::translate( "Choose a file to save your state" ), QtYabause::translate( "Kronos Save State (*.yss)" ) );
 	if ( fn.isNull() )
 		return;
+	const QImage frame = mYabauseGL->grabPresentedFrame();
 	if ( YabSaveState( QFile::encodeName( fn ).constData() ) != 0 )
 		CommonDialogs::error( QtYabause::translate( "Couldn't save state file" ) );
+	else
+		StateThumbs::save( fn, frame );
 }
 
 void UIYabause::loadSlotAs() {
@@ -1914,6 +1949,128 @@ void UIYabause::on_aFileLoadStateAs_triggered()
 	mLocker->lock();
 }
 
+/* Recent games, save state browser and screenshot message */
+
+QString UIYabause::statesDir() const
+{
+	return QtYabause::volatileSettings()->value( "General/SaveStates", getDataDirPath() ).toString();
+}
+
+/* Adds the running disc image to the library. ST-V games and CD drives are
+   not listed: there is no image file to open again. */
+void UIYabause::rememberGame()
+{
+	VolatileSettings* vs = QtYabause::volatileSettings();
+	if ( mYabauseThread->init() < 0 || yabsys.isSTV || vs->value( "General/CdRom" ).toInt() != ISOCD.id )
+		return;
+	const QString path = vs->value( "General/CdRomISO" ).toString();
+	if ( path.isEmpty() || !QFileInfo( path ).isFile() || !cdip )
+		return;
+	QTextCodec* codec = QTextCodec::codecForName( "Shift-JIS" );
+	const QByteArray raw( cdip->gamename );
+	const QString title = ( codec ? codec->toUnicode( raw ) : QString::fromLatin1( raw ) ).simplified();
+	GameLibrary::add( QFileInfo( path ).absoluteFilePath(), QString::fromLatin1( cdip->itemnum ).trimmed(), title );
+}
+
+void UIYabause::openGame( const QString& path )
+{
+	if ( !QFileInfo( path ).isFile() )
+	{
+		CommonDialogs::error( QtYabause::translate( "File not found: %1" ).arg( path ) );
+		return;
+	}
+	// same path as a file dropped on the window
+	mYabauseThread->SetCdInserted( false );
+	mLocker = new YabauseLocker( mYabauseThread, ACTION_LOADFILE, (void*)new QString( path ) );
+	mLocker->lock();
+}
+
+void UIYabause::openGameLibrary()
+{
+	QString path;
+	{
+		YabauseLocker locker( mYabauseThread );
+		UIGameLibrary library( this );
+		if ( library.exec() == QDialog::Accepted )
+			path = library.selectedPath();
+	}
+	if ( !path.isEmpty() )
+		openGame( path );
+}
+
+void UIYabause::openStateBrowser()
+{
+	const QString serial = mYabauseThread->init() < 0 ? QString() : QString( QtYabause::getCurrentCdSerial() );
+	if ( serial.isEmpty() )
+	{
+		CommonDialogs::error( QtYabause::translate( "Start a game first." ) );
+		return;
+	}
+	YabauseLocker locker( mYabauseThread );
+	UIStateBrowser browser( statesDir(), serial, this );
+	if ( browser.exec() != QDialog::Accepted )
+		return;
+	// let the screen be redrawn before the thumbnail is grabbed
+	QCoreApplication::processEvents( QEventLoop::ExcludeUserInputEvents );
+	if ( browser.action() == UIStateBrowser::Save )
+		saveSlot( browser.slot() );
+	else if ( browser.action() == UIStateBrowser::Load )
+		loadSlot( browser.slot() );
+}
+
+void UIYabause::createLibraryActions()
+{
+	QMenu* recent = new QMenu( QtYabause::translate( "&Recent games" ), this );
+	recent->setObjectName( "mRecentGames" );
+	QAction* library = new QAction( QtYabause::translate( "Game &library..." ), this );
+	library->setObjectName( "aGameLibrary" );
+	QAction* states = new QAction( QtYabause::translate( "Save state &browser..." ), this );
+	states->setObjectName( "aStateBrowser" );
+
+	mFile->insertMenu( aFileQuit, recent );
+	mFile->insertAction( aFileQuit, library );
+	mFile->insertAction( aFileQuit, states );
+	mFile->insertSeparator( aFileQuit );
+	addAction( library );
+	addAction( states );
+	mFileSaveState->setToolTipsVisible( true );
+	mFileLoadState->setToolTipsVisible( true );
+
+	connect( library, &QAction::triggered, this, [this]{ openGameLibrary(); } );
+	connect( states, &QAction::triggered, this, [this]{ openStateBrowser(); } );
+	connect( recent, &QMenu::aboutToShow, this, [this, recent]{
+		recent->clear();
+		const QList<GameLibrary::Entry> games = GameLibrary::recent();
+		for ( int i = 0; i < games.size() && i < 10; i++ )
+		{
+			const GameLibrary::Entry e = games.at( i );
+			QAction* a = recent->addAction( QIcon( GameLibrary::cover( e, QSize( 32, 48 ) ) ), GameLibrary::label( e ).replace( "&", "&&" ) );
+			a->setShortcutVisibleInContextMenu( false ); // not a bindable action
+			a->setEnabled( QFile::exists( e.path ) );
+			const QString path = e.path;
+			// queued: the menu is closed before the disc is loaded
+			connect( a, &QAction::triggered, this, [this, path]{ openGame( path ); }, Qt::QueuedConnection );
+		}
+		if ( games.isEmpty() )
+		{
+			QAction* a = recent->addAction( QtYabause::translate( "(empty)" ) );
+			a->setShortcutVisibleInContextMenu( false );
+			a->setEnabled( false );
+		}
+	} );
+}
+
+void UIYabause::screenshotMessage( const QString& file )
+{
+	const QString name = QFileInfo( file ).fileName();
+	const QString text = QtYabause::translate( "Screenshot saved: %1" ).arg( name );
+	OSDPushMessage( OSDMSG_STATUS, 180, "%s", text.toUtf8().constData() );
+	appendLog( QDir::toNativeSeparators( file ).toUtf8().constData() );
+	// paused: no frame draws the on screen message, show a bubble as well
+	if ( mYabauseThread->emulationPaused() && ( !mLocker || !mLocker->isPaused() ) )
+		QToolTip::showText( mapToGlobal( QPoint( 12, height() - 48 ) ), text, this, QRect(), 4000 );
+}
+
 void UIYabause::takeScreenshot(void) {
 	#if defined(HAVE_LIBGL) && !defined(QT_OPENGL_ES_1) && !defined(QT_OPENGL_ES_2)
 		glReadBuffer(GL_FRONT);
@@ -1942,6 +2099,10 @@ void UIYabause::takeScreenshot(void) {
 			if ( !iw.write( screenshot ))
 			{
 				CommonDialogs::error( QtYabause::translate( "An error occurred while writing the screenshot: " ) + iw.errorString() );
+			}
+			else
+			{
+				screenshotMessage( s );
 			}
 		}
 }
@@ -2274,7 +2435,6 @@ void UIYabause::on_aHelpAbout_triggered()
  * Sound/Override/Volume in the volatile settings: it applies to this run, is
  * never saved, and is dropped as soon as the user moves the volume. */
 #define SOUND_VOLUME_MAX  200
-#define SOUND_VOLUME_STEP 5
 
 /* Gain (Q16) of a slider position. Linear: 100 = original, 200 = +6 dB.
    Decibel curve: 0.5 dB per step below 100 (1 % = -49.5 dB, 0 = silence),
@@ -2357,6 +2517,23 @@ void UIYabause::applySoundSettings()
 	}
 	cbSound->setIcon( QIcon( muted ? ":/actions/mute.png" : ":/actions/sound.png" ) );
 	lVolume->setText( QString( "%1 %" ).arg( volume ) );
+	{
+		const s32 gain = soundGain( volume, decibels );
+		QString level;
+		if ( muted )
+			level = QtYabause::translate( "Muted" );
+		else if ( gain == 0 )
+			level = QtYabause::translate( "Silence" );
+		else
+		{
+			const double db = 20.0 * std::log10( gain / 65536.0 );
+			level = QString( "%1%2 dB" ).arg( db > 0.05 ? "+" : "" ).arg( db, 0, 'f', 1 );
+			if ( gain > 65536 )
+				level += "  " + QtYabause::translate( "(boost)" );
+		}
+		lVolumeDb->setText( level );
+	}
+	sVolume->setMutedLook( muted );
 	sVolume->setToolTip( soundVolumeText( volume, decibels ) );
 	if ( aSoundMute )
 	{
@@ -2419,8 +2596,16 @@ void UIYabause::on_aSound_triggered()
 	applySoundSettings();
 	QWidget* ab = toolBar->widgetForAction( aSound );
 	fSound->adjustSize();
+	{
+		// rounded corners with a mask: works with or without a compositor
+		QPainterPath corners;
+		corners.addRoundedRect( QRectF( fSound->rect() ), 12, 12 );
+		fSound->setMask( QRegion( corners.toFillPolygon().toPolygon() ) );
+	}
 	fSound->move( ab->mapToGlobal( ab->rect().bottomLeft() ) );
 	fSound->show();
+	// so that the arrow keys move the volume as soon as the panel is open
+	sVolume->setFocus( Qt::PopupFocusReason );
 }
 
 void UIYabause::on_cbSound_toggled( bool toggled )
@@ -2470,6 +2655,7 @@ void UIYabause::reset()
 {
 	refreshStatesActions();
 	applySoundSettings(); // another disc may have its own volume
+	rememberGame();
 	mYabauseGL->updateView();
 	// Packs de l'editeur graphique faits pour ce disque (numero de produit de
 	// l'IP.BIN) : charges depuis le dossier mods a chaque reset. Les edits
