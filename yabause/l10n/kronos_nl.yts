@@ -1,93 +1,498 @@
+   lag %1   re-records %2   snapshots %3|   lag %1   heropnames %2   momentopnames %3
+  Jump to:|  Springen naar:
+ MB| MB
+ OVERRUN| OVERSCHRIJDING
+ frames| frames
+ s| s
+%|%
+%1 (not connected)|%1 (niet verbonden)
 %1 / %2 transparent pixels|%1 / %2 transparante pixels
 %1 ST-V games found, %2 added.|%1 ST-V-spellen gevonden, %2 toegevoegd.
+%1 character(s)/row(s) changed, %2 conflict(s), %3 dot(s) mapped to the nearest palette color, %4 block(s) still different from your image|%1 teken(s)/rij(en) gewijzigd, %2 conflict(en), %3 punt(en) toegewezen aan de dichtstbijzijnde paletkleur, %4 blok(ken) verschillen nog van uw afbeelding
+%1 color(s) changed|%1 kleur(en) gewijzigd
 %1 disc images found, %2 added.|%1 schijfkopieën gevonden, %2 toegevoegd.
+%1 file(s) written to:\n%2|%1 bestand(en) geschreven naar:\n%2
+%1 line(s)|%1 regel(s)
 %1 x %2 px|%1 x %2 px
 %1 x %2 px (system clipping)|%1 x %2 px (systeemclipping)
+&Fast forward|&Vooruitspoelen
+&Faster|&Sneller
+&Graphics Editor (VDP1/VDP2)|&Grafische editor (VDP1/VDP2)
+&Lua scripts|&Lua-scripts
+&Play input movie...|Invoerfilm &afspelen...
 &Recent games|&Recente spellen
+&Record input movie...|Invoerfilm op&nemen...
+&Rewind|Terug&spoelen
+&Stop input movie|Invoerfilm s&toppen
+&Text Editor (translation)|&Teksteditor (vertaling)
 &Undo last state load|Laatste laden van status &ongedaan maken
 (after the 2nd end code of the line)|(na de 2e eindcode van de regel)
 (boost)|(versterkt)
 (empty)|(leeg)
 (end code)|(eindcode)
 (file missing)|(bestand ontbreekt)
+(none)|(geen)
+(the movie file can't be written: read-only)|(het filmbestand kan niet worden geschreven: alleen-lezen)
+(top level)|(hoogste niveau)
 (transparent code)|(transparantiecode)
+1 (special color calculation)|1 (speciale kleurberekening)
+16c palette %1 color %2 / 256c palette %3 color %4|16c-palet %1 kleur %2 / 256c-palet %3 kleur %4
+16c palette %1, color %2|16c-palet %1, kleur %2
+2048c (no palette), color %1|2048c (zonder palet), kleur %1
+256-byte block|blok van 256 bytes
+256c palette %1, color %2|256c-palet %1, kleur %2
+<b>Same color</b> (%1): |<b>Zelfde kleur</b> (%1): 
+<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Polyline</span> · <span style=" color:#B45A00;">Line</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalid</span><br>Color calc: SH Shadow · HL Half-luminance · HT Half-transparency · G Gouraud · G+HL · G+HT · CC5! prohibited · <b>bold</b> = MSB On · Mesh|<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygoon</span> · <span style=" color:darkcyan;">Polylijn</span> · <span style=" color:#B45A00;">Lijn</span> · <span style=" color:gray;">Clip/Lokaal</span> · <span style=" color:red;">Ongeldig</span><br>Kleurberekening: SH Schaduw · HL Halve helderheid · HT Halftransparantie · G Gouraud · G+HL · G+HT · CC5! verboden · <b>vet</b> = MSB On · Mesh
 A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|Een volume dat tijdens een spel via de werkbalk of een sneltoets is gewijzigd, wordt alleen voor dat spel bewaard.
+Accept connections from other machines|Verbindingen van andere computers accepteren
+Active layers, grouped by topic. Warnings explain why a layer that is on is not drawn.|Actieve lagen, gegroepeerd per onderwerp. Waarschuwingen leggen uit waarom een ingeschakelde laag niet wordt getekend.
+Actual size (one VDP1 pixel = one screen pixel)|Ware grootte (één VDP1-pixel = één schermpixel)
+Add a watch|Een bewaking toevoegen
+Add...|Toevoegen...
+After an edit, come back to the frame I was on|Na een bewerking terug naar het frame waar ik was
+All|Alles
+All shapes|Alle vormen
+Applied the next time the emulation starts. Options given on the command line (--gdb, --trace) take precedence over these settings. See the Debugging sections of the readme.|Wordt toegepast bij de volgende start van de emulatie. Opties op de opdrachtregel (--gdb, --trace) gaan voor op deze instellingen. Zie de debugsecties in de readme.
+Approximation: color calculation, Gouraud, mesh and user clipping drawn; HSS and MON ignored|Benadering: kleurberekening, Gouraud, mesh en gebruikersclipping getekend; HSS en MON genegeerd
 Approximation: no color calculation, mesh or user clipping|Benadering: zonder kleurberekening, mesh of gebruikersclipping
+Areas|Gebieden
+Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)|Pijlen tussen opdrachttabellen wanneer de lijst niet naar de volgende tabel gaat: ASSIGN (grijs), CALL (groen), RETURN (rood)
 Arrows: ±1   PgUp/PgDn: ±10|Pijlen: ±1   PgUp/PgDn: ±10
 Auto save|Automatische opslag
-Auto save on e&xit or game change, offer to resume|Automatisch opslaan bij &afsluiten en hervatten aanbieden
+Auto save on e&xit or game change, offer to resume|Automatisch opslaan bij a&fsluiten of spelwissel, hervatten aanbieden
+Auto-fit|Automatisch passend
+Automatic (first camera)|Automatisch (eerste camera)
+Automatic: <image name>.elf next to the image|Automatisch: <image name>.elf naast de image
+Back jumps taken|Genomen terugsprongen
+Bill detailed model|Gedetailleerd model van Bill
+Blocks|Blokken
+Browse...|Bladeren...
+Buffer length|Bufferlengte
+Buses / DMA|Bussen / DMA
+Bytes sent by the peripheral of port %1 (hexadecimal)|Bytes verzonden door het randapparaat op poort %1 (hexadecimaal)
+CABINET|KAST
 CD audio level|Niveau cd-audio
+CRAM changed during the frame|CRAM gewijzigd tijdens het frame
+CRAOF of|CRAOF van
+CSV files (*.csv)|CSV-bestanden (*.csv)
+Calls|Aanroepen
+Camera of the Print Club video board. It is only used while a Print Club game runs; without a camera the board shows a test pattern.|Camera van het Print Club-videobord. Alleen gebruikt terwijl een Print Club-spel draait; zonder camera toont het bord een testbeeld.
 Can't create the screenshots folder: %1|Kan de map voor schermafbeeldingen niet maken: %1
+Can't load the program %1: %2.|Kan het programma %1 niet laden: %2.
+Can't read the file.|Kan het bestand niet lezen.
+Capture every|Vastleggen elke
+Chacker|Chacker
+Changing disc while a game runs needs a BIOS file.|Van disc wisselen tijdens een spel vereist een BIOS-bestand.
+Checked: loading a save state keeps the movie and plays it from that frame. Unchecked: loading a save state resumes the recording from that frame (re-record)|Aangevinkt: een save state laden behoudt de film en speelt vanaf dat frame af. Uitgevinkt: een save state laden hervat de opname vanaf dat frame (heropname)
+Choose a Lua script|Kies een Lua-script
 Choose a cover image|Kies een hoesafbeelding
 Choose a folder of disc images|Kies een map met schijfkopieën
+Choose a shader preset|Kies een shadervoorinstelling
 Choose cover...|Hoes kiezen...
+Choose the ELF file of the game|Kies het ELF-bestand van het spel
+Choose the SH-2 trace file|Kies het SH-2-tracebestand
 Choose the ST-V ROM folder (with stvbios.zip)|Kies de ST-V-ROM-map (met stvbios.zip)
+Choose the link map|Kies de linkmap
+Clean Button|Schoonmaakknop
 Clear list|Lijst wissen
 Clear the whole game library? No file is deleted.|De hele spellenbibliotheek wissen? Er worden geen bestanden verwijderd.
+Click a control, then press the key or button to assign. Esc cancels.|Klik op een besturing en druk op de toe te wijzen toets of knop. Esc annuleert.
+Color 0 of a 16 and a 256 color palette: transparent dot code when TPON=0.|Kleur 0 van een 16- en een 256-kleurenpalet: transparante puntcode wanneer TPON=0.
+Color 0 of a 16 color palette: transparent dot code when TPON=0.|Kleur 0 van een 16-kleurenpalet: transparante puntcode wanneer TPON=0.
+Color RAM mode %1 (%2) — %3 entries of %4 bytes|Kleuren-RAM-modus %1 (%2) — %3 items van %4 bytes
+Color blocks from green to red by the estimated cycles of the commands that use them (needs a captured frame)|Blokken van groen tot rood kleuren volgens de geschatte cycli van de opdrachten die ze gebruiken (vereist een vastgelegd frame)
+Color by cost|Kleuren op kosten
+Command|Opdracht
 Command #%1 at 0x%2: %3|Commando #%1 op 0x%2: %3
+Compile errors are written to the log.|Compilatiefouten worden in het logboek geschreven.
+Content (non-zero words)|Inhoud (niet-nulwoorden)
+Copy|Kopiëren
+Could not save |Kon niet opslaan 
 Couldn't delete %1|Kan %1 niet verwijderen
+Couldn't go back in the movie.|Kon niet teruggaan in de film.
+Couldn't modify the movie.|Kon de film niet wijzigen.
+Couldn't open the watch list.|Kon de bewakingslijst niet openen.
+Couldn't play the input movie.|Kon de invoerfilm niet afspelen.
+Couldn't read the disc: %1|Kon de disc niet lezen: %1
+Couldn't record the input movie.|Kon de invoerfilm niet opnemen.
 Couldn't undo the state load|Kon het laden niet ongedaan maken
+Couldn't write the watch list.|Kon de bewakingslijst niet schrijven.
+Count accesses|Toegangen tellen
+Counters are off by default. Tick this, then let the game run or step with the bar above: they keep accumulating until reset.|Tellers staan standaard uit. Vink dit aan en laat het spel draaien of stap met de balk hierboven: ze blijven optellen tot reset.
 Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+wiel om te zoomen, klik op een sprite om het commando te kiezen
+Cycles|Cycli
+Cycles / back jump|Cycli / terugsprong
+Cycles in range|Cycli in bereik
+DESYNC at frame %1|DESYNC bij frame %1
+DMA / other|DMA / overig
 Decibel volume curve|Volumecurve in decibel
+Default values|Standaardwaarden
+Default: local connections only (127.0.0.1). GDB gives full access to the memory: use it on a trusted network only.|Standaard: alleen lokale verbindingen (127.0.0.1). GDB geeft volledige geheugentoegang: gebruik het alleen op een vertrouwd netwerk.
 Deinterlacing Smooth Bob|De-interlacing: Smooth Bob
+Delete frames|Frames verwijderen
 Delete this save state?\n%1|Deze opgeslagen status verwijderen?\n%1
+Directions and buttons: P1 JAMMA controls (menus).|Richtingen en knoppen: JAMMA-besturing van P1 (menu's).
+Door Open|Klep open
+Dump all layers|Alle lagen dumpen
+Dump all layers...|Alle lagen dumpen...
+ELF file|ELF-bestand
+ELF file not found:\n%1\n\nCheck Settings > Debug > ELF file.|ELF-bestand niet gevonden:\n%1\n\nControleer Instellingen > Debug > ELF-bestand.
+ELF file used by the SH-2 debugger to show function names and source lines (addr2line). Leave empty to look for <image name>.elf next to the loaded image, then in its build subfolder.|ELF-bestand waarmee de SH-2-debugger functienamen en bronregels toont (addr2line). Leeg laten om <image name>.elf naast de geladen image te zoeken, daarna in de submap build.
+ELF files (*.elf *.ELF);;All files (*)|ELF-bestanden (*.elf *.ELF);;Alle bestanden (*)
+Each row is 8 KB, 1 pixel = 8 bytes. Ctrl+wheel to zoom, click a block to select its command.|Elke rij is 8 KB, 1 pixel = 8 bytes. Ctrl+wiel om te zoomen, klik op een blok om de opdracht te selecteren.
+Edit a watch|Een bewaking bewerken
+Edit in Graphics Editor...|Bewerken in grafische editor...
+Edit the inputs of the movie frame by frame|De invoer van de film frame voor frame bewerken
+Edit the sprites and backgrounds of the running game|De sprites en achtergronden van het draaiende spel bewerken
+Edit...|Bewerken...
+Edited behind the current frame|Bewerkt vóór het huidige frame
 Empty|Leeg
+Emulation s&peed|Emulatie&snelheid
+Enable rewind|Terugspoelen inschakelen
+Enable the GDB stub for both SH-2|De GDB-stub voor beide SH-2 inschakelen
+Executions|Uitvoeringen
+Export CSV...|CSV exporteren...
+Export PNG...|PNG exporteren...
+Export VRAM map|VRAM-kaart exporteren
+Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Elke laag (NBG0-3, RBG0-1, SPRITE) zoals op het scherm, plus de volledige kaart van elke NBG / RBG en het kleuren-RAM-palet, als PNG-bestanden exporteren
+Export the profile|Het profiel exporteren
+FISHING ROD|HENGEL
+Failed:|Mislukt:
+Field|Veld
 File not found: %1|Bestand niet gevonden: %1
+Fill|Vulling
+Filter:|Filter:
+Find the texts of the game on its disc, translate them with a character table and patch the image|De teksten van het spel op de disc zoeken, vertalen met een tekentabel en de image patchen
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Fijnere regeling bij laag volume (0,5 dB per stap onder 100 %). Uit: lineair.
+Fit|Passend
+Fit the whole image in the window|De hele afbeelding in het venster passen
+Follow the current frame|Het huidige frame volgen
+Frame|Frame
+Frame %1 - lag %2|Frame %1 - lag %2
+Frame &advance|Frame &vooruit
 Frame Preview...|Framevoorbeeld...
+Frame advance|Frame vooruit
+Frame advance goes on until a frame where the game reads the controllers|Frame vooruit gaat door tot een frame waarin het spel de controllers leest
+Full framebuffer|Volledige framebuffer
 Fully transparent texture (every pixel is a transparent or end code)|Volledig transparante textuur (elke pixel is een transparantie- of eindcode)
+Function|Functie
+Functions|Functies
 Game &library...|Spellen&bibliotheek...
 Game library|Spellenbibliotheek
 Global level. Above 100 % the sound is amplified, with a soft clipper.|Algemeen niveau. Boven 100 % wordt het geluid versterkt, met zachte begrenzing.
+Go back in time (hold the key to keep going back). Disabled while an input movie is loaded|Terug in de tijd (houd de toets ingedrukt om door te gaan). Uitgeschakeld zolang een invoerfilm geladen is
+Go to selected frame|Naar geselecteerd frame
+Going back starts from the nearest snapshot instead of the beginning of the movie. Uncheck it if a replay from a snapshot desynchronises.|Teruggaan start vanaf de dichtstbijzijnde momentopname in plaats van het begin van de film. Uitvinken als afspelen vanaf een momentopname desynchroniseert.
+Going back...|Teruggaan...
+Graphics Editor|Grafische editor
+Grey corner: color 0 of a 16 color palette, magenta: of a 256 color palette (transparent when TPON=0). White frame: selection, yellow dashes: same color. N0..SPR: start of the layer's Color RAM offset (CRAOF).|Grijze hoek: kleur 0 van een 16-kleurenpalet, magenta: van een 256-kleurenpalet (transparant wanneer TPON=0). Wit kader: selectie, gele streepjes: zelfde kleur. N0..SPR: begin van de kleuren-RAM-offset (CRAOF) van de laag.
+Hex|Hex
+Hold = move, release = back to the centre. Up/down direction is a hypothesis, swap the keys if it feels inverted.|Vasthouden = bewegen, loslaten = terug naar het midden. De richting omhoog/omlaag is een aanname; wissel de toetsen als het omgekeerd aanvoelt.
+Hotspots|Hotspots
+Hover a color|Wijs een kleur aan
+Hover a color to inspect it, click to select it.|Wijs een kleur aan om ze te bekijken, klik om te selecteren.
+How far back you can go|Hoe ver u terug kunt
+How finished frames are shown on your display. This is separate from "Enable vertical synchronization" (General page), which keeps the emulation at the console frame rate.|Hoe voltooide frames op uw scherm worden getoond. Dit staat los van "Verticale synchronisatie inschakelen" (pagina Algemeen), dat de emulatie op de beeldsnelheid van de console houdt.
 Images (*.png *.jpg *.jpeg *.bmp)|Afbeeldingen (*.png *.jpg *.jpeg *.bmp)
+Import edited layers|Bewerkte lagen importeren
+Import edited layers...|Bewerkte lagen importeren...
+Input &editor...|Invoer&editor...
+Input editor|Invoereditor
+Insert &next disc|Vo&lgende disc plaatsen
+Insert empty frames before the first selected frame, or at the end of the movie when nothing is selected|Lege frames invoegen vóór het eerste geselecteerde frame, of aan het einde van de film zonder selectie
+Insert frames|Frames invoegen
+Insert frames...|Frames invoegen...
+Insert this disc?\n%1|Deze disc plaatsen?\n%1
+Instruction address|Instructieadres
 Interface|Interface
+Invalid End Address|Ongeldig eindadres
+Invalid Start Address|Ongeldig startadres
+Invalid or truncated CPE file.|Ongeldig of afgebroken CPE-bestand.
+Jump|Sprong
+Jump arrows|Sprongpijlen
+Keep a buffer of the last seconds of emulation in memory (length and precision: Settings > Debug > Rewind)|Een buffer van de laatste seconden emulatie in het geheugen houden (lengte en precisie: Instellingen > Debug > Terugspoelen)
+Keep a snapshot every|Een momentopname bewaren elke
+Keeps the emulation at the console frame rate (59.94 Hz NTSC, 50 Hz PAL). When off, the emulator runs as fast as it can with automatic frame skip. How frames are shown on your display is chosen on the Video page (Presentation).|Houdt de emulatie op de beeldsnelheid van de console (59,94 Hz NTSC, 50 Hz PAL). Uit: de emulator draait zo snel mogelijk met automatische frameskip. De weergave kiest u op de pagina Video.
+Keeps the last seconds of emulation in memory. Go back with Tools > Rewind (Backspace, hold to keep going back). Costs some CPU time; off by default.|Houdt de laatste seconden emulatie in het geheugen. Ga terug met Extra > Terugspoelen (Backspace, ingedrukt houden). Kost wat CPU-tijd; standaard uit.
+Kronos input movie (*.ymv)|Kronos-invoerfilm (*.ymv)
+Kronos was built without camera support (openpnp-capture).|Kronos is gebouwd zonder cameraondersteuning (openpnp-capture).
+Kronos watch list (*.wch)|Kronos-bewakingslijst (*.wch)
+Label|Label
+Label:|Label:
+Labels|Labels
+Lag frame: the game did not read the controllers|Lagframe: het spel heeft de controllers niet gelezen
 Last played|Laatst gespeeld
+Link map: %1 (%2 symbols, %3 input sections)|Linkmap: %1 (%2 symbolen, %3 invoersecties)
+Link maps (*.map *.txt);;All files (*)|Linkmaps (*.map *.txt);;Alle bestanden (*)
+Listens on a TCP port; the emulation halts when GDB connects (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Forces the slower SH-2 debug interpreter.|Luistert op een TCP-poort; de emulatie stopt wanneer GDB verbindt (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Dwingt de tragere SH-2-debuginterpreter af.
+Load .map...|.map laden...
+Load / Reload|Laden / Herladen
+Load a watch list|Een bewakingslijst laden
+Load...|Laden...
+Loading %1 at the next frame...|%1 wordt bij het volgende frame geladen...
+Look for cameras again|Opnieuw naar camera's zoeken
+Loop end|Einde lus
+Loop start|Begin lus
+Loops|Lussen
+Low latency presentation (wait for the display, V-Sync modes only)|Weergave met lage latentie (wacht op het scherm, alleen V-Sync-modi)
 Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|Verlaagt de cd-audiosporen voordat de geluidschip ze mengt. Geen hardwaregedrag: houd 100 % voor de oorspronkelijke balans.
+Lua script (.lua)|Lua-script (.lua)
+Lua script console|Lua-scriptconsole
+Lua scripts (*.lua);;All files (*)|Lua-scripts (*.lua);;Alle bestanden (*)
+M&68K|M&68K
+MSB|MSB
+MULTICART|MULTICART
+Make Kronos charge the detailed cost model (orange bars) instead of its surface model, so the blue line follows the bars. This changes emulated VDP1 timing and can change game behaviour. Stays on after closing this window until Kronos restarts.|Kronos het gedetailleerde kostenmodel (oranje balken) laten rekenen in plaats van zijn oppervlaktemodel, zodat de blauwe lijn de balken volgt. Dit wijzigt de geëmuleerde VDP1-timing en kan het spelgedrag veranderen. Blijft aan na sluiten van dit venster tot Kronos herstart.
+Master SH-2|Master-SH-2
+Medal Left|Medaille links
+Medal Right|Medaille rechts
+Memory & Bus Usage|Geheugen- en busgebruik
+Memory && Bus Usage...|Geheugen- && busgebruik...
+Memory area|Geheugengebied
+Memory limit|Geheugenlimiet
+Mixes the left and right channels together and sends the result to both. For games whose sounds are all panned to one side. Off by default.|Mengt de linker- en rechterkanalen en stuurt het resultaat naar beide. Voor spellen waarvan alle geluiden naar één kant staan. Standaard uit.
+Mono downmix (L+R)|Mono-downmix (L+R)
 Mute during fast forward|Dempen tijdens snel vooruitspoelen
 Mute sound|Geluid dempen
 Mute when the window is in the background|Dempen als het venster op de achtergrond staat
 Muted|Gedempt
+NetLink Keyboard (US)|NetLink-toetsenbord (US)
+No layer produced any output (all layers disabled?).|Geen enkele laag gaf uitvoer (alle lagen uitgeschakeld?).
+No link map loaded: functions are shown by address only.|Geen linkmap geladen: functies worden alleen met adres getoond.
+No map_*.png or palette.png found in this folder.|Geen map_*.png of palette.png in deze map gevonden.
+No movie: record or play an input movie (Tools > TAS / Input movie) to edit it.|Geen film: neem een invoerfilm op of speel er een af (Extra > TAS / Invoerfilm) om hem te bewerken.
+No other disc of this game was found.|Geen andere disc van dit spel gevonden.
+No other entry has this color.|Geen ander item heeft deze kleur.
+No preset selected.|Geen voorinstelling geselecteerd.
+No script running. A script is loaded or stopped at the next emulated frame, so the emulation must be running (not paused).|Er draait geen script. Een script wordt bij het volgende geëmuleerde frame geladen of gestopt, dus de emulatie moet lopen (niet gepauzeerd).
+No symbol found in %1 (expected a GNU ld map: -Wl,-Map=file.map).|Geen symbool gevonden in %1 (verwacht: een GNU ld-map: -Wl,-Map=file.map).
 No thumbnail|Geen miniatuur
+None (test pattern)|Geen (testbeeld)
+Not enough memory to load the file.|Niet genoeg geheugen om het bestand te laden.
 Nothing to draw|Niets te tekenen
+Number of empty frames to add at the end of the movie:|Aantal lege frames om aan het einde van de film toe te voegen:
+Number of empty frames to insert before frame %1:|Aantal lege frames om vóór frame %1 in te voegen:
+Number of frames between two captures. A step back goes back this many frames: 1 is the most precise, larger values use less CPU.|Aantal frames tussen twee vastleggingen. Een stap terug gaat zoveel frames terug: 1 is het nauwkeurigst, grotere waarden gebruiken minder CPU.
+Off: lowest latency, tearing possible. V-Sync: no tearing. Adaptive: V-Sync, but a late frame is shown immediately (needs driver support, otherwise plain V-Sync). Automatically off during fast forward or when the speed is not 100%.|Uit: laagste latentie, tearing mogelijk. V-Sync: geen tearing. Adaptief: V-Sync, maar een te laat frame wordt direct getoond (vereist driverondersteuning, anders gewone V-Sync). Automatisch uit bij vooruitspoelen of als de snelheid niet 100 % is.
+Only memory referenced by this command list is shown; data the game wrote without using it in this frame is not.|Alleen geheugen waarnaar deze opdrachtlijst verwijst wordt getoond; niet de gegevens die het spel schreef zonder ze in dit frame te gebruiken.
 Open|Openen
+Open the graphics editor on the selected layer: click a part of its map and draw in it, change its palette, see the result in the game|De grafische editor op de geselecteerde laag openen: klik op een deel van de kaart en teken, wijzig het palet, zie het resultaat in het spel
+Open the graphics editor on the selected sprite: draw in it, change its palette, see the result in the game|De grafische editor op de geselecteerde sprite openen: teken erin, wijzig het palet, zie het resultaat in het spel
+Outline|Omtrek
+Outline every primitive with its real shape: normal sprite (cyan), scaled (green), distorted (yellow), polygon (orange), polyline (red), line (violet)|Elke primitief met zijn echte vorm omlijnen: normale sprite (cyaan), geschaald (groen), vervormd (geel), polygoon (oranje), polylijn (rood), lijn (violet)
 Overwrite the state of slot %1?|Status in slot %1 overschrijven?
+P1 - A|P1 - A
+P1 - B|P1 - B
+P1 - C|P1 - C
+P1 - D|P1 - D
+P1 - E|P1 - E
+P1 - F|P1 - F
+P1 - G|P1 - G
+P1 - H|P1 - H
+P1 - I|P1 - I
+P1 - J|P1 - J
+P1 - K|P1 - K
+P1 - L|P1 - L
+P1 - M|P1 - M
+P1 - N|P1 - N
+P2 - A|P2 - A
+P2 - B|P2 - B
+P2 - C|P2 - C
+P2 - D|P2 - D
+P2 - E|P2 - E
+P2 - F|P2 - F
+P2 - G|P2 - G
+P2 - H|P2 - H
+P2 - I|P2 - I
+P2 - J|P2 - J
+P2 - K|P2 - K
+P2 - L|P2 - L
+P2 - M|P2 - M
+P2 - N|P2 - N
+Palette 16c|Palet 16c
+Palette 256c|Palet 256c
+Paste|Plakken
 Pause when in the &background|Pauzeren op de &achtergrond
+Pause, then run one frame each time (hold the key to repeat)|Pauzeren en telkens één frame uitvoeren (toets ingedrukt houden om te herhalen)
+Plain text|Platte tekst
+Play an input movie (the game will be reset)|Een invoerfilm afspelen (het spel wordt gereset)
+Playback - frame %1 / %2|Afspelen - frame %1 / %2
+Port %1 data|Gegevens van poort %1
+Port %1: %2|Poort %1: %2
+Presentation :|Weergave:
+Preset :|Voorinstelling:
+Print Club camera (ST-V)|Print Club-camera (ST-V)
 Product number|Productnummer
+Profiling. Cycles counted: %1 (the Debug core runs slower than the Performance core).|Profileren. Getelde cycli: %1 (de Debug-core is trager dan de Performance-core).
+Program Files (*.bin *.cpe);;Binary Files (*.bin);;SN Systems CPE Files (*.cpe);;All Files (*)|Programmabestanden (*.bin *.cpe);;Binaire bestanden (*.bin);;SN Systems CPE-bestanden (*.cpe);;Alle bestanden (*)
+Put back every original sprite, tile and color changed with the graphics editor|Alle met de grafische editor gewijzigde sprites, tegels en kleuren herstellen
+Put every original graphic and color back and forget all %1 edit(s)?|Alle originele graphics en kleuren herstellen en alle %1 bewerking(en) vergeten?
+RAM &watch...|RAM-&bewaking...
+RAM watch|RAM-bewaking
+RGB (5 bits)|RGB (5 bits)
+RGB (8 bits)|RGB (8 bits)
 Raw code = 0x%1|Ruwe code = 0x%1
+Raw word|Ruw woord
+Re&wind enabled|Terug&spoelen ingeschakeld
+Re-import edited map_*.png and palette.png from a dump folder. Only characters / colors that differ from the current state are rewritten; edits are kept every frame.|Bewerkte map_*.png en palette.png uit een dumpmap opnieuw importeren. Alleen tekens / kleuren die van de huidige toestand verschillen worden herschreven; bewerkingen blijven elk frame behouden.
+Read the files again and refresh the list and the parameters.|De bestanden opnieuw lezen en de lijst en parameters vernieuwen.
+Read-&only movie|Film &alleen-lezen
+Reads|Leesacties
+Reads + writes|Lees- + schrijfacties
+Real quad outline (solid) and bounding box before clipping (dashed)|Echte omtrek van de vierhoek (doorgetrokken) en omhullende vóór clipping (gestreept)
+Record an input movie (the game will be reset)|Een invoerfilm opnemen (het spel wordt gereset)
+Recording - frame %1|Opname - frame %1
+Reel Backward|Molen achteruit
+Reel Forward|Molen vooruit
+Reel backward|Molen achteruit
+Reel forward|Molen vooruit
+Reel handle backward (PORT-G counter -)|Molenhendel achteruit (PORT-G-teller -)
+Reel handle forward (PORT-G counter +)|Molenhendel vooruit (PORT-G-teller +)
+Refit the zoom each time the window is resized (off: your zoom is kept)|Zoom opnieuw passend maken bij elke venstergroottewijziging (uit: uw zoom blijft)
+Refresh|Vernieuwen
+Release buttons|Knoppen loslaten
+Reload|Herladen
 Remember the volume of each game|Volume per spel onthouden
+Remove|Verwijderen
 Remove all missing games|Alle ontbrekende spellen verwijderen
 Remove from list|Uit de lijst verwijderen
 Rendering|Weergave
+Replace the inputs from the first selected frame with the copied frames|De invoer vanaf het eerste geselecteerde frame vervangen door de gekopieerde frames
+Reset counters|Tellers resetten
+Reset the game and record every input, to replay the session exactly|Het spel resetten en elke invoer opnemen, om de sessie exact te herhalen
+Reset the game and replay a recorded session|Het spel resetten en een opgenomen sessie afspelen
 Resume where you left off? (auto save of %1)|Verdergaan waar je was gebleven? (automatische opslag van %1)
+Revert all edits|Alle bewerkingen terugdraaien
+Rewind|Terugspoelen
+Rod Down|Hengel omlaag
+Rod Up|Hengel omhoog
+Rod down|Hengel omlaag
+Rod down (AN0 towards 0x00)|Hengel omlaag (AN0 naar 0x00)
+Rod up|Hengel omhoog
+Rod up (AN0 towards 0xFF)|Hengel omhoog (AN0 naar 0xFF)
+Run as fast as the computer allows|Zo snel draaien als de computer toelaat
+Run program (reset, PC = CPE entry point)|Programma uitvoeren (reset, PC = CPE-startpunt)
+Run program (reset, PC = Start Address)|Programma uitvoeren (reset, PC = startadres)
+S&lower|&Langzamer
+SBom Joycard (HC-735)|SBom Joycard (HC-735)
+SBom Joycard (turbo)|SBom Joycard (turbo)
 SERVICE|SERVICE
+SH-2 &profiler|SH-2-&profiler
+SH-2 GDB stub and tracer|SH-2 GDB-stub en tracer
+SH-2 RAM|SH-2-RAM
+SH-2 cycle profiler|SH-2-cyclusprofiler
+SPRITE layer: show the whole VDP1 framebuffer, including the area outside the\ndisplayed screen (dimmed, displayed area outlined). VDP1 FB A/B always show it.|Laag SPRITE: de hele VDP1-framebuffer tonen, inclusief het gebied buiten het\nweergegeven scherm (gedimd, weergegeven gebied omlijnd). VDP1 FB A/B tonen het altijd.
 START 1|START 1
 START 2|START 2
+Saturn Keyboard (JP)|Saturn-toetsenbord (JP)
+Save / load edits...|Bewerkingen opslaan / laden...
 Save state &browser...|&Beheer van opgeslagen statussen...
 Save states|Opgeslagen statussen
+Save the edits: edit pack (.kmod), patched disc image, BPS or IPS patch|De bewerkingen opslaan: bewerkingspakket (.kmod), gepatchte disc-image, BPS- of IPS-patch
+Save the watch list|De bewakingslijst opslaan
+Save...|Opslaan...
+Saved: |Opgeslagen: 
 Scan a ST-V folder...|Een ST-V-map doorzoeken...
 Scan a disc folder...|Een schijfmap doorzoeken...
 Scanning...|Bezig met zoeken...
 Screenshot saved: %1|Schermafbeelding opgeslagen: %1
+Script running: %1|Actief script: %1
 Search (title or product number)|Zoeken (titel of productnummer)
+Select output folder for VDP2 layers|Selecteer de uitvoermap voor VDP2-lagen
+Select the "SH2 Debug" core in Settings > Advanced, then restart the emulation: the other cores have no per-instruction hook.|Selecteer de core "SH2 Debug" in Instellingen > Geavanceerd en herstart de emulatie: de andere cores hebben geen hook per instructie.
+Select the VDP2 dump folder|Selecteer de VDP2-dumpmap
+Self %|Zelf %
+Self cycles|Eigen cycli
+Shader presets (*.kfx *.glsl);;All files (*)|Shadervoorinstellingen (*.kfx *.glsl);;Alle bestanden (*)
+Share of the 512 KB of VDP1 VRAM covered by command tables, textures, Gouraud tables and color tables used by the list (overlaps counted once)|Deel van de 512 KB VDP1-VRAM dat door opdrachttabellen, texturen, Gouraud- en kleurtabellen van de lijst wordt gebruikt (overlappingen eenmaal geteld)
+Shortcut: Backspace (Tools > Rewind). Not available while an input movie is loaded. The backup memory is not rewound. The buffer is emptied when the game restarts.|Sneltoets: Backspace (Extra > Terugspoelen). Niet beschikbaar zolang een invoerfilm geladen is. Het backupgeheugen wordt niet teruggespoeld. De buffer wordt geleegd als het spel herstart.
 Show every command of the list assembled at its screen position; click a sprite to select its command|Alle commando's van de lijst samengesteld op hun schermpositie tonen; klik op een sprite om het commando te kiezen
+Show frame, lag and &input on screen|Frame, lag en &invoer op het scherm tonen
+Show or hide this kind of block|Dit soort blok tonen of verbergen
+Show the pink frame around the texture extent|Het roze kader rond de textuuromvang tonen
+Show transparent texels with their color instead of the checkerboard|Transparante texels met hun kleur tonen in plaats van het dambord
+Show where the command tables, textures, Gouraud tables and color tables of this list sit in VDP1 VRAM: position, size and order|Tonen waar opdrachttabellen, texturen, Gouraud- en kleurtabellen van deze lijst in VDP1-VRAM staan: positie, grootte en volgorde
 Silence|Stilte
+Skip &FMV (Yatterman Plus)|&FMV overslaan (Yatterman Plus)
+Skip &lag frames when advancing|&Lagframes overslaan bij vooruitgaan
+Skip the cartoon scene being played (ST-V Yatterman Plus only)|De lopende tekenfilmscène overslaan (alleen ST-V Yatterman Plus)
+Slave SH-2|Slave-SH-2
+Sound RAM|Geluids-RAM
+Sound RAM, SH-2 RAM, bus and DMA load|Geluids-RAM, SH-2-RAM, bus- en DMA-belasting
 Sound muted|Geluid gedempt
 Sound on|Geluid aan
+Source:|Bron:
 Source: VRAM captured at draw start|Bron: VRAM vastgelegd bij start van het tekenen
 Source: live VRAM (Next frame captures the drawn list)|Bron: actuele VRAM (Volgende frame legt de getekende lijst vast)
+Sport Fishing 2 (rod)|Sport Fishing 2 (hengel)
+Sport Fishing 2 (sfish2 / sfish2j) : fishing rod and cabinet controls. The rod angle is read by the game on PORT-AD channel 0 and the reel handle on PORT-G counter 1; the keys below move them.|Sport Fishing 2 (sfish2 / sfish2j): hengel en kastbediening. Het spel leest de hengelhoek op PORT-AD kanaal 0 en de molenhendel op PORT-G teller 1; de toetsen hieronder bewegen ze.
+Sport Fishing 2 Configuration|Configuratie Sport Fishing 2
 Start 1|Start 1
 Start 2|Start 2
+Start a game before recording an input movie.|Start een spel voordat u een invoerfilm opneemt.
 Start a game first.|Start eerst een spel.
+Start the emulation first.|Start eerst de emulatie.
+Start the game of the movie before playing it.|Start het spel van de film voordat u hem afspeelt.
 State load undone|Laden ongedaan gemaakt
+Stopped. Cycles counted: %1.|Gestopt. Getelde cycli: %1.
+Symbol|Symbool
+Symbol (start)|Symbool (begin)
+TAS / Input &movie|TAS / Invoer&film
+TCP port|TCP-poort
 TEST|TEST
 TRACKBALL|TRACKBALL
+Tables and data used by the active layers (from the Debug tab)|Tabellen en gegevens gebruikt door de actieve lagen (van het tabblad Debug)
+The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|De SH-2-debugger toont functienamen en bronregels door addr2line (sh-elf-addr2line uit de Saturn-toolchain) op het ELF-bestand van het spel uit te voeren. Kies hier het ELF-bestand, of laat leeg om <image name>.elf naast de geladen image (of in de submap build) te gebruiken.
+The address must be a hexadecimal number (for example 060FFC00).|Het adres moet een hexadecimaal getal zijn (bijvoorbeeld 060FFC00).
+The buffer never uses more than this, the oldest captures are dropped first|De buffer gebruikt nooit meer dan dit; de oudste vastleggingen vervallen eerst
+The cheat file is truncated or corrupted|Het cheatbestand is afgebroken of beschadigd
+The emulation is not started.|De emulatie is niet gestart.
+The emulator waits until the display has taken each frame, so the graphics driver cannot queue frames ahead. Lowers input lag; may cost speed on slow GPUs.|De emulator wacht tot het scherm elk frame heeft overgenomen, zodat het grafische stuurprogramma geen frames vooruit kan zetten. Verlaagt de invoervertraging; kan snelheid kosten op trage GPU's.
+The movie was not recorded in the same conditions, the replay may diverge:|De film is niet onder dezelfde omstandigheden opgenomen, het afspelen kan afwijken:
+The picture has changes that were not applied to the game. Discard them?|De afbeelding heeft wijzigingen die niet op het spel zijn toegepast. Verwerpen?
+The previous state could not be restored, reset the emulation.|De vorige toestand kon niet worden hersteld, reset de emulatie.
+This CPE file has no entry point: uncheck the run option to only load it.|Dit CPE-bestand heeft geen startpunt: vink de uitvoeroptie uit om het alleen te laden.
+This is not a Kronos cheat file|Dit is geen Kronos-cheatbestand
 Title|Titel
+Total cycles|Totaal cycli
+Trace file|Tracebestand
+Trace options|Traceopties
+Translucent fill of the area covered by the quad|Doorschijnende vulling van het gebied dat de vierhoek bedekt
 Turbo|Turbo
+Twin Stick (HSS-0151)|Twin Stick (HSS-0151)
+Twin Stick (Virtual-On)|Twin Stick (Virtual-On)
+Unable to load file|Kan bestand niet laden
+Unable to read %1: %2|Kan %1 niet lezen: %2
+Unchecked: the emulation stops on the edited frame|Uitgevinkt: de emulatie stopt op het bewerkte frame
+Used by the ST-V Print Club games (pclub*, pclb*, prc*) instead of the booth camera. Automatic takes the first camera found.|Gebruikt door de ST-V Print Club-spellen (pclub*, pclb*, prc*) in plaats van de camera van de kast. Automatisch neemt de eerste gevonden camera.
+Used when the video filter is "User shader (preset)". Presets are .kfx (several passes) or .glsl (one pass) files of the shaders folder, in the data folder or next to the program.|Gebruikt wanneer het videofilter "Gebruikersshader (voorinstelling)" is. Voorinstellingen zijn .kfx- (meerdere passes) of .glsl-bestanden (één pass) in de map shaders, in de gegevensmap of naast het programma.
+User shader|Gebruikersshader
 VDP1 Frame Preview|VDP1-framevoorbeeld
+VDP1 VRAM Map|VDP1-VRAM-kaart
+VDP1 framebuffer not available with this video renderer\n(only the compute-shader renderer exposes FB A/B).|VDP1-framebuffer niet beschikbaar met deze videorenderer\n(alleen de compute-shader-renderer biedt FB A/B).
+VDP1 load: %1 % estimated (%2 / %3 cycles, %4 field(s)), emulator model %5 %|VDP1-belasting: %1 % geschat (%2 / %3 cycli, %4 veld(en)), emulatormodel %5 %
+VDP1 word|VDP1-woord
+VDP2 CRAM|VDP2-CRAM
+VDP2 VRAM|VDP2-VRAM
+VRAM Map...|VRAM-kaart...
+VRAM referenced by this command list: %p% of 512 KB|VRAM waarnaar deze opdrachtlijst verwijst: %p% van 512 KB
+Vertices A B C D (as written in the command) and command number / address|Hoekpunten A B C D (zoals in de opdracht) en opdrachtnummer / adres
+View:|Beeld:
 Volume +1|Volume +1
 Volume -1|Volume -1
 Volume down|Volume omlaag
 Volume up|Volume omhoog
+Warnings|Waarschuwingen
+Watch memory addresses while the game runs|Geheugenadressen bewaken terwijl het spel draait
+Webcam|Webcam
+What the current command list references in the 512 KB of VDP1 VRAM.|Waarnaar de huidige opdrachtlijst verwijst in de 512 KB VDP1-VRAM.
+Wheel: zoom at the cursor (Shift = fine). Middle or right button drag: pan. Click: select the command under the cursor.|Wiel: zoom op de cursor (Shift = fijn). Slepen met middelste of rechterknop: verschuiven. Klik: de opdracht onder de cursor selecteren.
+Where the memory goes and how busy the buses are. Step through a frame to watch the activity build up.|Waar het geheugen heen gaat en hoe druk de bussen zijn. Stap door een frame om de activiteit te zien opbouwen.
+Write an SH-2 / bus trace|Een SH-2-/bustrace schrijven
+Writes|Schrijfacties
+Writes every instruction executed by both SH-2 to a text file. Forces the slower SH-2 debug interpreter. Compare two traces with tools/tracediff.py.|Schrijft elke door beide SH-2 uitgevoerde instructie naar een tekstbestand. Dwingt de tragere SH-2-debuginterpreter af. Vergelijk twee traces met tools/tracediff.py.
+Yatterman Plus: left medal entry|Yatterman Plus: medaille-inworp links
+Yatterman Plus: right medal entry|Yatterman Plus: medaille-inworp rechts
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK opent de debugger. Negeren hervat de emulatie en de registers gaan verloren.
   Offset (hex):|  Offset (hex):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - lijst vol, latere samples worden niet weergegeven
@@ -1027,10 +1432,31 @@ You don't know the real value|Je kent de echte waarde niet
 Youtube Channel|Youtube-kanaal
 addr2line Executable|Programma addr2line
 addr2line utility is not configured properly, source not available.|Het programma addr2line is niet goed ingesteld, broncode niet beschikbaar.
+bitmap|bitmap
+can't read the file|kan het bestand niet lezen
+cell|cel
+color offset (CLOFEN) on|kleuroffset (CLOFEN) aan
+differs from the display|verschilt van de weergave
 http://www.emu-compatibility.com/yabause/index.php?lang=uk|http://www.emu-compatibility.com/yabause/index.php?lang=uk
 http://www.monkeystudio.org|http://www.monkeystudio.org
+invalid|ongeldig
+invalid or truncated CPE file|ongeldig of afgebroken CPE-bestand
+layer is disabled|laag is uitgeschakeld
+matches the display|komt overeen met de weergave
 nanovg OSD Interface|nanovg OSD-interface
 no memory selected|geen geheugen geselecteerd
+normal shadow|normale schaduw
+not enough memory|niet genoeg geheugen
+n°%1, color %2|nr. %1, kleur %2
+off|uit
+on|aan
+or rendering differs from the source|of de rendering verschilt van de bron
+prio|prio
+register or text (e.g. CYC, BGON, NBG1)|register of tekst (bv. CYC, BGON, NBG1)
+selected|geselecteerd
+size differs from the current map|grootte verschilt van de huidige kaart
+size differs from the current palette|grootte verschilt van het huidige palet
+the CPE file has no entry point|het CPE-bestand heeft geen startpunt
 toolBar|Hulpmiddelbalk
 6Player multitap connected|6Player-multitap aangesloten
 Aspect ratio|Beeldverhouding
@@ -1097,3 +1523,7 @@ PLAYER 2 PANEL|SPELER 2 PANEEL
 PAUSE|PAUZE
 micrombc only|micrombc alleen
 patocar / skychal / supgoal / techbowl only|patocar / skychal / supgoal / techbowl alleen
+transparent|transparant
+transparent (color 0)|transparant (kleur 0)
+transparent dot (word 0)|transparant punt (woord 0)
+unreadable image|onleesbare afbeelding

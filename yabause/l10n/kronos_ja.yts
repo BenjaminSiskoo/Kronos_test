@@ -1,82 +1,487 @@
+   lag %1   re-records %2   snapshots %3|   ラグ %1   再録画 %2   スナップショット %3
+  Jump to:|  ジャンプ先:
+ MB| MB
+ OVERRUN| 超過
+ frames| フレーム
+ s| 秒
+%|%
+%1 (not connected)|%1（未接続）
 %1 / %2 transparent pixels|透明ピクセル %1 / %2
 %1 ST-V games found, %2 added.|ST-Vゲームを%1本検出、%2本追加しました。
+%1 character(s)/row(s) changed, %2 conflict(s), %3 dot(s) mapped to the nearest palette color, %4 block(s) still different from your image|%1 キャラクタ/行を変更、競合 %2 件、%3 ドットを最も近いパレット色に割り当て、%4 ブロックはまだ画像と異なります
+%1 color(s) changed|%1 色を変更しました
 %1 disc images found, %2 added.|ディスクイメージを%1件検出、%2件追加しました。
+%1 file(s) written to:\n%2|%1 個のファイルを書き込みました:\n%2
+%1 line(s)|%1 行
 %1 x %2 px|%1 x %2 px
 %1 x %2 px (system clipping)|%1 x %2 px (システムクリッピング)
+&Fast forward|早送り(&F)
+&Faster|速くする(&F)
+&Graphics Editor (VDP1/VDP2)|グラフィックエディタ (VDP1/VDP2)(&G)
+&Lua scripts|Lua スクリプト(&L)
+&Play input movie...|入力ムービーを再生(&P)...
 &Recent games|最近のゲーム(&R)
+&Record input movie...|入力ムービーを録画(&R)...
+&Rewind|巻き戻し(&R)
+&Stop input movie|入力ムービーを停止(&S)
+&Text Editor (translation)|テキストエディタ（翻訳）(&T)
 &Undo last state load|直前のステートロードを元に戻す(&U)
 (after the 2nd end code of the line)|(ラインの2つ目のエンドコード以降)
 (boost)|(増幅)
 (empty)|(なし)
 (end code)|(エンドコード)
 (file missing)|(ファイルがありません)
+(none)|（なし）
+(the movie file can't be written: read-only)|（ムービーファイルに書き込めません: 読み取り専用）
+(top level)|（最上位）
 (transparent code)|(透明コード)
+1 (special color calculation)|1（特殊カラー演算）
+16c palette %1 color %2 / 256c palette %3 color %4|16色パレット %1 色 %2 / 256色パレット %3 色 %4
+16c palette %1, color %2|16色パレット %1、色 %2
+2048c (no palette), color %1|2048色（パレットなし）、色 %1
+256-byte block|256 バイトブロック
+256c palette %1, color %2|256色パレット %1、色 %2
+<b>Same color</b> (%1): |<b>同じ色</b>（%1）: 
+<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Polyline</span> · <span style=" color:#B45A00;">Line</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalid</span><br>Color calc: SH Shadow · HL Half-luminance · HT Half-transparency · G Gouraud · G+HL · G+HT · CC5! prohibited · <b>bold</b> = MSB On · Mesh|<span style=" color:darkgreen;">スプライト</span> · <span style=" color:blue;">ポリゴン</span> · <span style=" color:darkcyan;">ポリライン</span> · <span style=" color:#B45A00;">ライン</span> · <span style=" color:gray;">クリップ/ローカル</span> · <span style=" color:red;">無効</span><br>カラー演算: SH シャドウ · HL 半輝度 · HT 半透明 · G グーロー · G+HL · G+HT · CC5! 禁止 · <b>太字</b> = MSB On · Mesh
 A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|ゲーム中にツールバーやショートカットで変更した音量は、そのゲームにのみ保存されます。
+Accept connections from other machines|他のマシンからの接続を許可する
+Active layers, grouped by topic. Warnings explain why a layer that is on is not drawn.|有効なレイヤー（項目別）。警告は、有効なレイヤーが描画されない理由を示します。
+Actual size (one VDP1 pixel = one screen pixel)|実寸（VDP1 の 1 ピクセル = 画面の 1 ピクセル）
+Add a watch|ウォッチを追加
+Add...|追加...
+After an edit, come back to the frame I was on|編集後、元のフレームに戻る
+All|すべて
+All shapes|すべての図形
+Applied the next time the emulation starts. Options given on the command line (--gdb, --trace) take precedence over these settings. See the Debugging sections of the readme.|次回のエミュレーション開始時に適用されます。コマンドラインのオプション（--gdb、--trace）が優先されます。readme のデバッグの項を参照してください。
+Approximation: color calculation, Gouraud, mesh and user clipping drawn; HSS and MON ignored|近似: カラー演算、グーロー、メッシュ、ユーザークリッピングを描画。HSS と MON は無視
 Approximation: no color calculation, mesh or user clipping|近似表示: 色演算、メッシュ、ユーザークリッピングは未反映
+Areas|領域
+Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)|リストが次のテーブルに進まない場合のコマンドテーブル間の矢印: ASSIGN（灰）、CALL（緑）、RETURN（赤）
 Arrows: ±1   PgUp/PgDn: ±10|矢印: ±1   PgUp/PgDn: ±10
 Auto save|オートセーブ
-Auto save on e&xit or game change, offer to resume|終了時にオートセーブし、再開を確認する(&E)
+Auto save on e&xit or game change, offer to resume|終了時やゲーム切替時に自動保存し、再開を提案(&X)
+Auto-fit|自動フィット
+Automatic (first camera)|自動（最初のカメラ）
+Automatic: <image name>.elf next to the image|自動: イメージと同じ場所の <image name>.elf
+Back jumps taken|実行された後方ジャンプ
+Bill detailed model|Bill の詳細モデル
+Blocks|ブロック
+Browse...|参照...
+Buffer length|バッファの長さ
+Buses / DMA|バス / DMA
+Bytes sent by the peripheral of port %1 (hexadecimal)|ポート %1 の周辺機器が送ったバイト（16 進）
+CABINET|筐体
 CD audio level|CD音声レベル
+CRAM changed during the frame|フレーム中に CRAM が変更されました
+CRAOF of|CRAOF:
+CSV files (*.csv)|CSV ファイル (*.csv)
+Calls|呼び出し
+Camera of the Print Club video board. It is only used while a Print Club game runs; without a camera the board shows a test pattern.|Print Club ビデオボードのカメラ。Print Club ゲームの実行中のみ使用します。カメラがない場合はテストパターンを表示します。
 Can't create the screenshots folder: %1|スクリーンショット用フォルダーを作成できません: %1
+Can't load the program %1: %2.|プログラム %1 を読み込めません: %2。
+Can't read the file.|ファイルを読み込めません。
+Capture every|キャプチャ間隔
+Chacker|Chacker
+Changing disc while a game runs needs a BIOS file.|ゲーム実行中のディスク交換には BIOS ファイルが必要です。
+Checked: loading a save state keeps the movie and plays it from that frame. Unchecked: loading a save state resumes the recording from that frame (re-record)|オン: ステートを読み込むとムービーを保持し、そのフレームから再生します。オフ: ステートを読み込むとそのフレームから録画を再開します（再録画）
+Choose a Lua script|Lua スクリプトを選択
 Choose a cover image|カバー画像を選択
 Choose a folder of disc images|ディスクイメージのフォルダーを選択
+Choose a shader preset|シェーダープリセットを選択
 Choose cover...|カバーを選択...
+Choose the ELF file of the game|ゲームの ELF ファイルを選択
+Choose the SH-2 trace file|SH-2 トレースファイルを選択
 Choose the ST-V ROM folder (with stvbios.zip)|ST-V ROMフォルダーを選択(stvbios.zipを含む)
+Choose the link map|リンクマップを選択
+Clean Button|クリーンボタン
 Clear list|一覧を消去
 Clear the whole game library? No file is deleted.|ゲームライブラリをすべて消去しますか？ファイルは削除されません。
+Click a control, then press the key or button to assign. Esc cancels.|操作項目をクリックしてから、割り当てるキーまたはボタンを押してください。Esc で取り消し。
+Color 0 of a 16 and a 256 color palette: transparent dot code when TPON=0.|16 色および 256 色パレットの色 0: TPON=0 のとき透明ドットコード。
+Color 0 of a 16 color palette: transparent dot code when TPON=0.|16 色パレットの色 0: TPON=0 のとき透明ドットコード。
+Color RAM mode %1 (%2) — %3 entries of %4 bytes|カラー RAM モード %1（%2）— %4 バイトのエントリが %3 個
+Color blocks from green to red by the estimated cycles of the commands that use them (needs a captured frame)|ブロックを使用するコマンドの推定サイクルに応じて緑から赤に色分けする（キャプチャしたフレームが必要）
+Color by cost|コストで色分け
+Command|コマンド
 Command #%1 at 0x%2: %3|コマンド #%1 (0x%2): %3
+Compile errors are written to the log.|コンパイルエラーはログに書き込まれます。
+Content (non-zero words)|内容（非ゼロワード）
+Copy|コピー
+Could not save |保存できませんでした 
 Couldn't delete %1|%1を削除できません
+Couldn't go back in the movie.|ムービーを戻れませんでした。
+Couldn't modify the movie.|ムービーを変更できませんでした。
+Couldn't open the watch list.|ウォッチリストを開けませんでした。
+Couldn't play the input movie.|入力ムービーを再生できませんでした。
+Couldn't read the disc: %1|ディスクを読み込めませんでした: %1
+Couldn't record the input movie.|入力ムービーを録画できませんでした。
 Couldn't undo the state load|ロードを元に戻せませんでした
+Couldn't write the watch list.|ウォッチリストを書き込めませんでした。
+Count accesses|アクセスを数える
+Counters are off by default. Tick this, then let the game run or step with the bar above: they keep accumulating until reset.|カウンタは初期状態でオフです。チェックを入れてゲームを動かすか上のバーでステップ実行してください。リセットするまで累積します。
 Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+ホイールで拡大縮小、スプライトのクリックでコマンドを選択
+Cycles|サイクル
+Cycles / back jump|サイクル / 後方ジャンプ
+Cycles in range|範囲内のサイクル
+DESYNC at frame %1|フレーム %1 で非同期
+DMA / other|DMA / その他
 Decibel volume curve|デシベル音量カーブ
+Default values|初期値
+Default: local connections only (127.0.0.1). GDB gives full access to the memory: use it on a trusted network only.|初期設定: ローカル接続のみ (127.0.0.1)。GDB はメモリに完全アクセスできます。信頼できるネットワークでのみ使用してください。
+Delete frames|フレームを削除
 Delete this save state?\n%1|このステートを削除しますか？\n%1
+Directions and buttons: P1 JAMMA controls (menus).|方向とボタン: 1P の JAMMA 操作（メニュー）。
+Door Open|ドア開
+Dump all layers|全レイヤーを出力
+Dump all layers...|全レイヤーを出力...
+ELF file|ELF ファイル
+ELF file not found:\n%1\n\nCheck Settings > Debug > ELF file.|ELF ファイルが見つかりません:\n%1\n\n設定 > デバッグ > ELF ファイル を確認してください。
+ELF file used by the SH-2 debugger to show function names and source lines (addr2line). Leave empty to look for <image name>.elf next to the loaded image, then in its build subfolder.|SH-2 デバッガが関数名とソース行の表示に使う ELF ファイル (addr2line)。空欄の場合、読み込んだイメージと同じ場所の <image name>.elf、次に build サブフォルダを探します。
+ELF files (*.elf *.ELF);;All files (*)|ELF ファイル (*.elf *.ELF);;すべてのファイル (*)
+Each row is 8 KB, 1 pixel = 8 bytes. Ctrl+wheel to zoom, click a block to select its command.|1 行は 8 KB、1 ピクセル = 8 バイト。Ctrl+ホイールで拡大縮小、ブロックをクリックするとコマンドを選択します。
+Edit a watch|ウォッチを編集
+Edit in Graphics Editor...|グラフィックエディタで編集...
+Edit the inputs of the movie frame by frame|ムービーの入力をフレームごとに編集
+Edit the sprites and backgrounds of the running game|実行中のゲームのスプライトと背景を編集
+Edit...|編集...
+Edited behind the current frame|現在のフレームより前を編集しました
 Empty|空き
+Emulation s&peed|エミュレーション速度(&P)
+Enable rewind|巻き戻しを有効にする
+Enable the GDB stub for both SH-2|両方の SH-2 で GDB スタブを有効にする
+Executions|実行回数
+Export CSV...|CSV を書き出し...
+Export PNG...|PNG を書き出し...
+Export VRAM map|VRAM マップを書き出し
+Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|各レイヤー（NBG0-3、RBG0-1、SPRITE）を画面表示のまま、さらに各 NBG / RBG の全マップとカラー RAM パレットを PNG ファイルに書き出す
+Export the profile|プロファイルを書き出し
+FISHING ROD|釣り竿
+Failed:|失敗:
+Field|フィールド
 File not found: %1|ファイルが見つかりません: %1
+Fill|塗りつぶし
+Filter:|フィルタ:
+Find the texts of the game on its disc, translate them with a character table and patch the image|ディスク上のゲームテキストを探し、文字テーブルで翻訳してイメージにパッチを当てる
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|小音量でより細かく調整します(100 %未満は1段階0.5 dB)。オフ: リニア。
+Fit|フィット
+Fit the whole image in the window|画像全体をウィンドウに合わせる
+Follow the current frame|現在のフレームを追従
+Frame|フレーム
+Frame %1 - lag %2|フレーム %1 - ラグ %2
+Frame &advance|コマ送り(&A)
 Frame Preview...|フレームプレビュー...
+Frame advance|コマ送り
+Frame advance goes on until a frame where the game reads the controllers|コマ送りはゲームがコントローラを読むフレームまで進みます
+Full framebuffer|フレームバッファ全体
 Fully transparent texture (every pixel is a transparent or end code)|完全に透明なテクスチャ(全ピクセルが透明コードまたはエンドコード)
+Function|関数
+Functions|関数
 Game &library...|ゲームライブラリ(&L)...
 Game library|ゲームライブラリ
 Global level. Above 100 % the sound is amplified, with a soft clipper.|全体の音量。100 %を超えるとソフトクリップ付きで増幅します。
+Go back in time (hold the key to keep going back). Disabled while an input movie is loaded|時間を戻す（キーを押し続けると戻り続けます）。入力ムービー読み込み中は無効
+Go to selected frame|選択フレームへ移動
+Going back starts from the nearest snapshot instead of the beginning of the movie. Uncheck it if a replay from a snapshot desynchronises.|戻るときはムービー先頭ではなく最寄りのスナップショットから開始します。スナップショットからの再生がずれる場合はオフにしてください。
+Going back...|戻っています...
+Graphics Editor|グラフィックエディタ
+Grey corner: color 0 of a 16 color palette, magenta: of a 256 color palette (transparent when TPON=0). White frame: selection, yellow dashes: same color. N0..SPR: start of the layer's Color RAM offset (CRAOF).|灰色の角: 16 色パレットの色 0、マゼンタ: 256 色パレットの色 0（TPON=0 で透明）。白枠: 選択、黄色の破線: 同じ色。N0..SPR: レイヤーのカラー RAM オフセット (CRAOF) の開始。
+Hex|16進
+Hold = move, release = back to the centre. Up/down direction is a hypothesis, swap the keys if it feels inverted.|押している間移動、離すと中央に戻ります。上下の向きは推定です。逆に感じる場合はキーを入れ替えてください。
+Hotspots|ホットスポット
+Hover a color|色にカーソルを合わせる
+Hover a color to inspect it, click to select it.|色にカーソルを合わせると確認、クリックで選択。
+How far back you can go|どこまで戻れるか
+How finished frames are shown on your display. This is separate from "Enable vertical synchronization" (General page), which keeps the emulation at the console frame rate.|完成したフレームの画面への表示方法。コンソールのフレームレートを保つ「垂直同期を有効にする」（一般ページ）とは別の設定です。
 Images (*.png *.jpg *.jpeg *.bmp)|画像 (*.png *.jpg *.jpeg *.bmp)
+Import edited layers|編集したレイヤーを取り込む
+Import edited layers...|編集したレイヤーを取り込む...
+Input &editor...|入力エディタ(&E)...
+Input editor|入力エディタ
+Insert &next disc|次のディスクを入れる(&N)
+Insert empty frames before the first selected frame, or at the end of the movie when nothing is selected|最初の選択フレームの前、未選択の場合はムービーの末尾に空フレームを挿入
+Insert frames|フレームを挿入
+Insert frames...|フレームを挿入...
+Insert this disc?\n%1|このディスクを入れますか?\n%1
+Instruction address|命令アドレス
+Invalid End Address|終了アドレスが無効です
+Invalid Start Address|開始アドレスが無効です
+Invalid or truncated CPE file.|CPE ファイルが無効か、途中で切れています。
+Jump|ジャンプ
+Jump arrows|ジャンプ矢印
+Keep a buffer of the last seconds of emulation in memory (length and precision: Settings > Debug > Rewind)|直近数秒のエミュレーションをメモリに保持する（長さと精度: 設定 > デバッグ > 巻き戻し）
+Keep a snapshot every|スナップショット間隔
+Keeps the emulation at the console frame rate (59.94 Hz NTSC, 50 Hz PAL). When off, the emulator runs as fast as it can with automatic frame skip. How frames are shown on your display is chosen on the Video page (Presentation).|エミュレーションをコンソールのフレームレート（NTSC 59.94 Hz、PAL 50 Hz）に保ちます。オフでは自動フレームスキップで最高速になります。表示方法はビデオページで選びます。
+Keeps the last seconds of emulation in memory. Go back with Tools > Rewind (Backspace, hold to keep going back). Costs some CPU time; off by default.|直近数秒をメモリに保持します。ツール > 巻き戻し（Backspace、押し続けると継続）で戻ります。CPU を少し使います。初期状態はオフ。
+Kronos input movie (*.ymv)|Kronos 入力ムービー (*.ymv)
+Kronos was built without camera support (openpnp-capture).|Kronos はカメラ対応 (openpnp-capture) なしでビルドされています。
+Kronos watch list (*.wch)|Kronos ウォッチリスト (*.wch)
+Label|ラベル
+Label:|ラベル:
+Labels|ラベル
+Lag frame: the game did not read the controllers|ラグフレーム: ゲームがコントローラを読みませんでした
 Last played|最近プレイした順
+Link map: %1 (%2 symbols, %3 input sections)|リンクマップ: %1（シンボル %2、入力セクション %3）
+Link maps (*.map *.txt);;All files (*)|リンクマップ (*.map *.txt);;すべてのファイル (*)
+Listens on a TCP port; the emulation halts when GDB connects (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Forces the slower SH-2 debug interpreter.|TCP ポートで待ち受け、GDB が接続するとエミュレーションを停止します（set architecture sh2、set endian big、target remote 127.0.0.1:PORT）。低速な SH-2 デバッグインタプリタを使います。
+Load .map...|.map を読み込み...
+Load / Reload|読み込み / 再読み込み
+Load a watch list|ウォッチリストを読み込む
+Load...|読み込み...
+Loading %1 at the next frame...|次のフレームで %1 を読み込みます...
+Look for cameras again|カメラを再検索
+Loop end|ループ終了
+Loop start|ループ開始
+Loops|ループ
+Low latency presentation (wait for the display, V-Sync modes only)|低遅延表示（ディスプレイを待つ、垂直同期モードのみ）
 Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|サウンドチップでミックスする前にCD音声を下げます。実機の動作ではありません。元のバランスは100 %です。
+Lua script (.lua)|Lua スクリプト (.lua)
+Lua script console|Lua スクリプトコンソール
+Lua scripts (*.lua);;All files (*)|Lua スクリプト (*.lua);;すべてのファイル (*)
+M&68K|M68K(&6)
+MSB|MSB
+MULTICART|MULTICART
+Make Kronos charge the detailed cost model (orange bars) instead of its surface model, so the blue line follows the bars. This changes emulated VDP1 timing and can change game behaviour. Stays on after closing this window until Kronos restarts.|面積モデルの代わりに詳細コストモデル（橙の棒）を Kronos に適用し、青線が棒に追従するようにします。VDP1 のタイミングが変わり、ゲームの動作が変わることがあります。このウィンドウを閉じても Kronos を再起動するまで有効です。
+Master SH-2|マスター SH-2
+Medal Left|左メダル
+Medal Right|右メダル
+Memory & Bus Usage|メモリとバスの使用状況
+Memory && Bus Usage...|メモリとバスの使用状況...
+Memory area|メモリ領域
+Memory limit|メモリ上限
+Mixes the left and right channels together and sends the result to both. For games whose sounds are all panned to one side. Off by default.|左右チャンネルを混ぜて両方に出力します。音がすべて片側に寄るゲーム向け。初期状態はオフ。
+Mono downmix (L+R)|モノラルダウンミックス (L+R)
 Mute during fast forward|早送り中はミュート
 Mute sound|ミュート
 Mute when the window is in the background|ウィンドウが背面のときはミュート
 Muted|ミュート中
+NetLink Keyboard (US)|NetLink キーボード (US)
+No layer produced any output (all layers disabled?).|どのレイヤーも出力がありません（全レイヤー無効?）。
+No link map loaded: functions are shown by address only.|リンクマップ未読み込み: 関数はアドレスのみで表示されます。
+No map_*.png or palette.png found in this folder.|このフォルダに map_*.png も palette.png もありません。
+No movie: record or play an input movie (Tools > TAS / Input movie) to edit it.|ムービーなし: 入力ムービーを録画または再生すると（ツール > TAS / 入力ムービー）編集できます。
+No other disc of this game was found.|このゲームの別のディスクが見つかりません。
+No other entry has this color.|この色を持つ項目は他にありません。
+No preset selected.|プリセットが選択されていません。
+No script running. A script is loaded or stopped at the next emulated frame, so the emulation must be running (not paused).|実行中のスクリプトはありません。読み込みと停止は次のエミュレーションフレームで行われるため、エミュレーションが実行中（一時停止でない）である必要があります。
+No symbol found in %1 (expected a GNU ld map: -Wl,-Map=file.map).|%1 にシンボルがありません（GNU ld のマップが必要: -Wl,-Map=file.map）。
 No thumbnail|サムネイルなし
+None (test pattern)|なし（テストパターン）
+Not enough memory to load the file.|ファイルを読み込むメモリが足りません。
 Nothing to draw|描画するものがありません
+Number of empty frames to add at the end of the movie:|ムービー末尾に追加する空フレーム数:
+Number of empty frames to insert before frame %1:|フレーム %1 の前に挿入する空フレーム数:
+Number of frames between two captures. A step back goes back this many frames: 1 is the most precise, larger values use less CPU.|キャプチャ間のフレーム数。1 回戻るとこの数だけ戻ります。1 が最も正確で、大きい値は CPU 負荷が下がります。
+Off: lowest latency, tearing possible. V-Sync: no tearing. Adaptive: V-Sync, but a late frame is shown immediately (needs driver support, otherwise plain V-Sync). Automatically off during fast forward or when the speed is not 100%.|オフ: 最小遅延、ティアリングの可能性。垂直同期: ティアリングなし。適応: 垂直同期だが遅れたフレームは即表示（ドライバ対応が必要）。早送り中や速度が 100% 以外では自動的にオフ。
+Only memory referenced by this command list is shown; data the game wrote without using it in this frame is not.|このコマンドリストが参照するメモリのみ表示します。このフレームで使われない書き込みデータは表示されません。
 Open|開く
+Open the graphics editor on the selected layer: click a part of its map and draw in it, change its palette, see the result in the game|選択レイヤーでグラフィックエディタを開く: マップの一部をクリックして描き、パレットを変え、ゲームで結果を確認
+Open the graphics editor on the selected sprite: draw in it, change its palette, see the result in the game|選択スプライトでグラフィックエディタを開く: 描き込み、パレットを変え、ゲームで結果を確認
+Outline|輪郭
+Outline every primitive with its real shape: normal sprite (cyan), scaled (green), distorted (yellow), polygon (orange), polyline (red), line (violet)|各プリミティブを実際の形で縁取り: 通常スプライト（水色）、拡大縮小（緑）、変形（黄）、ポリゴン（橙）、ポリライン（赤）、ライン（紫）
 Overwrite the state of slot %1?|スロット%1のステートを上書きしますか？
+P1 - A|P1 - A
+P1 - B|P1 - B
+P1 - C|P1 - C
+P1 - D|P1 - D
+P1 - E|P1 - E
+P1 - F|P1 - F
+P1 - G|P1 - G
+P1 - H|P1 - H
+P1 - I|P1 - I
+P1 - J|P1 - J
+P1 - K|P1 - K
+P1 - L|P1 - L
+P1 - M|P1 - M
+P1 - N|P1 - N
+P2 - A|P2 - A
+P2 - B|P2 - B
+P2 - C|P2 - C
+P2 - D|P2 - D
+P2 - E|P2 - E
+P2 - F|P2 - F
+P2 - G|P2 - G
+P2 - H|P2 - H
+P2 - I|P2 - I
+P2 - J|P2 - J
+P2 - K|P2 - K
+P2 - L|P2 - L
+P2 - M|P2 - M
+P2 - N|P2 - N
+Palette 16c|16色パレット
+Palette 256c|256色パレット
+Paste|貼り付け
 Pause when in the &background|背面にあるときは一時停止(&B)
+Pause, then run one frame each time (hold the key to repeat)|一時停止し、1 フレームずつ実行（キー長押しで繰り返し）
+Plain text|プレーンテキスト
+Play an input movie (the game will be reset)|入力ムービーを再生（ゲームはリセットされます）
+Playback - frame %1 / %2|再生中 - フレーム %1 / %2
+Port %1 data|ポート %1 のデータ
+Port %1: %2|ポート %1: %2
+Presentation :|表示方法:
+Preset :|プリセット:
+Print Club camera (ST-V)|Print Club カメラ (ST-V)
 Product number|製品番号
+Profiling. Cycles counted: %1 (the Debug core runs slower than the Performance core).|プロファイル中。計測サイクル: %1（Debug コアは Performance コアより低速です）。
+Program Files (*.bin *.cpe);;Binary Files (*.bin);;SN Systems CPE Files (*.cpe);;All Files (*)|プログラムファイル (*.bin *.cpe);;バイナリファイル (*.bin);;SN Systems CPE ファイル (*.cpe);;すべてのファイル (*)
+Put back every original sprite, tile and color changed with the graphics editor|グラフィックエディタで変更した元のスプライト、タイル、色をすべて戻す
+Put every original graphic and color back and forget all %1 edit(s)?|元のグラフィックと色をすべて戻し、%1 件の編集を破棄しますか?
+RAM &watch...|RAM ウォッチ(&W)...
+RAM watch|RAM ウォッチ
+RGB (5 bits)|RGB（5 ビット）
+RGB (8 bits)|RGB（8 ビット）
 Raw code = 0x%1|生コード = 0x%1
+Raw word|生ワード
+Re&wind enabled|巻き戻し有効(&W)
+Re-import edited map_*.png and palette.png from a dump folder. Only characters / colors that differ from the current state are rewritten; edits are kept every frame.|出力フォルダから編集済みの map_*.png と palette.png を再取り込みします。現在と異なるキャラクタ/色のみ書き換え、編集は毎フレーム維持されます。
+Read the files again and refresh the list and the parameters.|ファイルを再読み込みし、一覧とパラメータを更新します。
+Read-&only movie|読み取り専用ムービー(&O)
+Reads|読み込み
+Reads + writes|読み込み + 書き込み
+Real quad outline (solid) and bounding box before clipping (dashed)|実際の四角形の輪郭（実線）とクリッピング前の外接矩形（破線）
+Record an input movie (the game will be reset)|入力ムービーを録画（ゲームはリセットされます）
+Recording - frame %1|録画中 - フレーム %1
+Reel Backward|リール逆回転
+Reel Forward|リール正回転
+Reel backward|リール逆回転
+Reel forward|リール正回転
+Reel handle backward (PORT-G counter -)|リールハンドル逆回転（PORT-G カウンタ -）
+Reel handle forward (PORT-G counter +)|リールハンドル正回転（PORT-G カウンタ +）
+Refit the zoom each time the window is resized (off: your zoom is kept)|ウィンドウサイズ変更のたびに再フィット（オフ: 拡大率を維持）
+Refresh|更新
+Release buttons|ボタンを離す
+Reload|再読み込み
 Remember the volume of each game|ゲームごとの音量を記憶する
+Remove|削除
 Remove all missing games|見つからないゲームをすべて削除
 Remove from list|一覧から削除
+Replace the inputs from the first selected frame with the copied frames|最初の選択フレーム以降の入力をコピーしたフレームで置き換える
+Reset counters|カウンタをリセット
+Reset the game and record every input, to replay the session exactly|ゲームをリセットして全入力を記録し、プレイを正確に再現する
+Reset the game and replay a recorded session|ゲームをリセットして記録したプレイを再生
 Resume where you left off? (auto save of %1)|前回の続きから再開しますか？(%1のオートセーブ)
+Revert all edits|すべての編集を取り消す
+Rewind|巻き戻し
+Rod Down|竿を下げる
+Rod Up|竿を上げる
+Rod down|竿を下げる
+Rod down (AN0 towards 0x00)|竿を下げる（AN0 を 0x00 方向へ）
+Rod up|竿を上げる
+Rod up (AN0 towards 0xFF)|竿を上げる（AN0 を 0xFF 方向へ）
+Run as fast as the computer allows|PC の限界速度で実行
+Run program (reset, PC = CPE entry point)|プログラムを実行（リセット、PC = CPE エントリポイント）
+Run program (reset, PC = Start Address)|プログラムを実行（リセット、PC = 開始アドレス）
+S&lower|遅くする(&L)
+SBom Joycard (HC-735)|SBom Joycard (HC-735)
+SBom Joycard (turbo)|SBom Joycard（連射）
+SH-2 &profiler|SH-2 プロファイラ(&P)
+SH-2 GDB stub and tracer|SH-2 GDB スタブとトレーサ
+SH-2 RAM|SH-2 RAM
+SH-2 cycle profiler|SH-2 サイクルプロファイラ
+SPRITE layer: show the whole VDP1 framebuffer, including the area outside the\ndisplayed screen (dimmed, displayed area outlined). VDP1 FB A/B always show it.|SPRITE レイヤー: 表示画面外の領域も含めて VDP1 フレームバッファ全体を表示\n（暗くし、表示領域は枠で囲む）。VDP1 FB A/B は常に表示します。
+Saturn Keyboard (JP)|サターンキーボード (JP)
+Save / load edits...|編集の保存 / 読み込み...
 Save state &browser...|ステート管理(&B)...
 Save states|ステートセーブ
+Save the edits: edit pack (.kmod), patched disc image, BPS or IPS patch|編集を保存: 編集パック (.kmod)、パッチ適用済みディスクイメージ、BPS または IPS パッチ
+Save the watch list|ウォッチリストを保存
+Save...|保存...
+Saved: |保存しました: 
 Scan a ST-V folder...|ST-Vフォルダーをスキャン...
 Scan a disc folder...|ディスクフォルダーをスキャン...
 Scanning...|スキャン中...
 Screenshot saved: %1|スクリーンショットを保存しました: %1
+Script running: %1|実行中のスクリプト: %1
 Search (title or product number)|検索(タイトルまたは製品番号)
+Select output folder for VDP2 layers|VDP2 レイヤーの出力フォルダを選択
+Select the "SH2 Debug" core in Settings > Advanced, then restart the emulation: the other cores have no per-instruction hook.|設定 > 詳細 で「SH2 Debug」コアを選び、エミュレーションを再起動してください。他のコアには命令単位のフックがありません。
+Select the VDP2 dump folder|VDP2 出力フォルダを選択
+Self %|自身 %
+Self cycles|自身のサイクル
+Shader presets (*.kfx *.glsl);;All files (*)|シェーダープリセット (*.kfx *.glsl);;すべてのファイル (*)
+Share of the 512 KB of VDP1 VRAM covered by command tables, textures, Gouraud tables and color tables used by the list (overlaps counted once)|リストのコマンドテーブル、テクスチャ、グーローテーブル、カラーテーブルが占める VDP1 VRAM 512 KB の割合（重複は一度だけ計上）
+Shortcut: Backspace (Tools > Rewind). Not available while an input movie is loaded. The backup memory is not rewound. The buffer is emptied when the game restarts.|ショートカット: Backspace（ツール > 巻き戻し）。入力ムービー読み込み中は使えません。バックアップメモリは巻き戻りません。ゲーム再起動でバッファは空になります。
 Show every command of the list assembled at its screen position; click a sprite to select its command|リストの全コマンドを画面位置に合成して表示します。スプライトをクリックするとコマンドを選択します
+Show frame, lag and &input on screen|フレーム、ラグ、入力を画面に表示(&I)
+Show or hide this kind of block|この種類のブロックを表示/非表示
+Show the pink frame around the texture extent|テクスチャ範囲のピンクの枠を表示
+Show transparent texels with their color instead of the checkerboard|透明テクセルを市松模様ではなく色で表示
+Show where the command tables, textures, Gouraud tables and color tables of this list sit in VDP1 VRAM: position, size and order|このリストのコマンドテーブル、テクスチャ、各テーブルの VDP1 VRAM 内の位置、サイズ、順序を表示
 Silence|無音
+Skip &FMV (Yatterman Plus)|ムービーをスキップ(&F) (Yatterman Plus)
+Skip &lag frames when advancing|コマ送り時にラグフレームを飛ばす(&L)
+Skip the cartoon scene being played (ST-V Yatterman Plus only)|再生中のアニメシーンをスキップ（ST-V Yatterman Plus のみ）
+Slave SH-2|スレーブ SH-2
+Sound RAM|サウンド RAM
+Sound RAM, SH-2 RAM, bus and DMA load|サウンド RAM、SH-2 RAM、バスと DMA の負荷
 Sound muted|ミュートしました
 Sound on|サウンドオン
+Source:|ソース:
 Source: VRAM captured at draw start|ソース: 描画開始時に取得したVRAM
 Source: live VRAM (Next frame captures the drawn list)|ソース: 現在のVRAM(「次のフレーム」で描画リストを取得)
+Sport Fishing 2 (rod)|Sport Fishing 2（竿）
+Sport Fishing 2 (sfish2 / sfish2j) : fishing rod and cabinet controls. The rod angle is read by the game on PORT-AD channel 0 and the reel handle on PORT-G counter 1; the keys below move them.|Sport Fishing 2 (sfish2 / sfish2j): 釣り竿と筐体の操作。ゲームは竿の角度を PORT-AD チャンネル 0、リールハンドルを PORT-G カウンタ 1 で読みます。下のキーで操作します。
+Sport Fishing 2 Configuration|Sport Fishing 2 の設定
+Start a game before recording an input movie.|入力ムービーを録画する前にゲームを開始してください。
 Start a game first.|先にゲームを起動してください。
+Start the emulation first.|先にエミュレーションを開始してください。
+Start the game of the movie before playing it.|再生する前にムービーのゲームを起動してください。
 State load undone|ロードを元に戻しました
+Stopped. Cycles counted: %1.|停止しました。計測サイクル: %1。
+Symbol|シンボル
+Symbol (start)|シンボル（先頭）
+TAS / Input &movie|TAS / 入力ムービー(&M)
+TCP port|TCP ポート
+Tables and data used by the active layers (from the Debug tab)|有効なレイヤーが使うテーブルとデータ（デバッグタブより）
+The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|SH-2 デバッガはゲームの ELF ファイルに addr2line（サターンツールチェーンの sh-elf-addr2line）を実行して関数名とソース行を表示します。ここで ELF ファイルを選ぶか、空欄にするとイメージと同じ場所（または build サブフォルダ）の <image name>.elf を使います。
+The address must be a hexadecimal number (for example 060FFC00).|アドレスは 16 進数で指定してください（例: 060FFC00）。
+The buffer never uses more than this, the oldest captures are dropped first|バッファはこれ以上使いません。古いキャプチャから破棄します
+The cheat file is truncated or corrupted|チートファイルが途中で切れているか壊れています
+The emulation is not started.|エミュレーションが開始されていません。
+The emulator waits until the display has taken each frame, so the graphics driver cannot queue frames ahead. Lowers input lag; may cost speed on slow GPUs.|ディスプレイが各フレームを受け取るまで待ち、ドライバがフレームを溜めないようにします。入力遅延が減りますが、遅い GPU では速度が落ちることがあります。
+The movie was not recorded in the same conditions, the replay may diverge:|ムービーは同じ条件で録画されていないため、再生がずれる可能性があります:
+The picture has changes that were not applied to the game. Discard them?|ゲームに適用していない変更が画像にあります。破棄しますか?
+The previous state could not be restored, reset the emulation.|直前の状態を復元できませんでした。エミュレーションをリセットしてください。
+This CPE file has no entry point: uncheck the run option to only load it.|この CPE ファイルにはエントリポイントがありません。読み込むだけなら実行オプションを外してください。
+This is not a Kronos cheat file|これは Kronos のチートファイルではありません
 Title|タイトル
+Total cycles|総サイクル
+Trace file|トレースファイル
+Trace options|トレースオプション
+Translucent fill of the area covered by the quad|四角形が覆う領域の半透明塗りつぶし
+Twin Stick (HSS-0151)|ツインスティック (HSS-0151)
+Twin Stick (Virtual-On)|ツインスティック (Virtual-On)
+Unable to load file|ファイルを読み込めません
+Unable to read %1: %2|%1 を読み込めません: %2
+Unchecked: the emulation stops on the edited frame|オフ: 編集したフレームでエミュレーションを停止
+Used by the ST-V Print Club games (pclub*, pclb*, prc*) instead of the booth camera. Automatic takes the first camera found.|ST-V の Print Club ゲーム（pclub*、pclb*、prc*）がブースのカメラの代わりに使います。自動は最初に見つかったカメラです。
+Used when the video filter is "User shader (preset)". Presets are .kfx (several passes) or .glsl (one pass) files of the shaders folder, in the data folder or next to the program.|ビデオフィルタが「ユーザーシェーダー（プリセット）」のときに使います。プリセットはデータフォルダまたはプログラムと同じ場所の shaders フォルダにある .kfx（複数パス）か .glsl（1 パス）です。
+User shader|ユーザーシェーダー
 VDP1 Frame Preview|VDP1フレームプレビュー
+VDP1 VRAM Map|VDP1 VRAM マップ
+VDP1 framebuffer not available with this video renderer\n(only the compute-shader renderer exposes FB A/B).|このビデオレンダラでは VDP1 フレームバッファを利用できません\n（コンピュートシェーダーレンダラのみ FB A/B を提供）。
+VDP1 load: %1 % estimated (%2 / %3 cycles, %4 field(s)), emulator model %5 %|VDP1 負荷: 推定 %1 %（%2 / %3 サイクル、%4 フィールド）、エミュレータモデル %5 %
+VDP1 word|VDP1 ワード
+VDP2 CRAM|VDP2 CRAM
+VDP2 VRAM|VDP2 VRAM
+VRAM Map...|VRAM マップ...
+VRAM referenced by this command list: %p% of 512 KB|このコマンドリストが参照する VRAM: 512 KB の %p%
+Vertices A B C D (as written in the command) and command number / address|頂点 A B C D（コマンドの記述どおり）とコマンド番号 / アドレス
+View:|表示:
 Volume +1|音量 +1
 Volume -1|音量 -1
 Volume down|音量を下げる
 Volume up|音量を上げる
+Warnings|警告
+Watch memory addresses while the game runs|ゲーム実行中にメモリアドレスを監視
+Webcam|ウェブカメラ
+What the current command list references in the 512 KB of VDP1 VRAM.|現在のコマンドリストが VDP1 VRAM 512 KB 内で参照するもの。
+Wheel: zoom at the cursor (Shift = fine). Middle or right button drag: pan. Click: select the command under the cursor.|ホイール: カーソル位置で拡大縮小（Shift = 微調整）。中/右ボタンドラッグ: 移動。クリック: カーソル下のコマンドを選択。
+Where the memory goes and how busy the buses are. Step through a frame to watch the activity build up.|メモリの行き先とバスの混み具合。フレームをステップ実行して活動の蓄積を確認します。
+Write an SH-2 / bus trace|SH-2 / バストレースを書き出す
+Writes|書き込み
+Writes every instruction executed by both SH-2 to a text file. Forces the slower SH-2 debug interpreter. Compare two traces with tools/tracediff.py.|両 SH-2 が実行した全命令をテキストファイルに書き出します。低速な SH-2 デバッグインタプリタを使います。tools/tracediff.py で 2 つのトレースを比較できます。
+Yatterman Plus: left medal entry|Yatterman Plus: 左メダル投入口
+Yatterman Plus: right medal entry|Yatterman Plus: 右メダル投入口
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK でデバッガーを開きます。無視するとエミュレーションを再開し、レジスタの内容は失われます。
   Offset (hex):|  オフセット (16進):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - リストが一杯のため、以降のサンプルは表示されません
@@ -1016,10 +1421,31 @@ You don't know the real value|実際の値は分からない
 Youtube Channel|Youtubeチャンネル
 addr2line Executable|addr2line 実行ファイル
 addr2line utility is not configured properly, source not available.|addr2line ユーティリティが正しく設定されていないため、ソースを表示できません。
+bitmap|ビットマップ
+can't read the file|ファイルを読み込めません
+cell|セル
+color offset (CLOFEN) on|カラーオフセット (CLOFEN) 有効
+differs from the display|表示と異なる
 http://www.emu-compatibility.com/yabause/index.php?lang=uk|http://www.emu-compatibility.com/yabause/index.php?lang=uk
 http://www.monkeystudio.org|http://www.monkeystudio.org
+invalid|無効
+invalid or truncated CPE file|CPE ファイルが無効か、途中で切れています
+layer is disabled|レイヤーは無効です
+matches the display|表示と一致
 nanovg OSD Interface|nanovg OSDインターフェース
 no memory selected|メモリが選択されていません
+normal shadow|通常シャドウ
+not enough memory|メモリ不足
+n°%1, color %2|番号 %1、色 %2
+off|オフ
+on|オン
+or rendering differs from the source|または描画がソースと異なります
+prio|優先度
+register or text (e.g. CYC, BGON, NBG1)|レジスタまたはテキスト（例: CYC、BGON、NBG1）
+selected|選択中
+size differs from the current map|サイズが現在のマップと異なります
+size differs from the current palette|サイズが現在のパレットと異なります
+the CPE file has no entry point|CPE ファイルにエントリポイントがありません
 toolBar|ツールバー
 6Player multitap connected|6Playerマルチタップ接続
 Aspect ratio|アスペクト比
@@ -1097,3 +1523,7 @@ TEST|テスト
 PAUSE|ポーズ
 micrombc only|micrombcのみ
 patocar / skychal / supgoal / techbowl only|patocar / skychal / supgoal / techbowlのみ
+transparent|透明
+transparent (color 0)|透明（色 0）
+transparent dot (word 0)|透明ドット（ワード 0）
+unreadable image|読み込めない画像

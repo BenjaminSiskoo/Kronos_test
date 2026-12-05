@@ -1,94 +1,499 @@
+   lag %1   re-records %2   snapshots %3|   fördröjning %1   omtagningar %2   ögonblicksbilder %3
+  Jump to:|  Hoppa till:
+ MB| MB
+ OVERRUN| ÖVERSKRIDEN
+ frames| bildrutor
+ s| s
+%|%
+%1 (not connected)|%1 (inte ansluten)
 %1 / %2 transparent pixels|%1 / %2 transparenta pixlar
 %1 ST-V games found, %2 added.|%1 ST-V-spel hittades, %2 tillagda.
+%1 character(s)/row(s) changed, %2 conflict(s), %3 dot(s) mapped to the nearest palette color, %4 block(s) still different from your image|%1 tecken/rad(er) ändrade, %2 konflikt(er), %3 punkt(er) mappade till närmaste palettfärg, %4 block skiljer sig fortfarande från din bild
+%1 color(s) changed|%1 färg(er) ändrade
 %1 disc images found, %2 added.|%1 skivavbilder hittades, %2 tillagda.
+%1 file(s) written to:\n%2|%1 fil(er) skrivna till:\n%2
+%1 line(s)|%1 rad(er)
 %1 x %2 px|%1 x %2 px
 %1 x %2 px (system clipping)|%1 x %2 px (systemklippning)
+&Fast forward|&Snabbspolning
+&Faster|S&nabbare
+&Graphics Editor (VDP1/VDP2)|&Grafikredigerare (VDP1/VDP2)
+&Lua scripts|&Lua-skript
+&Play input movie...|S&pela upp inmatningsfilm...
 &Recent games|Senaste &spelen
+&Record input movie...|Spela &in inmatningsfilm...
+&Rewind|Spola &tillbaka
+&Stop input movie|&Stoppa inmatningsfilm
+&Text Editor (translation)|&Textredigerare (översättning)
 &Undo last state load|&Ångra senaste laddningen av läge
 (after the 2nd end code of the line)|(efter radens 2:a slutkod)
 (boost)|(förstärkt)
 (empty)|(tom)
 (end code)|(slutkod)
 (file missing)|(filen saknas)
+(none)|(ingen)
+(the movie file can't be written: read-only)|(filmfilen kan inte skrivas: skrivskyddad)
+(top level)|(översta nivån)
 (transparent code)|(transparenskod)
+1 (special color calculation)|1 (särskild färgberäkning)
+16c palette %1 color %2 / 256c palette %3 color %4|16c-palett %1 färg %2 / 256c-palett %3 färg %4
+16c palette %1, color %2|16c-palett %1, färg %2
+2048c (no palette), color %1|2048c (ingen palett), färg %1
+256-byte block|256-bytesblock
+256c palette %1, color %2|256c-palett %1, färg %2
+<b>Same color</b> (%1): |<b>Samma färg</b> (%1): 
+<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Polyline</span> · <span style=" color:#B45A00;">Line</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalid</span><br>Color calc: SH Shadow · HL Half-luminance · HT Half-transparency · G Gouraud · G+HL · G+HT · CC5! prohibited · <b>bold</b> = MSB On · Mesh|<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Polylinje</span> · <span style=" color:#B45A00;">Linje</span> · <span style=" color:gray;">Klipp/Lokal</span> · <span style=" color:red;">Ogiltig</span><br>Färgberäkning: SH Skugga · HL Halv luminans · HT Halvtransparens · G Gouraud · G+HL · G+HT · CC5! förbjuden · <b>fet</b> = MSB On · Mesh
 A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|En volym som ändras från verktygsfältet eller med ett kortkommando under ett spel sparas bara för det spelet.
+Accept connections from other machines|Tillåt anslutningar från andra datorer
+Active layers, grouped by topic. Warnings explain why a layer that is on is not drawn.|Aktiva lager, grupperade efter ämne. Varningar förklarar varför ett aktiverat lager inte ritas.
+Actual size (one VDP1 pixel = one screen pixel)|Verklig storlek (en VDP1-pixel = en skärmpixel)
+Add a watch|Lägg till en bevakning
+Add...|Lägg till...
+After an edit, come back to the frame I was on|Efter en ändring, gå tillbaka till bildrutan jag var på
+All|Alla
+All shapes|Alla former
+Applied the next time the emulation starts. Options given on the command line (--gdb, --trace) take precedence over these settings. See the Debugging sections of the readme.|Tillämpas nästa gång emuleringen startas. Alternativ på kommandoraden (--gdb, --trace) har företräde. Se felsökningsavsnitten i readme.
+Approximation: color calculation, Gouraud, mesh and user clipping drawn; HSS and MON ignored|Approximation: färgberäkning, Gouraud, mesh och användarklippning ritas; HSS och MON ignoreras
 Approximation: no color calculation, mesh or user clipping|Approximation: utan färgberäkning, mesh eller användarklippning
+Areas|Områden
+Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)|Pilar mellan kommandotabeller när listan inte går till nästa tabell: ASSIGN (grå), CALL (grön), RETURN (röd)
 Arrows: ±1   PgUp/PgDn: ±10|Pilar: ±1   PgUp/PgDn: ±10
 Auto save|Autosparning
-Auto save on e&xit or game change, offer to resume|Spara automatiskt vid &avslut och erbjud att fortsätta
+Auto save on e&xit or game change, offer to resume|Spara automatiskt vid a&vslut eller spelbyte, erbjud att fortsätta
+Auto-fit|Anpassa automatiskt
+Automatic (first camera)|Automatiskt (första kameran)
+Automatic: <image name>.elf next to the image|Automatiskt: <image name>.elf bredvid avbilden
+Back jumps taken|Tagna bakåthopp
+Bill detailed model|Bills detaljerade modell
+Blocks|Block
+Browse...|Bläddra...
+Buffer length|Buffertlängd
+Buses / DMA|Bussar / DMA
+Bytes sent by the peripheral of port %1 (hexadecimal)|Byte skickade av tillbehöret på port %1 (hexadecimalt)
+CABINET|KABINETT
 CD audio level|Nivå för CD-ljud
+CRAM changed during the frame|CRAM ändrat under bildrutan
+CRAOF of|CRAOF för
+CSV files (*.csv)|CSV-filer (*.csv)
+Calls|Anrop
+Camera of the Print Club video board. It is only used while a Print Club game runs; without a camera the board shows a test pattern.|Kamera för Print Club-videokortet. Används bara medan ett Print Club-spel körs; utan kamera visar kortet en testbild.
 Can't create the screenshots folder: %1|Kan inte skapa mappen för skärmbilder: %1
+Can't load the program %1: %2.|Kan inte läsa in programmet %1: %2.
+Can't read the file.|Kan inte läsa filen.
+Capture every|Fånga var
+Chacker|Chacker
+Changing disc while a game runs needs a BIOS file.|Att byta skiva under ett spel kräver en BIOS-fil.
+Checked: loading a save state keeps the movie and plays it from that frame. Unchecked: loading a save state resumes the recording from that frame (re-record)|Markerad: att läsa in ett sparläge behåller filmen och spelar upp den från den bildrutan. Avmarkerad: inläsning återupptar inspelningen från den bildrutan (omtagning)
+Choose a Lua script|Välj ett Lua-skript
 Choose a cover image|Välj en omslagsbild
 Choose a folder of disc images|Välj en mapp med skivavbilder
+Choose a shader preset|Välj en shaderförinställning
 Choose cover...|Välj omslag...
+Choose the ELF file of the game|Välj spelets ELF-fil
+Choose the SH-2 trace file|Välj SH-2-spårfilen
 Choose the ST-V ROM folder (with stvbios.zip)|Välj ST-V-ROM-mappen (med stvbios.zip)
+Choose the link map|Välj länkkartan
+Clean Button|Rengöringsknapp
 Clear list|Rensa listan
 Clear the whole game library? No file is deleted.|Rensa hela spelbiblioteket? Inga filer tas bort.
+Click a control, then press the key or button to assign. Esc cancels.|Klicka på en kontroll och tryck sedan på tangenten eller knappen. Esc avbryter.
+Color 0 of a 16 and a 256 color palette: transparent dot code when TPON=0.|Färg 0 i en palett med 16 och 256 färger: transparent punktkod när TPON=0.
+Color 0 of a 16 color palette: transparent dot code when TPON=0.|Färg 0 i en palett med 16 färger: transparent punktkod när TPON=0.
+Color RAM mode %1 (%2) — %3 entries of %4 bytes|Färg-RAM-läge %1 (%2) — %3 poster om %4 byte
+Color blocks from green to red by the estimated cycles of the commands that use them (needs a captured frame)|Färga block från grönt till rött efter uppskattade cykler för kommandona som använder dem (kräver en fångad bildruta)
+Color by cost|Färga efter kostnad
+Command|Kommando
 Command #%1 at 0x%2: %3|Kommando #%1 vid 0x%2: %3
+Compile errors are written to the log.|Kompileringsfel skrivs till loggen.
+Content (non-zero words)|Innehåll (ord skilda från noll)
+Copy|Kopiera
+Could not save |Kunde inte spara 
 Couldn't delete %1|Kunde inte ta bort %1
+Couldn't go back in the movie.|Kunde inte gå tillbaka i filmen.
+Couldn't modify the movie.|Kunde inte ändra filmen.
+Couldn't open the watch list.|Kunde inte öppna bevakningslistan.
+Couldn't play the input movie.|Kunde inte spela upp inmatningsfilmen.
+Couldn't read the disc: %1|Kunde inte läsa skivan: %1
+Couldn't record the input movie.|Kunde inte spela in inmatningsfilmen.
 Couldn't undo the state load|Kunde inte ångra laddningen
+Couldn't write the watch list.|Kunde inte skriva bevakningslistan.
+Count accesses|Räkna åtkomster
+Counters are off by default. Tick this, then let the game run or step with the bar above: they keep accumulating until reset.|Räknarna är av som standard. Markera, och låt spelet köra eller stega med fältet ovan: de ackumuleras tills de nollställs.
 Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+hjul för zoom, klicka på en sprite för att välja dess kommando
+Cycles|Cykler
+Cycles / back jump|Cykler / bakåthopp
+Cycles in range|Cykler i intervallet
+DESYNC at frame %1|UR SYNK vid bildruta %1
+DMA / other|DMA / övrigt
 Decibel volume curve|Volymkurva i decibel
+Default values|Standardvärden
+Default: local connections only (127.0.0.1). GDB gives full access to the memory: use it on a trusted network only.|Standard: endast lokala anslutningar (127.0.0.1). GDB ger full minnesåtkomst: använd bara på ett betrott nätverk.
 Deinterlacing Smooth Bob|Avflätning: Smooth Bob
+Delete frames|Ta bort bildrutor
 Delete this save state?\n%1|Ta bort detta sparade läge?\n%1
+Directions and buttons: P1 JAMMA controls (menus).|Riktningar och knappar: P1:s JAMMA-kontroller (menyer).
+Door Open|Luckan öppen
+Dump all layers|Dumpa alla lager
+Dump all layers...|Dumpa alla lager...
+ELF file|ELF-fil
+ELF file not found:\n%1\n\nCheck Settings > Debug > ELF file.|ELF-filen hittades inte:\n%1\n\nKontrollera Inställningar > Felsökning > ELF-fil.
+ELF file used by the SH-2 debugger to show function names and source lines (addr2line). Leave empty to look for <image name>.elf next to the loaded image, then in its build subfolder.|ELF-fil som SH-2-felsökaren använder för att visa funktionsnamn och källrader (addr2line). Lämna tomt för att söka <image name>.elf bredvid den inlästa avbilden och sedan i dess undermapp build.
+ELF files (*.elf *.ELF);;All files (*)|ELF-filer (*.elf *.ELF);;Alla filer (*)
+Each row is 8 KB, 1 pixel = 8 bytes. Ctrl+wheel to zoom, click a block to select its command.|Varje rad är 8 KB, 1 pixel = 8 byte. Ctrl+hjul för att zooma, klicka på ett block för att välja dess kommando.
+Edit a watch|Redigera en bevakning
+Edit in Graphics Editor...|Redigera i grafikredigeraren...
+Edit the inputs of the movie frame by frame|Redigera filmens inmatningar bildruta för bildruta
+Edit the sprites and backgrounds of the running game|Redigera det körande spelets sprites och bakgrunder
+Edit...|Redigera...
+Edited behind the current frame|Redigerad före aktuell bildruta
 Empty|Tom
+Emulation s&peed|Emulerings&hastighet
+Enable rewind|Aktivera tillbakaspolning
+Enable the GDB stub for both SH-2|Aktivera GDB-stubben för båda SH-2
+Executions|Körningar
+Export CSV...|Exportera CSV...
+Export PNG...|Exportera PNG...
+Export VRAM map|Exportera VRAM-karta
+Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Exportera varje lager (NBG0-3, RBG0-1, SPRITE) som på skärmen, plus hela kartan för varje NBG / RBG och färg-RAM-paletten, som PNG-filer
+Export the profile|Exportera profilen
+FISHING ROD|FISKESPÖ
+Failed:|Misslyckades:
+Field|Delbild
 File not found: %1|Filen hittades inte: %1
+Fill|Fyllning
+Filter:|Filter:
+Find the texts of the game on its disc, translate them with a character table and patch the image|Hitta spelets texter på skivan, översätt dem med en teckentabell och patcha avbilden
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Finare reglering vid låg volym (0,5 dB per steg under 100 %). Av: linjär.
+Fit|Anpassa
+Fit the whole image in the window|Anpassa hela bilden till fönstret
+Follow the current frame|Följ aktuell bildruta
+Frame|Bildruta
+Frame %1 - lag %2|Bildruta %1 - fördröjning %2
+Frame &advance|Stega &framåt
 Frame Preview...|Förhandsvisa bildruta...
+Frame advance|Stega en bildruta
+Frame advance goes on until a frame where the game reads the controllers|Stegningen fortsätter till en bildruta där spelet läser handkontrollerna
+Full framebuffer|Hela framebufferten
 Fully transparent texture (every pixel is a transparent or end code)|Helt transparent textur (varje pixel är en transparens- eller slutkod)
+Function|Funktion
+Functions|Funktioner
 Game &library...|Spel&bibliotek...
 Game library|Spelbibliotek
 Global level. Above 100 % the sound is amplified, with a soft clipper.|Övergripande nivå. Över 100 % förstärks ljudet, med mjuk begränsning.
+Go back in time (hold the key to keep going back). Disabled while an input movie is loaded|Gå tillbaka i tiden (håll tangenten för att fortsätta). Inaktiverat när en inmatningsfilm är inläst
+Go to selected frame|Gå till vald bildruta
+Going back starts from the nearest snapshot instead of the beginning of the movie. Uncheck it if a replay from a snapshot desynchronises.|Tillbakagången startar från närmaste ögonblicksbild istället för filmens början. Avmarkera om uppspelning från en ögonblicksbild hamnar ur synk.
+Going back...|Går tillbaka...
+Graphics Editor|Grafikredigerare
+Grey corner: color 0 of a 16 color palette, magenta: of a 256 color palette (transparent when TPON=0). White frame: selection, yellow dashes: same color. N0..SPR: start of the layer's Color RAM offset (CRAOF).|Grått hörn: färg 0 i en 16-färgspalett, magenta: i en 256-färgspalett (transparent när TPON=0). Vit ram: markering, gula streck: samma färg. N0..SPR: början på lagrets färg-RAM-offset (CRAOF).
+Hex|Hex
+Hold = move, release = back to the centre. Up/down direction is a hypothesis, swap the keys if it feels inverted.|Håll = flytta, släpp = tillbaka till mitten. Riktningen upp/ner är ett antagande; byt tangenter om den känns omvänd.
+Hotspots|Heta punkter
+Hover a color|Håll över en färg
+Hover a color to inspect it, click to select it.|Håll över en färg för att granska den, klicka för att välja.
+How far back you can go|Hur långt tillbaka du kan gå
+How finished frames are shown on your display. This is separate from "Enable vertical synchronization" (General page), which keeps the emulation at the console frame rate.|Hur färdiga bildrutor visas på skärmen. Skilt från "Aktivera vertikal synkronisering" (sidan Allmänt), som håller emuleringen i konsolens bildfrekvens.
 Images (*.png *.jpg *.jpeg *.bmp)|Bilder (*.png *.jpg *.jpeg *.bmp)
+Import edited layers|Importera redigerade lager
+Import edited layers...|Importera redigerade lager...
+Input &editor...|Inmatnings&redigerare...
+Input editor|Inmatningsredigerare
+Insert &next disc|Sätt i &nästa skiva
+Insert empty frames before the first selected frame, or at the end of the movie when nothing is selected|Infoga tomma bildrutor före den första markerade, eller i slutet av filmen om inget är markerat
+Insert frames|Infoga bildrutor
+Insert frames...|Infoga bildrutor...
+Insert this disc?\n%1|Sätta i den här skivan?\n%1
+Instruction address|Instruktionsadress
+Invalid End Address|Ogiltig slutadress
+Invalid Start Address|Ogiltig startadress
+Invalid or truncated CPE file.|Ogiltig eller avkortad CPE-fil.
+Jump|Hopp
+Jump arrows|Hoppilar
+Keep a buffer of the last seconds of emulation in memory (length and precision: Settings > Debug > Rewind)|Behåll en buffert med de senaste sekunderna av emulering i minnet (längd och precision: Inställningar > Felsökning > Tillbakaspolning)
+Keep a snapshot every|Behåll en ögonblicksbild var
+Keeps the emulation at the console frame rate (59.94 Hz NTSC, 50 Hz PAL). When off, the emulator runs as fast as it can with automatic frame skip. How frames are shown on your display is chosen on the Video page (Presentation).|Håller emuleringen i konsolens bildfrekvens (59,94 Hz NTSC, 50 Hz PAL). Av: emulatorn går så fort den kan med automatisk bildöverhoppning. Visningen väljs på sidan Video.
+Keeps the last seconds of emulation in memory. Go back with Tools > Rewind (Backspace, hold to keep going back). Costs some CPU time; off by default.|Behåller de senaste sekunderna av emulering i minnet. Gå tillbaka med Verktyg > Spola tillbaka (Backsteg, håll för att fortsätta). Kostar lite CPU-tid; av som standard.
+Kronos input movie (*.ymv)|Kronos-inmatningsfilm (*.ymv)
+Kronos was built without camera support (openpnp-capture).|Kronos byggdes utan kamerastöd (openpnp-capture).
+Kronos watch list (*.wch)|Kronos-bevakningslista (*.wch)
+Label|Etikett
+Label:|Etikett:
+Labels|Etiketter
+Lag frame: the game did not read the controllers|Fördröjd bildruta: spelet läste inte handkontrollerna
 Last played|Senast spelade
+Link map: %1 (%2 symbols, %3 input sections)|Länkkarta: %1 (%2 symboler, %3 indatasektioner)
+Link maps (*.map *.txt);;All files (*)|Länkkartor (*.map *.txt);;Alla filer (*)
+Listens on a TCP port; the emulation halts when GDB connects (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Forces the slower SH-2 debug interpreter.|Lyssnar på en TCP-port; emuleringen stannar när GDB ansluter (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Tvingar den långsammare SH-2-felsökningstolken.
+Load .map...|Läs in .map...
+Load / Reload|Läs in / Läs om
+Load a watch list|Läs in en bevakningslista
+Load...|Läs in...
+Loading %1 at the next frame...|Läser in %1 vid nästa bildruta...
+Look for cameras again|Sök efter kameror igen
+Loop end|Slingans slut
+Loop start|Slingans början
+Loops|Slingor
+Low latency presentation (wait for the display, V-Sync modes only)|Visning med låg latens (vänta på skärmen, endast V-Sync-lägen)
 Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|Sänker CD-ljudspåren innan ljudkretsen mixar dem. Inte maskinvarans beteende: behåll 100 % för ursprunglig balans.
+Lua script (.lua)|Lua-skript (.lua)
+Lua script console|Lua-skriptkonsol
+Lua scripts (*.lua);;All files (*)|Lua-skript (*.lua);;Alla filer (*)
+M&68K|M&68K
+MSB|MSB
+MULTICART|MULTICART
+Make Kronos charge the detailed cost model (orange bars) instead of its surface model, so the blue line follows the bars. This changes emulated VDP1 timing and can change game behaviour. Stays on after closing this window until Kronos restarts.|Låt Kronos debitera den detaljerade kostnadsmodellen (orange staplar) istället för ytmodellen, så att den blå linjen följer staplarna. Detta ändrar emulerad VDP1-timing och kan ändra spelets beteende. Förblir på efter att fönstret stängts tills Kronos startas om.
+Master SH-2|Master-SH-2
+Medal Left|Medalj vänster
+Medal Right|Medalj höger
+Memory & Bus Usage|Minnes- och bussanvändning
+Memory && Bus Usage...|Minnes- && bussanvändning...
+Memory area|Minnesområde
+Memory limit|Minnesgräns
+Mixes the left and right channels together and sends the result to both. For games whose sounds are all panned to one side. Off by default.|Blandar vänster och höger kanal och skickar resultatet till båda. För spel vars ljud alla ligger på en sida. Av som standard.
+Mono downmix (L+R)|Nedmixning till mono (L+R)
 Mute during fast forward|Tysta vid snabbspolning
 Mute sound|Stäng av ljudet
 Mute when the window is in the background|Tysta när fönstret är i bakgrunden
 Muted|Tystad
+NetLink Keyboard (US)|NetLink-tangentbord (US)
+No layer produced any output (all layers disabled?).|Inget lager gav någon utdata (alla lager avstängda?).
+No link map loaded: functions are shown by address only.|Ingen länkkarta inläst: funktioner visas endast med adress.
+No map_*.png or palette.png found in this folder.|Ingen map_*.png eller palette.png hittades i mappen.
+No movie: record or play an input movie (Tools > TAS / Input movie) to edit it.|Ingen film: spela in eller upp en inmatningsfilm (Verktyg > TAS / Inmatningsfilm) för att redigera den.
+No other disc of this game was found.|Ingen annan skiva till det här spelet hittades.
+No other entry has this color.|Ingen annan post har den här färgen.
+No preset selected.|Ingen förinställning vald.
+No script running. A script is loaded or stopped at the next emulated frame, so the emulation must be running (not paused).|Inget skript körs. Ett skript läses in eller stoppas vid nästa emulerade bildruta, så emuleringen måste köra (inte pausad).
+No symbol found in %1 (expected a GNU ld map: -Wl,-Map=file.map).|Ingen symbol hittades i %1 (en GNU ld-karta förväntas: -Wl,-Map=file.map).
 No thumbnail|Ingen miniatyr
+None (test pattern)|Ingen (testbild)
+Not enough memory to load the file.|Inte tillräckligt med minne för att läsa in filen.
 Nothing to draw|Inget att rita
+Number of empty frames to add at the end of the movie:|Antal tomma bildrutor att lägga till i slutet av filmen:
+Number of empty frames to insert before frame %1:|Antal tomma bildrutor att infoga före bildruta %1:
+Number of frames between two captures. A step back goes back this many frames: 1 is the most precise, larger values use less CPU.|Antal bildrutor mellan två fångster. Ett steg bakåt går så många bildrutor: 1 är mest exakt, större värden använder mindre CPU.
+Off: lowest latency, tearing possible. V-Sync: no tearing. Adaptive: V-Sync, but a late frame is shown immediately (needs driver support, otherwise plain V-Sync). Automatically off during fast forward or when the speed is not 100%.|Av: lägst latens, tearing möjlig. V-Sync: ingen tearing. Adaptiv: V-Sync, men en sen bildruta visas direkt (kräver drivrutinsstöd, annars vanlig V-Sync). Stängs av automatiskt vid snabbspolning eller när hastigheten inte är 100 %.
+Only memory referenced by this command list is shown; data the game wrote without using it in this frame is not.|Endast minne som kommandolistan refererar till visas; data som spelet skrev utan att använda i denna bildruta visas inte.
 Open|Öppna
+Open the graphics editor on the selected layer: click a part of its map and draw in it, change its palette, see the result in the game|Öppna grafikredigeraren på valt lager: klicka på en del av kartan och rita, ändra paletten, se resultatet i spelet
+Open the graphics editor on the selected sprite: draw in it, change its palette, see the result in the game|Öppna grafikredigeraren på vald sprite: rita i den, ändra paletten, se resultatet i spelet
+Outline|Kontur
+Outline every primitive with its real shape: normal sprite (cyan), scaled (green), distorted (yellow), polygon (orange), polyline (red), line (violet)|Rita kontur runt varje primitiv med dess verkliga form: normal sprite (cyan), skalad (grön), förvrängd (gul), polygon (orange), polylinje (röd), linje (violett)
 Overwrite the state of slot %1?|Skriva över läget i plats %1?
+P1 - A|P1 - A
+P1 - B|P1 - B
+P1 - C|P1 - C
+P1 - D|P1 - D
+P1 - E|P1 - E
+P1 - F|P1 - F
+P1 - G|P1 - G
+P1 - H|P1 - H
+P1 - I|P1 - I
+P1 - J|P1 - J
+P1 - K|P1 - K
+P1 - L|P1 - L
+P1 - M|P1 - M
+P1 - N|P1 - N
+P2 - A|P2 - A
+P2 - B|P2 - B
+P2 - C|P2 - C
+P2 - D|P2 - D
+P2 - E|P2 - E
+P2 - F|P2 - F
+P2 - G|P2 - G
+P2 - H|P2 - H
+P2 - I|P2 - I
+P2 - J|P2 - J
+P2 - K|P2 - K
+P2 - L|P2 - L
+P2 - M|P2 - M
+P2 - N|P2 - N
+Palette 16c|Palett 16c
+Palette 256c|Palett 256c
 Panel|Panel
+Paste|Klistra in
 Pause when in the &background|Pausa i &bakgrunden
+Pause, then run one frame each time (hold the key to repeat)|Pausa och kör sedan en bildruta i taget (håll tangenten för att upprepa)
+Plain text|Oformaterad text
+Play an input movie (the game will be reset)|Spela upp en inmatningsfilm (spelet återställs)
+Playback - frame %1 / %2|Uppspelning - bildruta %1 / %2
+Port %1 data|Data för port %1
+Port %1: %2|Port %1: %2
+Presentation :|Visning:
+Preset :|Förinställning:
+Print Club camera (ST-V)|Print Club-kamera (ST-V)
 Product number|Produktnummer
+Profiling. Cycles counted: %1 (the Debug core runs slower than the Performance core).|Profilerar. Räknade cykler: %1 (Debug-kärnan är långsammare än Performance-kärnan).
+Program Files (*.bin *.cpe);;Binary Files (*.bin);;SN Systems CPE Files (*.cpe);;All Files (*)|Programfiler (*.bin *.cpe);;Binärfiler (*.bin);;SN Systems CPE-filer (*.cpe);;Alla filer (*)
+Put back every original sprite, tile and color changed with the graphics editor|Återställ alla ursprungliga sprites, rutor och färger som ändrats med grafikredigeraren
+Put every original graphic and color back and forget all %1 edit(s)?|Återställa all originalgrafik och alla färger och glömma alla %1 ändring(ar)?
+RAM &watch...|RAM-&bevakning...
+RAM watch|RAM-bevakning
+RGB (5 bits)|RGB (5 bitar)
+RGB (8 bits)|RGB (8 bitar)
 Raw code = 0x%1|Råkod = 0x%1
+Raw word|Rått ord
+Re&wind enabled|Tillbaka&spolning aktiverad
+Re-import edited map_*.png and palette.png from a dump folder. Only characters / colors that differ from the current state are rewritten; edits are kept every frame.|Importera redigerade map_*.png och palette.png från en dumpmapp igen. Endast tecken / färger som skiljer sig skrivs om; ändringarna behålls varje bildruta.
+Read the files again and refresh the list and the parameters.|Läs filerna igen och uppdatera listan och parametrarna.
+Read-&only movie|Skrivskyddad &film
+Reads|Läsningar
+Reads + writes|Läsningar + skrivningar
+Real quad outline (solid) and bounding box before clipping (dashed)|Fyrhörningens verkliga kontur (heldragen) och omslutande ruta före klippning (streckad)
+Record an input movie (the game will be reset)|Spela in en inmatningsfilm (spelet återställs)
+Recording - frame %1|Spelar in - bildruta %1
+Reel Backward|Rulle bakåt
+Reel Forward|Rulle framåt
+Reel backward|Rulle bakåt
+Reel forward|Rulle framåt
+Reel handle backward (PORT-G counter -)|Rullvev bakåt (PORT-G-räknare -)
+Reel handle forward (PORT-G counter +)|Rullvev framåt (PORT-G-räknare +)
+Refit the zoom each time the window is resized (off: your zoom is kept)|Anpassa zoomen varje gång fönstret ändrar storlek (av: din zoom behålls)
+Refresh|Uppdatera
+Release buttons|Släpp knapparna
+Reload|Läs om
 Remember the volume of each game|Kom ihåg volymen för varje spel
+Remove|Ta bort
 Remove all missing games|Ta bort alla saknade spel
 Remove from list|Ta bort från listan
 Rendering|Rendering
+Replace the inputs from the first selected frame with the copied frames|Ersätt inmatningarna från den första markerade bildrutan med de kopierade
+Reset counters|Nollställ räknare
+Reset the game and record every input, to replay the session exactly|Återställ spelet och spela in varje inmatning, för att spela om sessionen exakt
+Reset the game and replay a recorded session|Återställ spelet och spela upp en inspelad session
 Resume where you left off? (auto save of %1)|Fortsätta där du slutade? (autosparning från %1)
+Revert all edits|Ångra alla ändringar
+Rewind|Spola tillbaka
+Rod Down|Spö ner
+Rod Up|Spö upp
+Rod down|Spö ner
+Rod down (AN0 towards 0x00)|Spö ner (AN0 mot 0x00)
+Rod up|Spö upp
+Rod up (AN0 towards 0xFF)|Spö upp (AN0 mot 0xFF)
+Run as fast as the computer allows|Kör så fort datorn tillåter
+Run program (reset, PC = CPE entry point)|Kör program (återställning, PC = CPE-startpunkt)
+Run program (reset, PC = Start Address)|Kör program (återställning, PC = startadress)
+S&lower|Lång&sammare
+SBom Joycard (HC-735)|SBom Joycard (HC-735)
+SBom Joycard (turbo)|SBom Joycard (turbo)
 SERVICE|SERVICE
+SH-2 &profiler|SH-2-&profilerare
+SH-2 GDB stub and tracer|SH-2 GDB-stubb och spårare
+SH-2 RAM|SH-2-RAM
+SH-2 cycle profiler|SH-2-cykelprofilerare
+SPRITE layer: show the whole VDP1 framebuffer, including the area outside the\ndisplayed screen (dimmed, displayed area outlined). VDP1 FB A/B always show it.|Lagret SPRITE: visa hela VDP1-framebufferten, även området utanför den\nvisade skärmen (nedtonat, visat område inramat). VDP1 FB A/B visar det alltid.
 START 1|START 1
 START 2|START 2
+Saturn Keyboard (JP)|Saturn-tangentbord (JP)
+Save / load edits...|Spara / läs in ändringar...
 Save state &browser...|&Hantera sparade lägen...
 Save states|Sparade lägen
+Save the edits: edit pack (.kmod), patched disc image, BPS or IPS patch|Spara ändringarna: ändringspaket (.kmod), patchad skivavbild, BPS- eller IPS-patch
+Save the watch list|Spara bevakningslistan
+Save...|Spara...
+Saved: |Sparat: 
 Scan a ST-V folder...|Sök igenom en ST-V-mapp...
 Scan a disc folder...|Sök igenom en skivmapp...
 Scanning...|Söker...
 Screenshot saved: %1|Skärmbild sparad: %1
+Script running: %1|Skript som körs: %1
 Search (title or product number)|Sök (titel eller produktnummer)
+Select output folder for VDP2 layers|Välj utmatningsmapp för VDP2-lager
+Select the "SH2 Debug" core in Settings > Advanced, then restart the emulation: the other cores have no per-instruction hook.|Välj kärnan "SH2 Debug" i Inställningar > Avancerat och starta om emuleringen: övriga kärnor saknar krok per instruktion.
+Select the VDP2 dump folder|Välj VDP2-dumpmappen
+Self %|Egen %
+Self cycles|Egna cykler
+Shader presets (*.kfx *.glsl);;All files (*)|Shaderförinställningar (*.kfx *.glsl);;Alla filer (*)
+Share of the 512 KB of VDP1 VRAM covered by command tables, textures, Gouraud tables and color tables used by the list (overlaps counted once)|Andel av 512 KB VDP1-VRAM som upptas av listans kommandotabeller, texturer, Gouraud- och färgtabeller (överlapp räknas en gång)
+Shortcut: Backspace (Tools > Rewind). Not available while an input movie is loaded. The backup memory is not rewound. The buffer is emptied when the game restarts.|Genväg: Backsteg (Verktyg > Spola tillbaka). Inte tillgängligt när en inmatningsfilm är inläst. Backupminnet spolas inte tillbaka. Bufferten töms när spelet startas om.
 Show every command of the list assembled at its screen position; click a sprite to select its command|Visa alla kommandon i listan sammansatta på sin skärmposition; klicka på en sprite för att välja dess kommando
+Show frame, lag and &input on screen|Visa bildruta, fördröjning och &inmatning på skärmen
+Show or hide this kind of block|Visa eller dölj denna blocktyp
+Show the pink frame around the texture extent|Visa den rosa ramen runt texturens utbredning
+Show transparent texels with their color instead of the checkerboard|Visa transparenta texlar med sin färg istället för schackmönstret
+Show where the command tables, textures, Gouraud tables and color tables of this list sit in VDP1 VRAM: position, size and order|Visa var listans kommandotabeller, texturer, Gouraud- och färgtabeller ligger i VDP1-VRAM: position, storlek och ordning
 Silence|Tystnad
+Skip &FMV (Yatterman Plus)|Hoppa över &FMV (Yatterman Plus)
+Skip &lag frames when advancing|Hoppa över &fördröjda bildrutor vid stegning
+Skip the cartoon scene being played (ST-V Yatterman Plus only)|Hoppa över den tecknade scen som spelas (endast ST-V Yatterman Plus)
+Slave SH-2|Slav-SH-2
+Sound RAM|Ljud-RAM
+Sound RAM, SH-2 RAM, bus and DMA load|Ljud-RAM, SH-2-RAM, buss- och DMA-belastning
 Sound muted|Ljudet avstängt
 Sound on|Ljudet på
+Source:|Källa:
 Source: VRAM captured at draw start|Källa: VRAM fångat vid ritstart
 Source: live VRAM (Next frame captures the drawn list)|Källa: aktuellt VRAM (Nästa bildruta fångar den ritade listan)
+Sport Fishing 2 (rod)|Sport Fishing 2 (spö)
+Sport Fishing 2 (sfish2 / sfish2j) : fishing rod and cabinet controls. The rod angle is read by the game on PORT-AD channel 0 and the reel handle on PORT-G counter 1; the keys below move them.|Sport Fishing 2 (sfish2 / sfish2j): fiskespö och kabinettkontroller. Spelet läser spövinkeln på PORT-AD kanal 0 och rullveven på PORT-G räknare 1; tangenterna nedan flyttar dem.
+Sport Fishing 2 Configuration|Konfiguration av Sport Fishing 2
 Start 1|Start 1
 Start 2|Start 2
+Start a game before recording an input movie.|Starta ett spel innan du spelar in en inmatningsfilm.
 Start a game first.|Starta ett spel först.
+Start the emulation first.|Starta emuleringen först.
+Start the game of the movie before playing it.|Starta filmens spel innan du spelar upp den.
 State load undone|Laddningen ångrad
+Stopped. Cycles counted: %1.|Stoppad. Räknade cykler: %1.
+Symbol|Symbol
+Symbol (start)|Symbol (början)
 System|System
+TAS / Input &movie|TAS / Inmatnings&film
+TCP port|TCP-port
 TEST|TEST
 TRACKBALL|TRACKBALL
+Tables and data used by the active layers (from the Debug tab)|Tabeller och data som aktiva lager använder (från fliken Felsökning)
+The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|SH-2-felsökaren visar funktionsnamn och källrader genom att köra addr2line (sh-elf-addr2line ur Saturn-verktygskedjan) på spelets ELF-fil. Välj ELF-filen här, eller lämna tomt för att använda <image name>.elf bredvid avbilden (eller i dess undermapp build).
+The address must be a hexadecimal number (for example 060FFC00).|Adressen måste vara ett hexadecimalt tal (till exempel 060FFC00).
+The buffer never uses more than this, the oldest captures are dropped first|Bufferten använder aldrig mer än så; de äldsta fångsterna släpps först
+The cheat file is truncated or corrupted|Fuskfilen är avkortad eller skadad
+The emulation is not started.|Emuleringen är inte startad.
+The emulator waits until the display has taken each frame, so the graphics driver cannot queue frames ahead. Lowers input lag; may cost speed on slow GPUs.|Emulatorn väntar tills skärmen tagit emot varje bildruta, så att grafikdrivrutinen inte kan köa bildrutor. Minskar inmatningsfördröjningen; kan kosta fart på långsamma GPU:er.
+The movie was not recorded in the same conditions, the replay may diverge:|Filmen spelades inte in under samma förhållanden, uppspelningen kan avvika:
+The picture has changes that were not applied to the game. Discard them?|Bilden har ändringar som inte tillämpats på spelet. Kasta dem?
+The previous state could not be restored, reset the emulation.|Det tidigare läget kunde inte återställas, återställ emuleringen.
+This CPE file has no entry point: uncheck the run option to only load it.|Denna CPE-fil saknar startpunkt: avmarkera körningsalternativet för att bara läsa in den.
+This is not a Kronos cheat file|Detta är ingen Kronos-fuskfil
 Title|Titel
+Total cycles|Totala cykler
+Trace file|Spårfil
+Trace options|Spåralternativ
+Translucent fill of the area covered by the quad|Genomskinlig fyllning av ytan som fyrhörningen täcker
 Turbo|Turbo
+Twin Stick (HSS-0151)|Twin Stick (HSS-0151)
+Twin Stick (Virtual-On)|Twin Stick (Virtual-On)
+Unable to load file|Kan inte läsa in filen
+Unable to read %1: %2|Kan inte läsa %1: %2
+Unchecked: the emulation stops on the edited frame|Avmarkerad: emuleringen stannar på den redigerade bildrutan
+Used by the ST-V Print Club games (pclub*, pclb*, prc*) instead of the booth camera. Automatic takes the first camera found.|Används av ST-V:s Print Club-spel (pclub*, pclb*, prc*) istället för båsets kamera. Automatiskt tar första hittade kamera.
+Used when the video filter is "User shader (preset)". Presets are .kfx (several passes) or .glsl (one pass) files of the shaders folder, in the data folder or next to the program.|Används när videofiltret är "Användarshader (förinställning)". Förinställningar är .kfx- (flera pass) eller .glsl-filer (ett pass) i mappen shaders, i datamappen eller bredvid programmet.
+User shader|Användarshader
 VDP1 Frame Preview|VDP1-förhandsvisning
+VDP1 VRAM Map|VDP1-VRAM-karta
+VDP1 framebuffer not available with this video renderer\n(only the compute-shader renderer exposes FB A/B).|VDP1-framebuffer saknas med denna videorenderare\n(endast compute-shader-renderaren visar FB A/B).
+VDP1 load: %1 % estimated (%2 / %3 cycles, %4 field(s)), emulator model %5 %|VDP1-belastning: %1 % uppskattad (%2 / %3 cykler, %4 delbild(er)), emulatorns modell %5 %
+VDP1 word|VDP1-ord
+VDP2 CRAM|VDP2-CRAM
+VDP2 VRAM|VDP2-VRAM
+VRAM Map...|VRAM-karta...
+VRAM referenced by this command list: %p% of 512 KB|VRAM som kommandolistan refererar till: %p% av 512 KB
+Vertices A B C D (as written in the command) and command number / address|Hörnen A B C D (som i kommandot) och kommandonummer / adress
+View:|Vy:
 Volume +1|Volym +1
 Volume -1|Volym -1
 Volume down|Sänk volymen
 Volume up|Höj volymen
+Warnings|Varningar
+Watch memory addresses while the game runs|Bevaka minnesadresser medan spelet körs
+Webcam|Webbkamera
+What the current command list references in the 512 KB of VDP1 VRAM.|Vad aktuell kommandolista refererar till i 512 KB VDP1-VRAM.
+Wheel: zoom at the cursor (Shift = fine). Middle or right button drag: pan. Click: select the command under the cursor.|Hjul: zooma vid markören (Skift = fint). Dra med mitt- eller högerknappen: panorera. Klick: välj kommandot under markören.
+Where the memory goes and how busy the buses are. Step through a frame to watch the activity build up.|Vart minnet går och hur upptagna bussarna är. Stega genom en bildruta för att se aktiviteten byggas upp.
+Write an SH-2 / bus trace|Skriv en SH-2-/busspårning
+Writes|Skrivningar
+Writes every instruction executed by both SH-2 to a text file. Forces the slower SH-2 debug interpreter. Compare two traces with tools/tracediff.py.|Skriver varje instruktion från båda SH-2 till en textfil. Tvingar den långsammare SH-2-felsökningstolken. Jämför två spårningar med tools/tracediff.py.
+Yatterman Plus: left medal entry|Yatterman Plus: vänster medaljinkast
+Yatterman Plus: right medal entry|Yatterman Plus: höger medaljinkast
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK öppnar felsökaren. Ignorera återupptar emuleringen och registren går förlorade.
   Offset (hex):|  Förskjutning (hex):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - listan är full, senare samplingar listas inte
@@ -1028,10 +1433,31 @@ You don't know the real value|Du vet inte det verkliga värdet
 Youtube Channel|Youtube-kanal
 addr2line Executable|Programmet addr2line
 addr2line utility is not configured properly, source not available.|Verktyget addr2line är inte korrekt konfigurerat, källkod inte tillgänglig.
+bitmap|bitmap
+can't read the file|kan inte läsa filen
+cell|cell
+color offset (CLOFEN) on|färgoffset (CLOFEN) på
+differs from the display|skiljer sig från skärmen
 http://www.emu-compatibility.com/yabause/index.php?lang=uk|http://www.emu-compatibility.com/yabause/index.php?lang=uk
 http://www.monkeystudio.org|http://www.monkeystudio.org
+invalid|ogiltig
+invalid or truncated CPE file|ogiltig eller avkortad CPE-fil
+layer is disabled|lagret är avstängt
+matches the display|stämmer med skärmen
 nanovg OSD Interface|nanovg OSD-gränssnitt
 no memory selected|inget minne valt
+normal shadow|normal skugga
+not enough memory|inte tillräckligt med minne
+n°%1, color %2|nr %1, färg %2
+off|av
+on|på
+or rendering differs from the source|eller återgivningen skiljer sig från källan
+prio|prio
+register or text (e.g. CYC, BGON, NBG1)|register eller text (t.ex. CYC, BGON, NBG1)
+selected|markerad
+size differs from the current map|storleken skiljer sig från aktuell karta
+size differs from the current palette|storleken skiljer sig från aktuell palett
+the CPE file has no entry point|CPE-filen saknar startpunkt
 toolBar|Verktygsfält
 6Player multitap connected|6Player-multitap ansluten
 Aspect ratio|Bildformat
@@ -1097,3 +1523,7 @@ PLAYER 2 PANEL|SPELARE 2 PANEL
 PAUSE|PAUS
 micrombc only|micrombc endast
 patocar / skychal / supgoal / techbowl only|patocar / skychal / supgoal / techbowl endast
+transparent|transparent
+transparent (color 0)|transparent (färg 0)
+transparent dot (word 0)|transparent punkt (ord 0)
+unreadable image|oläslig bild

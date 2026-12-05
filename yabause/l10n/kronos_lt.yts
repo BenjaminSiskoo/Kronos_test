@@ -1,89 +1,494 @@
+   lag %1   re-records %2   snapshots %3|   vėlavimas %1   perrašymai %2   momentinės kopijos %3
+  Jump to:|  Šokti į:
+ MB| MB
+ OVERRUN| VIRŠYTA
+ frames| kadrai
+ s| s
+%|%
+%1 (not connected)|%1 (neprijungta)
 %1 / %2 transparent pixels|%1 / %2 skaidrių pikselių
 %1 ST-V games found, %2 added.|Rasta ST-V žaidimų: %1, pridėta: %2.
+%1 character(s)/row(s) changed, %2 conflict(s), %3 dot(s) mapped to the nearest palette color, %4 block(s) still different from your image|Pakeista simbolių/eilučių: %1, konfliktų: %2, taškų priskirta artimiausiai paletės spalvai: %3, blokų vis dar skiriasi nuo jūsų paveikslo: %4
+%1 color(s) changed|Pakeista spalvų: %1
 %1 disc images found, %2 added.|Rasta disko atvaizdų: %1, pridėta: %2.
+%1 file(s) written to:\n%2|Įrašyta failų: %1 į:\n%2
+%1 line(s)|Eilučių: %1
 %1 x %2 px|%1 x %2 px
 %1 x %2 px (system clipping)|%1 x %2 px (sisteminis apkirpimas)
+&Fast forward|&Greitas sukimas
+&Faster|&Greičiau
+&Graphics Editor (VDP1/VDP2)|&Grafikos rengyklė (VDP1/VDP2)
+&Lua scripts|&Lua scenarijai
+&Play input movie...|&Atkurti įvesties įrašą...
 &Recent games|&Neseni žaidimai
+&Record input movie...|Įraš&yti įvestį...
+&Rewind|A&tsukti
+&Stop input movie|&Stabdyti įvesties įrašą
+&Text Editor (translation)|&Teksto rengyklė (vertimas)
 &Undo last state load|&Atšaukti paskutinį būsenos įkėlimą
 (after the 2nd end code of the line)|(po 2-ojo eilutės pabaigos kodo)
 (boost)|(sustiprinta)
 (empty)|(tuščia)
 (end code)|(pabaigos kodas)
 (file missing)|(failo nėra)
+(none)|(nėra)
+(the movie file can't be written: read-only)|(įrašo failo negalima rašyti: tik skaitymui)
+(top level)|(aukščiausias lygis)
 (transparent code)|(skaidrumo kodas)
+1 (special color calculation)|1 (specialus spalvų skaičiavimas)
+16c palette %1 color %2 / 256c palette %3 color %4|16c paletė %1 spalva %2 / 256c paletė %3 spalva %4
+16c palette %1, color %2|16c paletė %1, spalva %2
+2048c (no palette), color %1|2048c (be paletės), spalva %1
+256-byte block|256 baitų blokas
+256c palette %1, color %2|256c paletė %1, spalva %2
+<b>Same color</b> (%1): |<b>Ta pati spalva</b> (%1): 
+<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Polyline</span> · <span style=" color:#B45A00;">Line</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalid</span><br>Color calc: SH Shadow · HL Half-luminance · HT Half-transparency · G Gouraud · G+HL · G+HT · CC5! prohibited · <b>bold</b> = MSB On · Mesh|<span style=" color:darkgreen;">Spraitas</span> · <span style=" color:blue;">Daugiakampis</span> · <span style=" color:darkcyan;">Laužtė</span> · <span style=" color:#B45A00;">Linija</span> · <span style=" color:gray;">Karpymas/Vietinės</span> · <span style=" color:red;">Netinkama</span><br>Spalvų skaičiavimas: SH šešėlis · HL pusinis šviesumas · HT pusinis skaidrumas · G Gouraud · G+HL · G+HT · CC5! draudžiama · <b>paryškinta</b> = MSB On · Mesh
 A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|Žaidimo metu įrankių juostoje ar sparčiuoju klavišu pakeistas garsumas išsaugomas tik tam žaidimui.
+Accept connections from other machines|Priimti ryšius iš kitų kompiuterių
+Active layers, grouped by topic. Warnings explain why a layer that is on is not drawn.|Aktyvūs sluoksniai, sugrupuoti pagal temą. Įspėjimai paaiškina, kodėl įjungtas sluoksnis nepiešiamas.
+Actual size (one VDP1 pixel = one screen pixel)|Tikras dydis (vienas VDP1 taškas = vienas ekrano taškas)
+Add a watch|Pridėti stebėjimą
+Add...|Pridėti...
+After an edit, come back to the frame I was on|Po keitimo grįžti į kadrą, kuriame buvau
+All|Viskas
+All shapes|Visos figūros
+Applied the next time the emulation starts. Options given on the command line (--gdb, --trace) take precedence over these settings. See the Debugging sections of the readme.|Taikoma kitą kartą paleidus emuliaciją. Komandų eilutės parinktys (--gdb, --trace) yra viršesnės. Žr. readme derinimo skyrius.
+Approximation: color calculation, Gouraud, mesh and user clipping drawn; HSS and MON ignored|Apytiksliai: piešiamas spalvų skaičiavimas, Gouraud, tinklelis ir naudotojo karpymas; HSS ir MON nepaisoma
 Approximation: no color calculation, mesh or user clipping|Apytiksliai: be spalvų skaičiavimo, tinklelio ar naudotojo apkirpimo
+Areas|Sritys
+Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)|Rodyklės tarp komandų lentelių, kai sąrašas nepereina į kitą: ASSIGN (pilka), CALL (žalia), RETURN (raudona)
 Arrows: ±1   PgUp/PgDn: ±10|Rodyklės: ±1   PgUp/PgDn: ±10
 Auto save|Automatinis išsaugojimas
-Auto save on e&xit or game change, offer to resume|Automatiškai išsaugoti &išeinant ir siūlyti tęsti
+Auto save on e&xit or game change, offer to resume|Automatiškai įrašyti i&šeinant ar keičiant žaidimą ir siūlyti tęsti
+Auto-fit|Pritaikyti automatiškai
+Automatic (first camera)|Automatiškai (pirma kamera)
+Automatic: <image name>.elf next to the image|Automatiškai: <image name>.elf šalia atvaizdo
+Back jumps taken|Atlikti šuoliai atgal
+Bill detailed model|Išsamus Billo modelis
+Blocks|Blokai
+Browse...|Naršyti...
+Buffer length|Buferio ilgis
+Buses / DMA|Magistralės / DMA
+Bytes sent by the peripheral of port %1 (hexadecimal)|Baitai, kuriuos išsiuntė įrenginys prievade %1 (šešioliktainiai)
+CABINET|KORPUSAS
 CD audio level|CD garso lygis
+CRAM changed during the frame|CRAM pakeista kadro metu
+CRAOF of|CRAOF:
+CSV files (*.csv)|CSV failai (*.csv)
+Calls|Iškvietimai
+Camera of the Print Club video board. It is only used while a Print Club game runs; without a camera the board shows a test pattern.|Print Club vaizdo plokštės kamera. Naudojama tik veikiant Print Club žaidimui; be kameros plokštė rodo bandomąjį vaizdą.
 Can't create the screenshots folder: %1|Nepavyksta sukurti ekrano nuotraukų aplanko: %1
+Can't load the program %1: %2.|Nepavyksta įkelti programos %1: %2.
+Can't read the file.|Nepavyksta perskaityti failo.
+Capture every|Fiksuoti kas
+Chacker|Chacker
+Changing disc while a game runs needs a BIOS file.|Norint keisti diską veikiant žaidimui, reikia BIOS failo.
+Checked: loading a save state keeps the movie and plays it from that frame. Unchecked: loading a save state resumes the recording from that frame (re-record)|Pažymėta: įkėlus būseną įrašas išlaikomas ir atkuriamas nuo to kadro. Nepažymėta: įkėlus būseną įrašymas tęsiamas nuo to kadro (perrašymas)
+Choose a Lua script|Pasirinkite Lua scenarijų
 Choose a cover image|Pasirinkite viršelio paveikslėlį
 Choose a folder of disc images|Pasirinkite disko atvaizdų aplanką
+Choose a shader preset|Pasirinkite šešėliuoklės šabloną
 Choose cover...|Pasirinkti viršelį...
+Choose the ELF file of the game|Pasirinkite žaidimo ELF failą
+Choose the SH-2 trace file|Pasirinkite SH-2 sekimo failą
 Choose the ST-V ROM folder (with stvbios.zip)|Pasirinkite ST-V ROM aplanką (su stvbios.zip)
+Choose the link map|Pasirinkite susiejimo žemėlapį
+Clean Button|Valymo mygtukas
 Clear list|Išvalyti sąrašą
 Clear the whole game library? No file is deleted.|Išvalyti visą žaidimų biblioteką? Failai netrinami.
+Click a control, then press the key or button to assign. Esc cancels.|Spustelėkite valdiklį, tada paspauskite priskiriamą klavišą ar mygtuką. Esc atšaukia.
+Color 0 of a 16 and a 256 color palette: transparent dot code when TPON=0.|16 ir 256 spalvų paletės spalva 0: skaidraus taško kodas, kai TPON=0.
+Color 0 of a 16 color palette: transparent dot code when TPON=0.|16 spalvų paletės spalva 0: skaidraus taško kodas, kai TPON=0.
+Color RAM mode %1 (%2) — %3 entries of %4 bytes|Spalvų RAM veiksena %1 (%2) — įrašų: %3, po %4 baitus
+Color blocks from green to red by the estimated cycles of the commands that use them (needs a captured frame)|Spalvinti blokus nuo žalios iki raudonos pagal juos naudojančių komandų apytikslius ciklus (reikia užfiksuoto kadro)
+Color by cost|Spalvinti pagal sąnaudas
+Command|Komanda
 Command #%1 at 0x%2: %3|Komanda #%1 adresu 0x%2: %3
+Compile errors are written to the log.|Kompiliavimo klaidos įrašomos į žurnalą.
+Content (non-zero words)|Turinys (nenuliniai žodžiai)
+Copy|Kopijuoti
+Could not save |Nepavyko įrašyti 
 Couldn't delete %1|Nepavyko ištrinti %1
+Couldn't go back in the movie.|Nepavyko grįžti įraše.
+Couldn't modify the movie.|Nepavyko pakeisti įrašo.
+Couldn't open the watch list.|Nepavyko atverti stebėjimo sąrašo.
+Couldn't play the input movie.|Nepavyko atkurti įvesties įrašo.
+Couldn't read the disc: %1|Nepavyko perskaityti disko: %1
+Couldn't record the input movie.|Nepavyko įrašyti įvesties.
 Couldn't undo the state load|Nepavyko atšaukti įkėlimo
+Couldn't write the watch list.|Nepavyko įrašyti stebėjimo sąrašo.
+Count accesses|Skaičiuoti kreipinius
+Counters are off by default. Tick this, then let the game run or step with the bar above: they keep accumulating until reset.|Skaitikliai numatytai išjungti. Pažymėkite ir leiskite žaidimui veikti arba žingsniuokite viršutine juosta: jie kaupiami iki atstatymo.
 Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+ratukas masteliui, spustelėkite spraitą, kad pasirinktumėte jo komandą
+Cycles|Ciklai
+Cycles / back jump|Ciklai / šuolis atgal
+Cycles in range|Ciklai intervale
+DESYNC at frame %1|IŠSISINCHRONIZAVO ties kadru %1
+DMA / other|DMA / kita
 Decibel volume curve|Garsumo kreivė decibelais
+Default values|Numatytosios reikšmės
+Default: local connections only (127.0.0.1). GDB gives full access to the memory: use it on a trusted network only.|Numatyta: tik vietiniai ryšiai (127.0.0.1). GDB suteikia visą prieigą prie atminties: naudokite tik patikimame tinkle.
 Deinterlacing Smooth Bob|Išpynimas: Smooth Bob
+Delete frames|Šalinti kadrus
 Delete this save state?\n%1|Ištrinti šią išsaugotą būseną?\n%1
+Directions and buttons: P1 JAMMA controls (menus).|Kryptys ir mygtukai: P1 JAMMA valdikliai (meniu).
+Door Open|Dangtis atviras
+Dump all layers|Eksportuoti visus sluoksnius
+Dump all layers...|Eksportuoti visus sluoksnius...
+ELF file|ELF failas
+ELF file not found:\n%1\n\nCheck Settings > Debug > ELF file.|ELF failas nerastas:\n%1\n\nPatikrinkite Nuostatos > Derinimas > ELF failas.
+ELF file used by the SH-2 debugger to show function names and source lines (addr2line). Leave empty to look for <image name>.elf next to the loaded image, then in its build subfolder.|ELF failas, pagal kurį SH-2 derintuvė rodo funkcijų vardus ir pirminio kodo eilutes (addr2line). Palikite tuščią, kad būtų ieškoma <image name>.elf šalia atvaizdo, tada jo poaplankyje build.
+ELF files (*.elf *.ELF);;All files (*)|ELF failai (*.elf *.ELF);;Visi failai (*)
+Each row is 8 KB, 1 pixel = 8 bytes. Ctrl+wheel to zoom, click a block to select its command.|Kiekviena eilutė – 8 KB, 1 taškas = 8 baitai. Ctrl+ratukas keičia mastelį, spustelėjus bloką pažymima jo komanda.
+Edit a watch|Keisti stebėjimą
+Edit in Graphics Editor...|Keisti grafikos rengyklėje...
+Edit the inputs of the movie frame by frame|Keisti įrašo įvestį kadras po kadro
+Edit the sprites and backgrounds of the running game|Keisti veikiančio žaidimo spraitus ir fonus
+Edit...|Keisti...
+Edited behind the current frame|Pakeista prieš dabartinį kadrą
 Empty|Tuščia
+Emulation s&peed|Emuliacijos &greitis
+Enable rewind|Įjungti atsukimą
+Enable the GDB stub for both SH-2|Įjungti GDB tarpininką abiem SH-2
+Executions|Vykdymai
+Export CSV...|Eksportuoti CSV...
+Export PNG...|Eksportuoti PNG...
+Export VRAM map|Eksportuoti VRAM žemėlapį
+Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Eksportuoti kiekvieną sluoksnį (NBG0-3, RBG0-1, SPRITE), kaip matoma ekrane, ir visą kiekvieno NBG / RBG žemėlapį bei spalvų RAM paletę kaip PNG failus
+Export the profile|Eksportuoti profilį
+FISHING ROD|MEŠKERĖ
+Failed:|Nepavyko:
+Field|Puskadris
 File not found: %1|Failas nerastas: %1
+Fill|Užpildas
+Filter:|Filtras:
+Find the texts of the game on its disc, translate them with a character table and patch the image|Rasti žaidimo tekstus diske, išversti naudojant simbolių lentelę ir pataisyti atvaizdą
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Tikslesnis reguliavimas tyliai (0,5 dB žingsniui žemiau 100 %). Išjungta: tiesinė.
+Fit|Pritaikyti
+Fit the whole image in the window|Sutalpinti visą paveikslą lange
+Follow the current frame|Sekti dabartinį kadrą
+Frame|Kadras
+Frame %1 - lag %2|Kadras %1 - vėlavimas %2
+Frame &advance|Kadras &pirmyn
 Frame Preview...|Kadro peržiūra...
+Frame advance|Kadras pirmyn
+Frame advance goes on until a frame where the game reads the controllers|Žingsnis tęsiamas iki kadro, kuriame žaidimas nuskaito valdiklius
+Full framebuffer|Visas kadrų buferis
 Fully transparent texture (every pixel is a transparent or end code)|Visiškai skaidri tekstūra (kiekvienas pikselis yra skaidrumo arba pabaigos kodas)
+Function|Funkcija
+Functions|Funkcijos
 Game &library...|Žaidimų &biblioteka...
 Game library|Žaidimų biblioteka
 Global level. Above 100 % the sound is amplified, with a soft clipper.|Bendras lygis. Virš 100 % garsas stiprinamas su švelniu ribojimu.
+Go back in time (hold the key to keep going back). Disabled while an input movie is loaded|Grįžti laiku atgal (laikykite klavišą). Išjungta, kai įkeltas įvesties įrašas
+Go to selected frame|Eiti į pažymėtą kadrą
+Going back starts from the nearest snapshot instead of the beginning of the movie. Uncheck it if a replay from a snapshot desynchronises.|Grįžtama nuo artimiausios momentinės kopijos, o ne nuo įrašo pradžios. Atžymėkite, jei atkūrimas nuo kopijos išsisinchronizuoja.
+Going back...|Grįžtama...
+Graphics Editor|Grafikos rengyklė
+Grey corner: color 0 of a 16 color palette, magenta: of a 256 color palette (transparent when TPON=0). White frame: selection, yellow dashes: same color. N0..SPR: start of the layer's Color RAM offset (CRAOF).|Pilkas kampas: 16 spalvų paletės spalva 0, purpurinis: 256 spalvų paletės (skaidri, kai TPON=0). Baltas rėmelis: pažymėjimas, geltoni brūkšniai: ta pati spalva. N0..SPR: sluoksnio spalvų RAM poslinkio (CRAOF) pradžia.
+Hex|Šešiolikt.
+Hold = move, release = back to the centre. Up/down direction is a hypothesis, swap the keys if it feels inverted.|Laikant juda, atleidus grįžta į centrą. Kryptis aukštyn/žemyn yra spėjama; sukeiskite klavišus, jei atrodo atvirkščiai.
+Hotspots|Karštosios vietos
+Hover a color|Užveskite ant spalvos
+Hover a color to inspect it, click to select it.|Užveskite ant spalvos apžiūrėti, spustelėkite pažymėti.
+How far back you can go|Kiek galima grįžti atgal
+How finished frames are shown on your display. This is separate from "Enable vertical synchronization" (General page), which keeps the emulation at the console frame rate.|Kaip baigti kadrai rodomi ekrane. Tai atskira nuo „Įjungti vertikalią sinchronizaciją“ (puslapis Bendra), kuri išlaiko konsolės kadrų dažnį.
 Images (*.png *.jpg *.jpeg *.bmp)|Paveikslėliai (*.png *.jpg *.jpeg *.bmp)
+Import edited layers|Importuoti pakeistus sluoksnius
+Import edited layers...|Importuoti pakeistus sluoksnius...
+Input &editor...|Įvesties &rengyklė...
+Input editor|Įvesties rengyklė
+Insert &next disc|Įdėti &kitą diską
+Insert empty frames before the first selected frame, or at the end of the movie when nothing is selected|Įterpti tuščius kadrus prieš pirmą pažymėtą kadrą arba įrašo gale, jei niekas nepažymėta
+Insert frames|Įterpti kadrus
+Insert frames...|Įterpti kadrus...
+Insert this disc?\n%1|Įdėti šį diską?\n%1
+Instruction address|Instrukcijos adresas
+Invalid End Address|Netinkamas pabaigos adresas
+Invalid Start Address|Netinkamas pradžios adresas
+Invalid or truncated CPE file.|Netinkamas arba nukirstas CPE failas.
+Jump|Šuolis
+Jump arrows|Šuolių rodyklės
+Keep a buffer of the last seconds of emulation in memory (length and precision: Settings > Debug > Rewind)|Laikyti atmintyje paskutinių emuliacijos sekundžių buferį (ilgis ir tikslumas: Nuostatos > Derinimas > Atsukimas)
+Keep a snapshot every|Saugoti momentinę kopiją kas
+Keeps the emulation at the console frame rate (59.94 Hz NTSC, 50 Hz PAL). When off, the emulator runs as fast as it can with automatic frame skip. How frames are shown on your display is chosen on the Video page (Presentation).|Išlaiko konsolės kadrų dažnį (59,94 Hz NTSC, 50 Hz PAL). Išjungus emuliatorius veikia kiek gali greičiau su automatiniu kadrų praleidimu. Rodymas parenkamas puslapyje Vaizdas.
+Keeps the last seconds of emulation in memory. Go back with Tools > Rewind (Backspace, hold to keep going back). Costs some CPU time; off by default.|Atmintyje laikomos paskutinės emuliacijos sekundės. Grįžkite per Įrankiai > Atsukti (Backspace, laikykite). Naudoja šiek tiek procesoriaus; numatytai išjungta.
+Kronos input movie (*.ymv)|Kronos įvesties įrašas (*.ymv)
+Kronos was built without camera support (openpnp-capture).|Kronos sukompiliuota be kameros palaikymo (openpnp-capture).
+Kronos watch list (*.wch)|Kronos stebėjimo sąrašas (*.wch)
+Label|Žymė
+Label:|Žymė:
+Labels|Žymės
+Lag frame: the game did not read the controllers|Vėluojantis kadras: žaidimas nenuskaitė valdiklių
 Last played|Neseniai žaisti
+Link map: %1 (%2 symbols, %3 input sections)|Susiejimo žemėlapis: %1 (simbolių: %2, įvesties sekcijų: %3)
+Link maps (*.map *.txt);;All files (*)|Susiejimo žemėlapiai (*.map *.txt);;Visi failai (*)
+Listens on a TCP port; the emulation halts when GDB connects (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Forces the slower SH-2 debug interpreter.|Klausosi TCP prievado; prisijungus GDB emuliacija sustoja (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Priverstinai naudojamas lėtesnis SH-2 derinimo interpretatorius.
+Load .map...|Įkelti .map...
+Load / Reload|Įkelti / Įkelti iš naujo
+Load a watch list|Įkelti stebėjimo sąrašą
+Load...|Įkelti...
+Loading %1 at the next frame...|%1 bus įkelta kitame kadre...
+Look for cameras again|Vėl ieškoti kamerų
+Loop end|Ciklo pabaiga
+Loop start|Ciklo pradžia
+Loops|Ciklai (kilpos)
+Low latency presentation (wait for the display, V-Sync modes only)|Mažos delsos rodymas (laukti ekrano, tik V-Sync veiksenos)
 Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|Pritildo CD garso takelius prieš juos sumaišant garso lustui. Tai ne aparatūros elgsena: palikite 100 % pradiniam balansui.
+Lua script (.lua)|Lua scenarijus (.lua)
+Lua script console|Lua scenarijų konsolė
+Lua scripts (*.lua);;All files (*)|Lua scenarijai (*.lua);;Visi failai (*)
+M&68K|M&68K
+MSB|MSB
+MULTICART|MULTICART
+Make Kronos charge the detailed cost model (orange bars) instead of its surface model, so the blue line follows the bars. This changes emulated VDP1 timing and can change game behaviour. Stays on after closing this window until Kronos restarts.|Kronos taikys išsamų sąnaudų modelį (oranžiniai stulpeliai) vietoj ploto modelio, kad mėlyna linija sektų stulpelius. Tai keičia VDP1 laiką ir gali pakeisti žaidimo elgseną. Galioja užvėrus langą iki Kronos paleidimo iš naujo.
+Master SH-2|Pagrindinis SH-2
+Medal Left|Medalis kairėje
+Medal Right|Medalis dešinėje
+Memory & Bus Usage|Atminties ir magistralių naudojimas
+Memory && Bus Usage...|Atminties ir magistralių naudojimas...
+Memory area|Atminties sritis
+Memory limit|Atminties riba
+Mixes the left and right channels together and sends the result to both. For games whose sounds are all panned to one side. Off by default.|Sumaišo kairį ir dešinį kanalus ir siunčia į abu. Žaidimams, kurių visi garsai vienoje pusėje. Numatytai išjungta.
+Mono downmix (L+R)|Suliejimas į mono (L+R)
 Mute during fast forward|Nutildyti greitai sukant pirmyn
 Mute sound|Nutildyti garsą
 Mute when the window is in the background|Nutildyti, kai langas fone
 Muted|Nutildyta
+NetLink Keyboard (US)|NetLink klaviatūra (US)
+No layer produced any output (all layers disabled?).|Nė vienas sluoksnis nieko neišvedė (visi išjungti?).
+No link map loaded: functions are shown by address only.|Susiejimo žemėlapis neįkeltas: funkcijos rodomos tik adresais.
+No map_*.png or palette.png found in this folder.|Šiame aplanke nerasta map_*.png ar palette.png.
+No movie: record or play an input movie (Tools > TAS / Input movie) to edit it.|Nėra įrašo: įrašykite arba atkurkite įvesties įrašą (Įrankiai > TAS / Įvesties įrašas), kad galėtumėte keisti.
+No other disc of this game was found.|Kitų šio žaidimo diskų nerasta.
+No other entry has this color.|Joks kitas įrašas neturi šios spalvos.
+No preset selected.|Šablonas nepasirinktas.
+No script running. A script is loaded or stopped at the next emulated frame, so the emulation must be running (not paused).|Scenarijus neveikia. Jis įkeliamas ar stabdomas kitame emuliuojamame kadre, todėl emuliacija turi veikti (ne pristabdyta).
+No symbol found in %1 (expected a GNU ld map: -Wl,-Map=file.map).|%1 nerasta simbolių (tikimasi GNU ld žemėlapio: -Wl,-Map=file.map).
 No thumbnail|Nėra miniatiūros
+None (test pattern)|Nėra (bandomasis vaizdas)
+Not enough memory to load the file.|Nepakanka atminties failui įkelti.
 Nothing to draw|Nėra ką piešti
+Number of empty frames to add at the end of the movie:|Kiek tuščių kadrų pridėti įrašo gale:
+Number of empty frames to insert before frame %1:|Kiek tuščių kadrų įterpti prieš kadrą %1:
+Number of frames between two captures. A step back goes back this many frames: 1 is the most precise, larger values use less CPU.|Kadrų skaičius tarp dviejų fiksavimų. Žingsnis atgal grįžta tiek kadrų: 1 tiksliausia, didesnės reikšmės mažiau apkrauna procesorių.
+Off: lowest latency, tearing possible. V-Sync: no tearing. Adaptive: V-Sync, but a late frame is shown immediately (needs driver support, otherwise plain V-Sync). Automatically off during fast forward or when the speed is not 100%.|Išjungta: mažiausia delsa, galimi plyšimai. V-Sync: be plyšimų. Prisitaikanti: V-Sync, bet pavėlavęs kadras rodomas iškart (reikia tvarkyklės palaikymo). Savaime išjungiama greito sukimo metu ar kai greitis ne 100 %.
+Only memory referenced by this command list is shown; data the game wrote without using it in this frame is not.|Rodoma tik šio komandų sąrašo naudojama atmintis; šiame kadre nenaudoti žaidimo įrašyti duomenys nerodomi.
 Open|Atverti
+Open the graphics editor on the selected layer: click a part of its map and draw in it, change its palette, see the result in the game|Atverti grafikos rengyklę pažymėtame sluoksnyje: spustelėkite žemėlapio dalį ir pieškite, keiskite paletę, matykite rezultatą žaidime
+Open the graphics editor on the selected sprite: draw in it, change its palette, see the result in the game|Atverti grafikos rengyklę pažymėtame spraite: pieškite, keiskite paletę, matykite rezultatą žaidime
+Outline|Kontūras
+Outline every primitive with its real shape: normal sprite (cyan), scaled (green), distorted (yellow), polygon (orange), polyline (red), line (violet)|Apibrėžti kiekvieną primityvą tikra forma: įprastas spraitas (žydra), keisto mastelio (žalia), iškraipytas (geltona), daugiakampis (oranžinė), laužtė (raudona), linija (violetinė)
 Overwrite the state of slot %1?|Perrašyti %1 vietos būseną?
+P1 - A|P1 - A
+P1 - B|P1 - B
+P1 - C|P1 - C
+P1 - D|P1 - D
+P1 - E|P1 - E
+P1 - F|P1 - F
+P1 - G|P1 - G
+P1 - H|P1 - H
+P1 - I|P1 - I
+P1 - J|P1 - J
+P1 - K|P1 - K
+P1 - L|P1 - L
+P1 - M|P1 - M
+P1 - N|P1 - N
+P2 - A|P2 - A
+P2 - B|P2 - B
+P2 - C|P2 - C
+P2 - D|P2 - D
+P2 - E|P2 - E
+P2 - F|P2 - F
+P2 - G|P2 - G
+P2 - H|P2 - H
+P2 - I|P2 - I
+P2 - J|P2 - J
+P2 - K|P2 - K
+P2 - L|P2 - L
+P2 - M|P2 - M
+P2 - N|P2 - N
+Palette 16c|16c paletė
+Palette 256c|256c paletė
+Paste|Įdėti
 Pause when in the &background|Pristabdyti &fone
+Pause, then run one frame each time (hold the key to repeat)|Pristabdyti ir vykdyti po vieną kadrą (laikykite, kad kartotų)
+Plain text|Grynasis tekstas
+Play an input movie (the game will be reset)|Atkurti įvesties įrašą (žaidimas bus atstatytas)
+Playback - frame %1 / %2|Atkūrimas - kadras %1 / %2
+Port %1 data|Prievado %1 duomenys
+Port %1: %2|Prievadas %1: %2
+Presentation :|Rodymas:
+Preset :|Šablonas:
+Print Club camera (ST-V)|Print Club kamera (ST-V)
 Product number|Produkto numeris
+Profiling. Cycles counted: %1 (the Debug core runs slower than the Performance core).|Profiliuojama. Suskaičiuota ciklų: %1 (Debug branduolys lėtesnis už Performance).
+Program Files (*.bin *.cpe);;Binary Files (*.bin);;SN Systems CPE Files (*.cpe);;All Files (*)|Programų failai (*.bin *.cpe);;Dvejetainiai failai (*.bin);;SN Systems CPE failai (*.cpe);;Visi failai (*)
+Put back every original sprite, tile and color changed with the graphics editor|Atkurti visus pradinius spraitus, plyteles ir spalvas, pakeistus grafikos rengykle
+Put every original graphic and color back and forget all %1 edit(s)?|Atkurti visą pradinę grafiką ir spalvas ir pamiršti visus pakeitimus (%1)?
+RAM &watch...|RAM &stebėjimas...
+RAM watch|RAM stebėjimas
+RGB (5 bits)|RGB (5 bitai)
+RGB (8 bits)|RGB (8 bitai)
 Raw code = 0x%1|Neapdorotas kodas = 0x%1
+Raw word|Neapdorotas žodis
+Re&wind enabled|Atsu&kimas įjungtas
+Re-import edited map_*.png and palette.png from a dump folder. Only characters / colors that differ from the current state are rewritten; edits are kept every frame.|Iš naujo importuoti pakeistus map_*.png ir palette.png iš eksporto aplanko. Perrašomi tik besiskiriantys simboliai / spalvos; pakeitimai išlaikomi kiekviename kadre.
+Read the files again and refresh the list and the parameters.|Iš naujo perskaityti failus ir atnaujinti sąrašą bei parametrus.
+Read-&only movie|Įrašas &tik skaitymui
+Reads|Skaitymai
+Reads + writes|Skaitymai + rašymai
+Real quad outline (solid) and bounding box before clipping (dashed)|Tikras keturkampio kontūras (ištisinis) ir gaubiantis rėmelis prieš karpymą (brūkšninis)
+Record an input movie (the game will be reset)|Įrašyti įvestį (žaidimas bus atstatytas)
+Recording - frame %1|Įrašoma - kadras %1
+Reel Backward|Ritė atgal
+Reel Forward|Ritė pirmyn
+Reel backward|Ritė atgal
+Reel forward|Ritė pirmyn
+Reel handle backward (PORT-G counter -)|Ritės rankena atgal (PORT-G skaitiklis -)
+Reel handle forward (PORT-G counter +)|Ritės rankena pirmyn (PORT-G skaitiklis +)
+Refit the zoom each time the window is resized (off: your zoom is kept)|Pritaikyti mastelį kaskart keičiant lango dydį (išjungta: mastelis išlieka)
+Refresh|Atnaujinti
+Release buttons|Atleisti mygtukus
+Reload|Įkelti iš naujo
 Remember the volume of each game|Įsiminti kiekvieno žaidimo garsumą
+Remove|Šalinti
 Remove all missing games|Pašalinti visus nerastus žaidimus
 Remove from list|Pašalinti iš sąrašo
+Replace the inputs from the first selected frame with the copied frames|Pakeisti įvestį nuo pirmo pažymėto kadro nukopijuotais kadrais
+Reset counters|Atstatyti skaitiklius
+Reset the game and record every input, to replay the session exactly|Atstatyti žaidimą ir įrašyti visą įvestį, kad seansą būtų galima tiksliai pakartoti
+Reset the game and replay a recorded session|Atstatyti žaidimą ir atkurti įrašytą seansą
 Resume where you left off? (auto save of %1)|Tęsti nuo ten, kur baigėte? (automatinis išsaugojimas %1)
+Revert all edits|Atšaukti visus pakeitimus
+Rewind|Atsukti
+Rod Down|Meškerė žemyn
+Rod Up|Meškerė aukštyn
+Rod down|Meškerė žemyn
+Rod down (AN0 towards 0x00)|Meškerė žemyn (AN0 link 0x00)
+Rod up|Meškerė aukštyn
+Rod up (AN0 towards 0xFF)|Meškerė aukštyn (AN0 link 0xFF)
+Run as fast as the computer allows|Veikti kiek leidžia kompiuterio greitis
+Run program (reset, PC = CPE entry point)|Vykdyti programą (atstatymas, PC = CPE įėjimo taškas)
+Run program (reset, PC = Start Address)|Vykdyti programą (atstatymas, PC = pradžios adresas)
+S&lower|&Lėčiau
+SBom Joycard (HC-735)|SBom Joycard (HC-735)
+SBom Joycard (turbo)|SBom Joycard (turbo)
+SH-2 &profiler|SH-2 &profiliuoklė
+SH-2 GDB stub and tracer|SH-2 GDB tarpininkas ir sekiklis
+SH-2 RAM|SH-2 RAM
+SH-2 cycle profiler|SH-2 ciklų profiliuoklė
+SPRITE layer: show the whole VDP1 framebuffer, including the area outside the\ndisplayed screen (dimmed, displayed area outlined). VDP1 FB A/B always show it.|Sluoksnis SPRITE: rodyti visą VDP1 kadrų buferį, įskaitant sritį už\nrodomo ekrano (pritemdyta, rodoma sritis apibrėžta). VDP1 FB A/B rodo ją visada.
 START 1|START 1
 START 2|START 2
+Saturn Keyboard (JP)|Saturn klaviatūra (JP)
+Save / load edits...|Įrašyti / įkelti pakeitimus...
 Save state &browser...|Išsaugotų būsenų &tvarkyklė...
 Save states|Išsaugotos būsenos
+Save the edits: edit pack (.kmod), patched disc image, BPS or IPS patch|Įrašyti pakeitimus: pakeitimų paketas (.kmod), pataisytas disko atvaizdas, BPS ar IPS pataisa
+Save the watch list|Įrašyti stebėjimo sąrašą
+Save...|Įrašyti...
+Saved: |Įrašyta: 
 Scan a ST-V folder...|Peržiūrėti ST-V aplanką...
 Scan a disc folder...|Peržiūrėti diskų aplanką...
 Scanning...|Ieškoma...
 Screenshot saved: %1|Ekrano nuotrauka išsaugota: %1
+Script running: %1|Veikia scenarijus: %1
 Search (title or product number)|Ieškoti (pavadinimas ar produkto numeris)
+Select output folder for VDP2 layers|Pasirinkite VDP2 sluoksnių išvesties aplanką
+Select the "SH2 Debug" core in Settings > Advanced, then restart the emulation: the other cores have no per-instruction hook.|Pasirinkite branduolį „SH2 Debug“ per Nuostatos > Papildomos ir paleiskite emuliaciją iš naujo: kiti branduoliai neturi instrukcijų perėmimo.
+Select the VDP2 dump folder|Pasirinkite VDP2 eksporto aplanką
+Self %|Savi %
+Self cycles|Savi ciklai
+Shader presets (*.kfx *.glsl);;All files (*)|Šešėliuoklių šablonai (*.kfx *.glsl);;Visi failai (*)
+Share of the 512 KB of VDP1 VRAM covered by command tables, textures, Gouraud tables and color tables used by the list (overlaps counted once)|512 KB VDP1 VRAM dalis, kurią užima sąrašo komandų lentelės, tekstūros, Gouraud ir spalvų lentelės (persidengimai skaičiuojami kartą)
+Shortcut: Backspace (Tools > Rewind). Not available while an input movie is loaded. The backup memory is not rewound. The buffer is emptied when the game restarts.|Spartusis klavišas: Backspace (Įrankiai > Atsukti). Negalima, kai įkeltas įvesties įrašas. Atsarginė atmintis neatsukama. Buferis ištuštinamas paleidus žaidimą iš naujo.
 Show every command of the list assembled at its screen position; click a sprite to select its command|Rodyti visas sąrašo komandas jų vietose ekrane; spustelėkite spraitą, kad pasirinktumėte jo komandą
+Show frame, lag and &input on screen|Rodyti ekrane kadrą, vėlavimą ir į&vestį
+Show or hide this kind of block|Rodyti ar slėpti šio tipo blokus
+Show the pink frame around the texture extent|Rodyti rožinį rėmelį aplink tekstūros apimtį
+Show transparent texels with their color instead of the checkerboard|Rodyti skaidrius tekselius jų spalva vietoj šachmatų rašto
+Show where the command tables, textures, Gouraud tables and color tables of this list sit in VDP1 VRAM: position, size and order|Rodyti, kur VDP1 VRAM yra šio sąrašo komandų lentelės, tekstūros, Gouraud ir spalvų lentelės: vieta, dydis ir tvarka
 Silence|Tyla
+Skip &FMV (Yatterman Plus)|Praleisti &filmuką (Yatterman Plus)
+Skip &lag frames when advancing|Žingsniuojant praleisti &vėluojančius kadrus
+Skip the cartoon scene being played (ST-V Yatterman Plus only)|Praleisti rodomą animacijos sceną (tik ST-V Yatterman Plus)
+Slave SH-2|Pavaldusis SH-2
+Sound RAM|Garso RAM
+Sound RAM, SH-2 RAM, bus and DMA load|Garso RAM, SH-2 RAM, magistralės ir DMA apkrova
 Sound muted|Garsas nutildytas
 Sound on|Garsas įjungtas
+Source:|Šaltinis:
 Source: VRAM captured at draw start|Šaltinis: VRAM, užfiksuota piešimo pradžioje
 Source: live VRAM (Next frame captures the drawn list)|Šaltinis: dabartinė VRAM (Kitas kadras užfiksuoja piešiamą sąrašą)
+Sport Fishing 2 (rod)|Sport Fishing 2 (meškerė)
+Sport Fishing 2 (sfish2 / sfish2j) : fishing rod and cabinet controls. The rod angle is read by the game on PORT-AD channel 0 and the reel handle on PORT-G counter 1; the keys below move them.|Sport Fishing 2 (sfish2 / sfish2j): meškerė ir korpuso valdikliai. Meškerės kampą žaidimas skaito PORT-AD kanale 0, ritės rankeną – PORT-G skaitiklyje 1; žemiau esantys klavišai juos judina.
+Sport Fishing 2 Configuration|Sport Fishing 2 sąranka
 Start 1|Start 1
 Start 2|Start 2
+Start a game before recording an input movie.|Prieš įrašydami įvestį paleiskite žaidimą.
 Start a game first.|Pirmiausia paleiskite žaidimą.
+Start the emulation first.|Pirmiausia paleiskite emuliaciją.
+Start the game of the movie before playing it.|Prieš atkurdami paleiskite įrašo žaidimą.
 State load undone|Įkėlimas atšauktas
+Stopped. Cycles counted: %1.|Sustabdyta. Suskaičiuota ciklų: %1.
+Symbol|Simbolis
+Symbol (start)|Simbolis (pradžia)
+TAS / Input &movie|TAS / Įvesties į&rašas
+TCP port|TCP prievadas
 TRACKBALL|TRACKBALL
+Tables and data used by the active layers (from the Debug tab)|Aktyvių sluoksnių naudojamos lentelės ir duomenys (iš kortelės Derinimas)
+The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|SH-2 derintuvė rodo funkcijų vardus ir eilutes vykdydama addr2line (sh-elf-addr2line iš Saturn įrankių) su žaidimo ELF failu. Pasirinkite failą čia arba palikite tuščią, kad būtų naudojamas <image name>.elf šalia atvaizdo (ar poaplankyje build).
+The address must be a hexadecimal number (for example 060FFC00).|Adresas turi būti šešioliktainis skaičius (pavyzdžiui, 060FFC00).
+The buffer never uses more than this, the oldest captures are dropped first|Buferis niekada nenaudoja daugiau; seniausi fiksavimai išmetami pirmi
+The cheat file is truncated or corrupted|Sukčiavimų failas nukirstas arba sugadintas
+The emulation is not started.|Emuliacija nepaleista.
+The emulator waits until the display has taken each frame, so the graphics driver cannot queue frames ahead. Lowers input lag; may cost speed on slow GPUs.|Emuliatorius laukia, kol ekranas priims kiekvieną kadrą, kad tvarkyklė nekauptų kadrų. Mažina įvesties delsą; lėtuose GPU gali mažinti greitį.
+The movie was not recorded in the same conditions, the replay may diverge:|Įrašas darytas ne tomis pačiomis sąlygomis, atkūrimas gali skirtis:
+The picture has changes that were not applied to the game. Discard them?|Paveiksle yra žaidimui nepritaikytų pakeitimų. Atmesti juos?
+The previous state could not be restored, reset the emulation.|Nepavyko atkurti ankstesnės būsenos, atstatykite emuliaciją.
+This CPE file has no entry point: uncheck the run option to only load it.|Šis CPE failas neturi įėjimo taško: atžymėkite vykdymo parinktį, kad jis būtų tik įkeltas.
+This is not a Kronos cheat file|Tai ne Kronos sukčiavimų failas
 Title|Pavadinimas
+Total cycles|Iš viso ciklų
+Trace file|Sekimo failas
+Trace options|Sekimo parinktys
+Translucent fill of the area covered by the quad|Pusiau skaidrus keturkampio dengiamos srities užpildas
 Turbo|Turbo
+Twin Stick (HSS-0151)|Twin Stick (HSS-0151)
+Twin Stick (Virtual-On)|Twin Stick (Virtual-On)
+Unable to load file|Nepavyksta įkelti failo
+Unable to read %1: %2|Nepavyksta perskaityti %1: %2
+Unchecked: the emulation stops on the edited frame|Nepažymėta: emuliacija sustoja ties pakeistu kadru
+Used by the ST-V Print Club games (pclub*, pclb*, prc*) instead of the booth camera. Automatic takes the first camera found.|ST-V Print Club žaidimai (pclub*, pclb*, prc*) naudoja ją vietoj kabinos kameros. Automatiškai imama pirma rasta kamera.
+Used when the video filter is "User shader (preset)". Presets are .kfx (several passes) or .glsl (one pass) files of the shaders folder, in the data folder or next to the program.|Naudojama, kai vaizdo filtras yra „Naudotojo šešėliuoklė (šablonas)“. Šablonai – .kfx (keli praėjimai) ar .glsl (vienas) failai aplanke shaders, duomenų aplanke arba šalia programos.
+User shader|Naudotojo šešėliuoklė
 VDP1 Frame Preview|VDP1 kadro peržiūra
+VDP1 VRAM Map|VDP1 VRAM žemėlapis
+VDP1 framebuffer not available with this video renderer\n(only the compute-shader renderer exposes FB A/B).|Šis vaizdo atvaizduoklis neteikia VDP1 kadrų buferio\n(FB A/B teikia tik skaičiavimo šešėliuoklių atvaizduoklis).
+VDP1 load: %1 % estimated (%2 / %3 cycles, %4 field(s)), emulator model %5 %|VDP1 apkrova: apytiksliai %1 % (%2 / %3 ciklų, puskadrių: %4), emuliatoriaus modelis %5 %
+VDP1 word|VDP1 žodis
+VDP2 CRAM|VDP2 CRAM
+VDP2 VRAM|VDP2 VRAM
+VRAM Map...|VRAM žemėlapis...
+VRAM referenced by this command list: %p% of 512 KB|Šio komandų sąrašo naudojama VRAM: %p% iš 512 KB
+Vertices A B C D (as written in the command) and command number / address|Viršūnės A B C D (kaip komandoje) ir komandos numeris / adresas
+View:|Rodinys:
 Volume +1|Garsumas +1
 Volume -1|Garsumas -1
 Volume down|Tyliau
 Volume up|Garsiau
+Warnings|Įspėjimai
+Watch memory addresses while the game runs|Stebėti atminties adresus veikiant žaidimui
+Webcam|Internetinė kamera
+What the current command list references in the 512 KB of VDP1 VRAM.|Ką dabartinis komandų sąrašas naudoja 512 KB VDP1 VRAM.
+Wheel: zoom at the cursor (Shift = fine). Middle or right button drag: pan. Click: select the command under the cursor.|Ratukas: mastelis ties žymekliu (Shift = tiksliai). Vilkimas viduriniu ar dešiniu mygtuku: slinkimas. Spustelėjimas: pažymėti komandą po žymekliu.
+Where the memory goes and how busy the buses are. Step through a frame to watch the activity build up.|Kur dingsta atmintis ir kiek užimtos magistralės. Žingsniuokite per kadrą ir stebėkite, kaip kaupiasi veikla.
+Write an SH-2 / bus trace|Rašyti SH-2 / magistralės sekimą
+Writes|Rašymai
+Writes every instruction executed by both SH-2 to a text file. Forces the slower SH-2 debug interpreter. Compare two traces with tools/tracediff.py.|Į tekstinį failą rašoma kiekviena abiejų SH-2 įvykdyta instrukcija. Priverstinai naudojamas lėtesnis SH-2 derinimo interpretatorius. Du sekimus palyginkite su tools/tracediff.py.
+Yatterman Plus: left medal entry|Yatterman Plus: kairė medalių anga
+Yatterman Plus: right medal entry|Yatterman Plus: dešinė medalių anga
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK atveria derintuvę. Ignoruoti tęsia emuliaciją, o registrų reikšmės prarandamos.
   Offset (hex):|  Poslinkis (hex):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - sąrašas pilnas, vėlesni garso pavyzdžiai nerodomi
@@ -1023,10 +1428,31 @@ You don't know the real value|Tikrosios reikšmės nežinote
 Youtube Channel|Youtube kanalas
 addr2line Executable|Vykdomasis failas addr2line
 addr2line utility is not configured properly, source not available.|Programa addr2line netinkamai sukonfigūruota, šaltinis neprieinamas.
+bitmap|taškinis vaizdas
+can't read the file|nepavyksta perskaityti failo
+cell|langelis
+color offset (CLOFEN) on|spalvų poslinkis (CLOFEN) įjungtas
+differs from the display|skiriasi nuo ekrano
 http://www.emu-compatibility.com/yabause/index.php?lang=uk|http://www.emu-compatibility.com/yabause/index.php?lang=uk
 http://www.monkeystudio.org|http://www.monkeystudio.org
+invalid|netinkama
+invalid or truncated CPE file|netinkamas arba nukirstas CPE failas
+layer is disabled|sluoksnis išjungtas
+matches the display|sutampa su ekranu
 nanovg OSD Interface|nanovg OSD sąsaja
 no memory selected|nepasirinkta jokia atmintis
+normal shadow|įprastas šešėlis
+not enough memory|nepakanka atminties
+n°%1, color %2|nr. %1, spalva %2
+off|išj.
+on|įj.
+or rendering differs from the source|arba atvaizdavimas skiriasi nuo šaltinio
+prio|prior.
+register or text (e.g. CYC, BGON, NBG1)|registras ar tekstas (pvz., CYC, BGON, NBG1)
+selected|pažymėta
+size differs from the current map|dydis skiriasi nuo dabartinio žemėlapio
+size differs from the current palette|dydis skiriasi nuo dabartinės paletės
+the CPE file has no entry point|CPE failas neturi įėjimo taško
 toolBar|Įrankų juosta
 6Player multitap connected|6Player multitap prijungtas
 Aspect ratio|Vaizdo santykis
@@ -1097,3 +1523,7 @@ TEST|TESTAS
 PAUSE|PAUZĖ
 micrombc only|micrombc tik
 patocar / skychal / supgoal / techbowl only|patocar / skychal / supgoal / techbowl tik
+transparent|skaidri
+transparent (color 0)|skaidri (spalva 0)
+transparent dot (word 0)|skaidrus taškas (žodis 0)
+unreadable image|neperskaitomas paveikslas

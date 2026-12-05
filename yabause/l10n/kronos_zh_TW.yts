@@ -1,82 +1,487 @@
+   lag %1   re-records %2   snapshots %3|   延遲幀 %1   重錄次數 %2   快照 %3
+  Jump to:|  跳轉到：
+ MB| MB
+ OVERRUN| 超時
+ frames| 幀
+ s| 秒
+%|%
+%1 (not connected)|%1（未連線）
 %1 / %2 transparent pixels|透明像素 %1 / %2
 %1 ST-V games found, %2 added.|找到 %1 個 ST-V 遊戲，新增 %2 個。
+%1 character(s)/row(s) changed, %2 conflict(s), %3 dot(s) mapped to the nearest palette color, %4 block(s) still different from your image|更改了 %1 個字元/行，%2 處衝突，%3 個點對映到最接近的調色盤顏色，%4 個塊仍與您的影象不同
+%1 color(s) changed|更改了 %1 種顏色
 %1 disc images found, %2 added.|找到 %1 個光碟映像，新增 %2 個。
+%1 file(s) written to:\n%2|已寫入 %1 個檔案到：\n%2
+%1 line(s)|%1 行
 %1 x %2 px|%1 x %2 像素
 %1 x %2 px (system clipping)|%1 x %2 像素(系統裁切)
+&Fast forward|快進(&F)
+&Faster|加快(&F)
+&Graphics Editor (VDP1/VDP2)|圖形編輯器 (VDP1/VDP2)(&G)
+&Lua scripts|Lua 指令碼(&L)
+&Play input movie...|播放輸入錄影(&P)...
 &Recent games|最近的遊戲(&R)
+&Record input movie...|錄製輸入錄影(&R)...
+&Rewind|倒帶(&R)
+&Stop input movie|停止輸入錄影(&S)
+&Text Editor (translation)|文字編輯器（翻譯）(&T)
 &Undo last state load|復原上次讀取即時存檔(&U)
 (after the 2nd end code of the line)|(本行第 2 個結束碼之後)
 (boost)|(增益)
 (empty)|(空)
 (end code)|(結束碼)
 (file missing)|(檔案遺失)
+(none)|（無）
+(the movie file can't be written: read-only)|（無法寫入錄影檔案：只讀）
+(top level)|（頂層）
 (transparent code)|(透明碼)
+1 (special color calculation)|1（特殊顏色計算）
+16c palette %1 color %2 / 256c palette %3 color %4|16色調色盤 %1 顏色 %2 / 256色調色盤 %3 顏色 %4
+16c palette %1, color %2|16色調色盤 %1，顏色 %2
+2048c (no palette), color %1|2048色（無調色盤），顏色 %1
+256-byte block|256 位元組塊
+256c palette %1, color %2|256色調色盤 %1，顏色 %2
+<b>Same color</b> (%1): |<b>相同顏色</b>（%1）： 
+<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Polyline</span> · <span style=" color:#B45A00;">Line</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalid</span><br>Color calc: SH Shadow · HL Half-luminance · HT Half-transparency · G Gouraud · G+HL · G+HT · CC5! prohibited · <b>bold</b> = MSB On · Mesh|<span style=" color:darkgreen;">精靈</span> · <span style=" color:blue;">多邊形</span> · <span style=" color:darkcyan;">折線</span> · <span style=" color:#B45A00;">直線</span> · <span style=" color:gray;">裁剪/區域性</span> · <span style=" color:red;">無效</span><br>顏色計算：SH 陰影 · HL 半亮度 · HT 半透明 · G Gouraud · G+HL · G+HT · CC5! 禁止 · <b>粗體</b> = MSB On · Mesh
 A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|遊戲執行時透過工具列或快速鍵變更的音量只為該遊戲儲存。
+Accept connections from other machines|接受來自其他計算機的連線
+Active layers, grouped by topic. Warnings explain why a layer that is on is not drawn.|活動圖層，按主題分組。警告說明已開啟的圖層為何未被繪製。
+Actual size (one VDP1 pixel = one screen pixel)|實際大小（一個 VDP1 畫素 = 一個螢幕畫素）
+Add a watch|新增監視
+Add...|新增...
+After an edit, come back to the frame I was on|編輯後返回原來所在的幀
+All|全部
+All shapes|所有圖形
+Applied the next time the emulation starts. Options given on the command line (--gdb, --trace) take precedence over these settings. See the Debugging sections of the readme.|下次啟動模擬時生效。命令列選項（--gdb、--trace）優先於這些設定。請參閱自述檔案的除錯章節。
+Approximation: color calculation, Gouraud, mesh and user clipping drawn; HSS and MON ignored|近似：繪製顏色計算、Gouraud、網格和使用者裁剪；忽略 HSS 和 MON
 Approximation: no color calculation, mesh or user clipping|近似顯示: 無色彩運算、網格或使用者裁切
+Areas|區域
+Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)|當列表不進入下一個表時，命令表之間的箭頭：ASSIGN（灰）、CALL（綠）、RETURN（紅）
 Arrows: ±1   PgUp/PgDn: ±10|方向鍵: ±1   PgUp/PgDn: ±10
 Auto save|自動存檔
-Auto save on e&xit or game change, offer to resume|結束時自動存檔並詢問是否繼續(&E)
+Auto save on e&xit or game change, offer to resume|退出或切換遊戲時自動存檔並詢問是否繼續(&X)
+Auto-fit|自動適應
+Automatic (first camera)|自動（第一個攝像頭）
+Automatic: <image name>.elf next to the image|自動：映像旁的 <image name>.elf
+Back jumps taken|已執行的向後跳轉
+Bill detailed model|Bill 的詳細模型
+Blocks|塊
+Browse...|瀏覽...
+Buffer length|緩衝區長度
+Buses / DMA|匯流排 / DMA
+Bytes sent by the peripheral of port %1 (hexadecimal)|埠 %1 外設傳送的位元組（十六進位制）
+CABINET|機櫃
 CD audio level|CD 音訊音量
+CRAM changed during the frame|幀內 CRAM 已更改
+CRAOF of|CRAOF：
+CSV files (*.csv)|CSV 檔案 (*.csv)
+Calls|呼叫次數
+Camera of the Print Club video board. It is only used while a Print Club game runs; without a camera the board shows a test pattern.|Print Club 影片板的攝像頭。僅在執行 Print Club 遊戲時使用；沒有攝像頭時顯示測試圖案。
 Can't create the screenshots folder: %1|無法建立螢幕擷圖資料夾: %1
+Can't load the program %1: %2.|無法載入程式 %1：%2。
+Can't read the file.|無法讀取檔案。
+Capture every|捕獲間隔
+Chacker|Chacker
+Changing disc while a game runs needs a BIOS file.|遊戲執行中更換光碟需要 BIOS 檔案。
+Checked: loading a save state keeps the movie and plays it from that frame. Unchecked: loading a save state resumes the recording from that frame (re-record)|勾選：讀取即時存檔時保留錄影並從該幀開始播放。未勾選：讀取即時存檔時從該幀繼續錄製（重錄）
+Choose a Lua script|選擇 Lua 指令碼
 Choose a cover image|選擇封面圖片
 Choose a folder of disc images|選擇光碟映像資料夾
+Choose a shader preset|選擇著色器預設
 Choose cover...|選擇封面...
+Choose the ELF file of the game|選擇遊戲的 ELF 檔案
+Choose the SH-2 trace file|選擇 SH-2 跟蹤檔案
 Choose the ST-V ROM folder (with stvbios.zip)|選擇 ST-V ROM 資料夾(含 stvbios.zip)
+Choose the link map|選擇連結對映檔案
+Clean Button|清潔按鈕
 Clear list|清除清單
 Clear the whole game library? No file is deleted.|清除整個遊戲庫？不會刪除任何檔案。
+Click a control, then press the key or button to assign. Esc cancels.|點選一個控制項，然後按下要分配的鍵或按鈕。Esc 取消。
+Color 0 of a 16 and a 256 color palette: transparent dot code when TPON=0.|16色和256色調色盤的顏色 0：TPON=0 時為透明點程式碼。
+Color 0 of a 16 color palette: transparent dot code when TPON=0.|16色調色盤的顏色 0：TPON=0 時為透明點程式碼。
+Color RAM mode %1 (%2) — %3 entries of %4 bytes|顏色 RAM 模式 %1（%2）— %3 項，每項 %4 位元組
+Color blocks from green to red by the estimated cycles of the commands that use them (needs a captured frame)|按使用它們的命令的估計週期將塊從綠到紅著色（需要已捕獲的幀）
+Color by cost|按開銷著色
+Command|命令
 Command #%1 at 0x%2: %3|命令 #%1 位於 0x%2: %3
+Compile errors are written to the log.|編譯錯誤會寫入日誌。
+Content (non-zero words)|內容（非零字）
+Copy|複製
+Could not save |無法儲存 
 Couldn't delete %1|無法刪除 %1
+Couldn't go back in the movie.|無法在錄影中後退。
+Couldn't modify the movie.|無法修改錄影。
+Couldn't open the watch list.|無法開啟監視列表。
+Couldn't play the input movie.|無法播放輸入錄影。
+Couldn't read the disc: %1|無法讀取光碟：%1
+Couldn't record the input movie.|無法錄製輸入錄影。
 Couldn't undo the state load|無法復原讀取
+Couldn't write the watch list.|無法寫入監視列表。
+Count accesses|統計訪問次數
+Counters are off by default. Tick this, then let the game run or step with the bar above: they keep accumulating until reset.|計數器預設關閉。勾選後讓遊戲執行或用上方工具欄單步執行：數值會持續累加直到重置。
 Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+滾輪縮放，點選精靈選取其命令
+Cycles|週期
+Cycles / back jump|週期 / 向後跳轉
+Cycles in range|範圍內週期
+DESYNC at frame %1|幀 %1 處不同步
+DMA / other|DMA / 其他
 Decibel volume curve|分貝音量曲線
+Default values|預設值
+Default: local connections only (127.0.0.1). GDB gives full access to the memory: use it on a trusted network only.|預設：僅本機連線 (127.0.0.1)。GDB 可完全訪問記憶體：請僅在可信網路上使用。
+Delete frames|刪除幀
 Delete this save state?\n%1|刪除此即時存檔？\n%1
+Directions and buttons: P1 JAMMA controls (menus).|方向與按鈕：1P JAMMA 控制（選單）。
+Door Open|倉門開啟
+Dump all layers|匯出所有圖層
+Dump all layers...|匯出所有圖層...
+ELF file|ELF 檔案
+ELF file not found:\n%1\n\nCheck Settings > Debug > ELF file.|未找到 ELF 檔案：\n%1\n\n請檢查 設定 > 除錯 > ELF 檔案。
+ELF file used by the SH-2 debugger to show function names and source lines (addr2line). Leave empty to look for <image name>.elf next to the loaded image, then in its build subfolder.|SH-2 偵錯程式用於顯示函式名和原始碼行的 ELF 檔案 (addr2line)。留空則先在載入的映像旁查詢 <image name>.elf，再在其 build 子資料夾中查詢。
+ELF files (*.elf *.ELF);;All files (*)|ELF 檔案 (*.elf *.ELF);;所有檔案 (*)
+Each row is 8 KB, 1 pixel = 8 bytes. Ctrl+wheel to zoom, click a block to select its command.|每行 8 KB，1 畫素 = 8 位元組。Ctrl+滾輪縮放，點選塊以選擇其命令。
+Edit a watch|編輯監視
+Edit in Graphics Editor...|在圖形編輯器中編輯...
+Edit the inputs of the movie frame by frame|逐幀編輯錄影的輸入
+Edit the sprites and backgrounds of the running game|編輯執行中游戲的精靈和背景
+Edit...|編輯...
+Edited behind the current frame|在當前幀之前進行了編輯
 Empty|空
+Emulation s&peed|模擬速度(&P)
+Enable rewind|啟用倒帶
+Enable the GDB stub for both SH-2|為兩個 SH-2 啟用 GDB 存根
+Executions|執行次數
+Export CSV...|匯出 CSV...
+Export PNG...|匯出 PNG...
+Export VRAM map|匯出 VRAM 圖
+Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|將每個圖層（NBG0-3、RBG0-1、SPRITE）按螢幕顯示匯出，並將每個 NBG / RBG 的完整對映和顏色 RAM 調色盤匯出為 PNG 檔案
+Export the profile|匯出效能分析
+FISHING ROD|釣竿
+Failed:|失敗：
+Field|場
 File not found: %1|找不到檔案: %1
+Fill|填充
+Filter:|過濾：
+Find the texts of the game on its disc, translate them with a character table and patch the image|在光碟上查詢遊戲文字，用字元表翻譯並給映像打補丁
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|低音量時調整更精細(100 % 以下每階 0.5 dB)。關閉: 線性。
+Fit|適應
+Fit the whole image in the window|使整個影象適應視窗
+Follow the current frame|跟隨當前幀
+Frame|幀
+Frame %1 - lag %2|幀 %1 - 延遲幀 %2
+Frame &advance|幀步進(&A)
 Frame Preview...|影格預覽...
+Frame advance|幀步進
+Frame advance goes on until a frame where the game reads the controllers|幀步進持續到遊戲讀取手柄的幀
+Full framebuffer|完整幀緩衝
 Fully transparent texture (every pixel is a transparent or end code)|完全透明的材質(所有像素均為透明碼或結束碼)
+Function|函式
+Functions|函式
 Game &library...|遊戲庫(&L)...
 Game library|遊戲庫
 Global level. Above 100 % the sound is amplified, with a soft clipper.|整體音量。超過 100 % 時放大聲音並進行軟削波。
+Go back in time (hold the key to keep going back). Disabled while an input movie is loaded|時間倒退（按住鍵持續倒退）。載入輸入錄影時禁用
+Go to selected frame|轉到所選幀
+Going back starts from the nearest snapshot instead of the beginning of the movie. Uncheck it if a replay from a snapshot desynchronises.|倒退時從最近的快照開始，而不是從錄影開頭。如果從快照回放出現不同步，請取消勾選。
+Going back...|正在倒退...
+Graphics Editor|圖形編輯器
+Grey corner: color 0 of a 16 color palette, magenta: of a 256 color palette (transparent when TPON=0). White frame: selection, yellow dashes: same color. N0..SPR: start of the layer's Color RAM offset (CRAOF).|灰色角標：16色調色盤的顏色 0，洋紅：256色調色盤的顏色 0（TPON=0 時透明）。白框：選中，黃色虛線：相同顏色。N0..SPR：圖層顏色 RAM 偏移 (CRAOF) 的起點。
+Hex|十六進位制
+Hold = move, release = back to the centre. Up/down direction is a hypothesis, swap the keys if it feels inverted.|按住 = 移動，鬆開 = 回中。上下方向是推測的，如感覺相反請交換按鍵。
+Hotspots|熱點
+Hover a color|懸停在顏色上
+Hover a color to inspect it, click to select it.|懸停檢視顏色，點選選擇。
+How far back you can go|可以倒退多遠
+How finished frames are shown on your display. This is separate from "Enable vertical synchronization" (General page), which keeps the emulation at the console frame rate.|完成的幀如何顯示在螢幕上。這與“啟用垂直同步”（常規頁）無關，後者使模擬保持主機幀率。
 Images (*.png *.jpg *.jpeg *.bmp)|圖片 (*.png *.jpg *.jpeg *.bmp)
+Import edited layers|匯入已編輯圖層
+Import edited layers...|匯入已編輯圖層...
+Input &editor...|輸入編輯器(&E)...
+Input editor|輸入編輯器
+Insert &next disc|插入下一張光碟(&N)
+Insert empty frames before the first selected frame, or at the end of the movie when nothing is selected|在第一個所選幀之前插入空幀；未選擇時插入到錄影末尾
+Insert frames|插入幀
+Insert frames...|插入幀...
+Insert this disc?\n%1|插入這張光碟嗎？\n%1
+Instruction address|指令地址
+Invalid End Address|無效的結束地址
+Invalid Start Address|無效的起始地址
+Invalid or truncated CPE file.|CPE 檔案無效或被截斷。
+Jump|跳轉
+Jump arrows|跳轉箭頭
+Keep a buffer of the last seconds of emulation in memory (length and precision: Settings > Debug > Rewind)|在記憶體中保留最近幾秒模擬的緩衝區（長度和精度：設定 > 除錯 > 倒帶）
+Keep a snapshot every|保留快照間隔
+Keeps the emulation at the console frame rate (59.94 Hz NTSC, 50 Hz PAL). When off, the emulator runs as fast as it can with automatic frame skip. How frames are shown on your display is chosen on the Video page (Presentation).|使模擬保持主機幀率（NTSC 59.94 Hz，PAL 50 Hz）。關閉時模擬器全速執行並自動跳幀。顯示方式在影片頁（呈現）中選擇。
+Keeps the last seconds of emulation in memory. Go back with Tools > Rewind (Backspace, hold to keep going back). Costs some CPU time; off by default.|在記憶體中保留最近幾秒的模擬。用 工具 > 倒帶 後退（退格鍵，按住持續後退）。會佔用一些 CPU；預設關閉。
+Kronos input movie (*.ymv)|Kronos 輸入錄影 (*.ymv)
+Kronos was built without camera support (openpnp-capture).|Kronos 編譯時未包含攝像頭支援 (openpnp-capture)。
+Kronos watch list (*.wch)|Kronos 監視列表 (*.wch)
+Label|標籤
+Label:|標籤：
+Labels|標籤
+Lag frame: the game did not read the controllers|延遲幀：遊戲未讀取手柄
 Last played|最近遊玩
+Link map: %1 (%2 symbols, %3 input sections)|連結對映：%1（%2 個符號，%3 個輸入段）
+Link maps (*.map *.txt);;All files (*)|連結對映檔案 (*.map *.txt);;所有檔案 (*)
+Listens on a TCP port; the emulation halts when GDB connects (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Forces the slower SH-2 debug interpreter.|監聽 TCP 埠；GDB 連線時模擬暫停（set architecture sh2、set endian big、target remote 127.0.0.1:PORT）。強制使用較慢的 SH-2 除錯直譯器。
+Load .map...|載入 .map...
+Load / Reload|載入 / 重新載入
+Load a watch list|載入監視列表
+Load...|載入...
+Loading %1 at the next frame...|將在下一幀載入 %1...
+Look for cameras again|重新查詢攝像頭
+Loop end|迴圈結束
+Loop start|迴圈開始
+Loops|迴圈
+Low latency presentation (wait for the display, V-Sync modes only)|低延遲呈現（等待顯示器，僅垂直同步模式）
 Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|在音源晶片混音前降低 CD 音軌音量。並非硬體行為: 保持 100 % 即原始平衡。
+Lua script (.lua)|Lua 指令碼 (.lua)
+Lua script console|Lua 指令碼控制檯
+Lua scripts (*.lua);;All files (*)|Lua 指令碼 (*.lua);;所有檔案 (*)
+M&68K|M68K(&6)
+MSB|MSB
+MULTICART|MULTICART
+Make Kronos charge the detailed cost model (orange bars) instead of its surface model, so the blue line follows the bars. This changes emulated VDP1 timing and can change game behaviour. Stays on after closing this window until Kronos restarts.|讓 Kronos 採用詳細開銷模型（橙色條）代替面積模型，使藍線跟隨條形。這會改變模擬的 VDP1 時序並可能改變遊戲行為。關閉此視窗後仍然有效，直到重啟 Kronos。
+Master SH-2|主 SH-2
+Medal Left|左獎章
+Medal Right|右獎章
+Memory & Bus Usage|記憶體與匯流排使用情況
+Memory && Bus Usage...|記憶體與匯流排使用情況...
+Memory area|記憶體區域
+Memory limit|記憶體上限
+Mixes the left and right channels together and sends the result to both. For games whose sounds are all panned to one side. Off by default.|混合左右聲道並輸出到兩側。用於聲音全部偏向一側的遊戲。預設關閉。
+Mono downmix (L+R)|單聲道混音 (L+R)
 Mute during fast forward|快轉時靜音
 Mute sound|靜音
 Mute when the window is in the background|視窗在背景時靜音
 Muted|已靜音
+NetLink Keyboard (US)|NetLink 鍵盤（美式）
+No layer produced any output (all layers disabled?).|沒有圖層產生輸出（所有圖層已禁用？）。
+No link map loaded: functions are shown by address only.|未載入連結對映：函式僅按地址顯示。
+No map_*.png or palette.png found in this folder.|此資料夾中未找到 map_*.png 或 palette.png。
+No movie: record or play an input movie (Tools > TAS / Input movie) to edit it.|沒有錄影：請錄製或播放輸入錄影（工具 > TAS / 輸入錄影）後再編輯。
+No other disc of this game was found.|未找到此遊戲的其他光碟。
+No other entry has this color.|沒有其他項使用此顏色。
+No preset selected.|未選擇預設。
+No script running. A script is loaded or stopped at the next emulated frame, so the emulation must be running (not paused).|沒有執行中的指令碼。指令碼在下一個模擬幀載入或停止，因此模擬必須在執行（未暫停）。
+No symbol found in %1 (expected a GNU ld map: -Wl,-Map=file.map).|在 %1 中未找到符號（需要 GNU ld 對映檔案：-Wl,-Map=file.map）。
 No thumbnail|無縮圖
+None (test pattern)|無（測試圖案）
+Not enough memory to load the file.|記憶體不足，無法載入檔案。
 Nothing to draw|沒有可繪製的內容
+Number of empty frames to add at the end of the movie:|要新增到錄影末尾的空幀數：
+Number of empty frames to insert before frame %1:|要在幀 %1 之前插入的空幀數：
+Number of frames between two captures. A step back goes back this many frames: 1 is the most precise, larger values use less CPU.|兩次捕獲之間的幀數。後退一步即後退這麼多幀：1 最精確，較大的值佔用更少 CPU。
+Off: lowest latency, tearing possible. V-Sync: no tearing. Adaptive: V-Sync, but a late frame is shown immediately (needs driver support, otherwise plain V-Sync). Automatically off during fast forward or when the speed is not 100%.|關閉：延遲最低，可能撕裂。垂直同步：無撕裂。自適應：垂直同步，但遲到的幀立即顯示（需要驅動支援，否則為普通垂直同步）。快進或速度不是 100% 時自動關閉。
+Only memory referenced by this command list is shown; data the game wrote without using it in this frame is not.|僅顯示此命令列表引用的記憶體；遊戲寫入但本幀未使用的資料不顯示。
 Open|開啟
+Open the graphics editor on the selected layer: click a part of its map and draw in it, change its palette, see the result in the game|在所選圖層上開啟圖形編輯器：點選其對映的一部分進行繪製、更改調色盤，並在遊戲中檢視結果
+Open the graphics editor on the selected sprite: draw in it, change its palette, see the result in the game|在所選精靈上開啟圖形編輯器：在其中繪製、更改調色盤，並在遊戲中檢視結果
+Outline|輪廓
+Outline every primitive with its real shape: normal sprite (cyan), scaled (green), distorted (yellow), polygon (orange), polyline (red), line (violet)|按實際形狀勾勒每個圖元：普通精靈（青）、縮放（綠）、變形（黃）、多邊形（橙）、折線（紅）、直線（紫）
 Overwrite the state of slot %1?|覆寫插槽 %1 的即時存檔？
+P1 - A|P1 - A
+P1 - B|P1 - B
+P1 - C|P1 - C
+P1 - D|P1 - D
+P1 - E|P1 - E
+P1 - F|P1 - F
+P1 - G|P1 - G
+P1 - H|P1 - H
+P1 - I|P1 - I
+P1 - J|P1 - J
+P1 - K|P1 - K
+P1 - L|P1 - L
+P1 - M|P1 - M
+P1 - N|P1 - N
+P2 - A|P2 - A
+P2 - B|P2 - B
+P2 - C|P2 - C
+P2 - D|P2 - D
+P2 - E|P2 - E
+P2 - F|P2 - F
+P2 - G|P2 - G
+P2 - H|P2 - H
+P2 - I|P2 - I
+P2 - J|P2 - J
+P2 - K|P2 - K
+P2 - L|P2 - L
+P2 - M|P2 - M
+P2 - N|P2 - N
+Palette 16c|16色調色盤
+Palette 256c|256色調色盤
+Paste|貼上
 Pause when in the &background|在背景時暫停(&B)
+Pause, then run one frame each time (hold the key to repeat)|暫停後每次執行一幀（按住鍵重複）
+Plain text|純文字
+Play an input movie (the game will be reset)|播放輸入錄影（遊戲將重置）
+Playback - frame %1 / %2|回放 - 幀 %1 / %2
+Port %1 data|埠 %1 資料
+Port %1: %2|埠 %1：%2
+Presentation :|呈現方式：
+Preset :|預設：
+Print Club camera (ST-V)|Print Club 攝像頭 (ST-V)
 Product number|產品編號
+Profiling. Cycles counted: %1 (the Debug core runs slower than the Performance core).|效能分析中。已統計週期：%1（Debug 核心比 Performance 核心慢）。
+Program Files (*.bin *.cpe);;Binary Files (*.bin);;SN Systems CPE Files (*.cpe);;All Files (*)|程式檔案 (*.bin *.cpe);;二進位制檔案 (*.bin);;SN Systems CPE 檔案 (*.cpe);;所有檔案 (*)
+Put back every original sprite, tile and color changed with the graphics editor|恢復用圖形編輯器更改過的所有原始精靈、圖塊和顏色
+Put every original graphic and color back and forget all %1 edit(s)?|恢復所有原始圖形和顏色並丟棄全部 %1 處編輯嗎？
+RAM &watch...|RAM 監視(&W)...
+RAM watch|RAM 監視
+RGB (5 bits)|RGB（5 位）
+RGB (8 bits)|RGB（8 位）
 Raw code = 0x%1|原始代碼 = 0x%1
+Raw word|原始字
+Re&wind enabled|已啟用倒帶(&W)
+Re-import edited map_*.png and palette.png from a dump folder. Only characters / colors that differ from the current state are rewritten; edits are kept every frame.|從匯出資料夾重新匯入已編輯的 map_*.png 和 palette.png。僅重寫與當前狀態不同的字元/顏色；編輯每幀保持。
+Read the files again and refresh the list and the parameters.|重新讀取檔案並重新整理列表和引數。
+Read-&only movie|只讀錄影(&O)
+Reads|讀取
+Reads + writes|讀取 + 寫入
+Real quad outline (solid) and bounding box before clipping (dashed)|實際四邊形輪廓（實線）和裁剪前的包圍框（虛線）
+Record an input movie (the game will be reset)|錄製輸入錄影（遊戲將重置）
+Recording - frame %1|錄製中 - 幀 %1
+Reel Backward|漁輪後轉
+Reel Forward|漁輪前轉
+Reel backward|漁輪後轉
+Reel forward|漁輪前轉
+Reel handle backward (PORT-G counter -)|漁輪手柄後轉（PORT-G 計數器 -）
+Reel handle forward (PORT-G counter +)|漁輪手柄前轉（PORT-G 計數器 +）
+Refit the zoom each time the window is resized (off: your zoom is kept)|每次調整視窗大小時重新適應縮放（關閉：保留您的縮放）
+Refresh|重新整理
+Release buttons|釋放按鈕
+Reload|重新載入
 Remember the volume of each game|記住每個遊戲的音量
+Remove|移除
 Remove all missing games|移除所有遺失的遊戲
 Remove from list|從清單移除
+Replace the inputs from the first selected frame with the copied frames|用複製的幀替換從第一個所選幀開始的輸入
+Reset counters|重置計數器
+Reset the game and record every input, to replay the session exactly|重置遊戲並記錄每個輸入，以便精確重放本次遊戲
+Reset the game and replay a recorded session|重置遊戲並回放已錄製的過程
 Resume where you left off? (auto save of %1)|從上次的地方繼續？(%1 的自動存檔)
+Revert all edits|撤銷所有編輯
+Rewind|倒帶
+Rod Down|釣竿向下
+Rod Up|釣竿向上
+Rod down|釣竿向下
+Rod down (AN0 towards 0x00)|釣竿向下（AN0 趨向 0x00）
+Rod up|釣竿向上
+Rod up (AN0 towards 0xFF)|釣竿向上（AN0 趨向 0xFF）
+Run as fast as the computer allows|以電腦允許的最快速度執行
+Run program (reset, PC = CPE entry point)|執行程式（重置，PC = CPE 入口點）
+Run program (reset, PC = Start Address)|執行程式（重置，PC = 起始地址）
+S&lower|減慢(&L)
+SBom Joycard (HC-735)|SBom Joycard (HC-735)
+SBom Joycard (turbo)|SBom Joycard（連發）
+SH-2 &profiler|SH-2 效能分析器(&P)
+SH-2 GDB stub and tracer|SH-2 GDB 存根與跟蹤器
+SH-2 RAM|SH-2 RAM
+SH-2 cycle profiler|SH-2 週期分析器
+SPRITE layer: show the whole VDP1 framebuffer, including the area outside the\ndisplayed screen (dimmed, displayed area outlined). VDP1 FB A/B always show it.|SPRITE 圖層：顯示整個 VDP1 幀緩衝，包括顯示畫面之外的區域\n（變暗，顯示區域帶框）。VDP1 FB A/B 始終顯示。
+Saturn Keyboard (JP)|Saturn 鍵盤（日式）
+Save / load edits...|儲存 / 載入編輯...
 Save state &browser...|即時存檔管理員(&B)...
 Save states|即時存檔
+Save the edits: edit pack (.kmod), patched disc image, BPS or IPS patch|儲存編輯：編輯包 (.kmod)、打過補丁的光碟映像、BPS 或 IPS 補丁
+Save the watch list|儲存監視列表
+Save...|儲存...
+Saved: |已儲存： 
 Scan a ST-V folder...|掃描 ST-V 資料夾...
 Scan a disc folder...|掃描光碟資料夾...
 Scanning...|掃描中...
 Screenshot saved: %1|螢幕擷圖已儲存: %1
+Script running: %1|執行中的指令碼：%1
 Search (title or product number)|搜尋(標題或產品編號)
+Select output folder for VDP2 layers|選擇 VDP2 圖層的輸出資料夾
+Select the "SH2 Debug" core in Settings > Advanced, then restart the emulation: the other cores have no per-instruction hook.|請在 設定 > 高階 中選擇“SH2 Debug”核心並重啟模擬：其他核心沒有逐指令鉤子。
+Select the VDP2 dump folder|選擇 VDP2 匯出資料夾
+Self %|自身 %
+Self cycles|自身週期
+Shader presets (*.kfx *.glsl);;All files (*)|著色器預設 (*.kfx *.glsl);;所有檔案 (*)
+Share of the 512 KB of VDP1 VRAM covered by command tables, textures, Gouraud tables and color tables used by the list (overlaps counted once)|列表使用的命令表、紋理、Gouraud 表和顏色表佔 512 KB VDP1 VRAM 的比例（重疊部分只計一次）
+Shortcut: Backspace (Tools > Rewind). Not available while an input movie is loaded. The backup memory is not rewound. The buffer is emptied when the game restarts.|快捷鍵：退格（工具 > 倒帶）。載入輸入錄影時不可用。備份記憶體不會倒帶。遊戲重啟時緩衝區清空。
 Show every command of the list assembled at its screen position; click a sprite to select its command|依畫面位置組合顯示清單中的所有命令；點選精靈可選取其命令
+Show frame, lag and &input on screen|在螢幕上顯示幀、延遲幀和輸入(&I)
+Show or hide this kind of block|顯示或隱藏此類塊
+Show the pink frame around the texture extent|顯示紋理範圍周圍的粉色框
+Show transparent texels with their color instead of the checkerboard|以實際顏色而非棋盤格顯示透明紋素
+Show where the command tables, textures, Gouraud tables and color tables of this list sit in VDP1 VRAM: position, size and order|顯示此列表的命令表、紋理、Gouraud 表和顏色表在 VDP1 VRAM 中的位置、大小和順序
 Silence|無聲
+Skip &FMV (Yatterman Plus)|跳過動畫(&F) (Yatterman Plus)
+Skip &lag frames when advancing|步進時跳過延遲幀(&L)
+Skip the cartoon scene being played (ST-V Yatterman Plus only)|跳過正在播放的動畫場景（僅 ST-V Yatterman Plus）
+Slave SH-2|從 SH-2
+Sound RAM|音訊 RAM
+Sound RAM, SH-2 RAM, bus and DMA load|音訊 RAM、SH-2 RAM、匯流排和 DMA 負載
 Sound muted|聲音已靜音
 Sound on|聲音已開啟
+Source:|來源：
 Source: VRAM captured at draw start|來源: 繪製開始時擷取的 VRAM
 Source: live VRAM (Next frame captures the drawn list)|來源: 即時 VRAM(「下一影格」擷取繪製清單)
+Sport Fishing 2 (rod)|Sport Fishing 2（釣竿）
+Sport Fishing 2 (sfish2 / sfish2j) : fishing rod and cabinet controls. The rod angle is read by the game on PORT-AD channel 0 and the reel handle on PORT-G counter 1; the keys below move them.|Sport Fishing 2 (sfish2 / sfish2j)：釣竿和機櫃控制。遊戲從 PORT-AD 通道 0 讀取釣竿角度，從 PORT-G 計數器 1 讀取漁輪手柄；下面的按鍵控制它們。
+Sport Fishing 2 Configuration|Sport Fishing 2 設定
+Start a game before recording an input movie.|錄製輸入錄影前請先啟動遊戲。
 Start a game first.|請先啟動遊戲。
+Start the emulation first.|請先啟動模擬。
+Start the game of the movie before playing it.|播放錄影前請先啟動對應的遊戲。
 State load undone|已復原讀取
+Stopped. Cycles counted: %1.|已停止。已統計週期：%1。
+Symbol|符號
+Symbol (start)|符號（起始）
+TAS / Input &movie|TAS / 輸入錄影(&M)
+TCP port|TCP 埠
+Tables and data used by the active layers (from the Debug tab)|活動圖層使用的表和資料（來自除錯選項卡）
+The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|SH-2 偵錯程式透過對遊戲的 ELF 檔案執行 addr2line（Saturn 工具鏈中的 sh-elf-addr2line）來顯示函式名和原始碼行。在此選擇 ELF 檔案，或留空以使用載入映像旁（或其 build 子資料夾中）的 <image name>.elf。
+The address must be a hexadecimal number (for example 060FFC00).|地址必須是十六進位制數（例如 060FFC00）。
+The buffer never uses more than this, the oldest captures are dropped first|緩衝區不會超過此值，最舊的捕獲最先丟棄
+The cheat file is truncated or corrupted|金手指檔案被截斷或已損壞
+The emulation is not started.|模擬尚未啟動。
+The emulator waits until the display has taken each frame, so the graphics driver cannot queue frames ahead. Lowers input lag; may cost speed on slow GPUs.|模擬器等待顯示器接收每一幀，使顯示卡驅動無法預先排隊。降低輸入延遲；在較慢的 GPU 上可能影響速度。
+The movie was not recorded in the same conditions, the replay may diverge:|錄影並非在相同條件下錄製，回放可能出現偏差：
+The picture has changes that were not applied to the game. Discard them?|圖片中有尚未應用到遊戲的更改。要丟棄嗎？
+The previous state could not be restored, reset the emulation.|無法恢復之前的狀態，請重置模擬。
+This CPE file has no entry point: uncheck the run option to only load it.|此 CPE 檔案沒有入口點：取消執行選項即可僅載入。
+This is not a Kronos cheat file|這不是 Kronos 金手指檔案
 Title|標題
+Total cycles|總週期
+Trace file|跟蹤檔案
+Trace options|跟蹤選項
+Translucent fill of the area covered by the quad|四邊形覆蓋區域的半透明填充
+Twin Stick (HSS-0151)|Twin Stick (HSS-0151)
+Twin Stick (Virtual-On)|Twin Stick (Virtual-On)
+Unable to load file|無法載入檔案
+Unable to read %1: %2|無法讀取 %1：%2
+Unchecked: the emulation stops on the edited frame|未勾選：模擬停在編輯過的幀
+Used by the ST-V Print Club games (pclub*, pclb*, prc*) instead of the booth camera. Automatic takes the first camera found.|ST-V 的 Print Club 遊戲（pclub*、pclb*、prc*）用它代替拍照間攝像頭。自動則使用找到的第一個攝像頭。
+Used when the video filter is "User shader (preset)". Presets are .kfx (several passes) or .glsl (one pass) files of the shaders folder, in the data folder or next to the program.|當影片濾鏡為“使用者著色器（預設）”時使用。預設是 shaders 資料夾（位於資料資料夾或程式旁）中的 .kfx（多通道）或 .glsl（單通道）檔案。
+User shader|使用者著色器
 VDP1 Frame Preview|VDP1 影格預覽
+VDP1 VRAM Map|VDP1 VRAM 圖
+VDP1 framebuffer not available with this video renderer\n(only the compute-shader renderer exposes FB A/B).|此影片渲染器無法提供 VDP1 幀緩衝\n（只有計算著色器渲染器提供 FB A/B）。
+VDP1 load: %1 % estimated (%2 / %3 cycles, %4 field(s)), emulator model %5 %|VDP1 負載：估計 %1 %（%2 / %3 週期，%4 場），模擬器模型 %5 %
+VDP1 word|VDP1 字
+VDP2 CRAM|VDP2 CRAM
+VDP2 VRAM|VDP2 VRAM
+VRAM Map...|VRAM 圖...
+VRAM referenced by this command list: %p% of 512 KB|此命令列表引用的 VRAM：512 KB 的 %p%
+Vertices A B C D (as written in the command) and command number / address|頂點 A B C D（按命令中寫法）及命令編號 / 地址
+View:|檢視：
 Volume +1|音量 +1
 Volume -1|音量 -1
 Volume down|降低音量
 Volume up|提高音量
+Warnings|警告
+Watch memory addresses while the game runs|遊戲執行時監視記憶體地址
+Webcam|網路攝像頭
+What the current command list references in the 512 KB of VDP1 VRAM.|當前命令列表在 512 KB VDP1 VRAM 中引用的內容。
+Wheel: zoom at the cursor (Shift = fine). Middle or right button drag: pan. Click: select the command under the cursor.|滾輪：以游標為中心縮放（Shift = 精細）。中鍵或右鍵拖動：平移。點選：選擇游標下的命令。
+Where the memory goes and how busy the buses are. Step through a frame to watch the activity build up.|記憶體去向以及匯流排繁忙程度。單步執行一幀以觀察活動累積。
+Write an SH-2 / bus trace|寫入 SH-2 / 匯流排跟蹤
+Writes|寫入
+Writes every instruction executed by both SH-2 to a text file. Forces the slower SH-2 debug interpreter. Compare two traces with tools/tracediff.py.|將兩個 SH-2 執行的每條指令寫入文字檔案。強制使用較慢的 SH-2 除錯直譯器。用 tools/tracediff.py 比較兩個跟蹤。
+Yatterman Plus: left medal entry|Yatterman Plus：左投幣獎章口
+Yatterman Plus: right medal entry|Yatterman Plus：右投幣獎章口
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\n點選「確定」開啟除錯器。點選「忽略」繼續模擬，暫存器內容將丟失。
   Offset (hex):|  偏移 (十六進位制):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - 列表已滿，後續取樣不再列出
@@ -1016,10 +1421,31 @@ You don't know the real value|你不知道實際數值
 Youtube Channel|Youtube 頻道
 addr2line Executable|addr2line 可執行檔案
 addr2line utility is not configured properly, source not available.|addr2line 工具未正確設定，無法顯示原始碼。
+bitmap|點陣圖
+can't read the file|無法讀取檔案
+cell|單元
+color offset (CLOFEN) on|顏色偏移 (CLOFEN) 開啟
+differs from the display|與顯示不同
 http://www.emu-compatibility.com/yabause/index.php?lang=uk|http://www.emu-compatibility.com/yabause/index.php?lang=uk
 http://www.monkeystudio.org|http://www.monkeystudio.org
+invalid|無效
+invalid or truncated CPE file|CPE 檔案無效或被截斷
+layer is disabled|圖層已禁用
+matches the display|與顯示一致
 nanovg OSD Interface|nanovg OSD 介面
 no memory selected|未選擇記憶體
+normal shadow|普通陰影
+not enough memory|記憶體不足
+n°%1, color %2|編號 %1，顏色 %2
+off|關
+on|開
+or rendering differs from the source|或渲染結果與源不同
+prio|優先順序
+register or text (e.g. CYC, BGON, NBG1)|暫存器或文字（如 CYC、BGON、NBG1）
+selected|已選擇
+size differs from the current map|尺寸與當前對映不同
+size differs from the current palette|尺寸與當前調色盤不同
+the CPE file has no entry point|CPE 檔案沒有入口點
 toolBar|工具欄
 6Player multitap connected|已連接6Player多路轉接器
 Aspect ratio|長寬比
@@ -1097,3 +1523,7 @@ TEST|測試
 PAUSE|暫停
 micrombc only|micrombc專用
 patocar / skychal / supgoal / techbowl only|patocar / skychal / supgoal / techbowl專用
+transparent|透明
+transparent (color 0)|透明（顏色 0）
+transparent dot (word 0)|透明點（字 0）
+unreadable image|無法讀取的影象

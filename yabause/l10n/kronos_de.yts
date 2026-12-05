@@ -1,97 +1,504 @@
+   lag %1   re-records %2   snapshots %3|   Lag %1   Neuaufnahmen %2   Schnappschüsse %3
+  Jump to:|  Springen zu:
+ MB| MB
+ OVERRUN| ÜBERLAUF
+ frames| Frames
+ s| s
+%|%
+%1 (not connected)|%1 (nicht verbunden)
 %1 / %2 transparent pixels|%1 / %2 transparente Pixel
 %1 ST-V games found, %2 added.|%1 ST-V-Spiele gefunden, %2 hinzugefügt.
+%1 character(s)/row(s) changed, %2 conflict(s), %3 dot(s) mapped to the nearest palette color, %4 block(s) still different from your image|%1 Zeichen/Zeile(n) geändert, %2 Konflikt(e), %3 Punkt(e) auf die nächste Palettenfarbe abgebildet, %4 Block/Blöcke weichen noch von Ihrem Bild ab
+%1 color(s) changed|%1 Farbe(n) geändert
 %1 disc images found, %2 added.|%1 Disc-Images gefunden, %2 hinzugefügt.
+%1 file(s) written to:\n%2|%1 Datei(en) geschrieben nach:\n%2
+%1 line(s)|%1 Zeile(n)
 %1 x %2 px|%1 x %2 px
 %1 x %2 px (system clipping)|%1 x %2 px (System-Clipping)
+&Fast forward|&Schnellvorlauf
+&Faster|S&chneller
+&Graphics Editor (VDP1/VDP2)|&Grafikeditor (VDP1/VDP2)
+&Lua scripts|&Lua-Skripte
+&Play input movie...|Eingabefilm a&bspielen...
 &Recent games|&Zuletzt gespielt
+&Record input movie...|Eingabefilm auf&nehmen...
+&Rewind|Zu&rückspulen
+&Stop input movie|Eingabefilm &stoppen
+&Text Editor (translation)|&Texteditor (Übersetzung)
 &Undo last state load|Letztes &Laden des Spielstands rückgängig machen
 (after the 2nd end code of the line)|(nach dem 2. Endcode der Zeile)
 (boost)|(verstärkt)
 (empty)|(leer)
 (end code)|(Endcode)
 (file missing)|(Datei fehlt)
+(none)|(keine)
+(the movie file can't be written: read-only)|(die Filmdatei kann nicht geschrieben werden: schreibgeschützt)
+(top level)|(oberste Ebene)
 (transparent code)|(Transparenzcode)
+1 (special color calculation)|1 (spezielle Farbberechnung)
+16c palette %1 color %2 / 256c palette %3 color %4|16c-Palette %1 Farbe %2 / 256c-Palette %3 Farbe %4
+16c palette %1, color %2|16c-Palette %1, Farbe %2
+2048c (no palette), color %1|2048c (ohne Palette), Farbe %1
+256-byte block|256-Byte-Block
+256c palette %1, color %2|256c-Palette %1, Farbe %2
+<b>Same color</b> (%1): |<b>Gleiche Farbe</b> (%1): 
+<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Polyline</span> · <span style=" color:#B45A00;">Line</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalid</span><br>Color calc: SH Shadow · HL Half-luminance · HT Half-transparency · G Gouraud · G+HL · G+HT · CC5! prohibited · <b>bold</b> = MSB On · Mesh|<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Linienzug</span> · <span style=" color:#B45A00;">Linie</span> · <span style=" color:gray;">Clip/Lokal</span> · <span style=" color:red;">Ungültig</span><br>Farbberechnung: SH Schatten · HL Halbe Helligkeit · HT Halbtransparenz · G Gouraud · G+HL · G+HT · CC5! verboten · <b>fett</b> = MSB On · Mesh
 A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|Eine während eines Spiels über die Werkzeugleiste oder ein Tastenkürzel geänderte Lautstärke wird nur für dieses Spiel gemerkt.
+Accept connections from other machines|Verbindungen von anderen Rechnern annehmen
+Active layers, grouped by topic. Warnings explain why a layer that is on is not drawn.|Aktive Ebenen, nach Thema gruppiert. Warnungen erklären, warum eine eingeschaltete Ebene nicht gezeichnet wird.
+Actual size (one VDP1 pixel = one screen pixel)|Originalgröße (ein VDP1-Pixel = ein Bildschirmpixel)
+Add a watch|Überwachung hinzufügen
+Add...|Hinzufügen...
+After an edit, come back to the frame I was on|Nach einer Änderung zum vorherigen Frame zurückkehren
+All|Alle
+All shapes|Alle Formen
+Applied the next time the emulation starts. Options given on the command line (--gdb, --trace) take precedence over these settings. See the Debugging sections of the readme.|Wird beim nächsten Start der Emulation angewendet. Optionen der Befehlszeile (--gdb, --trace) haben Vorrang vor diesen Einstellungen. Siehe die Abschnitte zum Debugging in der Readme.
+Approximation: color calculation, Gouraud, mesh and user clipping drawn; HSS and MON ignored|Näherung: Farbberechnung, Gouraud, Mesh und Benutzer-Clipping werden gezeichnet; HSS und MON werden ignoriert
 Approximation: no color calculation, mesh or user clipping|Näherung: ohne Farbberechnung, Mesh oder Benutzer-Clipping
+Areas|Bereiche
+Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)|Pfeile zwischen Befehlstabellen, wenn die Liste nicht zur nächsten Tabelle geht: ASSIGN (grau), CALL (grün), RETURN (rot)
 Arrows: ±1   PgUp/PgDn: ±10|Pfeile: ±1   Bild↑/Bild↓: ±10
 Auto save|Automatischer Spielstand
-Auto save on e&xit or game change, offer to resume|Beim Beenden automatisch speichern, &Fortsetzen anbieten
+Auto save on e&xit or game change, offer to resume|Automatisch speichern beim &Beenden oder Spielwechsel, Fortsetzen anbieten
+Auto-fit|Automatisch einpassen
+Automatic (first camera)|Automatisch (erste Kamera)
+Automatic: <image name>.elf next to the image|Automatisch: <image name>.elf neben dem Abbild
+Back jumps taken|Ausgeführte Rücksprünge
+Bill detailed model|Detailliertes Bill-Modell
+Blocks|Blöcke
+Browse...|Durchsuchen...
+Buffer length|Pufferlänge
+Buses / DMA|Busse / DMA
+Bytes sent by the peripheral of port %1 (hexadecimal)|Vom Peripheriegerät an Port %1 gesendete Bytes (hexadezimal)
+CABINET|GEHÄUSE
 CD audio level|CD-Audio-Pegel
+CRAM changed during the frame|CRAM während des Frames geändert
+CRAOF of|CRAOF von
+CSV files (*.csv)|CSV-Dateien (*.csv)
+Calls|Aufrufe
+Camera of the Print Club video board. It is only used while a Print Club game runs; without a camera the board shows a test pattern.|Kamera der Print-Club-Videoplatine. Sie wird nur verwendet, während ein Print-Club-Spiel läuft; ohne Kamera zeigt die Platine ein Testbild.
 Can't create the screenshots folder: %1|Der Screenshot-Ordner kann nicht erstellt werden: %1
+Can't load the program %1: %2.|Programm %1 kann nicht geladen werden: %2.
+Can't read the file.|Die Datei kann nicht gelesen werden.
+Capture every|Aufnahme alle
+Chacker|Chacker
+Changing disc while a game runs needs a BIOS file.|Ein Discwechsel während des Spiels erfordert eine BIOS-Datei.
+Checked: loading a save state keeps the movie and plays it from that frame. Unchecked: loading a save state resumes the recording from that frame (re-record)|Aktiviert: Das Laden eines Spielstands behält den Film und spielt ihn ab diesem Frame. Deaktiviert: Das Laden eines Spielstands setzt die Aufnahme ab diesem Frame fort (Neuaufnahme)
+Choose a Lua script|Lua-Skript wählen
 Choose a cover image|Coverbild wählen
 Choose a folder of disc images|Ordner mit Disc-Images wählen
+Choose a shader preset|Shader-Voreinstellung wählen
 Choose cover...|Cover wählen...
+Choose the ELF file of the game|ELF-Datei des Spiels wählen
+Choose the SH-2 trace file|SH-2-Trace-Datei wählen
 Choose the ST-V ROM folder (with stvbios.zip)|ST-V-ROM-Ordner wählen (mit stvbios.zip)
+Choose the link map|Linker-Map wählen
+Clean Button|Reinigungstaste
 Clear list|Liste leeren
 Clear the whole game library? No file is deleted.|Die gesamte Spielebibliothek leeren? Es wird keine Datei gelöscht.
+Click a control, then press the key or button to assign. Esc cancels.|Auf ein Bedienelement klicken, dann die zuzuweisende Taste drücken. Esc bricht ab.
+Color 0 of a 16 and a 256 color palette: transparent dot code when TPON=0.|Farbe 0 einer 16- und einer 256-Farben-Palette: transparenter Punktcode bei TPON=0.
+Color 0 of a 16 color palette: transparent dot code when TPON=0.|Farbe 0 einer 16-Farben-Palette: transparenter Punktcode bei TPON=0.
+Color RAM mode %1 (%2) — %3 entries of %4 bytes|Farb-RAM-Modus %1 (%2) — %3 Einträge zu %4 Bytes
+Color blocks from green to red by the estimated cycles of the commands that use them (needs a captured frame)|Blöcke von grün bis rot nach den geschätzten Zyklen der Befehle färben, die sie verwenden (erfordert einen erfassten Frame)
+Color by cost|Nach Kosten färben
+Command|Befehl
 Command #%1 at 0x%2: %3|Befehl #%1 bei 0x%2: %3
+Compile errors are written to the log.|Übersetzungsfehler werden ins Protokoll geschrieben.
+Content (non-zero words)|Inhalt (Wörter ungleich null)
+Copy|Kopieren
+Could not save |Konnte nicht gespeichert werden: 
 Couldn't delete %1|%1 kann nicht gelöscht werden
+Couldn't go back in the movie.|Im Film konnte nicht zurückgegangen werden.
+Couldn't modify the movie.|Der Film konnte nicht geändert werden.
+Couldn't open the watch list.|Die Überwachungsliste konnte nicht geöffnet werden.
+Couldn't play the input movie.|Der Eingabefilm konnte nicht abgespielt werden.
+Couldn't read the disc: %1|Die Disc konnte nicht gelesen werden: %1
+Couldn't record the input movie.|Der Eingabefilm konnte nicht aufgenommen werden.
 Couldn't undo the state load|Laden konnte nicht rückgängig gemacht werden
+Couldn't write the watch list.|Die Überwachungsliste konnte nicht geschrieben werden.
+Count accesses|Zugriffe zählen
+Counters are off by default. Tick this, then let the game run or step with the bar above: they keep accumulating until reset.|Die Zähler sind standardmäßig aus. Aktivieren, dann das Spiel laufen lassen oder mit der Leiste oben schrittweise ausführen: Sie summieren sich bis zum Zurücksetzen.
 Ctrl+wheel to zoom, click a sprite to select its command|Strg+Mausrad zum Zoomen, Klick auf ein Sprite wählt dessen Befehl
+Cycles|Zyklen
+Cycles / back jump|Zyklen / Rücksprung
+Cycles in range|Zyklen im Bereich
+DESYNC at frame %1|ASYNCHRON bei Frame %1
+DMA / other|DMA / Sonstiges
 Debugging|Fehlersuche
 Decibel volume curve|Lautstärkekurve in Dezibel
+Default values|Standardwerte
+Default: local connections only (127.0.0.1). GDB gives full access to the memory: use it on a trusted network only.|Standard: nur lokale Verbindungen (127.0.0.1). GDB gewährt vollen Speicherzugriff: nur in vertrauenswürdigen Netzwerken verwenden.
 Deinterlacing Smooth Bob|Deinterlacing: Smooth Bob
+Delete frames|Frames löschen
 Delete this save state?\n%1|Diesen Spielstand löschen?\n%1
+Directions and buttons: P1 JAMMA controls (menus).|Richtungen und Tasten: JAMMA-Steuerung von P1 (Menüs).
+Door Open|Klappe offen
+Dump all layers|Alle Ebenen exportieren
+Dump all layers...|Alle Ebenen exportieren...
+ELF file|ELF-Datei
+ELF file not found:\n%1\n\nCheck Settings > Debug > ELF file.|ELF-Datei nicht gefunden:\n%1\n\nSiehe Einstellungen > Debug > ELF-Datei.
+ELF file used by the SH-2 debugger to show function names and source lines (addr2line). Leave empty to look for <image name>.elf next to the loaded image, then in its build subfolder.|ELF-Datei, mit der der SH-2-Debugger Funktionsnamen und Quellzeilen anzeigt (addr2line). Leer lassen, um <image name>.elf neben dem geladenen Abbild und dann in dessen Unterordner build zu suchen.
+ELF files (*.elf *.ELF);;All files (*)|ELF-Dateien (*.elf *.ELF);;Alle Dateien (*)
+Each row is 8 KB, 1 pixel = 8 bytes. Ctrl+wheel to zoom, click a block to select its command.|Jede Zeile ist 8 KB, 1 Pixel = 8 Bytes. Strg+Mausrad zum Zoomen, Klick auf einen Block wählt seinen Befehl.
+Edit a watch|Überwachung bearbeiten
+Edit in Graphics Editor...|Im Grafikeditor bearbeiten...
+Edit the inputs of the movie frame by frame|Die Eingaben des Films Frame für Frame bearbeiten
+Edit the sprites and backgrounds of the running game|Sprites und Hintergründe des laufenden Spiels bearbeiten
+Edit...|Bearbeiten...
+Edited behind the current frame|Vor dem aktuellen Frame bearbeitet
 Empty|Leer
+Emulation s&peed|Emulations&geschwindigkeit
+Enable rewind|Zurückspulen aktivieren
+Enable the GDB stub for both SH-2|GDB-Stub für beide SH-2 aktivieren
+Executions|Ausführungen
+Export CSV...|CSV exportieren...
+Export PNG...|PNG exportieren...
+Export VRAM map|VRAM-Karte exportieren
+Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Jede Ebene (NBG0-3, RBG0-1, SPRITE) wie auf dem Bildschirm sowie die vollständige Karte jedes NBG / RBG und die Farb-RAM-Palette als PNG-Dateien exportieren
+Export the profile|Profil exportieren
+FISHING ROD|ANGELRUTE
+Failed:|Fehlgeschlagen:
+Field|Halbbild
 File not found: %1|Datei nicht gefunden: %1
+Fill|Füllen
+Filter:|Filter:
+Find the texts of the game on its disc, translate them with a character table and patch the image|Die Texte des Spiels auf seiner Disc suchen, mit einer Zeichentabelle übersetzen und das Abbild patchen
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Feinere Regelung bei niedriger Lautstärke (0,5 dB pro Schritt unter 100 %). Aus: linear.
+Fit|Einpassen
+Fit the whole image in the window|Das ganze Bild in das Fenster einpassen
+Follow the current frame|Dem aktuellen Frame folgen
+Frame|Frame
+Frame %1 - lag %2|Frame %1 - Lag %2
+Frame &advance|Frame &vor
 Frame Preview...|Bildvorschau...
+Frame advance|Frame vor
+Frame advance goes on until a frame where the game reads the controllers|Frame vor läuft bis zu einem Frame, in dem das Spiel die Controller liest
+Full framebuffer|Gesamter Framebuffer
 Fully transparent texture (every pixel is a transparent or end code)|Vollständig transparente Textur (jedes Pixel ist ein Transparenz- oder Endcode)
+Function|Funktion
+Functions|Funktionen
 Game &library...|Spiele&bibliothek...
 Game library|Spielebibliothek
 Global level. Above 100 % the sound is amplified, with a soft clipper.|Gesamtpegel. Über 100 % wird der Ton verstärkt, mit weicher Begrenzung.
+Go back in time (hold the key to keep going back). Disabled while an input movie is loaded|In der Zeit zurückgehen (Taste gedrückt halten, um weiter zurückzugehen). Deaktiviert, solange ein Eingabefilm geladen ist
+Go to selected frame|Zum gewählten Frame gehen
+Going back starts from the nearest snapshot instead of the beginning of the movie. Uncheck it if a replay from a snapshot desynchronises.|Das Zurückgehen beginnt beim nächsten Schnappschuss statt am Filmanfang. Deaktivieren, wenn die Wiedergabe ab einem Schnappschuss asynchron wird.
+Going back...|Gehe zurück...
+Graphics Editor|Grafikeditor
+Grey corner: color 0 of a 16 color palette, magenta: of a 256 color palette (transparent when TPON=0). White frame: selection, yellow dashes: same color. N0..SPR: start of the layer's Color RAM offset (CRAOF).|Graue Ecke: Farbe 0 einer 16-Farben-Palette, magenta: einer 256-Farben-Palette (transparent bei TPON=0). Weißer Rahmen: Auswahl, gelbe Striche: gleiche Farbe. N0..SPR: Beginn des Farb-RAM-Offsets (CRAOF) der Ebene.
+Hex|Hex
+Hold = move, release = back to the centre. Up/down direction is a hypothesis, swap the keys if it feels inverted.|Halten = bewegen, loslassen = zurück zur Mitte. Die Richtung oben/unten ist eine Vermutung; Tasten tauschen, falls sie vertauscht wirkt.
+Hotspots|Hotspots
+Hover a color|Über eine Farbe fahren
+Hover a color to inspect it, click to select it.|Über eine Farbe fahren, um sie zu prüfen, klicken, um sie zu wählen.
+How far back you can go|Wie weit man zurückgehen kann
+How finished frames are shown on your display. This is separate from "Enable vertical synchronization" (General page), which keeps the emulation at the console frame rate.|Wie fertige Frames auf dem Bildschirm angezeigt werden. Dies ist unabhängig von „Vertikale Synchronisation aktivieren“ (Seite Allgemein), das die Emulation auf der Bildrate der Konsole hält.
 Images (*.png *.jpg *.jpeg *.bmp)|Bilder (*.png *.jpg *.jpeg *.bmp)
+Import edited layers|Bearbeitete Ebenen importieren
+Import edited layers...|Bearbeitete Ebenen importieren...
+Input &editor...|Eingabe-&Editor...
+Input editor|Eingabeeditor
+Insert &next disc|&Nächste Disc einlegen
+Insert empty frames before the first selected frame, or at the end of the movie when nothing is selected|Leere Frames vor dem ersten gewählten Frame einfügen, oder am Filmende, wenn nichts gewählt ist
+Insert frames|Frames einfügen
+Insert frames...|Frames einfügen...
+Insert this disc?\n%1|Diese Disc einlegen?\n%1
+Instruction address|Befehlsadresse
+Invalid End Address|Ungültige Endadresse
+Invalid Start Address|Ungültige Startadresse
+Invalid or truncated CPE file.|Ungültige oder abgeschnittene CPE-Datei.
+Jump|Sprung
+Jump arrows|Sprungpfeile
+Keep a buffer of the last seconds of emulation in memory (length and precision: Settings > Debug > Rewind)|Die letzten Sekunden der Emulation in einem Puffer im Speicher behalten (Länge und Genauigkeit: Einstellungen > Debug > Zurückspulen)
+Keep a snapshot every|Schnappschuss behalten alle
+Keeps the emulation at the console frame rate (59.94 Hz NTSC, 50 Hz PAL). When off, the emulator runs as fast as it can with automatic frame skip. How frames are shown on your display is chosen on the Video page (Presentation).|Hält die Emulation auf der Bildrate der Konsole (59,94 Hz NTSC, 50 Hz PAL). Wenn aus, läuft der Emulator so schnell wie möglich mit automatischem Frameskip. Die Anzeige der Frames wird auf der Seite Video (Darstellung) gewählt.
+Keeps the last seconds of emulation in memory. Go back with Tools > Rewind (Backspace, hold to keep going back). Costs some CPU time; off by default.|Behält die letzten Sekunden der Emulation im Speicher. Zurückgehen mit Extras > Zurückspulen (Rücktaste, halten, um weiter zurückzugehen). Kostet etwas CPU-Zeit; standardmäßig aus.
+Kronos input movie (*.ymv)|Kronos-Eingabefilm (*.ymv)
+Kronos was built without camera support (openpnp-capture).|Kronos wurde ohne Kameraunterstützung (openpnp-capture) gebaut.
+Kronos watch list (*.wch)|Kronos-Überwachungsliste (*.wch)
+Label|Marke
+Label:|Marke:
+Labels|Marken
+Lag frame: the game did not read the controllers|Lag-Frame: Das Spiel hat die Controller nicht gelesen
 Last played|Zuletzt gespielt
+Link map: %1 (%2 symbols, %3 input sections)|Linker-Map: %1 (%2 Symbole, %3 Eingabesektionen)
+Link maps (*.map *.txt);;All files (*)|Linker-Maps (*.map *.txt);;Alle Dateien (*)
+Listens on a TCP port; the emulation halts when GDB connects (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Forces the slower SH-2 debug interpreter.|Lauscht auf einem TCP-Port; die Emulation hält an, wenn sich GDB verbindet (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Erzwingt den langsameren SH-2-Debug-Interpreter.
+Load .map...|.map laden...
+Load / Reload|Laden / Neu laden
+Load a watch list|Überwachungsliste laden
+Load...|Laden...
+Loading %1 at the next frame...|%1 wird beim nächsten Frame geladen...
+Look for cameras again|Erneut nach Kameras suchen
+Loop end|Schleifenende
+Loop start|Schleifenanfang
+Loops|Schleifen
+Low latency presentation (wait for the display, V-Sync modes only)|Darstellung mit niedriger Latenz (auf die Anzeige warten, nur V-Sync-Modi)
 Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|Senkt die CD-Audiospuren, bevor der Soundchip sie mischt. Kein Hardwareverhalten: 100 % behält die Originalbalance.
+Lua script (.lua)|Lua-Skript (.lua)
+Lua script console|Lua-Skriptkonsole
+Lua scripts (*.lua);;All files (*)|Lua-Skripte (*.lua);;Alle Dateien (*)
+M&68K|M&68K
+MSB|MSB
+MULTICART|MULTICART
+Make Kronos charge the detailed cost model (orange bars) instead of its surface model, so the blue line follows the bars. This changes emulated VDP1 timing and can change game behaviour. Stays on after closing this window until Kronos restarts.|Kronos das detaillierte Kostenmodell (orange Balken) statt seines Flächenmodells berechnen lassen, sodass die blaue Linie den Balken folgt. Dies ändert das emulierte VDP1-Timing und kann das Spielverhalten ändern. Bleibt nach dem Schließen dieses Fensters aktiv, bis Kronos neu startet.
+Master SH-2|Master-SH-2
+Medal Left|Medaille links
+Medal Right|Medaille rechts
+Memory & Bus Usage|Speicher- und Busauslastung
+Memory && Bus Usage...|Speicher- && Busauslastung...
+Memory area|Speicherbereich
+Memory limit|Speicherlimit
+Mixes the left and right channels together and sends the result to both. For games whose sounds are all panned to one side. Off by default.|Mischt den linken und rechten Kanal und gibt das Ergebnis auf beiden aus. Für Spiele, deren Töne alle auf eine Seite gelegt sind. Standardmäßig aus.
+Mono downmix (L+R)|Mono-Downmix (L+R)
 Mute during fast forward|Beim schnellen Vorlauf stummschalten
 Mute sound|Ton stummschalten
 Mute when the window is in the background|Stummschalten, wenn das Fenster im Hintergrund ist
 Muted|Stumm
+NetLink Keyboard (US)|NetLink-Tastatur (US)
+No layer produced any output (all layers disabled?).|Keine Ebene hat eine Ausgabe erzeugt (alle Ebenen deaktiviert?).
+No link map loaded: functions are shown by address only.|Keine Linker-Map geladen: Funktionen werden nur mit Adresse angezeigt.
+No map_*.png or palette.png found in this folder.|Keine map_*.png oder palette.png in diesem Ordner gefunden.
+No movie: record or play an input movie (Tools > TAS / Input movie) to edit it.|Kein Film: Einen Eingabefilm aufnehmen oder abspielen (Extras > TAS / Eingabefilm), um ihn zu bearbeiten.
+No other disc of this game was found.|Keine weitere Disc dieses Spiels gefunden.
+No other entry has this color.|Kein anderer Eintrag hat diese Farbe.
+No preset selected.|Keine Voreinstellung gewählt.
+No script running. A script is loaded or stopped at the next emulated frame, so the emulation must be running (not paused).|Kein Skript läuft. Ein Skript wird beim nächsten emulierten Frame geladen oder gestoppt, die Emulation muss also laufen (nicht pausiert).
+No symbol found in %1 (expected a GNU ld map: -Wl,-Map=file.map).|Kein Symbol in %1 gefunden (erwartet wird eine GNU-ld-Map: -Wl,-Map=file.map).
 No thumbnail|Keine Vorschau
+None (test pattern)|Keine (Testbild)
+Not enough memory to load the file.|Nicht genug Speicher, um die Datei zu laden.
 Nothing to draw|Nichts zu zeichnen
+Number of empty frames to add at the end of the movie:|Anzahl der am Ende des Films anzufügenden leeren Frames:
+Number of empty frames to insert before frame %1:|Anzahl der vor Frame %1 einzufügenden leeren Frames:
+Number of frames between two captures. A step back goes back this many frames: 1 is the most precise, larger values use less CPU.|Anzahl der Frames zwischen zwei Aufnahmen. Ein Schritt zurück geht so viele Frames zurück: 1 ist am genauesten, größere Werte brauchen weniger CPU.
+Off: lowest latency, tearing possible. V-Sync: no tearing. Adaptive: V-Sync, but a late frame is shown immediately (needs driver support, otherwise plain V-Sync). Automatically off during fast forward or when the speed is not 100%.|Aus: geringste Latenz, Tearing möglich. V-Sync: kein Tearing. Adaptiv: V-Sync, aber ein verspäteter Frame wird sofort angezeigt (erfordert Treiberunterstützung, sonst normales V-Sync). Beim Schnellvorlauf oder bei Geschwindigkeit ungleich 100 % automatisch aus.
+Only memory referenced by this command list is shown; data the game wrote without using it in this frame is not.|Nur von dieser Befehlsliste referenzierter Speicher wird angezeigt; Daten, die das Spiel geschrieben, aber in diesem Frame nicht verwendet hat, nicht.
 Open|Öffnen
+Open the graphics editor on the selected layer: click a part of its map and draw in it, change its palette, see the result in the game|Grafikeditor für die gewählte Ebene öffnen: auf einen Teil ihrer Karte klicken und darin zeichnen, die Palette ändern, das Ergebnis im Spiel sehen
+Open the graphics editor on the selected sprite: draw in it, change its palette, see the result in the game|Grafikeditor für das gewählte Sprite öffnen: darin zeichnen, die Palette ändern, das Ergebnis im Spiel sehen
+Outline|Umriss
+Outline every primitive with its real shape: normal sprite (cyan), scaled (green), distorted (yellow), polygon (orange), polyline (red), line (violet)|Jede Primitive mit ihrer echten Form umranden: normales Sprite (cyan), skaliert (grün), verzerrt (gelb), Polygon (orange), Linienzug (rot), Linie (violett)
 Overwrite the state of slot %1?|Spielstand in Slot %1 überschreiben?
+P1 - A|P1 - A
+P1 - B|P1 - B
+P1 - C|P1 - C
+P1 - D|P1 - D
+P1 - E|P1 - E
+P1 - F|P1 - F
+P1 - G|P1 - G
+P1 - H|P1 - H
+P1 - I|P1 - I
+P1 - J|P1 - J
+P1 - K|P1 - K
+P1 - L|P1 - L
+P1 - M|P1 - M
+P1 - N|P1 - N
+P2 - A|P2 - A
+P2 - B|P2 - B
+P2 - C|P2 - C
+P2 - D|P2 - D
+P2 - E|P2 - E
+P2 - F|P2 - F
+P2 - G|P2 - G
+P2 - H|P2 - H
+P2 - I|P2 - I
+P2 - J|P2 - J
+P2 - K|P2 - K
+P2 - L|P2 - L
+P2 - M|P2 - M
+P2 - N|P2 - N
 PAUSE|PAUSE
+Palette 16c|16c-Palette
+Palette 256c|256c-Palette
 Panel|Bedienfeld
+Paste|Einfügen
 Pause when in the &background|Im &Hintergrund pausieren
+Pause, then run one frame each time (hold the key to repeat)|Pausieren, dann jeweils einen Frame ausführen (Taste halten zum Wiederholen)
+Plain text|Reiner Text
+Play an input movie (the game will be reset)|Eingabefilm abspielen (das Spiel wird zurückgesetzt)
+Playback - frame %1 / %2|Wiedergabe - Frame %1 / %2
+Port %1 data|Daten von Port %1
+Port %1: %2|Port %1: %2
+Presentation :|Darstellung:
+Preset :|Voreinstellung:
+Print Club camera (ST-V)|Print-Club-Kamera (ST-V)
 Product number|Produktnummer
+Profiling. Cycles counted: %1 (the Debug core runs slower than the Performance core).|Profiling läuft. Gezählte Zyklen: %1 (der Debug-Kern läuft langsamer als der Performance-Kern).
+Program Files (*.bin *.cpe);;Binary Files (*.bin);;SN Systems CPE Files (*.cpe);;All Files (*)|Programmdateien (*.bin *.cpe);;Binärdateien (*.bin);;SN-Systems-CPE-Dateien (*.cpe);;Alle Dateien (*)
+Put back every original sprite, tile and color changed with the graphics editor|Alle mit dem Grafikeditor geänderten Sprites, Kacheln und Farben wiederherstellen
+Put every original graphic and color back and forget all %1 edit(s)?|Alle Originalgrafiken und -farben wiederherstellen und alle %1 Änderung(en) verwerfen?
+RAM &watch...|RAM-Ü&berwachung...
+RAM watch|RAM-Überwachung
+RGB (5 bits)|RGB (5 Bit)
+RGB (8 bits)|RGB (8 Bit)
 Raw code = 0x%1|Rohcode = 0x%1
+Raw word|Rohwort
+Re&wind enabled|Zur&ückspulen aktiviert
+Re-import edited map_*.png and palette.png from a dump folder. Only characters / colors that differ from the current state are rewritten; edits are kept every frame.|Bearbeitete map_*.png und palette.png aus einem Exportordner erneut importieren. Nur Zeichen / Farben, die vom aktuellen Stand abweichen, werden neu geschrieben; Änderungen werden in jedem Frame beibehalten.
+Read the files again and refresh the list and the parameters.|Dateien erneut lesen und Liste und Parameter aktualisieren.
+Read-&only movie|Film schreib&geschützt
+Reads|Lesezugriffe
+Reads + writes|Lese- + Schreibzugriffe
+Real quad outline (solid) and bounding box before clipping (dashed)|Echter Umriss des Vierecks (durchgezogen) und Begrenzungsrahmen vor dem Clipping (gestrichelt)
+Record an input movie (the game will be reset)|Eingabefilm aufnehmen (das Spiel wird zurückgesetzt)
+Recording - frame %1|Aufnahme - Frame %1
+Reel Backward|Rolle rückwärts
+Reel Forward|Rolle vorwärts
+Reel backward|Rolle rückwärts
+Reel forward|Rolle vorwärts
+Reel handle backward (PORT-G counter -)|Rollenkurbel rückwärts (PORT-G-Zähler -)
+Reel handle forward (PORT-G counter +)|Rollenkurbel vorwärts (PORT-G-Zähler +)
+Refit the zoom each time the window is resized (off: your zoom is kept)|Zoom bei jeder Größenänderung des Fensters neu anpassen (aus: Zoom bleibt erhalten)
+Refresh|Aktualisieren
+Release buttons|Tasten loslassen
+Reload|Neu laden
 Remember the volume of each game|Lautstärke jedes Spiels merken
+Remove|Entfernen
 Remove all missing games|Alle fehlenden Spiele entfernen
 Remove from list|Aus der Liste entfernen
 Rendering|Darstellung
+Replace the inputs from the first selected frame with the copied frames|Die Eingaben ab dem ersten gewählten Frame durch die kopierten Frames ersetzen
+Reset|Zurücksetzen
+Reset counters|Zähler zurücksetzen
+Reset the game and record every input, to replay the session exactly|Das Spiel zurücksetzen und jede Eingabe aufnehmen, um die Sitzung exakt zu wiederholen
+Reset the game and replay a recorded session|Das Spiel zurücksetzen und eine aufgenommene Sitzung abspielen
 Resume where you left off? (auto save of %1)|Dort weitermachen, wo du aufgehört hast? (automatischer Spielstand vom %1)
+Revert all edits|Alle Änderungen verwerfen
+Rewind|Zurückspulen
+Rod Down|Rute runter
+Rod Up|Rute hoch
+Rod down|Rute runter
+Rod down (AN0 towards 0x00)|Rute runter (AN0 gegen 0x00)
+Rod up|Rute hoch
+Rod up (AN0 towards 0xFF)|Rute hoch (AN0 gegen 0xFF)
+Run|Ausführen
+Run as fast as the computer allows|So schnell laufen, wie der Rechner es erlaubt
+Run program (reset, PC = CPE entry point)|Programm ausführen (Reset, PC = CPE-Einsprungpunkt)
+Run program (reset, PC = Start Address)|Programm ausführen (Reset, PC = Startadresse)
+S&lower|&Langsamer
+SBom Joycard (HC-735)|SBom Joycard (HC-735)
+SBom Joycard (turbo)|SBom Joycard (Turbo)
 SERVICE|SERVICE
+SH-2 &profiler|SH-2-&Profiler
+SH-2 GDB stub and tracer|SH-2-GDB-Stub und -Tracer
+SH-2 RAM|SH-2-RAM
+SH-2 cycle profiler|SH-2-Zyklenprofiler
+SPRITE layer: show the whole VDP1 framebuffer, including the area outside the\ndisplayed screen (dimmed, displayed area outlined). VDP1 FB A/B always show it.|Ebene SPRITE: den gesamten VDP1-Framebuffer zeigen, einschließlich des Bereichs außerhalb des\nangezeigten Bildschirms (abgedunkelt, angezeigter Bereich umrandet). VDP1 FB A/B zeigen ihn immer.
 START 1|START 1
 START 2|START 2
+Saturn Keyboard (JP)|Saturn-Tastatur (JP)
 Save|Speichern
+Save / load edits...|Änderungen speichern / laden...
 Save state &browser...|Spielstand-&Verwaltung...
 Save states|Spielstände
+Save the edits: edit pack (.kmod), patched disc image, BPS or IPS patch|Änderungen speichern: Änderungspaket (.kmod), gepatchtes Disc-Abbild, BPS- oder IPS-Patch
+Save the watch list|Überwachungsliste speichern
+Save...|Speichern...
+Saved: |Gespeichert: 
 Scan a ST-V folder...|ST-V-Ordner durchsuchen...
 Scan a disc folder...|Disc-Ordner durchsuchen...
 Scanning...|Suche läuft...
 Screenshot saved: %1|Screenshot gespeichert: %1
+Script running: %1|Laufendes Skript: %1
 Search (title or product number)|Suchen (Titel oder Produktnummer)
+Select output folder for VDP2 layers|Ausgabeordner für VDP2-Ebenen wählen
+Select the "SH2 Debug" core in Settings > Advanced, then restart the emulation: the other cores have no per-instruction hook.|Den Kern „SH2 Debug“ unter Einstellungen > Erweitert wählen und die Emulation neu starten: Die anderen Kerne haben keinen Hook pro Befehl.
+Select the VDP2 dump folder|VDP2-Exportordner wählen
+Self %|Eigen %
+Self cycles|Eigene Zyklen
+Shader presets (*.kfx *.glsl);;All files (*)|Shader-Voreinstellungen (*.kfx *.glsl);;Alle Dateien (*)
+Share of the 512 KB of VDP1 VRAM covered by command tables, textures, Gouraud tables and color tables used by the list (overlaps counted once)|Anteil der 512 KB VDP1-VRAM, den die Befehlstabellen, Texturen, Gouraud- und Farbtabellen der Liste belegen (Überlappungen einmal gezählt)
+Shortcut: Backspace (Tools > Rewind). Not available while an input movie is loaded. The backup memory is not rewound. The buffer is emptied when the game restarts.|Tastenkürzel: Rücktaste (Extras > Zurückspulen). Nicht verfügbar, solange ein Eingabefilm geladen ist. Der Backup-Speicher wird nicht zurückgespult. Der Puffer wird beim Neustart des Spiels geleert.
 Show every command of the list assembled at its screen position; click a sprite to select its command|Alle Befehle der Liste an ihrer Bildschirmposition zusammengesetzt anzeigen; Klick auf ein Sprite wählt dessen Befehl
+Show frame, lag and &input on screen|Frame, Lag und &Eingaben am Bildschirm anzeigen
+Show or hide this kind of block|Diese Blockart ein- oder ausblenden
+Show the pink frame around the texture extent|Den rosa Rahmen um die Texturausdehnung anzeigen
+Show transparent texels with their color instead of the checkerboard|Transparente Texel mit ihrer Farbe statt mit dem Schachbrettmuster anzeigen
+Show where the command tables, textures, Gouraud tables and color tables of this list sit in VDP1 VRAM: position, size and order|Zeigen, wo Befehlstabellen, Texturen, Gouraud- und Farbtabellen dieser Liste im VDP1-VRAM liegen: Position, Größe und Reihenfolge
 Silence|Stille
+Skip &FMV (Yatterman Plus)|&FMV überspringen (Yatterman Plus)
+Skip &lag frames when advancing|&Lag-Frames beim Vorrücken überspringen
+Skip the cartoon scene being played (ST-V Yatterman Plus only)|Die laufende Zeichentrickszene überspringen (nur ST-V Yatterman Plus)
+Slave SH-2|Slave-SH-2
+Sound RAM|Sound-RAM
+Sound RAM, SH-2 RAM, bus and DMA load|Sound-RAM, SH-2-RAM, Bus- und DMA-Last
 Sound muted|Ton stumm
 Sound on|Ton an
+Source:|Quelle:
 Source: VRAM captured at draw start|Quelle: beim Zeichenstart erfasstes VRAM
 Source: live VRAM (Next frame captures the drawn list)|Quelle: aktuelles VRAM („Nächstes Bild“ erfasst die gezeichnete Liste)
+Sport Fishing 2 (rod)|Sport Fishing 2 (Rute)
+Sport Fishing 2 (sfish2 / sfish2j) : fishing rod and cabinet controls. The rod angle is read by the game on PORT-AD channel 0 and the reel handle on PORT-G counter 1; the keys below move them.|Sport Fishing 2 (sfish2 / sfish2j): Angelrute und Gehäusebedienelemente. Der Rutenwinkel wird vom Spiel auf PORT-AD Kanal 0 und die Rollenkurbel auf PORT-G Zähler 1 gelesen; die Tasten unten bewegen sie.
+Sport Fishing 2 Configuration|Konfiguration Sport Fishing 2
 Start 1|Start 1
 Start 2|Start 2
+Start a game before recording an input movie.|Vor der Aufnahme eines Eingabefilms ein Spiel starten.
 Start a game first.|Starte zuerst ein Spiel.
+Start the emulation first.|Zuerst die Emulation starten.
+Start the game of the movie before playing it.|Das Spiel des Films starten, bevor er abgespielt wird.
 State load undone|Laden rückgängig gemacht
+Stopped. Cycles counted: %1.|Gestoppt. Gezählte Zyklen: %1.
+Symbol|Symbol
+Symbol (start)|Symbol (Anfang)
 System|System
+TAS / Input &movie|TAS / Eingabe&film
+TCP port|TCP-Port
 TEST|TEST
 TRACKBALL|TRACKBALL
+Tables and data used by the active layers (from the Debug tab)|Von den aktiven Ebenen verwendete Tabellen und Daten (aus dem Reiter Debug)
+The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|Der SH-2-Debugger zeigt Funktionsnamen und Quellzeilen, indem er addr2line (sh-elf-addr2line aus der Saturn-Toolchain) auf die ELF-Datei des Spiels anwendet. Die ELF-Datei hier wählen oder leer lassen, um <image name>.elf neben dem geladenen Abbild (oder in dessen Unterordner build) zu verwenden.
+The address must be a hexadecimal number (for example 060FFC00).|Die Adresse muss eine Hexadezimalzahl sein (zum Beispiel 060FFC00).
+The buffer never uses more than this, the oldest captures are dropped first|Der Puffer nutzt nie mehr als dies, die ältesten Aufnahmen werden zuerst verworfen
+The cheat file is truncated or corrupted|Die Cheat-Datei ist abgeschnitten oder beschädigt
+The emulation is not started.|Die Emulation ist nicht gestartet.
+The emulator waits until the display has taken each frame, so the graphics driver cannot queue frames ahead. Lowers input lag; may cost speed on slow GPUs.|Der Emulator wartet, bis die Anzeige jeden Frame übernommen hat, sodass der Grafiktreiber keine Frames vorab einreihen kann. Senkt die Eingabeverzögerung; kann auf langsamen GPUs Tempo kosten.
+The movie was not recorded in the same conditions, the replay may diverge:|Der Film wurde nicht unter denselben Bedingungen aufgenommen, die Wiedergabe kann abweichen:
+The picture has changes that were not applied to the game. Discard them?|Das Bild enthält Änderungen, die nicht auf das Spiel angewendet wurden. Verwerfen?
+The previous state could not be restored, reset the emulation.|Der vorherige Zustand konnte nicht wiederhergestellt werden, die Emulation zurücksetzen.
+This CPE file has no entry point: uncheck the run option to only load it.|Diese CPE-Datei hat keinen Einsprungpunkt: Die Ausführungsoption abwählen, um sie nur zu laden.
+This is not a Kronos cheat file|Dies ist keine Kronos-Cheat-Datei
 Title|Titel
+Total cycles|Zyklen gesamt
+Trace file|Trace-Datei
+Trace options|Trace-Optionen
+Translucent fill of the area covered by the quad|Durchscheinende Füllung der vom Viereck bedeckten Fläche
 Turbo|Turbo
+Twin Stick (HSS-0151)|Twin Stick (HSS-0151)
+Twin Stick (Virtual-On)|Twin Stick (Virtual-On)
+Unable to load file|Datei kann nicht geladen werden
+Unable to read %1: %2|%1 kann nicht gelesen werden: %2
+Unchecked: the emulation stops on the edited frame|Deaktiviert: Die Emulation hält beim bearbeiteten Frame an
+Used by the ST-V Print Club games (pclub*, pclb*, prc*) instead of the booth camera. Automatic takes the first camera found.|Wird von den ST-V-Print-Club-Spielen (pclub*, pclb*, prc*) anstelle der Kabinenkamera verwendet. Automatisch nimmt die erste gefundene Kamera.
+Used when the video filter is "User shader (preset)". Presets are .kfx (several passes) or .glsl (one pass) files of the shaders folder, in the data folder or next to the program.|Wird verwendet, wenn der Videofilter „Benutzer-Shader (Voreinstellung)“ ist. Voreinstellungen sind .kfx- (mehrere Durchgänge) oder .glsl-Dateien (ein Durchgang) im Ordner shaders, im Datenordner oder neben dem Programm.
+User shader|Benutzer-Shader
 VDP1 Frame Preview|VDP1-Bildvorschau
+VDP1 VRAM Map|VDP1-VRAM-Karte
+VDP1 framebuffer not available with this video renderer\n(only the compute-shader renderer exposes FB A/B).|VDP1-Framebuffer mit diesem Videorenderer nicht verfügbar\n(nur der Compute-Shader-Renderer stellt FB A/B bereit).
+VDP1 load: %1 % estimated (%2 / %3 cycles, %4 field(s)), emulator model %5 %|VDP1-Last: %1 % geschätzt (%2 / %3 Zyklen, %4 Halbbild(er)), Emulatormodell %5 %
+VDP1 word|VDP1-Wort
+VDP2 CRAM|VDP2-CRAM
+VDP2 VRAM|VDP2-VRAM
+VRAM Map...|VRAM-Karte...
+VRAM referenced by this command list: %p% of 512 KB|Von dieser Befehlsliste referenziertes VRAM: %p% von 512 KB
+Vertices A B C D (as written in the command) and command number / address|Eckpunkte A B C D (wie im Befehl geschrieben) und Befehlsnummer / Adresse
+View:|Ansicht:
 Volume +1|Lautstärke +1
 Volume -1|Lautstärke -1
 Volume down|Leiser
 Volume up|Lauter
+Warnings|Warnungen
+Watch memory addresses while the game runs|Speicheradressen beobachten, während das Spiel läuft
+Webcam|Webcam
+What the current command list references in the 512 KB of VDP1 VRAM.|Was die aktuelle Befehlsliste in den 512 KB VDP1-VRAM referenziert.
+Wheel: zoom at the cursor (Shift = fine). Middle or right button drag: pan. Click: select the command under the cursor.|Mausrad: Zoom am Zeiger (Umschalt = fein). Ziehen mit mittlerer oder rechter Taste: verschieben. Klick: Befehl unter dem Zeiger wählen.
+Where the memory goes and how busy the buses are. Step through a frame to watch the activity build up.|Wohin der Speicher geht und wie ausgelastet die Busse sind. Einen Frame schrittweise durchgehen, um die Aktivität wachsen zu sehen.
+Write an SH-2 / bus trace|SH-2-/Bus-Trace schreiben
+Writes|Schreibzugriffe
+Writes every instruction executed by both SH-2 to a text file. Forces the slower SH-2 debug interpreter. Compare two traces with tools/tracediff.py.|Schreibt jede von beiden SH-2 ausgeführte Instruktion in eine Textdatei. Erzwingt den langsameren SH-2-Debug-Interpreter. Zwei Traces mit tools/tracediff.py vergleichen.
+Yatterman Plus: left medal entry|Yatterman Plus: Medailleneinwurf links
+Yatterman Plus: right medal entry|Yatterman Plus: Medailleneinwurf rechts
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK öffnet den Debugger. Ignorieren setzt die Emulation fort, die Register gehen verloren.
   Offset (hex):|  Offset (hex):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - Liste voll, spätere Samples werden nicht aufgeführt
@@ -991,8 +1398,29 @@ You don't know the real value|Sie kennen den echten Wert nicht
 Youtube Channel|Youtube-Kanal
 addr2line Executable|addr2line-Programmdatei
 addr2line utility is not configured properly, source not available.|Das Programm addr2line ist nicht richtig eingerichtet, Quelltext nicht verfügbar.
+bitmap|Bitmap
+can't read the file|die Datei kann nicht gelesen werden
+cell|Zelle
+color offset (CLOFEN) on|Farboffset (CLOFEN) an
+differs from the display|weicht von der Anzeige ab
+invalid|ungültig
+invalid or truncated CPE file|ungültige oder abgeschnittene CPE-Datei
+layer is disabled|Ebene ist deaktiviert
+matches the display|entspricht der Anzeige
 nanovg OSD Interface|nanovg OSD Schnittstelle
 no memory selected|kein Speicher ausgewählt
+normal shadow|normaler Schatten
+not enough memory|nicht genug Speicher
+n°%1, color %2|Nr. %1, Farbe %2
+off|aus
+on|an
+or rendering differs from the source|oder die Darstellung weicht von der Quelle ab
+prio|Prio
+register or text (e.g. CYC, BGON, NBG1)|Register oder Text (z. B. CYC, BGON, NBG1)
+selected|ausgewählt
+size differs from the current map|Größe weicht von der aktuellen Karte ab
+size differs from the current palette|Größe weicht von der aktuellen Palette ab
+the CPE file has no entry point|die CPE-Datei hat keinen Einsprungpunkt
 toolBar|Werkzeugleiste
 6Player multitap connected|6Player-Multitap angeschlossen
 Aspect ratio|Seitenverhältnis
@@ -1056,3 +1484,7 @@ PLAYER 2|SPIELER 2
 PLAYER 2 PANEL|SPIELER 2 PANEL
 micrombc only|micrombc nur
 patocar / skychal / supgoal / techbowl only|patocar / skychal / supgoal / techbowl nur
+transparent|transparent
+transparent (color 0)|transparent (Farbe 0)
+transparent dot (word 0)|transparenter Punkt (Wort 0)
+unreadable image|unlesbares Bild
