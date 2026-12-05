@@ -1,3 +1,89 @@
+%1 / %2 transparent pixels|%1 / %2 pixels transparentes
+%1 ST-V games found, %2 added.|%1 jogos ST-V encontrados, %2 adicionados.
+%1 disc images found, %2 added.|%1 imagens de disco encontradas, %2 adicionadas.
+%1 x %2 px|%1 x %2 px
+%1 x %2 px (system clipping)|%1 x %2 px (recorte do sistema)
+&Recent games|Jogos &recentes
+&Undo last state load|&Desfazer o último carregamento de estado
+(after the 2nd end code of the line)|(depois do 2º código de fim da linha)
+(boost)|(amplificado)
+(empty)|(vazio)
+(end code)|(código de fim)
+(file missing)|(arquivo ausente)
+(transparent code)|(código transparente)
+A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|Um volume alterado pela barra de ferramentas ou por um atalho durante um jogo fica salvo só para esse jogo.
+Approximation: no color calculation, mesh or user clipping|Aproximação: sem cálculo de cor, malha ou recorte do usuário
+Arrows: ±1   PgUp/PgDn: ±10|Setas: ±1   PgUp/PgDn: ±10
+Auto save|Salvamento automático
+Auto save on &exit, offer to resume|Salvar automaticamente ao &sair e oferecer retomar
+CD audio level|Nível do áudio de CD
+Can't create the screenshots folder: %1|Não é possível criar a pasta de capturas: %1
+Choose a cover image|Escolher uma imagem de capa
+Choose a folder of disc images|Escolher uma pasta de imagens de disco
+Choose cover...|Escolher capa...
+Choose the ST-V ROM folder (with stvbios.zip)|Escolher a pasta de ROMs ST-V (com stvbios.zip)
+Clear list|Limpar lista
+Clear the whole game library? No file is deleted.|Limpar toda a biblioteca de jogos? Nenhum arquivo é apagado.
+Command #%1 at 0x%2: %3|Comando #%1 em 0x%2: %3
+Couldn't delete %1|Não foi possível excluir %1
+Couldn't undo the state load|Não foi possível desfazer o carregamento
+Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+roda para zoom, clique em um sprite para selecionar o comando
+Decibel volume curve|Curva de volume em decibéis
+Delete this save state?\n%1|Excluir este estado salvo?\n%1
+Empty|Vazio
+File not found: %1|Arquivo não encontrado: %1
+Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Ajuste mais fino em volume baixo (0,5 dB por passo abaixo de 100 %). Desligado: linear.
+Frame Preview...|Prévia do quadro...
+Fully transparent texture (every pixel is a transparent or end code)|Textura totalmente transparente (todos os pixels são códigos transparentes ou de fim)
+Game &library...|&Biblioteca de jogos...
+Game library|Biblioteca de jogos
+Global level. Above 100 % the sound is amplified, with a soft clipper.|Nível geral. Acima de 100 % o som é amplificado, com corte suave.
+Images (*.png *.jpg *.jpeg *.bmp)|Imagens (*.png *.jpg *.jpeg *.bmp)
+Interface|Interface
+Last played|Jogados recentemente
+Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|Abaixa as faixas de áudio de CD antes de o chip de som misturá-las. Não é comportamento do hardware: mantenha 100 % para o equilíbrio original.
+Mute during fast forward|Silenciar durante o avanço rápido
+Mute sound|Silenciar som
+Mute when the window is in the background|Silenciar quando a janela está em segundo plano
+Muted|Silenciado
+No thumbnail|Sem miniatura
+Nothing to draw|Nada para desenhar
+Open|Abrir
+Overwrite the state of slot %1?|Sobrescrever o estado do slot %1?
+Pause when in the &background|Pausar em &segundo plano
+Product number|Número do produto
+Raw code = 0x%1|Código bruto = 0x%1
+Remember the volume of each game|Lembrar o volume de cada jogo
+Remove all missing games|Remover todos os jogos ausentes
+Remove from list|Remover da lista
+Resume where you left off? (auto save of %1)|Retomar de onde parou? (salvamento automático de %1)
+START 1|START 1
+START 2|START 2
+Save state &browser...|&Gerenciador de estados salvos...
+Save states|Estados salvos
+Scan a ST-V folder...|Procurar em uma pasta ST-V...
+Scan a disc folder...|Procurar em uma pasta de discos...
+Scanning...|Procurando...
+Screenshot saved: %1|Captura salva: %1
+Search (title or product number)|Buscar (título ou número do produto)
+Show every command of the list assembled at its screen position; click a sprite to select its command|Mostrar todos os comandos da lista montados na posição da tela; clique em um sprite para selecionar o comando
+Silence|Silêncio
+Sound muted|Som silenciado
+Sound on|Som ativado
+Source: VRAM captured at draw start|Origem: VRAM capturada no início do desenho
+Source: live VRAM (Next frame captures the drawn list)|Origem: VRAM atual (Próximo quadro captura a lista desenhada)
+Start 1|Start 1
+Start 2|Start 2
+Start a game first.|Inicie um jogo primeiro.
+State load undone|Carregamento desfeito
+TRACKBALL|TRACKBALL
+Title|Título
+Turbo|Turbo
+VDP1 Frame Preview|Prévia de quadro VDP1
+Volume +1|Volume +1
+Volume -1|Volume -1
+Volume down|Diminuir volume
+Volume up|Aumentar volume
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK abre o depurador. Ignorar retoma a emulação e os registradores são perdidos.
   Offset (hex):|  Deslocamento (hex):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - lista cheia, as amostras seguintes não são listadas

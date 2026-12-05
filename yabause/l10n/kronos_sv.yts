@@ -1,3 +1,94 @@
+%1 / %2 transparent pixels|%1 / %2 transparenta pixlar
+%1 ST-V games found, %2 added.|%1 ST-V-spel hittades, %2 tillagda.
+%1 disc images found, %2 added.|%1 skivavbilder hittades, %2 tillagda.
+%1 x %2 px|%1 x %2 px
+%1 x %2 px (system clipping)|%1 x %2 px (systemklippning)
+&Recent games|Senaste &spelen
+&Undo last state load|&Ångra senaste laddningen av läge
+(after the 2nd end code of the line)|(efter radens 2:a slutkod)
+(boost)|(förstärkt)
+(empty)|(tom)
+(end code)|(slutkod)
+(file missing)|(filen saknas)
+(transparent code)|(transparenskod)
+A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|En volym som ändras från verktygsfältet eller med ett kortkommando under ett spel sparas bara för det spelet.
+Approximation: no color calculation, mesh or user clipping|Approximation: utan färgberäkning, mesh eller användarklippning
+Arrows: ±1   PgUp/PgDn: ±10|Pilar: ±1   PgUp/PgDn: ±10
+Auto save|Autosparning
+Auto save on &exit, offer to resume|Spara automatiskt vid &avslut och erbjud att fortsätta
+CD audio level|Nivå för CD-ljud
+Can't create the screenshots folder: %1|Kan inte skapa mappen för skärmbilder: %1
+Choose a cover image|Välj en omslagsbild
+Choose a folder of disc images|Välj en mapp med skivavbilder
+Choose cover...|Välj omslag...
+Choose the ST-V ROM folder (with stvbios.zip)|Välj ST-V-ROM-mappen (med stvbios.zip)
+Clear list|Rensa listan
+Clear the whole game library? No file is deleted.|Rensa hela spelbiblioteket? Inga filer tas bort.
+Command #%1 at 0x%2: %3|Kommando #%1 vid 0x%2: %3
+Couldn't delete %1|Kunde inte ta bort %1
+Couldn't undo the state load|Kunde inte ångra laddningen
+Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+hjul för zoom, klicka på en sprite för att välja dess kommando
+Decibel volume curve|Volymkurva i decibel
+Deinterlacing Smooth Bob|Avflätning: Smooth Bob
+Delete this save state?\n%1|Ta bort detta sparade läge?\n%1
+Empty|Tom
+File not found: %1|Filen hittades inte: %1
+Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Finare reglering vid låg volym (0,5 dB per steg under 100 %). Av: linjär.
+Frame Preview...|Förhandsvisa bildruta...
+Fully transparent texture (every pixel is a transparent or end code)|Helt transparent textur (varje pixel är en transparens- eller slutkod)
+Game &library...|Spel&bibliotek...
+Game library|Spelbibliotek
+Global level. Above 100 % the sound is amplified, with a soft clipper.|Övergripande nivå. Över 100 % förstärks ljudet, med mjuk begränsning.
+Images (*.png *.jpg *.jpeg *.bmp)|Bilder (*.png *.jpg *.jpeg *.bmp)
+Last played|Senast spelade
+Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|Sänker CD-ljudspåren innan ljudkretsen mixar dem. Inte maskinvarans beteende: behåll 100 % för ursprunglig balans.
+Mute during fast forward|Tysta vid snabbspolning
+Mute sound|Stäng av ljudet
+Mute when the window is in the background|Tysta när fönstret är i bakgrunden
+Muted|Tystad
+No thumbnail|Ingen miniatyr
+Nothing to draw|Inget att rita
+Open|Öppna
+Overwrite the state of slot %1?|Skriva över läget i plats %1?
+Panel|Panel
+Pause when in the &background|Pausa i &bakgrunden
+Product number|Produktnummer
+Raw code = 0x%1|Råkod = 0x%1
+Remember the volume of each game|Kom ihåg volymen för varje spel
+Remove all missing games|Ta bort alla saknade spel
+Remove from list|Ta bort från listan
+Rendering|Rendering
+Resume where you left off? (auto save of %1)|Fortsätta där du slutade? (autosparning från %1)
+SERVICE|SERVICE
+START 1|START 1
+START 2|START 2
+Save state &browser...|&Hantera sparade lägen...
+Save states|Sparade lägen
+Scan a ST-V folder...|Sök igenom en ST-V-mapp...
+Scan a disc folder...|Sök igenom en skivmapp...
+Scanning...|Söker...
+Screenshot saved: %1|Skärmbild sparad: %1
+Search (title or product number)|Sök (titel eller produktnummer)
+Show every command of the list assembled at its screen position; click a sprite to select its command|Visa alla kommandon i listan sammansatta på sin skärmposition; klicka på en sprite för att välja dess kommando
+Silence|Tystnad
+Sound muted|Ljudet avstängt
+Sound on|Ljudet på
+Source: VRAM captured at draw start|Källa: VRAM fångat vid ritstart
+Source: live VRAM (Next frame captures the drawn list)|Källa: aktuellt VRAM (Nästa bildruta fångar den ritade listan)
+Start 1|Start 1
+Start 2|Start 2
+Start a game first.|Starta ett spel först.
+State load undone|Laddningen ångrad
+System|System
+TEST|TEST
+TRACKBALL|TRACKBALL
+Title|Titel
+Turbo|Turbo
+VDP1 Frame Preview|VDP1-förhandsvisning
+Volume +1|Volym +1
+Volume -1|Volym -1
+Volume down|Sänk volymen
+Volume up|Höj volymen
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK öppnar felsökaren. Ignorera återupptar emuleringen och registren går förlorade.
   Offset (hex):|  Förskjutning (hex):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - listan är full, senare samplingar listas inte

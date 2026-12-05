@@ -1,3 +1,468 @@
+   lag %1   re-records %2   snapshots %3|
+  Jump to:|
+ MB|
+ OVERRUN|
+ frames|
+ s|
+%|
+%1 (not connected)|
+%1 ST-V games found, %2 added.|
+%1 character(s)/row(s) changed, %2 conflict(s), %3 dot(s) mapped to the nearest palette color, %4 block(s) still different from your image|
+%1 color(s) changed|
+%1 disc images found, %2 added.|
+%1 file(s) written to:\n%2|
+%1 line(s)|
+&Fast forward|
+&Faster|
+&Graphics Editor (VDP1/VDP2)|
+&Lua scripts|
+&Play input movie...|
+&Recent games|
+&Record input movie...|
+&Rewind|
+&Stop input movie|
+&Text Editor (translation)|
+&Undo last state load|
+(boost)|
+(empty)|
+(file missing)|
+(none)|
+(the movie file can't be written: read-only)|
+(top level)|
+1 (special color calculation)|
+16c palette %1 color %2 / 256c palette %3 color %4|
+16c palette %1, color %2|
+2048c (no palette), color %1|
+256-byte block|
+256c palette %1, color %2|
+<b>Same color</b> (%1): |
+<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Polyline</span> · <span style=" color:#B45A00;">Line</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalid</span><br>Color calc: SH Shadow · HL Half-luminance · HT Half-transparency · G Gouraud · G+HL · G+HT · CC5! prohibited · <b>bold</b> = MSB On · Mesh|
+A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|
+Accept connections from other machines|
+Active layers, grouped by topic. Warnings explain why a layer that is on is not drawn.|
+Actual size (one VDP1 pixel = one screen pixel)|
+Add a watch|
+Add...|
+After an edit, come back to the frame I was on|
+All|
+All shapes|
+Applied the next time the emulation starts. Options given on the command line (--gdb, --trace) take precedence over these settings. See the Debugging sections of the readme.|
+Approximation: color calculation, Gouraud, mesh and user clipping drawn; HSS and MON ignored|
+Areas|
+Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)|
+Arrows: ±1   PgUp/PgDn: ±10|
+Auto save|
+Auto save on &exit, offer to resume|
+Auto-fit|
+Automatic (first camera)|
+Automatic: <image name>.elf next to the image|
+Back jumps taken|
+Bill detailed model|
+Blocks|
+Browse...|
+Buffer length|
+Buses / DMA|
+Bytes sent by the peripheral of port %1 (hexadecimal)|
+CABINET|
+CD audio level|
+CRAM changed during the frame|
+CRAOF of|
+CSV files (*.csv)|
+Calls|
+Camera of the Print Club video board. It is only used while a Print Club game runs; without a camera the board shows a test pattern.|
+Can't create the screenshots folder: %1|
+Can't load the program %1: %2.|
+Can't read the file.|
+Capture every|
+Chacker|
+Checked: loading a save state keeps the movie and plays it from that frame. Unchecked: loading a save state resumes the recording from that frame (re-record)|
+Choose a Lua script|
+Choose a cover image|
+Choose a folder of disc images|
+Choose a shader preset|
+Choose cover...|
+Choose the ELF file of the game|
+Choose the SH-2 trace file|
+Choose the ST-V ROM folder (with stvbios.zip)|
+Choose the link map|
+Clean Button|
+Clear list|
+Clear the whole game library? No file is deleted.|
+Click a control, then press the key or button to assign. Esc cancels.|
+Color 0 of a 16 and a 256 color palette: transparent dot code when TPON=0.|
+Color 0 of a 16 color palette: transparent dot code when TPON=0.|
+Color RAM mode %1 (%2) — %3 entries of %4 bytes|
+Color blocks from green to red by the estimated cycles of the commands that use them (needs a captured frame)|
+Color by cost|
+Command|
+Compile errors are written to the log.|
+Content (non-zero words)|
+Copy|
+Could not save |
+Couldn't delete %1|
+Couldn't go back in the movie.|
+Couldn't modify the movie.|
+Couldn't open the watch list.|
+Couldn't play the input movie.|
+Couldn't record the input movie.|
+Couldn't undo the state load|
+Couldn't write the watch list.|
+Count accesses|
+Counters are off by default. Tick this, then let the game run or step with the bar above: they keep accumulating until reset.|
+Cycles|
+Cycles / back jump|
+Cycles in range|
+DESYNC at frame %1|
+DMA / other|
+Decibel volume curve|
+Default values|
+Default: local connections only (127.0.0.1). GDB gives full access to the memory: use it on a trusted network only.|
+Delete frames|
+Delete this save state?\n%1|
+Directions and buttons: P1 JAMMA controls (menus).|
+Door Open|
+Dump all layers|
+Dump all layers...|
+ELF file|
+ELF file not found:\n%1\n\nCheck Settings > Debug > ELF file.|
+ELF file used by the SH-2 debugger to show function names and source lines (addr2line). Leave empty to look for <image name>.elf next to the loaded image, then in its build subfolder.|
+ELF files (*.elf *.ELF);;All files (*)|
+Each row is 8 KB, 1 pixel = 8 bytes. Ctrl+wheel to zoom, click a block to select its command.|
+Edit a watch|
+Edit in Graphics Editor...|
+Edit the inputs of the movie frame by frame|
+Edit the sprites and backgrounds of the running game|
+Edit...|
+Edited behind the current frame|
+Empty|
+Emulation s&peed|
+Enable rewind|
+Enable the GDB stub for both SH-2|
+Executions|
+Export CSV...|
+Export PNG...|
+Export VRAM map|
+Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|
+Export the profile|
+FISHING ROD|
+Failed:|
+Field|
+File not found: %1|
+Fill|
+Filter:|
+Find the texts of the game on its disc, translate them with a character table and patch the image|
+Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|
+Fit|
+Fit the whole image in the window|
+Follow the current frame|
+Frame|
+Frame %1 - lag %2|
+Frame &advance|
+Frame advance|
+Frame advance goes on until a frame where the game reads the controllers|
+Full framebuffer|
+Function|
+Functions|
+Game &library...|
+Game library|
+Global level. Above 100 % the sound is amplified, with a soft clipper.|
+Go back in time (hold the key to keep going back). Disabled while an input movie is loaded|
+Go to selected frame|
+Going back starts from the nearest snapshot instead of the beginning of the movie. Uncheck it if a replay from a snapshot desynchronises.|
+Going back...|
+Graphics Editor|
+Grey corner: color 0 of a 16 color palette, magenta: of a 256 color palette (transparent when TPON=0). White frame: selection, yellow dashes: same color. N0..SPR: start of the layer's Color RAM offset (CRAOF).|
+Hex|
+Hold = move, release = back to the centre. Up/down direction is a hypothesis, swap the keys if it feels inverted.|
+Hotspots|
+Hover a color|
+Hover a color to inspect it, click to select it.|
+How far back you can go|
+How finished frames are shown on your display. This is separate from "Enable vertical synchronization" (General page), which keeps the emulation at the console frame rate.|
+Images (*.png *.jpg *.jpeg *.bmp)|
+Import edited layers|
+Import edited layers...|
+Input &editor...|
+Input editor|
+Insert empty frames before the first selected frame, or at the end of the movie when nothing is selected|
+Insert frames|
+Insert frames...|
+Instruction address|
+Invalid End Address|
+Invalid Start Address|
+Invalid or truncated CPE file.|
+Jump|
+Jump arrows|
+Keep a buffer of the last seconds of emulation in memory (length and precision: Settings > Debug > Rewind)|
+Keep a snapshot every|
+Keeps the emulation at the console frame rate (59.94 Hz NTSC, 50 Hz PAL). When off, the emulator runs as fast as it can with automatic frame skip. How frames are shown on your display is chosen on the Video page (Presentation).|
+Keeps the last seconds of emulation in memory. Go back with Tools > Rewind (Backspace, hold to keep going back). Costs some CPU time; off by default.|
+Kronos input movie (*.ymv)|
+Kronos was built without camera support (openpnp-capture).|
+Kronos watch list (*.wch)|
+Label|
+Label:|
+Labels|
+Lag frame: the game did not read the controllers|
+Last played|
+Link map: %1 (%2 symbols, %3 input sections)|
+Link maps (*.map *.txt);;All files (*)|
+Listens on a TCP port; the emulation halts when GDB connects (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Forces the slower SH-2 debug interpreter.|
+Load|
+Load .map...|
+Load / Reload|
+Load a watch list|
+Load...|
+Loading %1 at the next frame...|
+Look for cameras again|
+Loop end|
+Loop start|
+Loops|
+Low latency presentation (wait for the display, V-Sync modes only)|
+Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|
+Lua script (.lua)|
+Lua script console|
+Lua scripts (*.lua);;All files (*)|
+M&68K|
+MSB|
+MULTICART|
+Make Kronos charge the detailed cost model (orange bars) instead of its surface model, so the blue line follows the bars. This changes emulated VDP1 timing and can change game behaviour. Stays on after closing this window until Kronos restarts.|
+Master SH-2|
+Medal Left|
+Medal Right|
+Memory & Bus Usage|
+Memory && Bus Usage...|
+Memory area|
+Memory limit|
+Mixes the left and right channels together and sends the result to both. For games whose sounds are all panned to one side. Off by default.|
+Mono downmix (L+R)|
+Mute during fast forward|
+Mute sound|
+Mute when the window is in the background|
+Muted|
+NetLink Keyboard (US)|
+No layer produced any output (all layers disabled?).|
+No link map loaded: functions are shown by address only.|
+No map_*.png or palette.png found in this folder.|
+No movie: record or play an input movie (Tools > TAS / Input movie) to edit it.|
+No other entry has this color.|
+No preset selected.|
+No script running. A script is loaded or stopped at the next emulated frame, so the emulation must be running (not paused).|
+No symbol found in %1 (expected a GNU ld map: -Wl,-Map=file.map).|
+No thumbnail|
+None (test pattern)|
+Not enough memory to load the file.|
+Number of empty frames to add at the end of the movie:|
+Number of empty frames to insert before frame %1:|
+Number of frames between two captures. A step back goes back this many frames: 1 is the most precise, larger values use less CPU.|
+Off: lowest latency, tearing possible. V-Sync: no tearing. Adaptive: V-Sync, but a late frame is shown immediately (needs driver support, otherwise plain V-Sync). Automatically off during fast forward or when the speed is not 100%.|
+Only memory referenced by this command list is shown; data the game wrote without using it in this frame is not.|
+Open|
+Open the graphics editor on the selected layer: click a part of its map and draw in it, change its palette, see the result in the game|
+Open the graphics editor on the selected sprite: draw in it, change its palette, see the result in the game|
+Outline|
+Outline every primitive with its real shape: normal sprite (cyan), scaled (green), distorted (yellow), polygon (orange), polyline (red), line (violet)|
+Overwrite the state of slot %1?|
+P1 - A|
+P1 - B|
+P1 - C|
+P1 - D|
+P1 - E|
+P1 - F|
+P1 - G|
+P1 - H|
+P1 - I|
+P1 - J|
+P1 - K|
+P1 - L|
+P1 - M|
+P1 - N|
+P2 - A|
+P2 - B|
+P2 - C|
+P2 - D|
+P2 - E|
+P2 - F|
+P2 - G|
+P2 - H|
+P2 - I|
+P2 - J|
+P2 - K|
+P2 - L|
+P2 - M|
+P2 - N|
+Palette 16c|
+Palette 256c|
+Paste|
+Pause when in the &background|
+Pause, then run one frame each time (hold the key to repeat)|
+Plain text|
+Play an input movie (the game will be reset)|
+Playback - frame %1 / %2|
+Port %1 data|
+Port %1: %2|
+Presentation :|
+Preset :|
+Print Club camera (ST-V)|
+Product number|
+Profiling. Cycles counted: %1 (the Debug core runs slower than the Performance core).|
+Program Files (*.bin *.cpe);;Binary Files (*.bin);;SN Systems CPE Files (*.cpe);;All Files (*)|
+Put back every original sprite, tile and color changed with the graphics editor|
+Put every original graphic and color back and forget all %1 edit(s)?|
+RAM &watch...|
+RAM watch|
+RGB (5 bits)|
+RGB (8 bits)|
+Raw word|
+Re&wind enabled|
+Re-import edited map_*.png and palette.png from a dump folder. Only characters / colors that differ from the current state are rewritten; edits are kept every frame.|
+Read the files again and refresh the list and the parameters.|
+Read-&only movie|
+Reads|
+Reads + writes|
+Real quad outline (solid) and bounding box before clipping (dashed)|
+Record an input movie (the game will be reset)|
+Recording - frame %1|
+Reel Backward|
+Reel Forward|
+Reel backward|
+Reel forward|
+Reel handle backward (PORT-G counter -)|
+Reel handle forward (PORT-G counter +)|
+Refit the zoom each time the window is resized (off: your zoom is kept)|
+Refresh|
+Release buttons|
+Reload|
+Remember the volume of each game|
+Remove|
+Remove all missing games|
+Remove from list|
+Replace the inputs from the first selected frame with the copied frames|
+Reset|
+Reset counters|
+Reset the game and record every input, to replay the session exactly|
+Reset the game and replay a recorded session|
+Resume where you left off? (auto save of %1)|
+Revert all edits|
+Rewind|
+Rod Down|
+Rod Up|
+Rod down|
+Rod down (AN0 towards 0x00)|
+Rod up|
+Rod up (AN0 towards 0xFF)|
+Run|
+Run as fast as the computer allows|
+Run program (reset, PC = CPE entry point)|
+Run program (reset, PC = Start Address)|
+S&lower|
+SBom Joycard (HC-735)|
+SBom Joycard (turbo)|
+SH-2 &profiler|
+SH-2 GDB stub and tracer|
+SH-2 RAM|
+SH-2 cycle profiler|
+SPRITE layer: show the whole VDP1 framebuffer, including the area outside the\ndisplayed screen (dimmed, displayed area outlined). VDP1 FB A/B always show it.|
+Saturn Keyboard (JP)|
+Save|
+Save / load edits...|
+Save state &browser...|
+Save states|
+Save the edits: edit pack (.kmod), patched disc image, BPS or IPS patch|
+Save the watch list|
+Save...|
+Saved: |
+Scan a ST-V folder...|
+Scan a disc folder...|
+Scanning...|
+Screenshot saved: %1|
+Script running: %1|
+Search (title or product number)|
+Select output folder for VDP2 layers|
+Select the "SH2 Debug" core in Settings > Advanced, then restart the emulation: the other cores have no per-instruction hook.|
+Select the VDP2 dump folder|
+Self %|
+Self cycles|
+Shader presets (*.kfx *.glsl);;All files (*)|
+Share of the 512 KB of VDP1 VRAM covered by command tables, textures, Gouraud tables and color tables used by the list (overlaps counted once)|
+Shortcut: Backspace (Tools > Rewind). Not available while an input movie is loaded. The backup memory is not rewound. The buffer is emptied when the game restarts.|
+Show frame, lag and &input on screen|
+Show or hide this kind of block|
+Show the pink frame around the texture extent|
+Show transparent texels with their color instead of the checkerboard|
+Show where the command tables, textures, Gouraud tables and color tables of this list sit in VDP1 VRAM: position, size and order|
+Silence|
+Skip &FMV (Yatterman Plus)|
+Skip &lag frames when advancing|
+Skip the cartoon scene being played (ST-V Yatterman Plus only)|
+Slave SH-2|
+Sound RAM|
+Sound RAM, SH-2 RAM, bus and DMA load|
+Sound muted|
+Sound on|
+Source:|
+Sport Fishing 2 (rod)|
+Sport Fishing 2 (sfish2 / sfish2j) : fishing rod and cabinet controls. The rod angle is read by the game on PORT-AD channel 0 and the reel handle on PORT-G counter 1; the keys below move them.|
+Sport Fishing 2 Configuration|
+Start a game before recording an input movie.|
+Start a game first.|
+Start the emulation first.|
+Start the game of the movie before playing it.|
+State load undone|
+Stopped. Cycles counted: %1.|
+Symbol|
+Symbol (start)|
+TAS / Input &movie|
+TCP port|
+Tables and data used by the active layers (from the Debug tab)|
+The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|
+The address must be a hexadecimal number (for example 060FFC00).|
+The buffer never uses more than this, the oldest captures are dropped first|
+The cheat file is truncated or corrupted|
+The emulation is not started.|
+The emulator waits until the display has taken each frame, so the graphics driver cannot queue frames ahead. Lowers input lag; may cost speed on slow GPUs.|
+The movie was not recorded in the same conditions, the replay may diverge:|
+The picture has changes that were not applied to the game. Discard them?|
+This CPE file has no entry point: uncheck the run option to only load it.|
+This is not a Kronos cheat file|
+Title|
+Total cycles|
+Trace file|
+Trace options|
+Translucent fill of the area covered by the quad|
+Twin Stick (HSS-0151)|
+Twin Stick (Virtual-On)|
+Unable to load file|
+Unable to read %1: %2|
+Unchecked: the emulation stops on the edited frame|
+Used by the ST-V Print Club games (pclub*, pclb*, prc*) instead of the booth camera. Automatic takes the first camera found.|
+Used when the video filter is "User shader (preset)". Presets are .kfx (several passes) or .glsl (one pass) files of the shaders folder, in the data folder or next to the program.|
+User shader|
+VDP1 VRAM Map|
+VDP1 framebuffer not available with this video renderer\n(only the compute-shader renderer exposes FB A/B).|
+VDP1 load: %1 % estimated (%2 / %3 cycles, %4 field(s)), emulator model %5 %|
+VDP1 word|
+VDP2 CRAM|
+VDP2 VRAM|
+VRAM Map...|
+VRAM referenced by this command list: %p% of 512 KB|
+Vertices A B C D (as written in the command) and command number / address|
+View:|
+Volume +1|
+Volume -1|
+Volume down|
+Volume up|
+Warnings|
+Watch memory addresses while the game runs|
+Webcam|
+What the current command list references in the 512 KB of VDP1 VRAM.|
+Wheel: zoom at the cursor (Shift = fine). Middle or right button drag: pan. Click: select the command under the cursor.|
+Where the memory goes and how busy the buses are. Step through a frame to watch the activity build up.|
+Write an SH-2 / bus trace|
+Writes|
+Writes every instruction executed by both SH-2 to a text file. Forces the slower SH-2 debug interpreter. Compare two traces with tools/tracediff.py.|
+Yatterman Plus: left medal entry|
+Yatterman Plus: right medal entry|
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|
   Offset (hex):|
 %1 / %2 - list full, later samples are not listed|
@@ -880,8 +1345,29 @@ You don't know the real value|
 Youtube Channel|
 addr2line Executable|
 addr2line utility is not configured properly, source not available.|
+bitmap|
+can't read the file|
+cell|
+color offset (CLOFEN) on|
+differs from the display|
+invalid|
+invalid or truncated CPE file|
+layer is disabled|
+matches the display|
 nanovg OSD Interface|
 no memory selected|
+normal shadow|
+not enough memory|
+n°%1, color %2|
+off|
+on|
+or rendering differs from the source|
+prio|
+register or text (e.g. CYC, BGON, NBG1)|
+selected|
+size differs from the current map|
+size differs from the current palette|
+the CPE file has no entry point|
 toolBar|
 %1 x %2 px|
 %1 / %2 transparent pixels|
@@ -976,3 +1462,7 @@ TEST|
 PAUSE|
 micrombc only|
 patocar / skychal / supgoal / techbowl only|
+transparent|
+transparent (color 0)|
+transparent dot (word 0)|
+unreadable image|

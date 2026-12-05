@@ -1,3 +1,89 @@
+%1 / %2 transparent pixels|%1 / %2 skaidrių pikselių
+%1 ST-V games found, %2 added.|Rasta ST-V žaidimų: %1, pridėta: %2.
+%1 disc images found, %2 added.|Rasta disko atvaizdų: %1, pridėta: %2.
+%1 x %2 px|%1 x %2 px
+%1 x %2 px (system clipping)|%1 x %2 px (sisteminis apkirpimas)
+&Recent games|&Neseni žaidimai
+&Undo last state load|&Atšaukti paskutinį būsenos įkėlimą
+(after the 2nd end code of the line)|(po 2-ojo eilutės pabaigos kodo)
+(boost)|(sustiprinta)
+(empty)|(tuščia)
+(end code)|(pabaigos kodas)
+(file missing)|(failo nėra)
+(transparent code)|(skaidrumo kodas)
+A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|Žaidimo metu įrankių juostoje ar sparčiuoju klavišu pakeistas garsumas išsaugomas tik tam žaidimui.
+Approximation: no color calculation, mesh or user clipping|Apytiksliai: be spalvų skaičiavimo, tinklelio ar naudotojo apkirpimo
+Arrows: ±1   PgUp/PgDn: ±10|Rodyklės: ±1   PgUp/PgDn: ±10
+Auto save|Automatinis išsaugojimas
+Auto save on &exit, offer to resume|Automatiškai išsaugoti &išeinant ir siūlyti tęsti
+CD audio level|CD garso lygis
+Can't create the screenshots folder: %1|Nepavyksta sukurti ekrano nuotraukų aplanko: %1
+Choose a cover image|Pasirinkite viršelio paveikslėlį
+Choose a folder of disc images|Pasirinkite disko atvaizdų aplanką
+Choose cover...|Pasirinkti viršelį...
+Choose the ST-V ROM folder (with stvbios.zip)|Pasirinkite ST-V ROM aplanką (su stvbios.zip)
+Clear list|Išvalyti sąrašą
+Clear the whole game library? No file is deleted.|Išvalyti visą žaidimų biblioteką? Failai netrinami.
+Command #%1 at 0x%2: %3|Komanda #%1 adresu 0x%2: %3
+Couldn't delete %1|Nepavyko ištrinti %1
+Couldn't undo the state load|Nepavyko atšaukti įkėlimo
+Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+ratukas masteliui, spustelėkite spraitą, kad pasirinktumėte jo komandą
+Decibel volume curve|Garsumo kreivė decibelais
+Deinterlacing Smooth Bob|Išpynimas: Smooth Bob
+Delete this save state?\n%1|Ištrinti šią išsaugotą būseną?\n%1
+Empty|Tuščia
+File not found: %1|Failas nerastas: %1
+Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Tikslesnis reguliavimas tyliai (0,5 dB žingsniui žemiau 100 %). Išjungta: tiesinė.
+Frame Preview...|Kadro peržiūra...
+Fully transparent texture (every pixel is a transparent or end code)|Visiškai skaidri tekstūra (kiekvienas pikselis yra skaidrumo arba pabaigos kodas)
+Game &library...|Žaidimų &biblioteka...
+Game library|Žaidimų biblioteka
+Global level. Above 100 % the sound is amplified, with a soft clipper.|Bendras lygis. Virš 100 % garsas stiprinamas su švelniu ribojimu.
+Images (*.png *.jpg *.jpeg *.bmp)|Paveikslėliai (*.png *.jpg *.jpeg *.bmp)
+Last played|Neseniai žaisti
+Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|Pritildo CD garso takelius prieš juos sumaišant garso lustui. Tai ne aparatūros elgsena: palikite 100 % pradiniam balansui.
+Mute during fast forward|Nutildyti greitai sukant pirmyn
+Mute sound|Nutildyti garsą
+Mute when the window is in the background|Nutildyti, kai langas fone
+Muted|Nutildyta
+No thumbnail|Nėra miniatiūros
+Nothing to draw|Nėra ką piešti
+Open|Atverti
+Overwrite the state of slot %1?|Perrašyti %1 vietos būseną?
+Pause when in the &background|Pristabdyti &fone
+Product number|Produkto numeris
+Raw code = 0x%1|Neapdorotas kodas = 0x%1
+Remember the volume of each game|Įsiminti kiekvieno žaidimo garsumą
+Remove all missing games|Pašalinti visus nerastus žaidimus
+Remove from list|Pašalinti iš sąrašo
+Resume where you left off? (auto save of %1)|Tęsti nuo ten, kur baigėte? (automatinis išsaugojimas %1)
+START 1|START 1
+START 2|START 2
+Save state &browser...|Išsaugotų būsenų &tvarkyklė...
+Save states|Išsaugotos būsenos
+Scan a ST-V folder...|Peržiūrėti ST-V aplanką...
+Scan a disc folder...|Peržiūrėti diskų aplanką...
+Scanning...|Ieškoma...
+Screenshot saved: %1|Ekrano nuotrauka išsaugota: %1
+Search (title or product number)|Ieškoti (pavadinimas ar produkto numeris)
+Show every command of the list assembled at its screen position; click a sprite to select its command|Rodyti visas sąrašo komandas jų vietose ekrane; spustelėkite spraitą, kad pasirinktumėte jo komandą
+Silence|Tyla
+Sound muted|Garsas nutildytas
+Sound on|Garsas įjungtas
+Source: VRAM captured at draw start|Šaltinis: VRAM, užfiksuota piešimo pradžioje
+Source: live VRAM (Next frame captures the drawn list)|Šaltinis: dabartinė VRAM (Kitas kadras užfiksuoja piešiamą sąrašą)
+Start 1|Start 1
+Start 2|Start 2
+Start a game first.|Pirmiausia paleiskite žaidimą.
+State load undone|Įkėlimas atšauktas
+TRACKBALL|TRACKBALL
+Title|Pavadinimas
+Turbo|Turbo
+VDP1 Frame Preview|VDP1 kadro peržiūra
+Volume +1|Garsumas +1
+Volume -1|Garsumas -1
+Volume down|Tyliau
+Volume up|Garsiau
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK atveria derintuvę. Ignoruoti tęsia emuliaciją, o registrų reikšmės prarandamos.
   Offset (hex):|  Poslinkis (hex):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - sąrašas pilnas, vėlesni garso pavyzdžiai nerodomi

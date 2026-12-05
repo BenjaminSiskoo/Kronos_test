@@ -2300,8 +2300,8 @@ void scsp_sound_interrupt (u32 id)
 /* ===== Option de compatibilite : son de Yatterman Plus (ST-V yattrmnp) =====
  * Le SH2 envoie "A2 01 00 FF" au pilote 68K du jeu (MVOL = 0) et aucune commande ne remonte ensuite le
  * volume ; les sequences du pilote n'avancent que sur des octets MIDI-in 0xF8. Le mecanisme materiel qui rend
- * le son audible n'est pas identifie : cette option n'emule PAS le materiel, elle est cochee par defaut
- * (Qt : Outils > Yatterman Plus sound compatibility). Cochee ET jeu reconnu comme Yatterman Plus :
+ * le son audible n'est pas identifie : cette compatibilite n'emule PAS le materiel. Les ports Qt et
+ * libretro l'activent toujours (aucune option). Activee ET jeu reconnu comme Yatterman Plus :
  *   - une ecriture de MVOL a 0 devient 15 (volume maximal) ;
  *   - 0,8 octet MIDI-in 0xF8 par image est injecte. */
 #define YATTER_COMPAT_MVOL 15
@@ -5810,7 +5810,7 @@ int SoundSaveState(void ** stream)
   int offset;
   u8 nextphase;
 
-  offset = MemStateWriteHeader (stream, "SCSP", 5);
+  offset = MemStateWriteHeader (stream, "SCSP", 4);
 
   // Save 68k registers first
   MemStateWrite((void *)&IsM68KRunning, 1, 1, stream);
@@ -6112,9 +6112,6 @@ int SoundSaveState(void ** stream)
   MemStateWrite((void *)&scspsoundlen, sizeof(u32), 1, stream);
   MemStateWrite((void *)&scsplines, sizeof(u32), 1, stream);
 
-
-  /* Version 5 : generateur de bruit (SSCTL = 1). */
-  MemStateWrite((void *)&scsp_noise_lfsr, sizeof(u32), 1, stream);
 
   g_scsp_lock = 0;
 
@@ -6510,10 +6507,6 @@ if (IsM68KRunning != newM68state) {
       MemStateRead((void *)&scspsoundlen, sizeof(u32), 1, stream);
       MemStateRead((void *)&scsplines, sizeof(u32), 1, stream);
     }
-  scsp_noise_lfsr = 1;
-  if (version >= 5)
-    MemStateRead((void *)&scsp_noise_lfsr, sizeof(u32), 1, stream);
-
   return size;
 }
 

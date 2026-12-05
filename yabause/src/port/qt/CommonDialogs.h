@@ -28,7 +28,9 @@ namespace CommonDialogs
 {
 	bool question( const QString& message, const QString& caption = QT_TRANSLATE_NOOP( "CommonDialogs", "Question..." ) );
 	void warning( const QString& message, const QString& caption = QT_TRANSLATE_NOOP( "CommonDialogs", "Warning..." ) );
-	bool information( const QString& message, const QString& caption = "Information..." );
+	void information( const QString& message, const QString& caption = "Information..." );
+	/* OK / Ignore choice, true for OK (breakpoint boxes) */
+	bool okOrIgnore( const QString& message, const QString& caption = "Information..." );
 	bool error( const QString& message, const QString& caption = "Error..." );
 	QString getItem( const QStringList items, const QString& label, const QString& caption = QT_TRANSLATE_NOOP( "CommonDialogs", "Get Item..." ) );
 	QString getSaveFileName( const QString& directory = QString(), const QString& caption = QT_TRANSLATE_NOOP( "CommonDialogs", "Get Save File Name..." ), const QString& filter = QString() );

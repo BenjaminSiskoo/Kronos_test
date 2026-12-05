@@ -1,3 +1,93 @@
+%1 / %2 transparent pixels|%1 / %2 transparante pixels
+%1 ST-V games found, %2 added.|%1 ST-V-spellen gevonden, %2 toegevoegd.
+%1 disc images found, %2 added.|%1 schijfkopieën gevonden, %2 toegevoegd.
+%1 x %2 px|%1 x %2 px
+%1 x %2 px (system clipping)|%1 x %2 px (systeemclipping)
+&Recent games|&Recente spellen
+&Undo last state load|Laatste laden van status &ongedaan maken
+(after the 2nd end code of the line)|(na de 2e eindcode van de regel)
+(boost)|(versterkt)
+(empty)|(leeg)
+(end code)|(eindcode)
+(file missing)|(bestand ontbreekt)
+(transparent code)|(transparantiecode)
+A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|Een volume dat tijdens een spel via de werkbalk of een sneltoets is gewijzigd, wordt alleen voor dat spel bewaard.
+Approximation: no color calculation, mesh or user clipping|Benadering: zonder kleurberekening, mesh of gebruikersclipping
+Arrows: ±1   PgUp/PgDn: ±10|Pijlen: ±1   PgUp/PgDn: ±10
+Auto save|Automatische opslag
+Auto save on &exit, offer to resume|Automatisch opslaan bij &afsluiten en hervatten aanbieden
+CD audio level|Niveau cd-audio
+Can't create the screenshots folder: %1|Kan de map voor schermafbeeldingen niet maken: %1
+Choose a cover image|Kies een hoesafbeelding
+Choose a folder of disc images|Kies een map met schijfkopieën
+Choose cover...|Hoes kiezen...
+Choose the ST-V ROM folder (with stvbios.zip)|Kies de ST-V-ROM-map (met stvbios.zip)
+Clear list|Lijst wissen
+Clear the whole game library? No file is deleted.|De hele spellenbibliotheek wissen? Er worden geen bestanden verwijderd.
+Command #%1 at 0x%2: %3|Commando #%1 op 0x%2: %3
+Couldn't delete %1|Kan %1 niet verwijderen
+Couldn't undo the state load|Kon het laden niet ongedaan maken
+Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+wiel om te zoomen, klik op een sprite om het commando te kiezen
+Decibel volume curve|Volumecurve in decibel
+Deinterlacing Smooth Bob|De-interlacing: Smooth Bob
+Delete this save state?\n%1|Deze opgeslagen status verwijderen?\n%1
+Empty|Leeg
+File not found: %1|Bestand niet gevonden: %1
+Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Fijnere regeling bij laag volume (0,5 dB per stap onder 100 %). Uit: lineair.
+Frame Preview...|Framevoorbeeld...
+Fully transparent texture (every pixel is a transparent or end code)|Volledig transparante textuur (elke pixel is een transparantie- of eindcode)
+Game &library...|Spellen&bibliotheek...
+Game library|Spellenbibliotheek
+Global level. Above 100 % the sound is amplified, with a soft clipper.|Algemeen niveau. Boven 100 % wordt het geluid versterkt, met zachte begrenzing.
+Images (*.png *.jpg *.jpeg *.bmp)|Afbeeldingen (*.png *.jpg *.jpeg *.bmp)
+Interface|Interface
+Last played|Laatst gespeeld
+Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|Verlaagt de cd-audiosporen voordat de geluidschip ze mengt. Geen hardwaregedrag: houd 100 % voor de oorspronkelijke balans.
+Mute during fast forward|Dempen tijdens snel vooruitspoelen
+Mute sound|Geluid dempen
+Mute when the window is in the background|Dempen als het venster op de achtergrond staat
+Muted|Gedempt
+No thumbnail|Geen miniatuur
+Nothing to draw|Niets te tekenen
+Open|Openen
+Overwrite the state of slot %1?|Status in slot %1 overschrijven?
+Pause when in the &background|Pauzeren op de &achtergrond
+Product number|Productnummer
+Raw code = 0x%1|Ruwe code = 0x%1
+Remember the volume of each game|Volume per spel onthouden
+Remove all missing games|Alle ontbrekende spellen verwijderen
+Remove from list|Uit de lijst verwijderen
+Rendering|Weergave
+Resume where you left off? (auto save of %1)|Verdergaan waar je was gebleven? (automatische opslag van %1)
+SERVICE|SERVICE
+START 1|START 1
+START 2|START 2
+Save state &browser...|&Beheer van opgeslagen statussen...
+Save states|Opgeslagen statussen
+Scan a ST-V folder...|Een ST-V-map doorzoeken...
+Scan a disc folder...|Een schijfmap doorzoeken...
+Scanning...|Bezig met zoeken...
+Screenshot saved: %1|Schermafbeelding opgeslagen: %1
+Search (title or product number)|Zoeken (titel of productnummer)
+Show every command of the list assembled at its screen position; click a sprite to select its command|Alle commando's van de lijst samengesteld op hun schermpositie tonen; klik op een sprite om het commando te kiezen
+Silence|Stilte
+Sound muted|Geluid gedempt
+Sound on|Geluid aan
+Source: VRAM captured at draw start|Bron: VRAM vastgelegd bij start van het tekenen
+Source: live VRAM (Next frame captures the drawn list)|Bron: actuele VRAM (Volgende frame legt de getekende lijst vast)
+Start 1|Start 1
+Start 2|Start 2
+Start a game first.|Start eerst een spel.
+State load undone|Laden ongedaan gemaakt
+TEST|TEST
+TRACKBALL|TRACKBALL
+Title|Titel
+Turbo|Turbo
+VDP1 Frame Preview|VDP1-framevoorbeeld
+Volume +1|Volume +1
+Volume -1|Volume -1
+Volume down|Volume omlaag
+Volume up|Volume omhoog
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK opent de debugger. Negeren hervat de emulatie en de registers gaan verloren.
   Offset (hex):|  Offset (hex):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - lijst vol, latere samples worden niet weergegeven

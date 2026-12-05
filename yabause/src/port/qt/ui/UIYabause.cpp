@@ -80,6 +80,7 @@
 #define ACTION_MOVIE_RECORD 8
 #define ACTION_MOVIE_PLAY 9
 #define ACTION_REWIND 10
+#define ACTION_UNDOLOAD 11
 
 extern "C" {
 void YatterSkipFmvRequest(void); /* commsatyatter.c : demande de saut du scenario (mode 7) en cours */
@@ -139,6 +140,22 @@ UIYabause::UIYabause( QWidget* parent )
 #endif
 	// volume panel: frameless popup with rounded corners
 	fSound->setParent( 0, Qt::Popup | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint );
+	// arrows drawn here: the font glyphs came out very small on Windows
+	auto arrow = []( bool right ){
+		QPixmap pm( 64, 64 );
+		pm.fill( Qt::transparent );
+		QPainter p( &pm );
+		p.setRenderHint( QPainter::Antialiasing );
+		p.setPen( QPen( QColor( 0xff, 0xff, 0xff ), 9, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin ) );
+		const int a = right ? 24 : 40, b = right ? 44 : 20;
+		p.drawPolyline( QPolygon() << QPoint( a, 12 ) << QPoint( b, 32 ) << QPoint( a, 52 ) );
+		p.end();
+		return QIcon( pm );
+	};
+	bVolumeDown->setIcon( arrow( false ) );
+	bVolumeUp->setIcon( arrow( true ) );
+	bVolumeDown->setIconSize( QSize( 22, 22 ) );
+	bVolumeUp->setIconSize( QSize( 22, 22 ) );
 	connect( bVolumeDown, &QToolButton::clicked, this, [this]{ sVolume->setValue( sVolume->value() - SOUND_VOLUME_STEP ); } );
 	connect( bVolumeUp, &QToolButton::clicked, this, [this]{ sVolume->setValue( sVolume->value() + SOUND_VOLUME_STEP ); } );
 	fVideoDriver->setParent( 0, Qt::Popup );
@@ -222,6 +239,18 @@ UIYabause::UIYabause( QWidget* parent )
 	// connect( mYabauseThread, SIGNAL( requestFullscreen( bool ) ), this, SLOT( fullscreenRequested( bool ) ) );
 	connect( mYabauseThread, SIGNAL( soundSettingsChanged() ), this, SLOT( applySoundSettings() ) );
 	connect( mYabauseThread, SIGNAL( gameLoaded() ), this, SLOT( rememberGame() ) );
+	connect( mYabauseThread, &YabauseThread::gameLoaded, this, [this]{
+		// a new machine: nothing to undo, nothing run yet
+		mUndoState.clear();
+		mRanSinceLoad = false;
+		mPausedByFocus = false;
+		if ( aUndoLoad )
+			aUndoLoad->setEnabled( false );
+		VolatileSettings* vs = QtYabause::volatileSettings();
+		if ( vs->value( "General/AutoSaveOnExit", false ).toBool() && !vs->value( "autorun/load" ).toBool() )
+			QTimer::singleShot( 800, this, [this]{ offerResume(); } );
+	} );
+	connect( qApp, &QGuiApplication::applicationStateChanged, this, [this]( Qt::ApplicationState s ){ backgroundPause( s ); } );
 	connect( qApp, SIGNAL( applicationStateChanged( Qt::ApplicationState ) ), this, SLOT( applicationStateChanged( Qt::ApplicationState ) ) );
 	connect( aViewLog, SIGNAL( toggled( bool ) ), mLogDock, SLOT( setVisible( bool ) ) );
 	connect( mLogDock->toggleViewAction(), SIGNAL( toggled( bool ) ), aViewLog, SLOT( setChecked( bool ) ) );
@@ -262,8 +291,10 @@ UIYabause::UIYabause( QWidget* parent )
 		action->setShortcut(text);
 	}
 
-	// retranslate widgets
+	// retranslate widgets (the two popups are no longer children of the window)
 	QtYabause::retranslateWidget( this );
+	QtYabause::retranslateWidget( fSound );
+	QtYabause::retranslateWidget( fVideoDriver );
 
 	QList<QAction *> actionList = menubar->actions();
 	for(int i = 0;i < actionList.size();i++) {
@@ -306,6 +337,7 @@ void UIYabause::showEvent( QShowEvent* e )
 void UIYabause::closeEvent( QCloseEvent* e )
 {
 	aEmulationPause->trigger();
+	autoSave();
 
 	/* La fenetre principale n'est jamais detruite (QtYabause::mainWindow(),
 	   new sans delete) : ~YabauseThread() -> YabauseDeInit() -> BackupDeinit()
@@ -517,6 +549,9 @@ void UIYabause::runActionsAlreadyPaused() {
 				emit requestReset();
 			}
 		break;
+		case ACTION_UNDOLOAD:
+			undoLoad();
+		break;
 		case ACTION_MOVIE_RECORD:
 			movieRecord();
 		break;
@@ -593,6 +628,9 @@ void UIYabause::runActions() {
 			loadCDRom();
 			if (yabsys.isReloadingImage == 2)
 				emit requestReset();
+		break;
+		case ACTION_UNDOLOAD:
+			undoLoad();
 		break;
 		case ACTION_MOVIE_RECORD:
 			movieRecord();
@@ -998,6 +1036,8 @@ void UIYabause::fullscreenRequested( bool f )
 	aViewFullscreen->setIcon( QIcon( f ? ":/actions/no_fullscreen.png" : ":/actions/fullscreen.png" ) );
 }
 
+static QByteArray osdText( const char* key, const QString& value = QString() );
+
 void UIYabause::refreshStatesActions()
 {
 	// reset save actions
@@ -1026,7 +1066,10 @@ void UIYabause::refreshStatesActions()
 		a->setEnabled( false );
 	}
 	// get states files of this game
-	const QString serial = QtYabause::getCurrentCdSerial();
+	/* an empty name is valid: disc without product number (homebrew) */
+	if ( YabStateId() == NULL )
+		return;
+	const QString serial = YabStateId();
 	const QString mask = QString( "%1_*.yss" ).arg( serial );
 	const QString statesPath = QtYabause::volatileSettings()->value( "General/SaveStates", getDataDirPath() ).toString();
 	QRegExp rx( QString( mask ).replace( '*', "(\\d+)") );
@@ -1216,6 +1259,13 @@ int UIYabause::loadCDRom()
 													list, current, false, &ok);
 	Settings* s = QtYabause::settings();
 	if (!ok) fn.clear();
+	else
+	{
+		forgetUndoState();
+		/* the disc given on the command line must not mask the one chosen now */
+		QtYabause::volatileSettings()->removeValue( "General/CdRomISO" );
+		QtYabause::volatileSettings()->removeValue( "General/CdRom" );
+	}
 	s->setValue( "General/CdRomISO", fn );
 	s->setValue( "Recents/CDs", fn );
 	QtYabause::updateTitle();
@@ -1260,14 +1310,127 @@ void UIYabause::saveSlot(int a) {
 		CommonDialogs::error( QtYabause::translate( "Couldn't save state file" ) );
 	else
 	{
-		StateThumbs::save( StateThumbs::slotFile( dir, QtYabause::getCurrentCdSerial(), a ), frame );
+		StateThumbs::save( StateThumbs::slotFile( dir, YabStateId(), a ), frame );
 		refreshStatesActions();
 	}
 }
 
 void UIYabause::loadSlot(int a) {
-	if ( YabLoadStateSlot( QFile::encodeName( QtYabause::volatileSettings()->value( "General/SaveStates", getDataDirPath() ).toString() ).constData(), a ) != 0 )
+	/* same name as YabLoadStateSlot() */
+	loadStateFile( StateThumbs::slotFile( statesDir(), YabStateId(), a ) );
+}
+
+/* Loads a state file, keeping the state of the machine so that the load can
+   be undone. Not during a movie: its states have their own names and rules. */
+bool UIYabause::loadStateFile( const QString& file )
+{
+	QByteArray before;
+	if ( !MovieIsActive() && QFileInfo( file ).isFile() )
+	{
+		void* buffer = NULL;
+		size_t size = 0;
+		if ( YabSaveStateBuffer( &buffer, &size ) == 0 && buffer )
+			before = QByteArray( (const char*)buffer, (int)size );
+		free( buffer );
+	}
+	if ( YabLoadState( QFile::encodeName( file ).constData() ) != 0 )
+	{
 		CommonDialogs::error( QtYabause::translate( "Couldn't load state file" ) );
+		return false;
+	}
+	mUndoState = before;
+	aUndoLoad->setEnabled( !mUndoState.isEmpty() );
+	return true;
+}
+
+/* The disc changes: the kept state belongs to the previous one. */
+void UIYabause::forgetUndoState()
+{
+	mUndoState.clear();
+	if ( aUndoLoad )
+		aUndoLoad->setEnabled( false );
+}
+
+void UIYabause::undoLoad()
+{
+	if ( mUndoState.isEmpty() || mYabauseThread->init() < 0 || MovieIsActive() )
+		return;
+	if ( YabLoadStateBuffer( mUndoState.constData(), (size_t)mUndoState.size() ) != 0 )
+		CommonDialogs::error( QtYabause::translate( "Couldn't undo the state load" ) );
+	else
+		soundOsd( "State load undone" );
+	mUndoState.clear();
+	aUndoLoad->setEnabled( false );
+}
+
+/* Name used for the auto save: product number of the disc, ST-V: romset. */
+QString UIYabause::stateId() const
+{
+	if ( !mYabauseThread || mYabauseThread->init() < 0 )
+		return QString();
+	return QString( YabStateId() );
+}
+
+void UIYabause::autoSave()
+{
+	if ( !mRanSinceLoad || MovieIsActive() || !QtYabause::volatileSettings()->value( "General/AutoSaveOnExit", false ).toBool() )
+		return;
+	const QString id = stateId();
+	if ( id.isEmpty() )
+		return;
+	const QString file = StateThumbs::autoFile( statesDir(), id );
+	const QImage frame = mYabauseGL->grabPresentedFrame();
+	/* written aside first: the previous auto save survives a failure */
+	const QString part = file + ".part";
+	if ( YabSaveState( QFile::encodeName( part ).constData() ) != 0 )
+	{
+		QFile::remove( part );
+		CommonDialogs::error( QtYabause::translate( "Couldn't save state file" ) );
+		return;
+	}
+	QFile::remove( file );
+	if ( QFile::rename( part, file ) )
+		StateThumbs::save( file, frame );
+	mRanSinceLoad = false;
+}
+
+void UIYabause::offerResume()
+{
+	const QString id = stateId();
+	if ( id.isEmpty() || MovieIsActive() )
+		return;
+	const QString file = StateThumbs::autoFile( statesDir(), id );
+	const QFileInfo fi( file );
+	if ( !fi.isFile() )
+		return;
+	bool loaded = false;
+	{
+		YabauseLocker locker( mYabauseThread );
+		if ( CommonDialogs::question( QtYabause::translate( "Resume where you left off? (auto save of %1)" )
+				.arg( QLocale().toString( fi.lastModified(), QLocale::ShortFormat ) ) ) )
+			loaded = loadStateFile( file );
+	}
+	if ( loaded && mYabauseThread->emulationPaused() )
+		aEmulationRun->trigger();
+}
+
+void UIYabause::backgroundPause( Qt::ApplicationState state )
+{
+	if ( state != Qt::ApplicationActive )
+	{
+		if ( !mPausedByFocus && !mLocker && mYabauseThread->init() >= 0 && !mYabauseThread->emulationPaused()
+			&& QtYabause::volatileSettings()->value( "General/PauseInBackground", false ).toBool() )
+		{
+			aEmulationPause->trigger();
+			mPausedByFocus = true;
+		}
+	}
+	else if ( mPausedByFocus )
+	{
+		mPausedByFocus = false;
+		if ( mYabauseThread->emulationPaused() )
+			aEmulationRun->trigger();
+	}
 }
 
 void UIYabause::saveSlotAs() {
@@ -1285,9 +1448,7 @@ void UIYabause::loadSlotAs() {
 	const QString fn = CommonDialogs::getOpenFileName( QtYabause::volatileSettings()->value( "General/SaveStates", getDataDirPath() ).toString(), QtYabause::translate( "Select a file to load your state" ), QtYabause::translate( "Kronos Save State (*.yss)" ) );
 	if ( fn.isNull() )
 		return;
-	if ( YabLoadState( QFile::encodeName( fn ).constData() ) != 0 )
-		CommonDialogs::error( QtYabause::translate( "Couldn't load state file" ) );
-	else
+	if ( loadStateFile( fn ) )
 		aEmulationRun->trigger();
 }
 
@@ -1340,12 +1501,8 @@ void UIYabause::createMovieMenu()
 	aTasFrameAdvance->setShortcut( QKeySequence( "F6" ) );
 	aTasFrameAdvance->setStatusTip( QtYabause::translate( "Pause, then run one frame each time (hold the key to repeat)" ) );
 
-	aYatterSound = new QAction( QtYabause::translate( "Yatterman Plus &sound compatibility" ), this );
-	aYatterSound->setObjectName( "aYatterSound" );
-	aYatterSound->setCheckable( true );
-	aYatterSound->setChecked( vs->value( "Sound/YatterCompat", true ).toBool() );
-	aYatterSound->setStatusTip( QtYabause::translate( "ST-V Yatterman Plus only: raises the master volume the game leaves at 0 and feeds the MIDI clock its sound driver waits for. Not hardware behaviour" ) );
-	ScspSetYatterCompat( aYatterSound->isChecked() ? 1 : 0 );
+	// ST-V Yatterman Plus sound compatibility: always on (no menu option)
+	ScspSetYatterCompat( 1 );
 
 	aSkipFmv = new QAction( QtYabause::translate( "Skip &FMV (Yatterman Plus)" ), this );
 	aSkipFmv->setObjectName( "aSkipFmv" );
@@ -1440,8 +1597,6 @@ void UIYabause::createMovieMenu()
 #endif
 
 	mTools->addSeparator();
-	mTools->addAction( aYatterSound );
-	mTools->addSeparator();
 	mTools->addMenu( mMovieMenu );
 
 	// Les raccourcis doivent rester actifs quand la barre de menus est cachee
@@ -1461,7 +1616,6 @@ void UIYabause::createMovieMenu()
 	connect( aMovieReadOnly, SIGNAL( triggered() ), this, SLOT( movieReadOnlyTriggered() ) );
 	connect( aTasFrameAdvance, SIGNAL( triggered() ), this, SLOT( tasFrameAdvance() ) );
 	connect( aSkipFmv, SIGNAL( triggered() ), this, SLOT( skipFmvTriggered() ) );
-	connect( aYatterSound, SIGNAL( toggled( bool ) ), this, SLOT( yatterSoundToggled( bool ) ) );
 	connect( aTasSkipLag, SIGNAL( toggled( bool ) ), this, SLOT( tasSkipLagToggled( bool ) ) );
 	connect( aTasFastForward, SIGNAL( toggled( bool ) ), this, SLOT( tasFastForwardToggled( bool ) ) );
 	connect( mTasSpeedGroup, SIGNAL( triggered( QAction* ) ), this, SLOT( tasSpeedTriggered( QAction* ) ) );
@@ -1628,12 +1782,6 @@ void UIYabause::skipFmvTriggered()
 {
 	// Sans effet hors du mode 7 de Yatterman Plus (verifie dans commsatyatter.c).
 	YatterSkipFmvRequest();
-}
-
-void UIYabause::yatterSoundToggled( bool toggled )
-{
-	QtYabause::settings()->setValue( "Sound/YatterCompat", toggled );
-	ScspSetYatterCompat( toggled ? 1 : 0 );
 }
 
 void UIYabause::tasFrameAdvance()
@@ -1956,20 +2104,72 @@ QString UIYabause::statesDir() const
 	return QtYabause::volatileSettings()->value( "General/SaveStates", getDataDirPath() ).toString();
 }
 
-/* Adds the running disc image to the library. ST-V games and CD drives are
-   not listed: there is no image file to open again. */
+/* Adds the running game to the library: disc image or ST-V romset. CD drives
+   are not listed: there is no file to open again. */
 void UIYabause::rememberGame()
 {
 	VolatileSettings* vs = QtYabause::volatileSettings();
-	if ( mYabauseThread->init() < 0 || yabsys.isSTV || vs->value( "General/CdRom" ).toInt() != ISOCD.id )
+	if ( mYabauseThread->init() < 0 )
 		return;
-	const QString path = vs->value( "General/CdRomISO" ).toString();
-	if ( path.isEmpty() || !QFileInfo( path ).isFile() || !cdip )
+	GameLibrary::Entry e;
+	if ( yabsys.isSTV )
+	{
+		e.serial = vs->value( "Cartridge/STVGame" ).toString();
+		e.dir = vs->value( "Cartridge/Path" ).toString();
+		e.title = vs->value( "Cartridge/STVGameName" ).toString();
+		if ( e.serial.isEmpty() || e.dir.isEmpty() )
+			return;
+		e.path = "stv:" + e.serial;
+	}
+	else
+	{
+		const QString path = vs->value( "General/CdRomISO" ).toString();
+		if ( vs->value( "General/CdRom" ).toInt() != ISOCD.id || path.isEmpty() || !QFileInfo( path ).isFile() || !cdip )
+			return;
+		QTextCodec* codec = QTextCodec::codecForName( "Shift-JIS" );
+		const QByteArray raw( cdip->gamename );
+		e.path = QFileInfo( path ).absoluteFilePath();
+		e.serial = QString::fromLatin1( cdip->itemnum ).trimmed();
+		e.title = ( codec ? codec->toUnicode( raw ) : QString::fromLatin1( raw ) ).simplified();
+	}
+	GameLibrary::add( e );
+}
+
+/* A ST-V game is selected like in Settings > Cart/Memory, then the machine is
+   restarted; a disc image is opened like a dropped file. */
+void UIYabause::openLibraryEntry( const GameLibrary::Entry& e )
+{
+	if ( !e.isSTV() )
+	{
+		openGame( e.path );
 		return;
-	QTextCodec* codec = QTextCodec::codecForName( "Shift-JIS" );
-	const QByteArray raw( cdip->gamename );
-	const QString title = ( codec ? codec->toUnicode( raw ) : QString::fromLatin1( raw ) ).simplified();
-	GameLibrary::add( QFileInfo( path ).absoluteFilePath(), QString::fromLatin1( cdip->itemnum ).trimmed(), title );
+	}
+	if ( !e.exists() )
+	{
+		CommonDialogs::error( QtYabause::translate( "File not found: %1" ).arg( e.dir ) );
+		return;
+	}
+	YabauseLocker locker( mYabauseThread );
+	Settings* s = QtYabause::settings();
+	VolatileSettings* vs = QtYabause::volatileSettings();
+	// the choice replaces what the command line gave
+	foreach ( const char* key, QList<const char*>() << "Cartridge/Type" << "Cartridge/Path" << "Cartridge/STVGame" << "Cartridge/STVGameName" )
+		vs->removeValue( key );
+	const int cart = s->value( "Cartridge/Type", CART_NONE ).toInt();
+	if ( cart != CART_ROMSTV )
+		s->setValue( "Cartridge/LastCart", cart );
+	s->setValue( "Cartridge/Type", CART_ROMSTV );
+	s->setValue( "Cartridge/Path", e.dir );
+	s->setValue( "Cartridge/Path/STVRomgame", e.dir );
+	s->setValue( "Cartridge/STVGame", e.serial );
+	s->setValue( "Cartridge/STVGameName", e.title );
+	s->sync();
+	STVGetRomList( QFile::encodeName( e.dir ).constData(), 0 );
+	QtYabause::updateTitle();
+	refreshStatesActions();
+	mRunAfterLoad = true;
+	yabsys.isReloadingImage = 2;
+	emit requestReset();
 }
 
 void UIYabause::openGame( const QString& path )
@@ -1980,6 +2180,7 @@ void UIYabause::openGame( const QString& path )
 		return;
 	}
 	// same path as a file dropped on the window
+	mRunAfterLoad = true;
 	mYabauseThread->SetCdInserted( false );
 	mLocker = new YabauseLocker( mYabauseThread, ACTION_LOADFILE, (void*)new QString( path ) );
 	mLocker->lock();
@@ -1987,35 +2188,37 @@ void UIYabause::openGame( const QString& path )
 
 void UIYabause::openGameLibrary()
 {
-	QString path;
+	GameLibrary::Entry chosen;
 	{
 		YabauseLocker locker( mYabauseThread );
 		UIGameLibrary library( this );
 		if ( library.exec() == QDialog::Accepted )
-			path = library.selectedPath();
+			chosen = library.selected();
 	}
-	if ( !path.isEmpty() )
-		openGame( path );
+	if ( !chosen.path.isEmpty() )
+		openLibraryEntry( chosen );
 }
 
 void UIYabause::openStateBrowser()
 {
-	const QString serial = mYabauseThread->init() < 0 ? QString() : QString( QtYabause::getCurrentCdSerial() );
-	if ( serial.isEmpty() )
+	const QString serial = stateId();
+	if ( mYabauseThread->init() < 0 || YabStateId() == NULL )
 	{
 		CommonDialogs::error( QtYabause::translate( "Start a game first." ) );
 		return;
 	}
 	YabauseLocker locker( mYabauseThread );
 	UIStateBrowser browser( statesDir(), serial, this );
-	if ( browser.exec() != QDialog::Accepted )
+	const int result = browser.exec();
+	refreshStatesActions(); // states may have been deleted
+	if ( result != QDialog::Accepted )
 		return;
 	// let the screen be redrawn before the thumbnail is grabbed
 	QCoreApplication::processEvents( QEventLoop::ExcludeUserInputEvents );
 	if ( browser.action() == UIStateBrowser::Save )
 		saveSlot( browser.slot() );
 	else if ( browser.action() == UIStateBrowser::Load )
-		loadSlot( browser.slot() );
+		loadStateFile( browser.selectedFile() );
 }
 
 void UIYabause::createLibraryActions()
@@ -2030,7 +2233,35 @@ void UIYabause::createLibraryActions()
 	mFile->insertMenu( aFileQuit, recent );
 	mFile->insertAction( aFileQuit, library );
 	mFile->insertAction( aFileQuit, states );
+	aUndoLoad = new QAction( QtYabause::translate( "&Undo last state load" ), this );
+	aUndoLoad->setObjectName( "aUndoLoad" );
+	aUndoLoad->setEnabled( false );
+	QAction* autoSaveAction = new QAction( QtYabause::translate( "Auto save on &exit, offer to resume" ), this );
+	autoSaveAction->setObjectName( "aAutoSaveOnExit" );
+	autoSaveAction->setCheckable( true );
+	autoSaveAction->setChecked( QtYabause::volatileSettings()->value( "General/AutoSaveOnExit", false ).toBool() );
+	mFile->insertAction( aFileQuit, aUndoLoad );
+	mFile->insertAction( aFileQuit, autoSaveAction );
 	mFile->insertSeparator( aFileQuit );
+	addAction( aUndoLoad );
+	connect( aUndoLoad, &QAction::triggered, this, [this]{
+		mLocker = new YabauseLocker( mYabauseThread, ACTION_UNDOLOAD );
+		mLocker->lock();
+	} );
+	connect( autoSaveAction, &QAction::toggled, this, []( bool on ){
+		QtYabause::volatileSettings()->removeValue( "General/AutoSaveOnExit" );
+		QtYabause::settings()->setValue( "General/AutoSaveOnExit", on );
+	} );
+
+	QAction* background = new QAction( QtYabause::translate( "Pause when in the &background" ), this );
+	background->setObjectName( "aPauseInBackground" );
+	background->setCheckable( true );
+	background->setChecked( QtYabause::volatileSettings()->value( "General/PauseInBackground", false ).toBool() );
+	mEmulation->addAction( background );
+	connect( background, &QAction::toggled, this, []( bool on ){
+		QtYabause::volatileSettings()->removeValue( "General/PauseInBackground" );
+		QtYabause::settings()->setValue( "General/PauseInBackground", on );
+	} );
 	addAction( library );
 	addAction( states );
 	mFileSaveState->setToolTipsVisible( true );
@@ -2046,10 +2277,9 @@ void UIYabause::createLibraryActions()
 			const GameLibrary::Entry e = games.at( i );
 			QAction* a = recent->addAction( QIcon( GameLibrary::cover( e, QSize( 32, 48 ) ) ), GameLibrary::label( e ).replace( "&", "&&" ) );
 			a->setShortcutVisibleInContextMenu( false ); // not a bindable action
-			a->setEnabled( QFile::exists( e.path ) );
-			const QString path = e.path;
+			a->setEnabled( e.exists() );
 			// queued: the menu is closed before the disc is loaded
-			connect( a, &QAction::triggered, this, [this, path]{ openGame( path ); }, Qt::QueuedConnection );
+			connect( a, &QAction::triggered, this, [this, e]{ openLibraryEntry( e ); }, Qt::QueuedConnection );
 		}
 		if ( games.isEmpty() )
 		{
@@ -2064,7 +2294,7 @@ void UIYabause::screenshotMessage( const QString& file )
 {
 	const QString name = QFileInfo( file ).fileName();
 	const QString text = QtYabause::translate( "Screenshot saved: %1" ).arg( name );
-	OSDPushMessage( OSDMSG_STATUS, 180, "%s", text.toUtf8().constData() );
+	OSDPushMessage( OSDMSG_STATUS, 180, "%s", osdText( "Screenshot saved: %1", name ).constData() );
 	appendLog( QDir::toNativeSeparators( file ).toUtf8().constData() );
 	// paused: no frame draws the on screen message, show a bubble as well
 	if ( mYabauseThread->emulationPaused() && ( !mLocker || !mLocker->isPaused() ) )
@@ -2083,6 +2313,13 @@ void UIYabause::takeScreenshot(void) {
 
 		auto const directory = QtYabause::volatileSettings()->value(QtYabause::SettingKeys::ScreenshotsDirectory, QtYabause::DefaultPaths::Screenshots()).toString();
 		auto const format = QtYabause::volatileSettings()->value(QtYabause::SettingKeys::ScreenshotsFormat, "png").toString();
+
+		// the folder is only created when a picture is taken
+		if ( !QDir().mkpath( directory ) )
+		{
+			CommonDialogs::error( QtYabause::translate( "Can't create the screenshots folder: %1" ).arg( QDir::toNativeSeparators( directory ) ) );
+			return;
+		}
 
 		// request a file to save to to user
 		QString s = directory + "/" + fileInfo.baseName() + QString("_%1." + format).arg(QDateTime::currentDateTime().toString("dd_MM_yyyy-hh_mm_ss"));
@@ -2239,12 +2476,12 @@ void UIYabause::breakpointHandlerMSH2(breakpoint_userdata *userdata)
 	QString hint = QtYabause::translate( "\n\nOK opens the debugger. Ignore resumes emulation and the registers are lost." );
 	if (userdata) {
 		if (userdata->PCAddress == userdata->BPAddress) {
-			if (CommonDialogs::information( QtYabause::translate( "MSH2 reached code breakpoint at " ).append("0x%1").arg(userdata->PCAddress, 0, 16).append(hint)))
+			if (CommonDialogs::okOrIgnore( QtYabause::translate( "MSH2 reached code breakpoint at " ).append("0x%1").arg(userdata->PCAddress, 0, 16).append(hint)))
 			UIDebugSH2(UIDebugCPU::PROC_MSH2, mYabauseThread, this ).exec();
 			else
 			ScspUnMuteAudio(SCSP_MUTE_SYSTEM);
 		} else {
-			if (CommonDialogs::information( QtYabause::translate( "MSH2 reached data breakpoint at " ).append("0x%1, PC 0x%2").arg(userdata->BPAddress, 0, 16).arg(userdata->PCAddress, 0, 16).append(hint) ))
+			if (CommonDialogs::okOrIgnore( QtYabause::translate( "MSH2 reached data breakpoint at " ).append("0x%1, PC 0x%2").arg(userdata->BPAddress, 0, 16).arg(userdata->PCAddress, 0, 16).append(hint) ))
 			UIDebugSH2(UIDebugCPU::PROC_MSH2, mYabauseThread, this ).exec();
 			else
 			ScspUnMuteAudio(SCSP_MUTE_SYSTEM);
@@ -2264,12 +2501,12 @@ void UIYabause::breakpointHandlerSSH2(breakpoint_userdata *userdata)
 	QString hint = QtYabause::translate( "\n\nOK opens the debugger. Ignore resumes emulation and the registers are lost." );
 	if (userdata) {
 		if (userdata->PCAddress == userdata->BPAddress) {
-			if (CommonDialogs::information( QtYabause::translate( "SSH2 reached code breakpoint at " ).append("0x%1").arg(userdata->PCAddress, 0, 16).append(hint)))
+			if (CommonDialogs::okOrIgnore( QtYabause::translate( "SSH2 reached code breakpoint at " ).append("0x%1").arg(userdata->PCAddress, 0, 16).append(hint)))
 			UIDebugSH2(UIDebugCPU::PROC_SSH2, mYabauseThread, this ).exec();
 			else
 			ScspUnMuteAudio(SCSP_MUTE_SYSTEM);
 		} else {
-			if (CommonDialogs::information( QtYabause::translate( "SSH2 reached data breakpoint at " ).append("0x%1, PC 0x%2").arg(userdata->BPAddress, 0, 16).arg(userdata->PCAddress, 0, 16).append(hint) ))
+			if (CommonDialogs::okOrIgnore( QtYabause::translate( "SSH2 reached data breakpoint at " ).append("0x%1, PC 0x%2").arg(userdata->BPAddress, 0, 16).arg(userdata->PCAddress, 0, 16).append(hint) ))
 			UIDebugSH2(UIDebugCPU::PROC_SSH2, mYabauseThread, this ).exec();
 			else
 			ScspUnMuteAudio(SCSP_MUTE_SYSTEM);
@@ -2550,10 +2787,32 @@ void UIYabause::applicationStateChanged( Qt::ApplicationState state )
 		ScspUnMuteAudio( SCSP_MUTE_FOCUS );
 }
 
-void UIYabause::soundOsd( const QString& text )
+/* The on screen font only has ASCII: accents are dropped, and the English text
+   is used when the translation can't be written with it (Russian, Japanese...).
+   value replaces %1, or follows the text when it has none. */
+static QByteArray osdText( const char* key, const QString& value )
+{
+	QString out;
+	bool ascii = true;
+	QString translated = QtYabause::translate( key );
+	translated.replace( QChar( 0x00DF ), "ss" );
+	foreach ( const QChar c, translated.normalized( QString::NormalizationForm_D ) )
+		if ( c.category() != QChar::Mark_NonSpacing )
+		{
+			out += c;
+			ascii = ascii && c.unicode() < 128;
+		}
+	if ( !ascii )
+		out = key;
+	if ( !value.isEmpty() )
+		out = out.contains( "%1" ) ? out.arg( value ) : out + " " + value;
+	return out.toLatin1();
+}
+
+void UIYabause::soundOsd( const char* key, const QString& value )
 {
 	if ( mYabauseThread->init() >= 0 )
-		OSDPushMessage( OSDMSG_STATUS, 90, "%s", text.toLatin1().constData() );
+		OSDPushMessage( OSDMSG_STATUS, 90, "%s", osdText( key, value ).constData() );
 }
 
 void UIYabause::createSoundActions()
@@ -2579,7 +2838,7 @@ void UIYabause::createSoundActions()
 	connect( down, &QAction::triggered, this, [this]{ stepVolume( -SOUND_VOLUME_STEP ); } );
 	connect( aSoundMute, &QAction::toggled, this, [this]( bool muted ){
 		on_cbSound_toggled( !muted );
-		soundOsd( muted ? QString( "Sound muted" ) : QString( "Sound on" ) );
+		soundOsd( muted ? "Sound muted" : "Sound on" );
 	} );
 }
 
@@ -2587,7 +2846,7 @@ void UIYabause::stepVolume( int delta )
 {
 	const int volume = qBound( 0, soundVolume() + delta, SOUND_VOLUME_MAX );
 	on_sVolume_valueChanged( volume );
-	soundOsd( "Volume " + soundVolumeText( volume, QtYabause::volatileSettings()->value( "Sound/VolumeDecibels", false ).toBool() ) );
+	soundOsd( "Volume", soundVolumeText( volume, QtYabause::volatileSettings()->value( "Sound/VolumeDecibels", false ).toBool() ) );
 }
 
 void UIYabause::on_aSound_triggered()
@@ -2646,6 +2905,11 @@ void UIYabause::pause( bool paused )
 	   never opened. Idempotent, so calling it on every pause is fine. */
 	installSH2BreakpointHandlers();
 
+	if ( !paused )
+	{
+		mRanSinceLoad = true;
+		mPausedByFocus = false;
+	}
 	aEmulationRun->setEnabled( paused );
 	aEmulationPause->setEnabled( !paused );
 	aEmulationReset->setEnabled( !paused );
@@ -2670,6 +2934,15 @@ void UIYabause::reset()
 	if (vs->value("autostart").toBool()){
 		mYabauseThread->pauseEmulation(false, true);
 	}
+	if ( mRunAfterLoad )
+	{
+		mRunAfterLoad = false;
+		// queued: after the actions that are loading the game
+		QTimer::singleShot( 200, this, [this]{
+			if ( mYabauseThread->init() >= 0 && mYabauseThread->emulationPaused() )
+				aEmulationRun->trigger();
+		} );
+	}
 }
 
 void UIYabause::toggleEmulateMouse( bool enable, bool show )
@@ -2682,6 +2955,10 @@ void UIYabause::toggleEmulateMouse( bool enable, bool show )
 int UIYabause::loadGameFromFile(QString const& fileName)
 {
 	int ret = 1;
+	forgetUndoState();
+	/* the disc given on the command line must not mask the one chosen now */
+	QtYabause::volatileSettings()->removeValue( "General/CdRomISO" );
+	QtYabause::volatileSettings()->removeValue( "General/CdRom" );
 	Settings* s = QtYabause::settings();
 	s->setValue("General/CdRomISO", fileName);
 	s->setValue("Recents/ISOs", fileName);

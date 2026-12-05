@@ -1,3 +1,83 @@
+%1 / %2 transparent pixels|%1 / %2 بكسلات شفافة
+%1 ST-V games found, %2 added.|تم العثور على %1 من ألعاب ST-V، وأضيف %2.
+%1 disc images found, %2 added.|تم العثور على %1 من صور الأقراص، وأضيف %2.
+%1 x %2 px|%1 × %2 بكسل
+%1 x %2 px (system clipping)|%1 × %2 بكسل (قص النظام)
+&Recent games|الألعاب ال&أخيرة
+&Undo last state load|&تراجع عن آخر تحميل للحالة
+(after the 2nd end code of the line)|(بعد رمز النهاية الثاني في السطر)
+(boost)|(مضخَّم)
+(empty)|(فارغ)
+(end code)|(رمز النهاية)
+(file missing)|(الملف مفقود)
+(transparent code)|(رمز الشفافية)
+A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|مستوى الصوت المغيَّر من شريط الأدوات أو باختصار أثناء اللعب يُحفظ لتلك اللعبة فقط.
+Approximation: no color calculation, mesh or user clipping|تقريبي: بدون حساب اللون أو الشبكة أو قص المستخدم
+Arrows: ±1   PgUp/PgDn: ±10|الأسهم: ±1   PgUp/PgDn: ±10
+Auto save|حفظ تلقائي
+Auto save on &exit, offer to resume|الحفظ التلقائي عند ال&خروج وعرض الاستئناف
+CD audio level|مستوى صوت القرص المدمج
+Can't create the screenshots folder: %1|تعذر إنشاء مجلد لقطات الشاشة: %1
+Choose a cover image|اختر صورة الغلاف
+Choose a folder of disc images|اختر مجلد صور الأقراص
+Choose cover...|اختر الغلاف...
+Choose the ST-V ROM folder (with stvbios.zip)|اختر مجلد ROM لـ ST-V (مع stvbios.zip)
+Clear list|مسح القائمة
+Clear the whole game library? No file is deleted.|مسح مكتبة الألعاب بالكامل؟ لن يُحذف أي ملف.
+Command #%1 at 0x%2: %3|الأمر #%1 عند 0x%2: %3
+Couldn't delete %1|تعذر حذف %1
+Couldn't undo the state load|تعذر التراجع عن التحميل
+Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+العجلة للتكبير، انقر على عنصر لاختيار أمره
+Decibel volume curve|منحنى الصوت بالديسيبل
+Delete this save state?\n%1|حذف هذه الحالة المحفوظة؟\n%1
+Empty|فارغ
+File not found: %1|الملف غير موجود: %1
+Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|تحكم أدق عند المستويات المنخفضة (0.5 ديسيبل لكل خطوة تحت 100 %). معطل: خطي.
+Frame Preview...|معاينة الإطار...
+Fully transparent texture (every pixel is a transparent or end code)|نسيج شفاف بالكامل (كل بكسل رمز شفافية أو رمز نهاية)
+Game &library...|م&كتبة الألعاب...
+Game library|مكتبة الألعاب
+Global level. Above 100 % the sound is amplified, with a soft clipper.|المستوى العام. فوق 100 % يُضخَّم الصوت مع قص ناعم.
+Images (*.png *.jpg *.jpeg *.bmp)|صور (*.png *.jpg *.jpeg *.bmp)
+Last played|آخر ما لُعب
+Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|يخفض مسارات صوت القرص قبل أن تمزجها شريحة الصوت. ليس سلوكًا للعتاد: أبقِ 100 % للتوازن الأصلي.
+Mute during fast forward|كتم أثناء التقديم السريع
+Mute sound|كتم الصوت
+Mute when the window is in the background|كتم الصوت عندما تكون النافذة في الخلفية
+Muted|مكتوم
+No thumbnail|لا توجد صورة مصغرة
+Nothing to draw|لا شيء للرسم
+Open|فتح
+Overwrite the state of slot %1?|الكتابة فوق الحالة في الخانة %1؟
+Pause when in the &background|إيقاف مؤقت في ال&خلفية
+Product number|رقم المنتج
+Raw code = 0x%1|الرمز الخام = 0x%1
+Remember the volume of each game|تذكر مستوى صوت كل لعبة
+Remove all missing games|إزالة كل الألعاب المفقودة
+Remove from list|إزالة من القائمة
+Resume where you left off? (auto save of %1)|المتابعة من حيث توقفت؟ (حفظ تلقائي بتاريخ %1)
+Save state &browser...|&مدير الحالات المحفوظة...
+Save states|الحالات المحفوظة
+Scan a ST-V folder...|فحص مجلد ST-V...
+Scan a disc folder...|فحص مجلد أقراص...
+Scanning...|جارٍ الفحص...
+Screenshot saved: %1|حُفظت لقطة الشاشة: %1
+Search (title or product number)|بحث (العنوان أو رقم المنتج)
+Show every command of the list assembled at its screen position; click a sprite to select its command|عرض كل أوامر القائمة مجمّعة في مواضعها على الشاشة؛ انقر على عنصر لاختيار أمره
+Silence|صمت
+Sound muted|الصوت مكتوم
+Sound on|الصوت مفعّل
+Source: VRAM captured at draw start|المصدر: VRAM الملتقطة عند بدء الرسم
+Source: live VRAM (Next frame captures the drawn list)|المصدر: VRAM الحالية (الإطار التالي يلتقط القائمة المرسومة)
+Start a game first.|ابدأ لعبة أولاً.
+State load undone|تم التراجع عن التحميل
+TRACKBALL|TRACKBALL
+Title|العنوان
+VDP1 Frame Preview|معاينة إطار VDP1
+Volume +1|الصوت +1
+Volume -1|الصوت -1
+Volume down|خفض الصوت
+Volume up|رفع الصوت
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nزر موافق يفتح المنقّح. زر تجاهل يستأنف المحاكاة وتُفقد قيم المسجّلات.
   Offset (hex):|  الإزاحة (ست عشري):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - القائمة ممتلئة، العينات اللاحقة غير مدرجة

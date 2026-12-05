@@ -3761,20 +3761,33 @@ int YabLoadStateStream(const void * stream, size_t size_stream)
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* Name of the save state slot files. A ST-V board without CD-UNIT has no
+   product number: every ST-V game used to share "_000.yss". */
+const char * YabStateId(void)
+{
+   if (cdip == NULL)
+      return NULL;
+   if ((cdip->itemnum[0] == '\0') && yabsys.isSTV && (STVGetLoadedRomset()[0] != '\0'))
+      return STVGetLoadedRomset();
+   return cdip->itemnum;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
 int YabSaveStateSlot(const char *dirpath, u8 slot)
 {
   int rtn;
    char filename[512];
    int n;
 
-   if ((cdip == NULL) || (dirpath == NULL))
+   if ((YabStateId() == NULL) || (dirpath == NULL))
       return -1;
 
    /* snprintf : un chemin long debordait le tampon de 512 octets. */
 #ifdef WIN32
-   n = snprintf(filename, sizeof(filename), "%s\\%s_%03d.yss", dirpath, cdip->itemnum, slot);
+   n = snprintf(filename, sizeof(filename), "%s\\%s_%03d.yss", dirpath, YabStateId(), slot);
 #else
-   n = snprintf(filename, sizeof(filename), "%s/%s_%03d.yss", dirpath, cdip->itemnum, slot);
+   n = snprintf(filename, sizeof(filename), "%s/%s_%03d.yss", dirpath, YabStateId(), slot);
 #endif
    if ((n < 0) || ((size_t)n >= sizeof(filename)))
       return -1;
@@ -3792,13 +3805,13 @@ int YabLoadStateSlot(const char *dirpath, u8 slot)
    char filename[512];
    int n;
 
-   if ((cdip == NULL) || (dirpath == NULL))
+   if ((YabStateId() == NULL) || (dirpath == NULL))
       return -1;
 
 #ifdef WIN32
-   n = snprintf(filename, sizeof(filename), "%s\\%s_%03d.yss", dirpath, cdip->itemnum, slot);
+   n = snprintf(filename, sizeof(filename), "%s\\%s_%03d.yss", dirpath, YabStateId(), slot);
 #else
-   n = snprintf(filename, sizeof(filename), "%s/%s_%03d.yss", dirpath, cdip->itemnum, slot);
+   n = snprintf(filename, sizeof(filename), "%s/%s_%03d.yss", dirpath, YabStateId(), slot);
 #endif
    if ((n < 0) || ((size_t)n >= sizeof(filename)))
       return -1;

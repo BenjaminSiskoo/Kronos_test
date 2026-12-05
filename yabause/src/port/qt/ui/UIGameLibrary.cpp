@@ -20,19 +20,35 @@
 #include "../CommonDialogs.h"
 #include "../QtYabause.h"
 #include "../Settings.h"
+#include "../VolatileSettings.h"
 
+#include <QApplication>
+#include <QComboBox>
 #include <QDateTime>
-#include <QDialogButtonBox>
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QHBoxLayout>
+#include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
+#include <QMessageBox>
 #include <QPainter>
+#include <QProgressDialog>
 #include <QPushButton>
+#include <QRegExp>
+#include <QShortcut>
+#include <QTextCodec>
 #include <QVBoxLayout>
 
-#define RECENT_MAX 20
+#include <algorithm>
+
+extern "C" {
+#include "stv.h"
+}
+
+#define LIBRARY_MAX 2000
 
 static const QSize COVER_SIZE( 120, 180 );
 static const QSize THUMB_SIZE( 192, 144 );
@@ -42,7 +58,7 @@ namespace
 	void store( const QList<GameLibrary::Entry>& list )
 	{
 		Settings* s = QtYabause::settings();
-		s->remove( "Library" );
+		s->remove( "Library/Games" );
 		s->beginWriteArray( "Library/Games", list.size() );
 		for ( int i = 0; i < list.size(); i++ )
 		{
@@ -51,6 +67,8 @@ namespace
 			s->setValue( "Serial", list.at( i ).serial );
 			s->setValue( "Title", list.at( i ).title );
 			s->setValue( "Cover", list.at( i ).cover );
+			s->setValue( "Dir", list.at( i ).dir );
+			s->setValue( "Played", list.at( i ).played );
 		}
 		s->endArray();
 		s->sync();
@@ -101,12 +119,17 @@ namespace
 	}
 }
 
-QList<GameLibrary::Entry> GameLibrary::recent()
+bool GameLibrary::Entry::exists() const
+{
+	return isSTV() ? QDir( dir ).exists() : QFile::exists( path );
+}
+
+QList<GameLibrary::Entry> GameLibrary::all()
 {
 	QList<Entry> list;
 	Settings* s = QtYabause::settings();
 	const int count = s->beginReadArray( "Library/Games" );
-	for ( int i = 0; i < count && i < RECENT_MAX; i++ )
+	for ( int i = 0; i < count && i < LIBRARY_MAX; i++ )
 	{
 		s->setArrayIndex( i );
 		Entry e;
@@ -114,6 +137,8 @@ QList<GameLibrary::Entry> GameLibrary::recent()
 		e.serial = s->value( "Serial" ).toString();
 		e.title = s->value( "Title" ).toString();
 		e.cover = s->value( "Cover" ).toString();
+		e.dir = s->value( "Dir" ).toString();
+		e.played = s->value( "Played", true ).toBool();
 		if ( !e.path.isEmpty() )
 			list << e;
 	}
@@ -121,30 +146,105 @@ QList<GameLibrary::Entry> GameLibrary::recent()
 	return list;
 }
 
-void GameLibrary::add( const QString& path, const QString& serial, const QString& title )
+QList<GameLibrary::Entry> GameLibrary::recent()
 {
-	if ( path.isEmpty() )
+	QList<Entry> list;
+	foreach ( const Entry& e, all() )
+		if ( e.played )
+			list << e;
+	return list;
+}
+
+void GameLibrary::add( const Entry& game )
+{
+	if ( game.path.isEmpty() )
 		return;
-	QList<Entry> list = recent();
-	Entry e;
-	e.path = path;
-	e.serial = serial;
-	e.title = title;
+	QList<Entry> list = all();
+	Entry e = game;
+	e.played = true;
 	for ( int i = list.size() - 1; i >= 0; i-- )
-		if ( list.at( i ).path == path )
+		if ( list.at( i ).path == e.path )
 		{
 			e.cover = list.at( i ).cover;
 			list.removeAt( i );
 		}
 	list.prepend( e );
-	while ( list.size() > RECENT_MAX )
+	while ( list.size() > LIBRARY_MAX )
 		list.removeLast();
 	store( list );
 }
 
+int GameLibrary::addScanned( const QList<Entry>& found )
+{
+	QList<Entry> list = all();
+	QStringList known;
+	foreach ( const Entry& e, list )
+		known << e.path;
+	int added = 0;
+	foreach ( Entry e, found )
+	{
+		if ( known.contains( e.path ) || list.size() >= LIBRARY_MAX )
+			continue;
+		e.played = false;
+		known << e.path;
+		list << e;
+		added++;
+	}
+	if ( added )
+		store( list );
+	return added;
+}
+
+bool GameLibrary::readHeader( const QString& file, QString& serial, QString& title )
+{
+	const QFileInfo fi( file );
+	const QString suffix = fi.suffix().toLower();
+	QString data = file;
+	if ( suffix == "cue" )
+	{
+		QFile cue( file );
+		if ( !cue.open( QIODevice::ReadOnly ) )
+			return false;
+		const QString text = QString::fromUtf8( cue.read( 65536 ) );
+		QRegExp rx( "FILE\\s+(?:\"([^\"]+)\"|(\\S+))", Qt::CaseInsensitive );
+		if ( rx.indexIn( text ) < 0 )
+			return false;
+		const QString track = rx.cap( 1 ).isEmpty() ? rx.cap( 2 ) : rx.cap( 1 );
+		data = fi.absoluteDir().absoluteFilePath( track );
+		if ( !QFile::exists( data ) )
+		{
+			/* sheet written in the local code page, not in UTF-8 */
+			cue.seek( 0 );
+			if ( rx.indexIn( QString::fromLocal8Bit( cue.read( 65536 ) ) ) >= 0 )
+				data = fi.absoluteDir().absoluteFilePath( rx.cap( 1 ).isEmpty() ? rx.cap( 2 ) : rx.cap( 1 ) );
+		}
+	}
+	else if ( suffix == "ccd" )
+		data = fi.absolutePath() + "/" + fi.completeBaseName() + ".img";
+	else if ( suffix == "mds" )
+		data = fi.absolutePath() + "/" + fi.completeBaseName() + ".mdf";
+	else if ( suffix == "chd" )
+		return false;
+	QFile f( data );
+	if ( !f.open( QIODevice::ReadOnly ) )
+		return false;
+	const QByteArray head = f.read( 65536 );
+	/* system ID: offset 0 of a 2048 byte sector, 16 of a raw one */
+	const int ip = head.indexOf( "SEGA SEGASATURN " );
+	if ( ip < 0 || head.size() < ip + 0xD0 )
+		return false;
+	/* product number (+20h, 10 bytes), up to the first space as in cs2.c */
+	serial = QString::fromLatin1( head.mid( ip + 0x20, 10 ) ).simplified().section( ' ', 0, 0 );
+	QByteArray name = head.mid( ip + 0x60, 112 );
+	name = QByteArray( name.constData() ); // stops at a zero byte
+	QTextCodec* codec = QTextCodec::codecForName( "Shift-JIS" );
+	title = ( codec ? codec->toUnicode( name ) : QString::fromLatin1( name ) ).simplified();
+	return true;
+}
+
 void GameLibrary::remove( const QString& path )
 {
-	QList<Entry> list = recent();
+	QList<Entry> list = all();
 	for ( int i = list.size() - 1; i >= 0; i-- )
 		if ( list.at( i ).path == path )
 			list.removeAt( i );
@@ -153,10 +253,19 @@ void GameLibrary::remove( const QString& path )
 
 void GameLibrary::setCover( const QString& path, const QString& cover )
 {
-	QList<Entry> list = recent();
+	QList<Entry> list = all();
 	for ( int i = 0; i < list.size(); i++ )
 		if ( list.at( i ).path == path )
 			list[i].cover = cover;
+	store( list );
+}
+
+void GameLibrary::removeMissing()
+{
+	QList<Entry> list = all();
+	for ( int i = list.size() - 1; i >= 0; i-- )
+		if ( !list.at( i ).exists() )
+			list.removeAt( i );
 	store( list );
 }
 
@@ -173,6 +282,8 @@ QString GameLibrary::coversDir()
 QString GameLibrary::label( const Entry& e )
 {
 	const QString name = e.title.isEmpty() ? QFileInfo( e.path ).completeBaseName() : e.title;
+	if ( e.isSTV() )
+		return QString( "%1 [ST-V]" ).arg( name );
 	return e.serial.isEmpty() ? name : QString( "%1 [%2]" ).arg( name, e.serial );
 }
 
@@ -185,7 +296,7 @@ QPixmap GameLibrary::cover( const Entry& e, const QSize& size )
 	/* the product number comes from the disc: only use it as a plain name */
 	if ( !e.serial.isEmpty() && !e.serial.contains( '/' ) && !e.serial.contains( '\\' ) )
 		bases << coversDir() + "/" + e.serial;
-	const QFileInfo fi( e.path );
+	const QFileInfo fi( e.isSTV() ? e.dir + "/" + e.serial + ".zip" : e.path );
 	bases << fi.absolutePath() + "/" + fi.completeBaseName();
 	foreach ( const QString& base, bases )
 		candidates << base + ".png" << base + ".jpg" << base + ".jpeg";
@@ -213,6 +324,11 @@ QString StateThumbs::thumbFile( const QString& stateFile )
 	return name + ".png";
 }
 
+QString StateThumbs::autoFile( const QString& dir, const QString& id )
+{
+	return QString( "%1/%2_auto.yss" ).arg( dir, id );
+}
+
 void StateThumbs::save( const QString& stateFile, const QImage& frame )
 {
 	const QString file = thumbFile( stateFile );
@@ -238,16 +354,35 @@ UIGameLibrary::UIGameLibrary( QWidget* parent )
 	: QDialog( parent )
 {
 	setWindowTitle( QtYabause::translate( "Game library" ) );
-	resize( 720, 520 );
+	resize( 860, 560 );
+
+	mSearch = new QLineEdit( this );
+	mSearch->setPlaceholderText( QtYabause::translate( "Search (title or product number)" ) );
+	mSearch->setClearButtonEnabled( true );
+	mSort = new QComboBox( this );
+	mSort->addItem( QtYabause::translate( "Last played" ) );
+	mSort->addItem( QtYabause::translate( "Title" ) );
+	mSort->addItem( QtYabause::translate( "Product number" ) );
+	mSort->setCurrentIndex( qBound( 0, QtYabause::settings()->value( "Library/Sort", 0 ).toInt(), 2 ) );
+	QPushButton* discs = new QPushButton( QtYabause::translate( "Scan a disc folder..." ), this );
+	QPushButton* stv = new QPushButton( QtYabause::translate( "Scan a ST-V folder..." ), this );
 
 	mList = makeGrid( this, COVER_SIZE, QSize( 160, 240 ) );
+	mList->setContextMenuPolicy( Qt::CustomContextMenu );
 	mOpen = new QPushButton( QtYabause::translate( "Open" ), this );
 	mCover = new QPushButton( QtYabause::translate( "Choose cover..." ), this );
 	mRemove = new QPushButton( QtYabause::translate( "Remove from list" ), this );
 	mClear = new QPushButton( QtYabause::translate( "Clear list" ), this );
 	QPushButton* close = new QPushButton( QtYabause::translate( "Close" ), this );
+	foreach ( QPushButton* b, QList<QPushButton*>() << discs << stv << mCover << mRemove << mClear << close )
+		b->setAutoDefault( false );
 	mOpen->setDefault( true );
 
+	QHBoxLayout* top = new QHBoxLayout;
+	top->addWidget( mSearch, 1 );
+	top->addWidget( mSort );
+	top->addWidget( discs );
+	top->addWidget( stv );
 	QHBoxLayout* buttons = new QHBoxLayout;
 	buttons->addWidget( mCover );
 	buttons->addWidget( mRemove );
@@ -256,6 +391,7 @@ UIGameLibrary::UIGameLibrary( QWidget* parent )
 	buttons->addWidget( mOpen );
 	buttons->addWidget( close );
 	QVBoxLayout* layout = new QVBoxLayout( this );
+	layout->addLayout( top );
 	layout->addWidget( mList );
 	layout->addLayout( buttons );
 
@@ -263,43 +399,61 @@ UIGameLibrary::UIGameLibrary( QWidget* parent )
 	connect( mOpen, &QPushButton::clicked, this, [this]{ openCurrent(); } );
 	connect( mList, &QListWidget::itemActivated, this, [this]( QListWidgetItem* ){ openCurrent(); } );
 	connect( mList, &QListWidget::itemSelectionChanged, this, [this]{ updateButtons(); } );
-	connect( mRemove, &QPushButton::clicked, this, [this]{
-		GameLibrary::remove( currentPath() );
+	connect( mList, &QListWidget::customContextMenuRequested, this, [this]( const QPoint& p ){ contextMenu( p ); } );
+	connect( mRemove, &QPushButton::clicked, this, [this]{ removeCurrent(); } );
+	connect( new QShortcut( QKeySequence::Delete, mList ), &QShortcut::activated, this, [this]{ removeCurrent(); } );
+	connect( mCover, &QPushButton::clicked, this, [this]{ chooseCover(); } );
+	connect( discs, &QPushButton::clicked, this, [this]{ scanDiscs(); } );
+	connect( stv, &QPushButton::clicked, this, [this]{ scanSTV(); } );
+	connect( mSearch, &QLineEdit::textChanged, this, [this]( const QString& ){ fill(); } );
+	connect( mSort, static_cast<void (QComboBox::*)( int )>( &QComboBox::currentIndexChanged ), this, [this]( int i ){
+		QtYabause::settings()->setValue( "Library/Sort", i );
 		fill();
 	} );
 	connect( mClear, &QPushButton::clicked, this, [this]{
-		if ( CommonDialogs::question( QtYabause::translate( "Clear the list of recent games?" ) ) )
+		if ( CommonDialogs::question( QtYabause::translate( "Clear the whole game library? No file is deleted." ) ) )
 		{
 			GameLibrary::clear();
 			fill();
 		}
 	} );
-	connect( mCover, &QPushButton::clicked, this, [this]{
-		const QString path = currentPath();
-		const QString file = CommonDialogs::getOpenFileName( GameLibrary::coversDir(), QtYabause::translate( "Choose a cover image" ), QtYabause::translate( "Images (*.png *.jpg *.jpeg *.bmp)" ) );
-		if ( !path.isEmpty() && !file.isEmpty() )
-		{
-			GameLibrary::setCover( path, file );
-			fill();
-		}
-	} );
 
 	fill();
+	mList->setFocus();
 }
 
 void UIGameLibrary::fill()
 {
+	const QString keep = currentPath();
+	const QString filter = mSearch->text().trimmed();
+	QList<GameLibrary::Entry> games = GameLibrary::all();
+	const int sort = mSort->currentIndex();
+	if ( sort > 0 )
+		std::stable_sort( games.begin(), games.end(), [sort]( const GameLibrary::Entry& a, const GameLibrary::Entry& b ){
+			const QString x = sort == 1 ? GameLibrary::label( a ) : a.serial;
+			const QString y = sort == 1 ? GameLibrary::label( b ) : b.serial;
+			return QString::localeAwareCompare( x.toLower(), y.toLower() ) < 0;
+		} );
 	mList->clear();
-	foreach ( const GameLibrary::Entry& e, GameLibrary::recent() )
+	foreach ( const GameLibrary::Entry& e, games )
 	{
-		QListWidgetItem* it = new QListWidgetItem( QIcon( GameLibrary::cover( e, COVER_SIZE ) ), GameLibrary::label( e ), mList );
+		if ( !filter.isEmpty() && !GameLibrary::label( e ).contains( filter, Qt::CaseInsensitive )
+			&& !e.serial.contains( filter, Qt::CaseInsensitive ) )
+			continue;
+		const bool there = e.exists();
+		QString text = GameLibrary::label( e );
+		if ( !there )
+			text += "\n" + QtYabause::translate( "(file missing)" );
+		QListWidgetItem* it = new QListWidgetItem( QIcon( GameLibrary::cover( e, COVER_SIZE ) ), text, mList );
 		it->setData( Qt::UserRole, e.path );
-		it->setToolTip( QDir::toNativeSeparators( e.path ) );
+		it->setToolTip( QDir::toNativeSeparators( e.isSTV() ? e.dir + "/" + e.serial : e.path ) );
 		it->setTextAlignment( Qt::AlignHCenter | Qt::AlignTop );
-		if ( !QFile::exists( e.path ) )
+		if ( !there )
 			it->setForeground( Qt::gray );
+		if ( e.path == keep )
+			mList->setCurrentItem( it );
 	}
-	if ( mList->count() )
+	if ( mList->count() && !mList->currentItem() )
 		mList->setCurrentRow( 0 );
 	updateButtons();
 }
@@ -310,54 +464,169 @@ QString UIGameLibrary::currentPath() const
 	return it ? it->data( Qt::UserRole ).toString() : QString();
 }
 
+static GameLibrary::Entry entryOf( const QString& path )
+{
+	foreach ( const GameLibrary::Entry& e, GameLibrary::all() )
+		if ( e.path == path )
+			return e;
+	return GameLibrary::Entry();
+}
+
 void UIGameLibrary::updateButtons()
 {
 	const QString path = currentPath();
-	mOpen->setEnabled( !path.isEmpty() && QFile::exists( path ) );
+	mOpen->setEnabled( !path.isEmpty() && entryOf( path ).exists() );
 	mCover->setEnabled( !path.isEmpty() );
 	mRemove->setEnabled( !path.isEmpty() );
-	mClear->setEnabled( mList->count() > 0 );
+	mClear->setEnabled( !GameLibrary::all().isEmpty() );
 }
 
 void UIGameLibrary::openCurrent()
 {
-	const QString path = currentPath();
-	if ( path.isEmpty() || !QFile::exists( path ) )
+	const GameLibrary::Entry e = entryOf( currentPath() );
+	if ( e.path.isEmpty() || !e.exists() )
 		return;
-	mSelected = path;
+	mSelected = e;
 	accept();
 }
 
+void UIGameLibrary::chooseCover()
+{
+	const QString path = currentPath();
+	if ( path.isEmpty() )
+		return;
+	const QString file = CommonDialogs::getOpenFileName( GameLibrary::coversDir(), QtYabause::translate( "Choose a cover image" ), QtYabause::translate( "Images (*.png *.jpg *.jpeg *.bmp)" ) );
+	if ( !file.isEmpty() )
+	{
+		GameLibrary::setCover( path, file );
+		fill();
+	}
+}
+
+void UIGameLibrary::removeCurrent()
+{
+	const QString path = currentPath();
+	if ( path.isEmpty() )
+		return;
+	GameLibrary::remove( path );
+	fill();
+}
+
+void UIGameLibrary::contextMenu( const QPoint& pos )
+{
+	if ( QListWidgetItem* it = mList->itemAt( pos ) )
+		mList->setCurrentItem( it );
+	const QString path = currentPath();
+	QMenu menu( this );
+	QAction* open = menu.addAction( QtYabause::translate( "Open" ) );
+	QAction* cover = menu.addAction( QtYabause::translate( "Choose cover..." ) );
+	QAction* remove = menu.addAction( QtYabause::translate( "Remove from list" ) );
+	menu.addSeparator();
+	QAction* missing = menu.addAction( QtYabause::translate( "Remove all missing games" ) );
+	open->setEnabled( mOpen->isEnabled() );
+	cover->setEnabled( !path.isEmpty() );
+	remove->setEnabled( !path.isEmpty() );
+	const QAction* chosen = menu.exec( mList->viewport()->mapToGlobal( pos ) );
+	if ( chosen == open )
+		openCurrent();
+	else if ( chosen == cover )
+		chooseCover();
+	else if ( chosen == remove )
+		removeCurrent();
+	else if ( chosen == missing )
+	{
+		GameLibrary::removeMissing();
+		fill();
+	}
+}
+
+/* Disc images of a folder and its subfolders. .iso files are skipped in a
+   folder that has a .cue, .ccd or .mds sheet (they are its tracks); .bin and
+   .zip files are not scanned. */
+void UIGameLibrary::scanDiscs()
+{
+	const QString dir = CommonDialogs::getExistingDirectory( QtYabause::settings()->value( "Library/DiscFolder" ).toString(), QtYabause::translate( "Choose a folder of disc images" ) );
+	if ( dir.isEmpty() )
+		return;
+	QtYabause::settings()->setValue( "Library/DiscFolder", dir );
+
+	QProgressDialog progress( QtYabause::translate( "Scanning..." ), QtYabause::translate( "Cancel" ), 0, 0, this );
+	progress.setWindowModality( Qt::WindowModal );
+	progress.setMinimumDuration( 300 );
+
+	QList<GameLibrary::Entry> found;
+	QDirIterator walk( dir, QStringList() << "*.cue" << "*.ccd" << "*.mds" << "*.chd" << "*.iso", QDir::Files, QDirIterator::Subdirectories );
+	int n = 0;
+	while ( walk.hasNext() && !progress.wasCanceled() )
+	{
+		const QFileInfo fi( walk.next() );
+		progress.setValue( ++n );
+		qApp->processEvents();
+		const QString suffix = fi.suffix().toLower();
+		if ( suffix == "iso" && !fi.absoluteDir().entryList( QStringList() << "*.cue" << "*.ccd" << "*.mds", QDir::Files ).isEmpty() )
+			continue;
+		GameLibrary::Entry e;
+		e.path = fi.absoluteFilePath();
+		/* compressed images are listed by name, the header is read when the
+		   game is first started */
+		if ( !GameLibrary::readHeader( e.path, e.serial, e.title ) && suffix != "chd" )
+			continue;
+		found << e;
+	}
+	progress.reset();
+	const int added = GameLibrary::addScanned( found );
+	fill();
+	QMessageBox::information( this, windowTitle(), QtYabause::translate( "%1 disc images found, %2 added." ).arg( found.size() ).arg( added ) );
+}
+
+void UIGameLibrary::scanSTV()
+{
+	VolatileSettings* vs = QtYabause::volatileSettings();
+	const QString current = vs->value( "Cartridge/Path/STVRomgame" ).toString();
+	const QString dir = CommonDialogs::getExistingDirectory( current, QtYabause::translate( "Choose the ST-V ROM folder (with stvbios.zip)" ) );
+	if ( dir.isEmpty() )
+		return;
+	QList<GameLibrary::Entry> found;
+	QApplication::setOverrideCursor( Qt::WaitCursor );
+	const int count = STVGetRomList( QFile::encodeName( dir ).constData(), 0 );
+	for ( int i = 0; i < count; i++ )
+	{
+		GameLibrary::Entry e;
+		e.serial = QString::fromLatin1( getSTVRomset( i ) );
+		e.title = QString::fromLatin1( getSTVGameName( i ) );
+		e.path = "stv:" + e.serial;
+		e.dir = dir;
+		found << e;
+	}
+	/* the list of the core is shared: give it back the configured folder */
+	const QString configured = vs->value( "Cartridge/Path" ).toString();
+	if ( !configured.isEmpty() && QFileInfo( configured ).isDir() )
+		STVGetRomList( QFile::encodeName( configured ).constData(), 0 );
+	QApplication::restoreOverrideCursor();
+	const int added = GameLibrary::addScanned( found );
+	fill();
+	QMessageBox::information( this, windowTitle(), QtYabause::translate( "%1 ST-V games found, %2 added." ).arg( found.size() ).arg( added ) );
+}
+
 UIStateBrowser::UIStateBrowser( const QString& dir, const QString& serial, QWidget* parent )
-	: QDialog( parent ), mAction( None )
+	: QDialog( parent ), mAction( None ), mDir( dir ), mSerial( serial )
 {
 	setWindowTitle( QtYabause::translate( "Save states" ) );
-	resize( 1090, 460 );
+	resize( 1090, 660 );
 
-	mList = makeGrid( this, THUMB_SIZE, QSize( 208, 196 ) );
-	for ( int i = 0; i < 10; i++ )
-	{
-		const QString file = StateThumbs::slotFile( dir, serial, i );
-		const QFileInfo fi( file );
-		QPixmap p = StateThumbs::load( file );
-		if ( p.isNull() )
-			p = drawnCase( THUMB_SIZE, QString::number( i ), fi.exists() ? QtYabause::translate( "No thumbnail" ) : QtYabause::translate( "Empty" ) );
-		else
-			p = fitted( p, THUMB_SIZE );
-		QString text = QtYabause::translate( "Slot %1" ).arg( i );
-		if ( fi.exists() )
-			text += "\n" + fi.lastModified().toString( Qt::SystemLocaleShortDate );
-		QListWidgetItem* it = new QListWidgetItem( QIcon( p ), text, mList );
-		it->setData( Qt::UserRole, fi.exists() );
-		it->setTextAlignment( Qt::AlignHCenter | Qt::AlignTop );
-	}
+	mList = makeGrid( this, THUMB_SIZE, QSize( 208, 214 ) );
 
+	mDelete = new QPushButton( QtYabause::translate( "Delete" ), this );
 	mLoad = new QPushButton( QtYabause::translate( "Load" ), this );
 	mSave = new QPushButton( QtYabause::translate( "Save" ), this );
 	QPushButton* close = new QPushButton( QtYabause::translate( "Close" ), this );
+	mDelete->setAutoDefault( false );
+	mSave->setAutoDefault( false );
+	close->setAutoDefault( false );
 	mLoad->setDefault( true );
 
 	QHBoxLayout* buttons = new QHBoxLayout;
+	buttons->addWidget( mDelete );
 	buttons->addStretch();
 	buttons->addWidget( mLoad );
 	buttons->addWidget( mSave );
@@ -367,31 +636,88 @@ UIStateBrowser::UIStateBrowser( const QString& dir, const QString& serial, QWidg
 	layout->addLayout( buttons );
 
 	connect( close, &QPushButton::clicked, this, &QDialog::reject );
+	connect( mDelete, &QPushButton::clicked, this, [this]{ deleteCurrent(); } );
+	connect( new QShortcut( QKeySequence::Delete, mList ), &QShortcut::activated, this, [this]{ deleteCurrent(); } );
 	connect( mLoad, &QPushButton::clicked, this, [this]{ choose( Load ); } );
 	connect( mSave, &QPushButton::clicked, this, [this]{ choose( Save ); } );
 	connect( mList, &QListWidget::itemActivated, this, [this]( QListWidgetItem* ){ choose( Load ); } );
 	connect( mList, &QListWidget::itemSelectionChanged, this, [this]{ updateButtons(); } );
 
-	mList->setCurrentRow( 0 );
+	fill( 0 );
+}
+
+/* Slots 0 to 9, then the auto save when there is one. */
+void UIStateBrowser::fill( int row )
+{
+	mList->clear();
+	for ( int i = 0; i <= 10; i++ )
+	{
+		const bool isAuto = i == 10;
+		const QString file = isAuto ? StateThumbs::autoFile( mDir, mSerial ) : StateThumbs::slotFile( mDir, mSerial, i );
+		const QFileInfo fi( file );
+		if ( isAuto && !fi.exists() )
+			continue;
+		QPixmap p = StateThumbs::load( file );
+		if ( p.isNull() )
+			p = drawnCase( THUMB_SIZE, isAuto ? QString( "A" ) : QString::number( i ), fi.exists() ? QtYabause::translate( "No thumbnail" ) : QtYabause::translate( "Empty" ) );
+		else
+			p = fitted( p, THUMB_SIZE );
+		QString text = isAuto ? QtYabause::translate( "Auto save" ) : QtYabause::translate( "Slot %1" ).arg( i );
+		if ( fi.exists() )
+			text += "\n" + QLocale().toString( fi.lastModified().date(), QLocale::ShortFormat )
+				+ "\n" + fi.lastModified().time().toString( "HH:mm:ss" );
+		QListWidgetItem* it = new QListWidgetItem( QIcon( p ), text, mList );
+		it->setData( Qt::UserRole, fi.exists() );
+		it->setData( Qt::UserRole + 1, isAuto ? -1 : i );
+		it->setData( Qt::UserRole + 2, file );
+		if ( fi.exists() )
+			it->setToolTip( QDir::toNativeSeparators( file ) );
+		it->setTextAlignment( Qt::AlignHCenter | Qt::AlignTop );
+	}
+	mList->setCurrentRow( qBound( 0, row, mList->count() - 1 ) );
 	updateButtons();
 }
 
 int UIStateBrowser::slot() const
 {
-	return mList->currentRow();
+	QListWidgetItem* it = mList->currentItem();
+	return it ? it->data( Qt::UserRole + 1 ).toInt() : 0;
+}
+
+QString UIStateBrowser::selectedFile() const
+{
+	QListWidgetItem* it = mList->currentItem();
+	return it ? it->data( Qt::UserRole + 2 ).toString() : QString();
 }
 
 void UIStateBrowser::updateButtons()
 {
 	QListWidgetItem* it = mList->currentItem();
-	mLoad->setEnabled( it && it->data( Qt::UserRole ).toBool() );
-	mSave->setEnabled( it != 0 );
+	const bool used = it && it->data( Qt::UserRole ).toBool();
+	mLoad->setEnabled( used );
+	mDelete->setEnabled( used );
+	mSave->setEnabled( it != 0 && slot() >= 0 );
+}
+
+void UIStateBrowser::deleteCurrent()
+{
+	QListWidgetItem* it = mList->currentItem();
+	if ( !it || !it->data( Qt::UserRole ).toBool() )
+		return;
+	const QString file = selectedFile();
+	if ( !CommonDialogs::question( QtYabause::translate( "Delete this save state?\n%1" ).arg( QFileInfo( file ).fileName() ) ) )
+		return;
+	if ( !QFile::remove( file ) )
+		CommonDialogs::error( QtYabause::translate( "Couldn't delete %1" ).arg( QDir::toNativeSeparators( file ) ) );
+	else
+		QFile::remove( StateThumbs::thumbFile( file ) );
+	fill( mList->currentRow() );
 }
 
 void UIStateBrowser::choose( Action a )
 {
 	QListWidgetItem* it = mList->currentItem();
-	if ( !it || ( a == Load && !it->data( Qt::UserRole ).toBool() ) )
+	if ( !it || ( a == Load && !it->data( Qt::UserRole ).toBool() ) || ( a == Save && slot() < 0 ) )
 		return;
 	if ( a == Save && it->data( Qt::UserRole ).toBool() &&
 		!CommonDialogs::question( QtYabause::translate( "Overwrite the state of slot %1?" ).arg( slot() ) ) )

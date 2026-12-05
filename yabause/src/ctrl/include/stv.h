@@ -12,6 +12,8 @@ int STVGetSingle(const char *pathfile, const char *biospath, char** romset);
 int STVSingleInit(const char *gamepath, const char *biospath, const char *eepromdir, int stv_favorite_region);
 int STVInit(const char* romset, const char *path, const char *eepromdir, int stv_favorite_region);
 int STVDeInit();
+/* romset of the ST-V game loaded, empty string if none */
+const char* STVGetLoadedRomset(void);
 /* Sport Fishing 2 (sfish2, sfish2j): a ST-V board with the CD-UNIT (Saturn CD block
    on the A-bus CS2). STVRomsetHasCdUnit() tells it from the romset name alone
    (usable before the game is loaded), STVHasCdUnit() for the game loaded. */

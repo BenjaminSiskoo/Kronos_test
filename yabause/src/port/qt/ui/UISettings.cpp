@@ -916,27 +916,9 @@ void UISettings::loadSettings()
 	}
 
 	leSaveStates->setText( s->value( "General/SaveStates", getDataDirPath() ).toString() );
-	//screenshots
-	{
-		auto const defaultScreenshotsPath = QtYabause::DefaultPaths::Screenshots();
-		leScreenshots->setText(s->value(QtYabause::SettingKeys::ScreenshotsDirectory, defaultScreenshotsPath).toString());
-		auto screenshotsDirectory = QDir(leScreenshots->text());
-		auto checkAndCreateDirectory = [&screenshotsDirectory]{
-			if(!screenshotsDirectory.exists())
-			{
-				return screenshotsDirectory.mkdir(screenshotsDirectory.path());
-			}
-			return true;
-		};
-		if (!checkAndCreateDirectory())
-		{
-			//when there is an invalid entry to the setting fall back to the default directory
-			leScreenshots->setText(defaultScreenshotsPath);
-			screenshotsDirectory = QDir(leScreenshots->text());
-			checkAndCreateDirectory(); //we could show an message box if this fails (no write access to our folder) but if so we have plenty of problems and i do not want to spam the user with the message that screenshots folder cant be created. it would be misleading in with the overall problem to not having write access in general
-		}
-		cbScreenshotImageFormat->setCurrentIndex(cbScreenshotImageFormat->findData(s->value(QtYabause::SettingKeys::ScreenshotsFormat, cbScreenshotImageFormat->itemData(0))));
-	}
+	//screenshots: the folder is created when a picture is taken, not here
+	leScreenshots->setText(s->value(QtYabause::SettingKeys::ScreenshotsDirectory, QtYabause::DefaultPaths::Screenshots()).toString());
+	cbScreenshotImageFormat->setCurrentIndex(cbScreenshotImageFormat->findData(s->value(QtYabause::SettingKeys::ScreenshotsFormat, cbScreenshotImageFormat->itemData(0))));
 	cbSysLanguageID->setCurrentIndex( cbSysLanguageID->findData( s->value( "General/SystemLanguageID", mSysLanguageID.at( 0 ).id ).toString() ) );
 	{
 		int idx = cbConsoleRegion->findData( s->value( "General/ConsoleRegion", mConsoleRegions.at( 0 ).id ).toString() );

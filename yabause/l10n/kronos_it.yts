@@ -1,3 +1,92 @@
+%1 / %2 transparent pixels|%1 / %2 pixel trasparenti
+%1 ST-V games found, %2 added.|%1 giochi ST-V trovati, %2 aggiunti.
+%1 disc images found, %2 added.|%1 immagini disco trovate, %2 aggiunte.
+%1 x %2 px|%1 x %2 px
+%1 x %2 px (system clipping)|%1 x %2 px (clipping di sistema)
+&Recent games|Giochi &recenti
+&Undo last state load|&Annulla l'ultimo caricamento di stato
+(after the 2nd end code of the line)|(dopo il 2º codice di fine della riga)
+(boost)|(amplificato)
+(empty)|(vuoto)
+(end code)|(codice di fine)
+(file missing)|(file mancante)
+(transparent code)|(codice trasparente)
+A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|Un volume cambiato dalla barra degli strumenti o con una scorciatoia durante un gioco vale solo per quel gioco.
+Approximation: no color calculation, mesh or user clipping|Approssimazione: senza calcolo colore, mesh o clipping utente
+Arrows: ±1   PgUp/PgDn: ±10|Frecce: ±1   PagSu/PagGiù: ±10
+Auto save|Salvataggio automatico
+Auto save on &exit, offer to resume|Salva automaticamente all'&uscita e proponi di riprendere
+CD audio level|Livello audio CD
+Can't create the screenshots folder: %1|Impossibile creare la cartella delle schermate: %1
+Choose a cover image|Scegli un'immagine di copertina
+Choose a folder of disc images|Scegli una cartella di immagini disco
+Choose cover...|Scegli copertina...
+Choose the ST-V ROM folder (with stvbios.zip)|Scegli la cartella delle ROM ST-V (con stvbios.zip)
+Clear list|Svuota elenco
+Clear the whole game library? No file is deleted.|Svuotare tutta la libreria dei giochi? Nessun file viene eliminato.
+Command #%1 at 0x%2: %3|Comando #%1 a 0x%2: %3
+Couldn't delete %1|Impossibile eliminare %1
+Couldn't undo the state load|Impossibile annullare il caricamento
+Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+rotella per lo zoom, clic su uno sprite per selezionarne il comando
+Decibel volume curve|Curva del volume in decibel
+Delete this save state?\n%1|Eliminare questo salvataggio?\n%1
+Empty|Vuoto
+File not found: %1|File non trovato: %1
+Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Regolazione più fine a basso volume (0,5 dB per passo sotto il 100 %). Disattivata: lineare.
+Frame Preview...|Anteprima fotogramma...
+Fully transparent texture (every pixel is a transparent or end code)|Texture completamente trasparente (ogni pixel è un codice trasparente o di fine)
+Game &library...|&Libreria dei giochi...
+Game library|Libreria dei giochi
+Global level. Above 100 % the sound is amplified, with a soft clipper.|Livello generale. Oltre il 100 % il suono viene amplificato, con un clipping morbido.
+Images (*.png *.jpg *.jpeg *.bmp)|Immagini (*.png *.jpg *.jpeg *.bmp)
+Last played|Giocati di recente
+Load|Carica
+Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|Abbassa le tracce audio CD prima che il chip sonoro le misceli. Non è un comportamento hardware: lascia 100 % per il bilanciamento originale.
+Mute during fast forward|Muto durante l'avanzamento veloce
+Mute sound|Disattiva audio
+Mute when the window is in the background|Muto quando la finestra è in secondo piano
+Muted|Muto
+No thumbnail|Nessuna miniatura
+Nothing to draw|Niente da disegnare
+Open|Apri
+Overwrite the state of slot %1?|Sovrascrivere lo stato dello slot %1?
+Pause when in the &background|Pausa in &secondo piano
+Product number|Codice prodotto
+Raw code = 0x%1|Codice grezzo = 0x%1
+Remember the volume of each game|Ricorda il volume di ogni gioco
+Remove all missing games|Rimuovi tutti i giochi mancanti
+Remove from list|Rimuovi dall'elenco
+Rendering|Rendering
+Resume where you left off? (auto save of %1)|Riprendere da dove eri rimasto? (salvataggio automatico del %1)
+START 1|START 1
+START 2|START 2
+Save|Salva
+Save state &browser...|&Gestione salvataggi di stato...
+Save states|Salvataggi di stato
+Scan a ST-V folder...|Scansiona una cartella ST-V...
+Scan a disc folder...|Scansiona una cartella di dischi...
+Scanning...|Scansione in corso...
+Screenshot saved: %1|Schermata salvata: %1
+Search (title or product number)|Cerca (titolo o codice prodotto)
+Show every command of the list assembled at its screen position; click a sprite to select its command|Mostra tutti i comandi della lista composti nella loro posizione a schermo; clic su uno sprite per selezionarne il comando
+Silence|Silenzio
+Sound muted|Audio disattivato
+Sound on|Audio attivato
+Source: VRAM captured at draw start|Origine: VRAM catturata all'inizio del disegno
+Source: live VRAM (Next frame captures the drawn list)|Origine: VRAM attuale (Fotogramma successivo cattura la lista disegnata)
+Start 1|Start 1
+Start 2|Start 2
+Start a game first.|Avvia prima un gioco.
+State load undone|Caricamento annullato
+TEST|TEST
+TRACKBALL|TRACKBALL
+Title|Titolo
+Turbo|Turbo
+VDP1 Frame Preview|Anteprima fotogramma VDP1
+Volume +1|Volume +1
+Volume -1|Volume -1
+Volume down|Abbassa volume
+Volume up|Alza volume
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK apre il debugger. Ignora riprende l'emulazione e i registri vanno persi.
   Offset (hex):|  Offset (hex):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - elenco pieno, i campioni successivi non sono elencati
@@ -146,7 +235,7 @@ Byte Write|Scrittura byte
 Byte Write : %1 %2|Scrittura byte: %1 %2
 CD Images (*.iso *.ISO *.cue *.CUE *.bin *.BIN *.mds *.MDS *.ccd *.CCD *.zip *.ZIP *.chd *.CHD)|Immagini CD (*.iso *.ISO *.cue *.CUE *.bin *.BIN *.mds *.MDS *.ccd *.CCD *.zip *.ZIP *.chd *.CHD)
 CD Images (*.iso *.cue *.bin *.mds *.ccd *.zip)|Immagini CD (*.iso *.cue *.bin *.mds *.ccd *.zip)
-CD Images (*.iso *.cue *.bin *.mds *.ccd)|
+CD Images (*.iso *.cue *.bin *.mds *.ccd)|Immagini CD (*.iso *.cue *.bin *.mds *.ccd)
 CD-ROM|CD-ROM
 COFF Program Files (*.cof *.coff)|Programmi COFF (*.cof *.coff)
 CPU Tesselation|Tassellazione della CPU
@@ -469,7 +558,7 @@ Multiply-and-Accumulate register, low 32 bits.\nAlso used as an ordinary 32-bit 
 Musashi Interface|Interfaccia Musashi
 Mute individual sounds|Silenzia singoli suoni
 Mute/UnMute Sound|Attiva/disattiva audio
-NBG0|
+NBG0|NBG0
 NBG0 Info|Info NBG0
 NBG0/RBG1 Info|Info NBG0/RBG1
 NBG1|NBG1
@@ -605,7 +694,7 @@ Ron|Ron
 Run until the current function returns (Shift+F11)|Esegui finché la funzione corrente non ritorna (Maiusc+F11)
 S&CSP|S&CSP
 S&ave State|S&alva stato
-SCSP|
+SCSP|SCSP
 SCSP Channels|Canali SCSP
 SCSP-&DSP|SCSP-&DSP
 SCU-&DSP|SCU-&DSP
@@ -762,7 +851,7 @@ Stick Down|Stick giù
 Stick Left|Stick sinistra
 Stick Right|Stick destra
 Stick Up|Stick su
-Stick left button: same as A|
+Stick left button: same as A|Pulsante sinistro dello stick: come A
 Stick left button: same as A \nStick right button: same as B \nStick trigger: same as C|Pulsante sinistro dello stick: come A \nPulsante destro dello stick: come B \nGrilletto dello stick: come C
 Stop|Stop
 Stop Slot|Ferma slot
@@ -825,7 +914,7 @@ Use Vdp1 Cache|Usa cache VDP1
 User Interface Translation|Traduzione dell'interfaccia
 VDP&1|VDP&1
 VDP&2|VDP&2
-VDP1|
+VDP1|VDP1
 VDP1 Command Info|Info comando VDP1
 VDP1 Command List|Elenco comandi VDP1
 VDP1 Registers|Registri VDP1

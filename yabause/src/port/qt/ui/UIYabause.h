@@ -24,6 +24,7 @@
 #include "ui_UIYabause.h"
 #include "../YabauseThread.h"
 #include "UICheatSearch.h"
+#include "UIGameLibrary.h"
 #include <QTimer>
 
 class YabauseGL;
@@ -130,6 +131,20 @@ private:
 	void takeScreenshot(void);
 	void saveSlot(int a);
 	void loadSlot(int a);
+	bool loadStateFile( const QString& file );
+	void forgetUndoState();
+	void undoLoad();
+	void autoSave();
+	void offerResume();
+	QString stateId() const;
+	void openLibraryEntry( const GameLibrary::Entry& e );
+	void backgroundPause( Qt::ApplicationState state );
+	// state of the machine before the last state load
+	QByteArray mUndoState;
+	QAction* aUndoLoad = nullptr;
+	bool mPausedByFocus = false;
+	bool mRunAfterLoad = false;  // game chosen in the library: start it
+	bool mRanSinceLoad = false;  // something to auto save
 	void saveSlotAs();
 	void loadSlotAs();
 	// Films d'entrees (movie.c)
@@ -189,13 +204,12 @@ protected:
 	void screenshotMessage( const QString& file );
 	QString statesDir() const;
 	void stepVolume( int delta );
-	void soundOsd( const QString& text );
+	void soundOsd( const char* key, const QString& value = QString() );
 	QString soundGameId() const;
 	int soundVolume() const;
 public:
 	static QString soundVolumeText( int volume, bool decibels );
 protected:
-	QAction* aYatterSound; // case a cocher : volume + horloge MIDI de compatibilite (ST-V Yatterman Plus)
 	QAction* aSkipFmv; // F8 : passer la scene de dessin anime en cours (ST-V Yatterman Plus)
 	QAction* aTasSkipLag;
 	QAction* aTasFastForward;
@@ -258,7 +272,6 @@ public slots:
 	// Outils de TAS
 	void tasFrameAdvance();
 	void skipFmvTriggered();
-	void yatterSoundToggled( bool toggled );
 	void rewindTriggered();
 	void rewindEnableToggled( bool toggled );
 	void rewindStepPaused();

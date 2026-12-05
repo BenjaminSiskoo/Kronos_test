@@ -29,8 +29,8 @@
      <rect>
       <x>10</x>
       <y>10</y>
-      <width>320</width>
-      <height>112</height>
+      <width>340</width>
+      <height>120</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -42,7 +42,7 @@
       QToolButton#cbSound { background: #2c303a; border: none; border-radius: 16px; min-width: 32px; min-height: 32px; }
       QToolButton#cbSound:hover, QToolButton#bVolumeDown:hover, QToolButton#bVolumeUp:hover { background: #3d4352; }
       QToolButton#cbSound:!checked { background: #6b2d35; }
-      QToolButton#bVolumeDown, QToolButton#bVolumeUp { color: #e8eaf0; background: #2c303a; border: none; border-radius: 13px; min-width: 26px; min-height: 26px; font-size: 11px; }
+      QToolButton#bVolumeDown, QToolButton#bVolumeUp { color: #e8eaf0; background: #2c303a; border: none; border-radius: 17px; min-width: 34px; min-height: 34px; }
       QToolButton#bVolumeDown:pressed, QToolButton#bVolumeUp:pressed { background: #4c9aff; }</string>
      </property>
      <property name="frameShape">
@@ -141,7 +141,7 @@
             <enum>Qt::NoFocus</enum>
            </property>
            <property name="text">
-            <string>&#9664;</string>
+            <string/>
            </property>
            <property name="autoRepeat">
             <bool>true</bool>
@@ -185,7 +185,7 @@
             <enum>Qt::NoFocus</enum>
            </property>
            <property name="text">
-            <string>&#9654;</string>
+            <string/>
            </property>
            <property name="autoRepeat">
             <bool>true</bool>

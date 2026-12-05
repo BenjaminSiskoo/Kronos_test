@@ -470,6 +470,9 @@ extern "C" {
 
   int YabSaveState(const char *filename);
   int YabLoadState(const char *filename);
+  /* name used by the save state slots: product number of the disc, or the
+     romset of a ST-V game (no disc). NULL if nothing is initialised. */
+  const char * YabStateId(void);
   int YabSaveStateSlot(const char *dirpath, u8 slot);
   int YabLoadStateSlot(const char *dirpath, u8 slot);
   int YabSaveStateStream(void ** stream);

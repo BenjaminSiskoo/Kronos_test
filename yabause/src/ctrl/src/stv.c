@@ -3715,6 +3715,17 @@ static void STVBackupRamInit(const char *eepromdir, const char *romset) {
 #endif
 }
 
+/* Kept for the names of the save states: a ST-V board has no product number. */
+static char loaded_romset[64] = "";
+
+static void setLoadedRomset(const char *romset) {
+  snprintf(loaded_romset, sizeof(loaded_romset), "%s", romset);
+}
+
+const char* STVGetLoadedRomset(void) {
+  return loaded_romset;
+}
+
 int STVSingleInit(const char *gamepath, const char *biospath, const char *eepromdir, int favorite_region) {
   int nbGame = 0;
   char *romset = NULL;
@@ -3738,6 +3749,7 @@ int STVSingleInit(const char *gamepath, const char *biospath, const char *eeprom
     STVBackupRamInit(eepromdir, romset);
     PClubSetOutputDir(eepromdir); /* Print Club prints: next to the .nv */
     PerStvPrinterSetOutputDir(eepromdir); /* Stress Busters printer stream */
+    setLoadedRomset(romset);
     free(romset);
     yabsys.isSTV = 1;
     return 0;
@@ -3768,6 +3780,7 @@ int STVInit(const char* romset, const char *path, const char *eepromdir, int fav
     STVBackupRamInit(eepromdir, romset);
     PClubSetOutputDir(eepromdir); /* Print Club prints: next to the .nv */
     PerStvPrinterSetOutputDir(eepromdir); /* Stress Busters printer stream */
+    setLoadedRomset(romset);
     yabsys.isSTV = 1;
     LOGSTV("Load is ok\n");
     return 0;

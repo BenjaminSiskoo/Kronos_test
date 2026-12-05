@@ -1,3 +1,82 @@
+%1 / %2 transparent pixels|透明ピクセル %1 / %2
+%1 ST-V games found, %2 added.|ST-Vゲームを%1本検出、%2本追加しました。
+%1 disc images found, %2 added.|ディスクイメージを%1件検出、%2件追加しました。
+%1 x %2 px|%1 x %2 px
+%1 x %2 px (system clipping)|%1 x %2 px (システムクリッピング)
+&Recent games|最近のゲーム(&R)
+&Undo last state load|直前のステートロードを元に戻す(&U)
+(after the 2nd end code of the line)|(ラインの2つ目のエンドコード以降)
+(boost)|(増幅)
+(empty)|(なし)
+(end code)|(エンドコード)
+(file missing)|(ファイルがありません)
+(transparent code)|(透明コード)
+A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|ゲーム中にツールバーやショートカットで変更した音量は、そのゲームにのみ保存されます。
+Approximation: no color calculation, mesh or user clipping|近似表示: 色演算、メッシュ、ユーザークリッピングは未反映
+Arrows: ±1   PgUp/PgDn: ±10|矢印: ±1   PgUp/PgDn: ±10
+Auto save|オートセーブ
+Auto save on &exit, offer to resume|終了時にオートセーブし、再開を確認する(&E)
+CD audio level|CD音声レベル
+Can't create the screenshots folder: %1|スクリーンショット用フォルダーを作成できません: %1
+Choose a cover image|カバー画像を選択
+Choose a folder of disc images|ディスクイメージのフォルダーを選択
+Choose cover...|カバーを選択...
+Choose the ST-V ROM folder (with stvbios.zip)|ST-V ROMフォルダーを選択(stvbios.zipを含む)
+Clear list|一覧を消去
+Clear the whole game library? No file is deleted.|ゲームライブラリをすべて消去しますか？ファイルは削除されません。
+Command #%1 at 0x%2: %3|コマンド #%1 (0x%2): %3
+Couldn't delete %1|%1を削除できません
+Couldn't undo the state load|ロードを元に戻せませんでした
+Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+ホイールで拡大縮小、スプライトのクリックでコマンドを選択
+Decibel volume curve|デシベル音量カーブ
+Delete this save state?\n%1|このステートを削除しますか？\n%1
+Empty|空き
+File not found: %1|ファイルが見つかりません: %1
+Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|小音量でより細かく調整します(100 %未満は1段階0.5 dB)。オフ: リニア。
+Frame Preview...|フレームプレビュー...
+Fully transparent texture (every pixel is a transparent or end code)|完全に透明なテクスチャ(全ピクセルが透明コードまたはエンドコード)
+Game &library...|ゲームライブラリ(&L)...
+Game library|ゲームライブラリ
+Global level. Above 100 % the sound is amplified, with a soft clipper.|全体の音量。100 %を超えるとソフトクリップ付きで増幅します。
+Images (*.png *.jpg *.jpeg *.bmp)|画像 (*.png *.jpg *.jpeg *.bmp)
+Last played|最近プレイした順
+Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|サウンドチップでミックスする前にCD音声を下げます。実機の動作ではありません。元のバランスは100 %です。
+Mute during fast forward|早送り中はミュート
+Mute sound|ミュート
+Mute when the window is in the background|ウィンドウが背面のときはミュート
+Muted|ミュート中
+No thumbnail|サムネイルなし
+Nothing to draw|描画するものがありません
+Open|開く
+Overwrite the state of slot %1?|スロット%1のステートを上書きしますか？
+Pause when in the &background|背面にあるときは一時停止(&B)
+Product number|製品番号
+Raw code = 0x%1|生コード = 0x%1
+Remember the volume of each game|ゲームごとの音量を記憶する
+Remove all missing games|見つからないゲームをすべて削除
+Remove from list|一覧から削除
+Resume where you left off? (auto save of %1)|前回の続きから再開しますか？(%1のオートセーブ)
+Save state &browser...|ステート管理(&B)...
+Save states|ステートセーブ
+Scan a ST-V folder...|ST-Vフォルダーをスキャン...
+Scan a disc folder...|ディスクフォルダーをスキャン...
+Scanning...|スキャン中...
+Screenshot saved: %1|スクリーンショットを保存しました: %1
+Search (title or product number)|検索(タイトルまたは製品番号)
+Show every command of the list assembled at its screen position; click a sprite to select its command|リストの全コマンドを画面位置に合成して表示します。スプライトをクリックするとコマンドを選択します
+Silence|無音
+Sound muted|ミュートしました
+Sound on|サウンドオン
+Source: VRAM captured at draw start|ソース: 描画開始時に取得したVRAM
+Source: live VRAM (Next frame captures the drawn list)|ソース: 現在のVRAM(「次のフレーム」で描画リストを取得)
+Start a game first.|先にゲームを起動してください。
+State load undone|ロードを元に戻しました
+Title|タイトル
+VDP1 Frame Preview|VDP1フレームプレビュー
+Volume +1|音量 +1
+Volume -1|音量 -1
+Volume down|音量を下げる
+Volume up|音量を上げる
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK でデバッガーを開きます。無視するとエミュレーションを再開し、レジスタの内容は失われます。
   Offset (hex):|  オフセット (16進):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - リストが一杯のため、以降のサンプルは表示されません

@@ -28,7 +28,10 @@ void CommonDialogs::warning( const QString& m, const QString& c )
 bool CommonDialogs::error( const QString& m, const QString& c )
 { return QMessageBox::question( QApplication::activeWindow(), QtYabause::translate( c ), m, QMessageBox::Ok | QMessageBox::Abort, QMessageBox::Ok ) == QMessageBox::Ok; }
 
-bool CommonDialogs::information( const QString& m, const QString& c )
+void CommonDialogs::information( const QString& m, const QString& c )
+{ QMessageBox::information( QApplication::activeWindow(), QtYabause::translate( c ), m ); }
+
+bool CommonDialogs::okOrIgnore( const QString& m, const QString& c )
 { return QMessageBox::question( QApplication::activeWindow(), QtYabause::translate( c ), m, QMessageBox::Ok | QMessageBox::Ignore, QMessageBox::Ok ) == QMessageBox::Ok; }
 
 

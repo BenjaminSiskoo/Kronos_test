@@ -1,3 +1,82 @@
+%1 / %2 transparent pixels|透明像素 %1 / %2
+%1 ST-V games found, %2 added.|找到 %1 個 ST-V 遊戲，新增 %2 個。
+%1 disc images found, %2 added.|找到 %1 個光碟映像，新增 %2 個。
+%1 x %2 px|%1 x %2 像素
+%1 x %2 px (system clipping)|%1 x %2 像素(系統裁切)
+&Recent games|最近的遊戲(&R)
+&Undo last state load|復原上次讀取即時存檔(&U)
+(after the 2nd end code of the line)|(本行第 2 個結束碼之後)
+(boost)|(增益)
+(empty)|(空)
+(end code)|(結束碼)
+(file missing)|(檔案遺失)
+(transparent code)|(透明碼)
+A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|遊戲執行時透過工具列或快速鍵變更的音量只為該遊戲儲存。
+Approximation: no color calculation, mesh or user clipping|近似顯示: 無色彩運算、網格或使用者裁切
+Arrows: ±1   PgUp/PgDn: ±10|方向鍵: ±1   PgUp/PgDn: ±10
+Auto save|自動存檔
+Auto save on &exit, offer to resume|結束時自動存檔並詢問是否繼續(&E)
+CD audio level|CD 音訊音量
+Can't create the screenshots folder: %1|無法建立螢幕擷圖資料夾: %1
+Choose a cover image|選擇封面圖片
+Choose a folder of disc images|選擇光碟映像資料夾
+Choose cover...|選擇封面...
+Choose the ST-V ROM folder (with stvbios.zip)|選擇 ST-V ROM 資料夾(含 stvbios.zip)
+Clear list|清除清單
+Clear the whole game library? No file is deleted.|清除整個遊戲庫？不會刪除任何檔案。
+Command #%1 at 0x%2: %3|命令 #%1 位於 0x%2: %3
+Couldn't delete %1|無法刪除 %1
+Couldn't undo the state load|無法復原讀取
+Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+滾輪縮放，點選精靈選取其命令
+Decibel volume curve|分貝音量曲線
+Delete this save state?\n%1|刪除此即時存檔？\n%1
+Empty|空
+File not found: %1|找不到檔案: %1
+Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|低音量時調整更精細(100 % 以下每階 0.5 dB)。關閉: 線性。
+Frame Preview...|影格預覽...
+Fully transparent texture (every pixel is a transparent or end code)|完全透明的材質(所有像素均為透明碼或結束碼)
+Game &library...|遊戲庫(&L)...
+Game library|遊戲庫
+Global level. Above 100 % the sound is amplified, with a soft clipper.|整體音量。超過 100 % 時放大聲音並進行軟削波。
+Images (*.png *.jpg *.jpeg *.bmp)|圖片 (*.png *.jpg *.jpeg *.bmp)
+Last played|最近遊玩
+Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|在音源晶片混音前降低 CD 音軌音量。並非硬體行為: 保持 100 % 即原始平衡。
+Mute during fast forward|快轉時靜音
+Mute sound|靜音
+Mute when the window is in the background|視窗在背景時靜音
+Muted|已靜音
+No thumbnail|無縮圖
+Nothing to draw|沒有可繪製的內容
+Open|開啟
+Overwrite the state of slot %1?|覆寫插槽 %1 的即時存檔？
+Pause when in the &background|在背景時暫停(&B)
+Product number|產品編號
+Raw code = 0x%1|原始代碼 = 0x%1
+Remember the volume of each game|記住每個遊戲的音量
+Remove all missing games|移除所有遺失的遊戲
+Remove from list|從清單移除
+Resume where you left off? (auto save of %1)|從上次的地方繼續？(%1 的自動存檔)
+Save state &browser...|即時存檔管理員(&B)...
+Save states|即時存檔
+Scan a ST-V folder...|掃描 ST-V 資料夾...
+Scan a disc folder...|掃描光碟資料夾...
+Scanning...|掃描中...
+Screenshot saved: %1|螢幕擷圖已儲存: %1
+Search (title or product number)|搜尋(標題或產品編號)
+Show every command of the list assembled at its screen position; click a sprite to select its command|依畫面位置組合顯示清單中的所有命令；點選精靈可選取其命令
+Silence|無聲
+Sound muted|聲音已靜音
+Sound on|聲音已開啟
+Source: VRAM captured at draw start|來源: 繪製開始時擷取的 VRAM
+Source: live VRAM (Next frame captures the drawn list)|來源: 即時 VRAM(「下一影格」擷取繪製清單)
+Start a game first.|請先啟動遊戲。
+State load undone|已復原讀取
+Title|標題
+VDP1 Frame Preview|VDP1 影格預覽
+Volume +1|音量 +1
+Volume -1|音量 -1
+Volume down|降低音量
+Volume up|提高音量
 \n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\n點選「確定」開啟除錯器。點選「忽略」繼續模擬，暫存器內容將丟失。
   Offset (hex):|  偏移 (十六進位制):
 %1 / %2 - list full, later samples are not listed|%1 / %2 - 列表已滿，後續取樣不再列出
