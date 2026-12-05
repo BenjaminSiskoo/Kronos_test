@@ -1,7 +1,7 @@
 #ifndef __HQ4x_INCLUDE_H__
 #define __HQ4x_INCLUDE_H__
 static const GLchar Yglprg_blit_hq4x_v[] =
-"#version 310 es \n"
+SHADER_VERSION
 " layout (location = 0) in vec2 VertexCoord; \n"
 " layout (location = 1) in vec2 TexCoord; \n"
 " uniform vec2 DrawingSize;\n"
@@ -32,7 +32,7 @@ static const GLchar Yglprg_blit_hq4x_v[] =
 " }\n";
 
 static const GLchar Yglprg_blit_hq4x_f[] =
-"#version 310 es \n"
+SHADER_VERSION
 "#ifdef GL_ES\n"
 "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"
 "precision highp float;\n"

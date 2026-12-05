@@ -1,7 +1,7 @@
 #ifndef __SHARPEN_INCLUDE_H__
 #define __SHARPEN_INCLUDE_H__
 static const GLchar Yglprg_blit_sharpen_v[] =
-"#version 310 es \n"
+SHADER_VERSION
 " layout (location = 0) in vec2 VertexCoord;\n"
 " layout (location = 1) in vec2 TexCoord;\n"
 "out vec2 vTexCoord;\n"
@@ -13,7 +13,7 @@ static const GLchar Yglprg_blit_sharpen_v[] =
 "}\n";
 
 static const GLchar Yglprg_blit_sharpen_f[] =
-"#version 310 es \n"
+SHADER_VERSION
 "\n"
 "#ifdef GL_ES\n"
 "#ifdef GL_FRAGMENT_PRECISION_HIGH\n"

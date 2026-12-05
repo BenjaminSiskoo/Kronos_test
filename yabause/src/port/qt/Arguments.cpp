@@ -310,12 +310,12 @@ const Choice filters[] = {
 	{ "deinterlace-adaptive", 3, false }, { "deinterlace-debug", 4, false }, { "deinterlace-bob", 5, false },
 	{ "deinterlace-smooth-bob", 14, false }, { "deinterlace-blend", 13, false }, { "deinterlace-adaptive-field", 15, false },
 	{ "scanline", 6, false }, { "lanczos3", 7, false }, { "sharp-bilinear", 8, false },
-	{ "fxaa", 9, false }, { "crt", 10, false }, { "toon", 12, false }, { "user-shader", 16, false },
+	{ "fxaa", 9, false }, { "crt", 10, false }, { "crt-cgwg", 11, false }, { "toon", 12, false }, { "user-shader", 16, false },
 	{ NULL, 0, false } };
 
 const Choice upscalers[] = {
 	{ "none", 0, false }, { "hq4x", 1, false }, { "4xbrz", 2, false }, { "6xbrz", 3, false },
-	{ "sharpen", 4, false }, { "fsr", 5, false }, { "scale3x", 6, false }, { "scale4x", 7, false },
+	{ "sharpen", 4, false }, { "fsr", 5, false }, { "scale3x", 6, false }, { "scale4x", 7, false }, { "5xbr-crt", 8, false },
 	{ NULL, 0, false } };
 
 const Choice wireframes[] = {

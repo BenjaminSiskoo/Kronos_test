@@ -1,7 +1,7 @@
 #ifndef __4xBRZ_INCLUDE_H__
 #define __4xBRZ_INCLUDE_H__
 static const GLchar Yglprg_blit_4xbrz_v[] =
-"#version 310 es \n"
+SHADER_VERSION
 " layout (location = 0) in vec2 VertexCoord;\n"
 " layout (location = 1) in vec2 TexCoord;\n"
 " uniform vec2 DrawingSize;\n"
@@ -42,7 +42,7 @@ static const GLchar Yglprg_blit_4xbrz_v[] =
 "}\n";
 
 static const GLchar Yglprg_blit_4xbrz_f[] =
-"#version 310 es \n"
+SHADER_VERSION
 
 "\n"
 "#ifdef GL_ES\n"

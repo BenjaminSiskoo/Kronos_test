@@ -25,7 +25,9 @@ static const GLchar Yglprg_blit_scanline_is_f[] =
 
 static const GLchar Yglprg_blit_scanline_interlace_is_f[] =
 "    float alpha = 1.0;\n"
-"    int coord = int(floor(srcLines*vTexCoord.y));\n"
+/* fieldMul/fieldBase: see fblit_head (half lines in single-density weave) */
+"    int row = int(vTexCoord.y*srcLines*float(max(scale,1)));\n"
+"    int coord = fieldLine(row);\n"
 "    if ((coord & 1) != field) alpha = 0.3;\n"
 "    fragColor = vec4(fragColor.xyz*alpha, 1.0);\n";
 

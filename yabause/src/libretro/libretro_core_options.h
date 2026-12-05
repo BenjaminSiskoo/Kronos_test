@@ -218,6 +218,7 @@ struct retro_core_option_definition option_defs_us[] = {
          { "8", "Sharp Bilinear" },
          { "9", "FXAA" },
          { "10", "CRT (Aperture Grille)" },
+         { "11", "CRT (cgwg)" },
          { "12", "Cell Shading (Toon)" },
          { NULL, NULL},
       },
@@ -226,7 +227,7 @@ struct retro_core_option_definition option_defs_us[] = {
    {
       "kronos_upscale_filter",
       "Upscale filter",
-      "Upscaler applied before the video filter, same list as the standalone version. The picture is drawn at the largest integer multiple of its size that fits the output.",
+      "Upscaler applied before the video filter, same list as the standalone version. HQ4x, xBRZ and Scale3x/4x work at the original Saturn resolution: the detail of a higher internal resolution is lost with them. The picture is drawn at the largest integer multiple of its size that fits the output.",
       {
          { "0", "None" },
          { "1", "HQ4x" },
@@ -236,6 +237,7 @@ struct retro_core_option_definition option_defs_us[] = {
          { "5", "FSR 1.0 (EASU + RCAS)" },
          { "6", "Scale3x" },
          { "7", "Scale4x" },
+         { "8", "5xBR + CRT" },
          { NULL, NULL},
       },
       "0"

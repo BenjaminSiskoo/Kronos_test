@@ -1963,6 +1963,8 @@ static int u_l = -1;
 static int u_d = -1;
 static int u_f = -1;
 static int u_s = -1;
+static int u_fm = -1;
+static int u_fb = -1;
 static int u_o = -1;
 static int u_sl = -1;
 static int u_sc = -1;
@@ -1992,13 +1994,42 @@ static const char fblit_head[] =
   "uniform float decim; \n"
   "uniform int field; \n"
   "uniform int scale; \n"
+  "uniform int fieldMul; \n"
+  "uniform int fieldBase; \n"
   "uniform vec2 outSize; \n"
   "uniform float srcLines; \n"
   "uniform float srcCols; \n"
   "uniform int rotated; \n"
   "in highp vec2 vTexCoord;     \n"
   "uniform sampler2D u_Src;     \n"
-  "out vec4 fragColor; \n";
+  "out vec4 fragColor; \n"
+  /* Lines of a field in the composed frame, same numbering as the compositor
+   * (fieldRow in common_glshader.c): row y belongs to line
+   * y*fieldMul/scale + fieldBase, current field when its parity is `field`.
+   * fieldMul=1, fieldBase=0: one line is `scale` rows. Single-density
+   * interlace at 2x or more (weave): fieldMul=2, fieldBase=1, the lines of a
+   * field are half Saturn lines (1 or 2 rows each at 3x). */
+  "int fieldLine(int y) { return (y*fieldMul)/max(scale,1) + fieldBase; } \n"
+  "int lineStart(int l) { return ((l - fieldBase)*max(scale,1) + fieldMul - 1)/fieldMul; } \n"
+  /* row of the line d lines away from the one of row y, at the same position
+   * inside the line; -1 when that line is outside the picture (h rows) */
+  "int lineRow(int y, int d, int h) { \n"
+  "  int l = fieldLine(y); \n"
+  "  int n = l + d; \n"
+  "  if (n < fieldBase) return -1; \n"
+  "  int first = lineStart(n); \n"
+  "  if (first >= h) return -1; \n"
+  "  return min(first + (y - lineStart(l)), min(lineStart(n + 1), h) - 1); \n"
+  "} \n"
+  /* lines above and below; a missing one (picture edge) is replaced by the
+   * other, so that nothing is ever read outside the picture */
+  "ivec2 lineNeighbours(int y, int h) { \n"
+  "  int a = lineRow(y, -1, h); \n"
+  "  int b = lineRow(y, 1, h); \n"
+  "  if (a < 0) a = (b < 0) ? y : b; \n"
+  "  if (b < 0) b = a; \n"
+  "  return ivec2(a, b); \n"
+  "} \n";
 
 static const char fblit_img[] =
   "void main()   \n"
@@ -2026,9 +2057,10 @@ static const char fblitnear_interlace_img[] =
     "{ \n"
     "    ivec2 coord = ivec2(vec2(textureSize(textureSampler,0))*TexCoord);\n"
     "    vec4 cur = texture( textureSampler, TexCoord ); \n"
-    "    if ((int(coord.y/scale)&0x1)==0x1) {\n"
-    "     vec4 val1 = texelFetch( textureSampler, ivec2(coord.x,coord.y-scale) , 0 ); \n"
-    "     vec4 val2 = texelFetch( textureSampler, ivec2(coord.x,coord.y+scale) , 0 ); \n"
+    "    if ((fieldLine(coord.y)&0x1) != field) {\n"
+    "     ivec2 nb = lineNeighbours(coord.y, textureSize(textureSampler,0).y); \n"
+    "     vec4 val1 = texelFetch( textureSampler, ivec2(coord.x,nb.x) , 0 ); \n"
+    "     vec4 val2 = texelFetch( textureSampler, ivec2(coord.x,nb.y) , 0 ); \n"
     "     vec4 interpol = mix( val1, val2,vec4(0.5)); \n"
     "     if (distance(val1, val2) > 0.5f) return interpol;\n"
     "     if (distance(cur, interpol) < 0.15f) return cur; else return interpol;\n"
@@ -2042,9 +2074,10 @@ static const char fblitnear_interlace_img[] =
       "{ \n"
       "    ivec2 coord = ivec2(vec2(textureSize(textureSampler,0))*TexCoord);\n"
       "    vec4 cur = texture( textureSampler, TexCoord ); \n"
-      "    if ((int(coord.y/scale)&0x1)==0x1) {\n"
-      "     vec4 val1 = texelFetch( textureSampler, ivec2(coord.x,coord.y-scale) , 0 ); \n"
-      "     vec4 val2 = texelFetch( textureSampler, ivec2(coord.x,coord.y+scale) , 0 ); \n"
+      "    if ((fieldLine(coord.y)&0x1) != field) {\n"
+      "     ivec2 nb = lineNeighbours(coord.y, textureSize(textureSampler,0).y); \n"
+      "     vec4 val1 = texelFetch( textureSampler, ivec2(coord.x,nb.x) , 0 ); \n"
+      "     vec4 val2 = texelFetch( textureSampler, ivec2(coord.x,nb.y) , 0 ); \n"
       "     vec4 interpol = mix( val1, val2,vec4(0.5)); \n"
       "     if (distance(val1, val2) > 0.5f) return vec4(0.0,1.0,0.0,1.0);\n"
       "     if (distance(cur, interpol) < 0.15f) return vec4(1.0,0.0,0.0,1.0); else return vec4(0.0,1.0,0.0,1.0);\n"
@@ -2057,7 +2090,12 @@ static const char fblitnear_interlace_img[] =
       "vec4 Filter( sampler2D textureSampler, vec2 TexCoord ) \n"
       "{ \n"
       "    ivec2 coord = ivec2(vec2(textureSize(textureSampler,0))*TexCoord);\n"
-      "    coord.y = (((coord.y/scale)&~0x1) + field)*scale;\n"
+      "    int h = textureSize(textureSampler,0).y;\n"
+      "    int l = fieldLine(coord.y);\n"
+      "    int t = (l & ~0x1) + field;\n"
+      "    if ((t < fieldBase) || (lineStart(t) >= h)) t += (t < l || t < fieldBase) ? 2 : -2;\n"
+      "    int r = lineRow(coord.y, t - l, h);\n"
+      "    if (r >= 0) coord.y = r;\n"
       "    return texelFetch( textureSampler, ivec2(coord.x,coord.y) , 0 ); \n"
       "} \n";
 
@@ -2074,12 +2112,10 @@ static const char fblitnear_interlace_img[] =
       "{ \n"
       "    ivec2 sz = textureSize(textureSampler,0);\n"
       "    ivec2 coord = min(ivec2(vec2(sz)*TexCoord), sz-ivec2(1));\n"
-      "    int s = max(scale,1);\n"
-      "    int ya = clamp(coord.y - s, 0, sz.y-1);\n"
-      "    int yb = clamp(coord.y + s, 0, sz.y-1);\n"
-      "    vec4 a = texelFetch( textureSampler, ivec2(coord.x,ya) , 0 ); \n"
+      "    ivec2 nb = lineNeighbours(coord.y, sz.y);\n"
+      "    vec4 a = texelFetch( textureSampler, ivec2(coord.x,nb.x) , 0 ); \n"
       "    vec4 c = texelFetch( textureSampler, ivec2(coord.x,coord.y) , 0 ); \n"
-      "    vec4 b = texelFetch( textureSampler, ivec2(coord.x,yb) , 0 ); \n"
+      "    vec4 b = texelFetch( textureSampler, ivec2(coord.x,nb.y) , 0 ); \n"
       "    return 0.25*a + 0.5*c + 0.25*b; \n"
       "} \n";
 
@@ -2091,17 +2127,11 @@ static const char fblitnear_interlace_img[] =
       "{ \n"
       "    ivec2 sz = textureSize(textureSampler,0);\n"
       "    ivec2 coord = min(ivec2(vec2(sz)*TexCoord), sz-ivec2(1));\n"
-      "    int s = max(scale,1);\n"
-      "    if (((coord.y/s)&0x1) == field)\n"
+      "    if ((fieldLine(coord.y)&0x1) == field)\n"
       "      return texelFetch( textureSampler, coord , 0 ); \n"
-      "    int ya = coord.y - s;\n"
-      "    int yb = coord.y + s;\n"
-      "    if (ya < 0) ya = yb;\n"
-      "    if (yb >= sz.y) yb = ya;\n"
-      "    ya = clamp(ya, 0, sz.y-1);\n"
-      "    yb = clamp(yb, 0, sz.y-1);\n"
-      "    vec4 a = texelFetch( textureSampler, ivec2(coord.x,ya) , 0 ); \n"
-      "    vec4 b = texelFetch( textureSampler, ivec2(coord.x,yb) , 0 ); \n"
+      "    ivec2 nb = lineNeighbours(coord.y, sz.y);\n"
+      "    vec4 a = texelFetch( textureSampler, ivec2(coord.x,nb.x) , 0 ); \n"
+      "    vec4 b = texelFetch( textureSampler, ivec2(coord.x,nb.y) , 0 ); \n"
       "    return mix(a, b, 0.5); \n"
       "} \n";
 
@@ -2117,14 +2147,11 @@ static const char fblitnear_interlace_img[] =
       "{ \n"
       "    ivec2 sz = textureSize(textureSampler,0);\n"
       "    ivec2 coord = min(ivec2(vec2(sz)*TexCoord), sz-ivec2(1));\n"
-      "    int s = max(scale,1);\n"
       "    vec4 cur = texelFetch( textureSampler, coord , 0 ); \n"
-      "    if (((coord.y/s)&0x1) == field) return cur;\n"
-      "    int ya = coord.y - s;\n"
-      "    int yb = coord.y + s;\n"
-      "    if ((ya < 0) || (yb >= sz.y)) return cur;\n"
-      "    vec4 a = texelFetch( textureSampler, ivec2(coord.x,ya) , 0 ); \n"
-      "    vec4 b = texelFetch( textureSampler, ivec2(coord.x,yb) , 0 ); \n"
+      "    if ((fieldLine(coord.y)&0x1) == field) return cur;\n"
+      "    ivec2 nb = lineNeighbours(coord.y, sz.y);\n"
+      "    vec4 a = texelFetch( textureSampler, ivec2(coord.x,nb.x) , 0 ); \n"
+      "    vec4 b = texelFetch( textureSampler, ivec2(coord.x,nb.y) , 0 ); \n"
       "    vec4 interpol = mix(a, b, 0.5); \n"
       "    float w = smoothstep(0.10, 0.20, distance(cur, interpol)); \n"
       "    w = max(w, smoothstep(0.40, 0.60, distance(a, b))); \n"
@@ -2142,6 +2169,15 @@ GLuint textureCoord_buf[2] = {0,0};
  * the number of rows of a line in the composed frame only). With an upscaler
  * the deinterlacer is therefore drawn first, at the size of the composed
  * frame, and the upscaler works on its progressive output. */
+/* Filters (bit = AAMODE) whose shader failed to build: shown as AA_NONE
+ * instead of being rebuilt, and failing, at every frame. */
+static u32 blit_failed = 0;
+
+static int Ygl_isWeave(void)
+{
+  return (_Ygl->interlace == SINGLE_INTERLACE) && (_Ygl->vdp1ratio >= 2.0f);
+}
+
 static GLuint deint_prg = 0;
 static int deint_mode = -1;
 static GLuint deint_fbo = 0;
@@ -2207,6 +2243,7 @@ static int Ygl_deintPass(int mode, const GLchar ** src, u32 srcTexture, int w, i
       YuiMsg("Deinterlacing pass: shader error\n");
       glDeleteProgram(deint_prg);
       deint_prg = 0;
+      blit_failed |= 1u << mode;
       return -1;
     }
     deint_mode = mode;
@@ -2240,6 +2277,8 @@ static int Ygl_deintPass(int mode, const GLchar ** src, u32 srcTexture, int w, i
   glUseProgram(deint_prg);
   glUniform1i(glGetUniformLocation(deint_prg, "field"), (Vdp2Regs->TVSTAT>>1)&0x1);
   glUniform1i(glGetUniformLocation(deint_prg, "scale"), _Ygl->vdp1ratio);
+  glUniform1i(glGetUniformLocation(deint_prg, "fieldMul"), Ygl_isWeave() ? 2 : 1);
+  glUniform1i(glGetUniformLocation(deint_prg, "fieldBase"), Ygl_isWeave() ? 1 : 0);
 
   glBindFramebuffer(GL_FRAMEBUFFER, deint_fbo);
   glViewport(0, 0, w, h);
@@ -2338,6 +2377,8 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
   /* No deinterlacing of a progressive picture */
   if ((_Ygl->interlace == NORMAL_INTERLACE) && Ygl_isDeinterlaceMode(aamode))
     aamode = AA_NONE;
+  if ((aamode < AA_USER_SHADER) && (blit_failed & (1u << aamode)))
+    aamode = AA_NONE;
 
   if (_Ygl->upmode != UP_NONE) {
     u32 upsrc = srcTexture;
@@ -2396,8 +2437,15 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
     /* External preset: draws all its passes itself. When it cannot (no preset
      * chosen, file unreadable, compile error) the plain picture is shown and
      * the reason is in the log. */
+    /* `scale` = rows per Saturn line of the picture the preset receives: it
+     * is no longer the VDP1 factor after an upscaler */
+    int fxScale = _Ygl->vdp1ratio;
+    if ((_Ygl->upmode != UP_NONE) && (tex == _Ygl->upfbotex) && (_Ygl->rheight > 0)) {
+      fxScale = (int)(height / (float)_Ygl->rheight + 0.5f);
+      if (fxScale < 1) fxScale = 1;
+    }
     if (YglUserFxBlit(tex, width, height, outTexW, outTexH, nbLines, (int)isRotated,
-                      (Vdp2Regs->TVSTAT >> 1) & 0x1, _Ygl->vdp1ratio,
+                      (Vdp2Regs->TVSTAT >> 1) & 0x1, fxScale,
                       (float)_Ygl->rwidth, (float)_Ygl->rheight) == 0) {
       return 0;
     }
@@ -2406,6 +2454,7 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
 #else
   if (aamode == AA_USER_SHADER) aamode = AA_NONE;
 #endif
+build_blit:
   if ((blit_prg == -1) || (blit_mode != aamode) || (last_interlace != _Ygl->interlace)){
     GLuint vshader;
     GLuint fshader;
@@ -2430,8 +2479,11 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
     glCompileShader(vshader);
     glGetShaderiv(vshader, GL_COMPILE_STATUS, &compiled);
     if (compiled == GL_FALSE) {
-      YGLLOG("Compile error in vertex shader.\n");
+      YuiMsg("Compile error in vertex shader.\n");
       Ygl_printShaderError(vshader);
+      glDeleteShader(vshader);
+      glDeleteShader(fshader);
+      glDeleteProgram(blit_prg);
       blit_prg = -1;
       return -1;
     }
@@ -2496,22 +2548,33 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
     }
     glCompileShader(fshader);
     glGetShaderiv(fshader, GL_COMPILE_STATUS, &compiled);
+    linked = GL_FALSE;
     if (compiled == GL_FALSE) {
       YuiMsg("Compile error in fragment shader.\n");
       Ygl_printShaderError(fshader);
-      blit_prg = -1;
-	  return -1;
     }
-
-    glAttachShader(blit_prg, vshader);
-    glAttachShader(blit_prg, fshader);
-    glLinkProgram(blit_prg);
-    glGetProgramiv(blit_prg, GL_LINK_STATUS, &linked);
+    else {
+      glAttachShader(blit_prg, vshader);
+      glAttachShader(blit_prg, fshader);
+      glLinkProgram(blit_prg);
+      glGetProgramiv(blit_prg, GL_LINK_STATUS, &linked);
+      if (linked == GL_FALSE) {
+        YuiMsg("Link error..\n");
+        Ygl_printShaderError(blit_prg);
+      }
+      glDetachShader(blit_prg, vshader);
+      glDetachShader(blit_prg, fshader);
+    }
+    glDeleteShader(vshader);
+    glDeleteShader(fshader);
     if (linked == GL_FALSE) {
-		YuiMsg("Link error..\n");
-      Ygl_printShaderError(blit_prg);
+      glDeleteProgram(blit_prg);
       blit_prg = -1;
-	  return -1;
+      if (aamode == AA_NONE) return -1;
+      /* show the plain picture, and do not try this filter again */
+      blit_failed |= 1u << aamode;
+      aamode = AA_NONE;
+      goto build_blit;
     }
 
     GLUSEPROG(blit_prg);
@@ -2522,6 +2585,8 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
     u_d = glGetUniformLocation(blit_prg, "decim");
     u_f = glGetUniformLocation(blit_prg, "field");
     u_s = glGetUniformLocation(blit_prg, "scale");
+    u_fm = glGetUniformLocation(blit_prg, "fieldMul");
+    u_fb = glGetUniformLocation(blit_prg, "fieldBase");
     u_o = glGetUniformLocation(blit_prg, "outSize");
     u_sl = glGetUniformLocation(blit_prg, "srcLines");
     u_sc = glGetUniformLocation(blit_prg, "srcCols");
@@ -2554,6 +2619,8 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
   glUniform1f(u_d, (float)decim);
   glUniform1i(u_f, (Vdp2Regs->TVSTAT>>1)&0x1);
   glUniform1i(u_s, _Ygl->vdp1ratio);
+  glUniform1i(u_fm, Ygl_isWeave() ? 2 : 1);
+  glUniform1i(u_fb, Ygl_isWeave() ? 1 : 0);
   glUniform2f(u_o, outTexW, outTexH);
   glUniform1f(u_sl, (float)_Ygl->rheight);
   glUniform1f(u_sc, (float)_Ygl->rwidth);
@@ -2746,6 +2813,10 @@ void Ygl_prog_Destroy(void) {
   if (blit_prg != -1)       glDeleteProgram(blit_prg);        blit_prg = -1;
   if (mosaic_prg != -1)     glDeleteProgram(mosaic_prg);      mosaic_prg = -1;
   blit_mode = -1;
+  blit_failed = 0;
+  /* the names belong to this GL context: forget them with it */
+  if ((textureCoord_buf[0] != 0) || (textureCoord_buf[1] != 0)) glDeleteBuffers(2, textureCoord_buf);
+  textureCoord_buf[0] = textureCoord_buf[1] = 0;
 #ifndef __LIBRETRO__
   YglUserFxDestroy();
 #endif

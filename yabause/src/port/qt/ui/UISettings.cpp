@@ -158,6 +158,7 @@ const Items mVideoFilterMode = Items()
 	<< Item("8", "Sharp Bilinear")
 	<< Item("9", "FXAA")
 	<< Item("10", "CRT (Aperture Grille)")
+	<< Item("11", "CRT (cgwg)")
 	<< Item("12", "Cell Shading (Toon)")
 	<< Item("16", "User shader (preset)");
 
@@ -180,7 +181,8 @@ const Items mUpscaleFilterMode = Items()
 	<< Item("4", "Sharpen (Adaptive)")
 	<< Item("5", "FSR 1.0 (EASU + RCAS)")
 	<< Item("6", "Scale3x")
-	<< Item("7", "Scale4x");
+	<< Item("7", "Scale4x")
+	<< Item("8", "5xBR + CRT");
 
 const Items mResolutionMode = Items()
 	<< Item("1", "1x (original resolution of the Saturn)")
@@ -768,6 +770,7 @@ void UISettings::loadCores()
 		cbUpscaleMode->addItem(QtYabause::translate(it.Name), it.id);
 
         connect(cbUpscaleMode, SIGNAL(currentIndexChanged(int)), this, SLOT(changeUpscaleMode(int)));
+	cbUpscaleMode->setToolTip( QtYabause::translate( "HQ4x, xBRZ and Scale3x/4x work on the picture at the original Saturn resolution: the detail added by a higher internal resolution is lost with them. Sharpen, FSR 1.0 and 5xBR + CRT read the picture at the internal resolution." ) );
 
 	// Resolution
   foreach(const Item& it, mResolutionMode)

@@ -62,7 +62,7 @@ turns those two directives into comments if they are present.
 | `FrameCount` | int | frames since the shader was loaded |
 | `fWidth`, `fHeight` | float | size of the input texture of this pass |
 | `field` | int | current field (interlaced output) |
-| `scale` | int | VDP1 resolution factor |
+| `scale` | int | rows per Saturn line of the composed picture: VDP1 resolution factor, or the upscaler factor (rounded) when an upscale filter is enabled |
 | `rotated` | int | 1 when the picture is rotated (last pass only) |
 | `u_Src` | sampler2D | the input (the `tex` argument of `Filter`) |
 
