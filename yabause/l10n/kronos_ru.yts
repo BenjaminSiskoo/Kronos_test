@@ -637,6 +637,8 @@ CD-ROM|CD-ROM
 COFF Program Files (*.cof *.coff)|Программы COFF (*.cof *.coff)
 CPU Tesselation|Тесселяция на CPU
 CRT (Aperture Grille)|CRT (апертурная решётка)
+CRT (cgwg)|CRT (cgwg)
+5xBR + CRT|5xBR + CRT
 Can't Pause kronos while not initialized.|Нельзя приостановить Kronos, пока он не инициализирован.
 Can't initialize Kronos.|Не удаётся инициализировать Kronos.
 Can't plug in the new controller, cancelling.|Не удаётся подключить новый контроллер, отмена.
@@ -1478,6 +1480,8 @@ Hu position|Положение Hu
 Interface|Интерфейс
 Internal memory|Внутренняя память
 Internal resolution :|Внутреннее разрешение :
+HQ4x, xBRZ and Scale3x/4x work on the picture at the original Saturn resolution: the detail added by a higher internal resolution is lost with them. Sharpen, FSR 1.0 and 5xBR + CRT read the picture at the internal resolution.|HQ4x, xBRZ и Scale3x/4x работают с изображением в исходном разрешении Saturn: детализация более высокого внутреннего разрешения при этом теряется. Sharpen, FSR 1.0 и 5xBR + CRT читают изображение во внутреннем разрешении.
+Sizes given for the 320x224 mode. The factor applies to the mode used by the game: 352x240 at 4x gives 1408x960, a PAL 320x256 picture gives 1280x1024, a 704x448 interlaced picture gives 2816x1792. A factor too high for the graphics card is lowered.|Размеры указаны для режима 320x224. Множитель применяется к режиму, который использует игра: 352x240 при 4x даёт 1408x960, изображение PAL 320x256 даёт 1280x1024, чересстрочное изображение 704x448 даёт 2816x1792. Слишком большой для видеокарты множитель уменьшается.
 Left stick|Левый стик
 On (sprite colors)|Вкл. (цвета спрайтов)
 On (white)|Вкл. (белый)

@@ -637,6 +637,8 @@ CD-ROM|CD-ROM
 COFF Program Files (*.cof *.coff)|برامج COFF (*.cof *.coff)
 CPU Tesselation|التقسيم الفسيفسائي بالمعالج
 CRT (Aperture Grille)|CRT (شبكة الفتحات)
+CRT (cgwg)|CRT (cgwg)
+5xBR + CRT|5xBR + CRT
 Can't Pause kronos while not initialized.|لا يمكن إيقاف Kronos مؤقتًا قبل تهيئته.
 Can't initialize Kronos.|تعذرت تهيئة Kronos.
 Can't plug in the new controller, cancelling.|تعذر توصيل وحدة التحكم الجديدة، جارٍ الإلغاء.
@@ -1478,6 +1480,8 @@ Hu position|وضع Hu
 Interface|الواجهة
 Internal memory|الذاكرة الداخلية
 Internal resolution :|الدقة الداخلية :
+HQ4x, xBRZ and Scale3x/4x work on the picture at the original Saturn resolution: the detail added by a higher internal resolution is lost with them. Sharpen, FSR 1.0 and 5xBR + CRT read the picture at the internal resolution.|تعمل مرشحات HQ4x وxBRZ وScale3x/4x على الصورة بدقة Saturn الأصلية: وبذلك تُفقد التفاصيل التي تضيفها الدقة الداخلية الأعلى. أما Sharpen وFSR 1.0 و5xBR + CRT فتقرأ الصورة بالدقة الداخلية.
+Sizes given for the 320x224 mode. The factor applies to the mode used by the game: 352x240 at 4x gives 1408x960, a PAL 320x256 picture gives 1280x1024, a 704x448 interlaced picture gives 2816x1792. A factor too high for the graphics card is lowered.|الأحجام مذكورة للوضع 320x224. يُطبَّق المعامل على الوضع الذي تستخدمه اللعبة: 352x240 عند 4x تعطي 1408x960، وصورة PAL بحجم 320x256 تعطي 1280x1024، وصورة متشابكة 704x448 تعطي 2816x1792. يُخفَّض المعامل المرتفع جدًا بالنسبة لبطاقة الرسوميات.
 Left stick|العصا اليسرى
 On (sprite colors)|مفعّل (ألوان السبرايت)
 On (white)|مفعّل (أبيض)

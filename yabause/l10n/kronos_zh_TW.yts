@@ -636,6 +636,8 @@ CD-ROM|CD-ROM
 COFF Program Files (*.cof *.coff)|COFF 程式檔案 (*.cof *.coff)
 CPU Tesselation|CPU 曲面細分
 CRT (Aperture Grille)|CRT (柵狀蔭罩)
+CRT (cgwg)|CRT (cgwg)
+5xBR + CRT|5xBR + CRT
 Can't Pause kronos while not initialized.|Kronos 未初始化時無法暫停。
 Can't initialize Kronos.|無法初始化 Kronos。
 Can't plug in the new controller, cancelling.|無法連線新控制器，正在取消。
@@ -1477,6 +1479,8 @@ Hu position|Hu位置
 Interface|介面
 Internal memory|內部儲存
 Internal resolution :|內部解析度 :
+HQ4x, xBRZ and Scale3x/4x work on the picture at the original Saturn resolution: the detail added by a higher internal resolution is lost with them. Sharpen, FSR 1.0 and 5xBR + CRT read the picture at the internal resolution.|HQ4x、xBRZ 和 Scale3x/4x 處理的是土星原始解析度的畫面：提高內部解析度增加的細節會遺失。Sharpen、FSR 1.0 和 5xBR + CRT 讀取內部解析度的畫面。
+Sizes given for the 320x224 mode. The factor applies to the mode used by the game: 352x240 at 4x gives 1408x960, a PAL 320x256 picture gives 1280x1024, a 704x448 interlaced picture gives 2816x1792. A factor too high for the graphics card is lowered.|尺寸以 320x224 模式為準。倍率套用於遊戲使用的模式：352x240 的 4x 為 1408x960，PAL 320x256 畫面為 1280x1024，704x448 交錯畫面為 2816x1792。超出顯示卡能力的倍率會被調低。
 Left stick|左搖桿
 On (sprite colors)|開（精靈顏色）
 On (white)|開（白色）

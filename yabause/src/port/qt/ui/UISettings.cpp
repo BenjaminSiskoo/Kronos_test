@@ -192,6 +192,26 @@ const Items mResolutionMode = Items()
 	<< Item("256", "6x")
 	<< Item("64", "Native (current resolution of the window)");
 
+/* Size of the picture rendered with an internal resolution, for the usual
+ * 320x224 mode, added after the (translated) name of the list entry. The
+ * factor applies to the current Saturn mode, whatever it is. */
+static QString resolutionSizeText( int mode )
+{
+	int k = 0;
+	switch ( mode )
+	{
+		case RES_ORIGINAL:
+		case RES_SD:
+		case RES_1X: k = 1; break;
+		case RES_2X: k = 2; break;
+		case RES_3X: k = 3; break;
+		case RES_4X: k = 4; break;
+		case RES_6X: k = 6; break;
+		default: return QString(); /* native: depends on the window */
+	}
+	return QString( " - %1x%2 (%3p)" ).arg( 320 * k ).arg( 224 * k ).arg( 224 * k );
+}
+
 const Items mAspectRatio = Items()
 	<< Item("0", "Original aspect ratio")
 	<< Item("1", "Stretch to window")
@@ -774,7 +794,8 @@ void UISettings::loadCores()
 
 	// Resolution
   foreach(const Item& it, mResolutionMode)
-    cbResolution->addItem(QtYabause::translate(it.Name), it.id);
+    cbResolution->addItem(QtYabause::translate(it.Name) + resolutionSizeText(it.id.toInt()), it.id);
+  cbResolution->setToolTip( QtYabause::translate( "Sizes given for the 320x224 mode. The factor applies to the mode used by the game: 352x240 at 4x gives 1408x960, a PAL 320x256 picture gives 1280x1024, a 704x448 interlaced picture gives 2816x1792. A factor too high for the graphics card is lowered." ) );
 
   connect(cbResolution, SIGNAL(currentIndexChanged(int)), this, SLOT(changeResolution(int)));
 

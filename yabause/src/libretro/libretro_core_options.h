@@ -143,12 +143,12 @@ struct retro_core_option_definition option_defs_us[] = {
    {
       "kronos_resolution_mode",
       "Resolution",
-      "Modify rendering resolution. Requires a restart.",
+      "Modify rendering resolution. Sizes given for the 320x224 mode. Requires a restart.",
       {
-         { "original", NULL },
-         { "2X", NULL },
-         { "4X", NULL },
-         { "8X", NULL },
+         { "original", "original - 320x224 (224p)" },
+         { "2X", "2X - 640x448 (448p)" },
+         { "4X", "4X - 1280x896 (896p)" },
+         { "8X", "Maximum (fits 7680x4320)" },
          { NULL, NULL},
       },
       "original"

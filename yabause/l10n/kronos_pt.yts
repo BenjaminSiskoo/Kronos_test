@@ -643,6 +643,8 @@ CD-ROM|CD-ROM
 COFF Program Files (*.cof *.coff)|Programas COFF (*.cof *.coff)
 CPU Tesselation|Tesselação por CPU
 CRT (Aperture Grille)|CRT (grade de abertura)
+CRT (cgwg)|CRT (cgwg)
+5xBR + CRT|5xBR + CRT
 Can't Pause kronos while not initialized.|Não é possível pausar o Kronos enquanto ele não estiver inicializado.
 Can't initialize Kronos.|Não é possível inicializar o Kronos.
 Can't plug in the new controller, cancelling.|Não é possível ligar o novo comando, a cancelar.
@@ -1483,6 +1485,8 @@ Held: switch in the SLOW position (Start pressed repeatedly, slow motion)|Mantid
 Hu position|Posição Hu
 Internal memory|Memória interna
 Internal resolution :|Resolução interna :
+HQ4x, xBRZ and Scale3x/4x work on the picture at the original Saturn resolution: the detail added by a higher internal resolution is lost with them. Sharpen, FSR 1.0 and 5xBR + CRT read the picture at the internal resolution.|HQ4x, xBRZ e Scale3x/4x trabalham sobre a imagem na resolução original da Saturn: o detalhe acrescentado por uma resolução interna mais alta perde-se com eles. Sharpen, FSR 1.0 e 5xBR + CRT leem a imagem na resolução interna.
+Sizes given for the 320x224 mode. The factor applies to the mode used by the game: 352x240 at 4x gives 1408x960, a PAL 320x256 picture gives 1280x1024, a 704x448 interlaced picture gives 2816x1792. A factor too high for the graphics card is lowered.|Tamanhos para o modo 320x224. O fator aplica-se ao modo usado pelo jogo: 352x240 a 4x dá 1408x960, uma imagem PAL de 320x256 dá 1280x1024, uma imagem entrelaçada de 704x448 dá 2816x1792. Um fator demasiado alto para a placa gráfica é reduzido.
 Left stick|Stick esquerdo
 On (sprite colors)|Ligado (cores do sprite)
 On (white)|Ligado (branco)

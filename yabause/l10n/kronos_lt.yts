@@ -643,6 +643,8 @@ CD-ROM|CD-ROM
 COFF Program Files (*.cof *.coff)|COFF programos (*.cof *.coff)
 CPU Tesselation|CPU teseliacija
 CRT (Aperture Grille)|CRT (apertūrinės grotelės)
+CRT (cgwg)|CRT (cgwg)
+5xBR + CRT|5xBR + CRT
 Can't Pause kronos while not initialized.|Negalima pristabdyti Kronos, kol jis neinicijuotas.
 Can't initialize Kronos.|Nepavyksta inicijuoti Kronos.
 Can't plug in the new controller, cancelling.|Nepavyksta prijungti naujo valdiklio, atšaukiama.
@@ -1483,6 +1485,8 @@ Hu position|Hu padėtis
 Interface|Sąsaja
 Internal memory|Vidinė atmintis
 Internal resolution :|Vidinė skiriamoji geba :
+HQ4x, xBRZ and Scale3x/4x work on the picture at the original Saturn resolution: the detail added by a higher internal resolution is lost with them. Sharpen, FSR 1.0 and 5xBR + CRT read the picture at the internal resolution.|HQ4x, xBRZ ir Scale3x/4x apdoroja pradinės Saturn raiškos vaizdą: su jais prarandamos detalės, kurias suteikia didesnė vidinė raiška. Sharpen, FSR 1.0 ir 5xBR + CRT skaito vidinės raiškos vaizdą.
+Sizes given for the 320x224 mode. The factor applies to the mode used by the game: 352x240 at 4x gives 1408x960, a PAL 320x256 picture gives 1280x1024, a 704x448 interlaced picture gives 2816x1792. A factor too high for the graphics card is lowered.|Dydžiai nurodyti 320x224 režimui. Daugiklis taikomas žaidimo naudojamam režimui: 352x240 su 4x duoda 1408x960, PAL 320x256 vaizdas duoda 1280x1024, persipynęs 704x448 vaizdas duoda 2816x1792. Per didelis vaizdo plokštei daugiklis sumažinamas.
 Left stick|Kairioji lazdelė
 On (sprite colors)|Įjungta (sprite spalvos)
 On (white)|Įjungta (balta)

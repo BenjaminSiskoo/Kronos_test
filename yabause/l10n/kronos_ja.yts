@@ -636,6 +636,8 @@ CD-ROM|CD-ROM
 COFF Program Files (*.cof *.coff)|COFFプログラムファイル (*.cof *.coff)
 CPU Tesselation|CPUテッセレーション
 CRT (Aperture Grille)|CRT (アパーチャグリル)
+CRT (cgwg)|CRT (cgwg)
+5xBR + CRT|5xBR + CRT
 Can't Pause kronos while not initialized.|初期化されていない間は Kronos を一時停止できません。
 Can't initialize Kronos.|Kronos を初期化できません。
 Can't plug in the new controller, cancelling.|新しいコントローラーを接続できません。キャンセルします。
@@ -1477,6 +1479,8 @@ Hu position|Hu位置
 Interface|インターフェース
 Internal memory|内蔵メモリ
 Internal resolution :|内部解像度 :
+HQ4x, xBRZ and Scale3x/4x work on the picture at the original Saturn resolution: the detail added by a higher internal resolution is lost with them. Sharpen, FSR 1.0 and 5xBR + CRT read the picture at the internal resolution.|HQ4x、xBRZ、Scale3x/4x はサターン本来の解像度の映像を処理します。内部解像度を上げて得られる細部は失われます。Sharpen、FSR 1.0、5xBR + CRT は内部解像度の映像を読み取ります。
+Sizes given for the 320x224 mode. The factor applies to the mode used by the game: 352x240 at 4x gives 1408x960, a PAL 320x256 picture gives 1280x1024, a 704x448 interlaced picture gives 2816x1792. A factor too high for the graphics card is lowered.|サイズは 320x224 モードの場合です。倍率はゲームが使うモードに適用されます。352x240 の 4x は 1408x960、PAL の 320x256 は 1280x1024、インターレースの 704x448 は 2816x1792 になります。グラフィックカードに対して高すぎる倍率は下げられます。
 Left stick|左スティック
 On (sprite colors)|オン（スプライト色）
 On (white)|オン（白）

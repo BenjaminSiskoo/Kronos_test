@@ -621,6 +621,8 @@ CD-ROM|
 COFF Program Files (*.cof *.coff)|
 CPU Tesselation|
 CRT (Aperture Grille)|
+CRT (cgwg)|
+5xBR + CRT|
 Can't Pause kronos while not initialized.|
 Can't initialize Kronos.|
 Can't plug in the new controller, cancelling.|
@@ -1422,6 +1424,8 @@ Hu position|
 Interface|
 Internal memory|
 Internal resolution :|
+HQ4x, xBRZ and Scale3x/4x work on the picture at the original Saturn resolution: the detail added by a higher internal resolution is lost with them. Sharpen, FSR 1.0 and 5xBR + CRT read the picture at the internal resolution.|
+Sizes given for the 320x224 mode. The factor applies to the mode used by the game: 352x240 at 4x gives 1408x960, a PAL 320x256 picture gives 1280x1024, a 704x448 interlaced picture gives 2816x1792. A factor too high for the graphics card is lowered.|
 Left stick|
 On (sprite colors)|
 On (white)|
