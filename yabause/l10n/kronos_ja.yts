@@ -15,7 +15,7 @@ A volume changed from the toolbar or a shortcut while a game runs is kept for th
 Approximation: no color calculation, mesh or user clipping|近似表示: 色演算、メッシュ、ユーザークリッピングは未反映
 Arrows: ±1   PgUp/PgDn: ±10|矢印: ±1   PgUp/PgDn: ±10
 Auto save|オートセーブ
-Auto save on &exit, offer to resume|終了時にオートセーブし、再開を確認する(&E)
+Auto save on e&xit or game change, offer to resume|終了時にオートセーブし、再開を確認する(&E)
 CD audio level|CD音声レベル
 Can't create the screenshots folder: %1|スクリーンショット用フォルダーを作成できません: %1
 Choose a cover image|カバー画像を選択

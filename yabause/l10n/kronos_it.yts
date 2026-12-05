@@ -15,7 +15,7 @@ A volume changed from the toolbar or a shortcut while a game runs is kept for th
 Approximation: no color calculation, mesh or user clipping|Approssimazione: senza calcolo colore, mesh o clipping utente
 Arrows: ±1   PgUp/PgDn: ±10|Frecce: ±1   PagSu/PagGiù: ±10
 Auto save|Salvataggio automatico
-Auto save on &exit, offer to resume|Salva automaticamente all'&uscita e proponi di riprendere
+Auto save on e&xit or game change, offer to resume|Salva automaticamente all'&uscita e proponi di riprendere
 CD audio level|Livello audio CD
 Can't create the screenshots folder: %1|Impossibile creare la cartella delle schermate: %1
 Choose a cover image|Scegli un'immagine di copertina

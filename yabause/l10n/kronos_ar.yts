@@ -15,7 +15,7 @@ A volume changed from the toolbar or a shortcut while a game runs is kept for th
 Approximation: no color calculation, mesh or user clipping|تقريبي: بدون حساب اللون أو الشبكة أو قص المستخدم
 Arrows: ±1   PgUp/PgDn: ±10|الأسهم: ±1   PgUp/PgDn: ±10
 Auto save|حفظ تلقائي
-Auto save on &exit, offer to resume|الحفظ التلقائي عند ال&خروج وعرض الاستئناف
+Auto save on e&xit or game change, offer to resume|الحفظ التلقائي عند ال&خروج وعرض الاستئناف
 CD audio level|مستوى صوت القرص المدمج
 Can't create the screenshots folder: %1|تعذر إنشاء مجلد لقطات الشاشة: %1
 Choose a cover image|اختر صورة الغلاف

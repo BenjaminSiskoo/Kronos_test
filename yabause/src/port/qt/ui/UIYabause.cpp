@@ -506,6 +506,7 @@ void UIYabause::runActionsAlreadyPaused() {
 		case ACTION_LOADFILE:
 		{
 			int needReset = 0;
+			autoSave(); // the game about to be replaced
 			mYabauseThread->OpenTray();
 			if (bundle != NULL) {
 				needReset = (loadGameFromFile(*((QString*)bundle))==0);
@@ -543,6 +544,7 @@ void UIYabause::runActionsAlreadyPaused() {
 			}
 		break;
 		case ACTION_LOADCDROM:
+			autoSave();
 			mYabauseThread->OpenTray();
 			if (loadCDRom() == 0) {
 				yabsys.isReloadingImage = 2;
@@ -579,12 +581,14 @@ void UIYabause::runActions() {
 	switch (action) {
 		case ACTION_OPENTRAY:
 		{
+			autoSave(); // before the disc is taken out
 			mYabauseThread->OpenTray();
 		}
 		break;
 		case ACTION_LOADFILE:
 		{
 			int needReset = 0;
+			autoSave(); // the game about to be replaced
 			if (bundle != NULL) {
 				mYabauseThread->SetCdInserted(false);
 				mYabauseThread->OpenTray();
@@ -625,6 +629,7 @@ void UIYabause::runActions() {
 			}
 		break;
 		case ACTION_LOADCDROM:
+			autoSave();
 			loadCDRom();
 			if (yabsys.isReloadingImage == 2)
 				emit requestReset();
@@ -1210,7 +1215,10 @@ void UIYabause::openSettingsOnTabs(int index) {
 		mYabauseThread->reloadCamera();
 		refreshStatesActions();
 
-		if (yabsys.isReloadingImage == 2) emit requestReset();
+		if (yabsys.isReloadingImage == 2) {
+			autoSave(); // the machine is restarted with the new settings
+			emit requestReset();
+		}
 	}
 }
 
@@ -1335,6 +1343,10 @@ bool UIYabause::loadStateFile( const QString& file )
 	}
 	if ( YabLoadState( QFile::encodeName( file ).constData() ) != 0 )
 	{
+		/* a state refused by the structure check leaves the machine untouched,
+		   a later failure does not: put back what was running */
+		if ( !before.isEmpty() && YabLoadStateBuffer( before.constData(), before.size() ) != 0 )
+			CommonDialogs::error( QtYabause::translate( "The previous state could not be restored, reset the emulation." ) );
 		CommonDialogs::error( QtYabause::translate( "Couldn't load state file" ) );
 		return false;
 	}
@@ -1373,7 +1385,7 @@ QString UIYabause::stateId() const
 
 void UIYabause::autoSave()
 {
-	if ( !mRanSinceLoad || MovieIsActive() || !QtYabause::volatileSettings()->value( "General/AutoSaveOnExit", false ).toBool() )
+	if ( !mRanSinceLoad || mYabauseThread->isTrayOpen() || MovieIsActive() || !QtYabause::volatileSettings()->value( "General/AutoSaveOnExit", false ).toBool() )
 		return;
 	const QString id = stateId();
 	if ( id.isEmpty() )
@@ -2150,6 +2162,7 @@ void UIYabause::openLibraryEntry( const GameLibrary::Entry& e )
 		return;
 	}
 	YabauseLocker locker( mYabauseThread );
+	autoSave(); // the game about to be replaced
 	Settings* s = QtYabause::settings();
 	VolatileSettings* vs = QtYabause::volatileSettings();
 	// the choice replaces what the command line gave
@@ -2184,6 +2197,81 @@ void UIYabause::openGame( const QString& path )
 	mYabauseThread->SetCdInserted( false );
 	mLocker = new YabauseLocker( mYabauseThread, ACTION_LOADFILE, (void*)new QString( path ) );
 	mLocker->lock();
+}
+
+/* Disc image of the running Saturn game, empty otherwise. */
+QString UIYabause::currentDiscImage() const
+{
+	VolatileSettings* vs = QtYabause::volatileSettings();
+	if ( mYabauseThread->init() < 0 || yabsys.isSTV || MovieIsActive()
+		|| vs->value( "General/CdRom" ).toInt() != ISOCD.id )
+		return QString();
+	const QString path = vs->value( "General/CdRomISO" ).toString();
+	return QFileInfo( path ).isFile() ? QFileInfo( path ).absoluteFilePath() : QString();
+}
+
+/* Multi disc games: the tray is opened, left open long enough for the game to
+   see it, then closed on the following disc. */
+void UIYabause::insertNextDisc()
+{
+	const QString current = currentDiscImage();
+	if ( current.isEmpty() )
+		return;
+	if ( yabsys.emulatebios )
+	{
+		/* closing the tray then reloads the first program of the disc */
+		CommonDialogs::error( QtYabause::translate( "Changing disc while a game runs needs a BIOS file." ) );
+		return;
+	}
+	{
+		YabauseLocker locker( mYabauseThread );
+		const QString next = GameLibrary::nextDisc( current );
+		if ( next.isEmpty() )
+		{
+			CommonDialogs::error( QtYabause::translate( "No other disc of this game was found." ) );
+			return;
+		}
+		if ( !CommonDialogs::question( QtYabause::translate( "Insert this disc?\n%1" ).arg( QFileInfo( next ).fileName() ) ) )
+			return;
+		forgetUndoState();
+		mYabauseThread->ejectDisc();
+		QtYabause::volatileSettings()->removeValue( "General/CdRomISO" );
+		QtYabause::volatileSettings()->removeValue( "General/CdRom" );
+		Settings* s = QtYabause::settings();
+		s->setValue( "General/CdRomISO", next );
+		s->setValue( "General/CdRom", ISOCD.id );
+		s->setValue( "Recents/ISOs", next );
+		s->sync();
+		QtYabause::updateTitle();
+	}
+	closeTrayLater();
+}
+
+/* two seconds of emulation with the tray open, then the new disc */
+void UIYabause::closeTrayLater()
+{
+	QTimer::singleShot( 2000, this, [this]{
+		if ( mYabauseThread->emulationPaused() )
+		{
+			closeTrayLater();
+			return;
+		}
+		const QString disc = currentDiscImage();
+		if ( disc.isEmpty() || mYabauseThread->IsCDInserted() )
+			return; // another disc or game was chosen meanwhile
+		YabauseLocker locker( mYabauseThread );
+		if ( !mYabauseThread->insertDisc() )
+		{
+			CommonDialogs::error( QtYabause::translate( "Couldn't read the disc: %1" ).arg( QDir::toNativeSeparators( disc ) ) );
+			return;
+		}
+		GameLibrary::Entry e;
+		e.path = disc;
+		if ( GameLibrary::readHeader( disc, e.serial, e.title ) )
+			GameLibrary::add( e );
+		refreshStatesActions();
+		applySoundSettings();
+	} );
 }
 
 void UIYabause::openGameLibrary()
@@ -2230,13 +2318,24 @@ void UIYabause::createLibraryActions()
 	QAction* states = new QAction( QtYabause::translate( "Save state &browser..." ), this );
 	states->setObjectName( "aStateBrowser" );
 
+	QAction* nextDisc = new QAction( QtYabause::translate( "Insert &next disc" ), this );
+	nextDisc->setObjectName( "aNextDisc" );
+	addAction( nextDisc );
+	connect( nextDisc, &QAction::triggered, this, [this]{ insertNextDisc(); } );
+	connect( mFile, &QMenu::aboutToShow, this, [this, nextDisc]{
+		int number = 0, count = 0;
+		const QString disc = currentDiscImage();
+		nextDisc->setEnabled( !disc.isEmpty() && GameLibrary::discNumber( disc, number, count ) );
+	} );
+	connect( mFile, &QMenu::aboutToHide, this, [nextDisc]{ nextDisc->setEnabled( true ); } ); // shortcut
+	mFile->insertAction( aFileQuit, nextDisc );
 	mFile->insertMenu( aFileQuit, recent );
 	mFile->insertAction( aFileQuit, library );
 	mFile->insertAction( aFileQuit, states );
 	aUndoLoad = new QAction( QtYabause::translate( "&Undo last state load" ), this );
 	aUndoLoad->setObjectName( "aUndoLoad" );
 	aUndoLoad->setEnabled( false );
-	QAction* autoSaveAction = new QAction( QtYabause::translate( "Auto save on &exit, offer to resume" ), this );
+	QAction* autoSaveAction = new QAction( QtYabause::translate( "Auto save on e&xit or game change, offer to resume" ), this );
 	autoSaveAction->setObjectName( "aAutoSaveOnExit" );
 	autoSaveAction->setCheckable( true );
 	autoSaveAction->setChecked( QtYabause::volatileSettings()->value( "General/AutoSaveOnExit", false ).toBool() );

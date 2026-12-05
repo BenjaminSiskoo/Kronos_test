@@ -15,7 +15,7 @@ A volume changed from the toolbar or a shortcut while a game runs is kept for th
 Approximation: no color calculation, mesh or user clipping|近似显示: 无色彩运算、网格或用户裁剪
 Arrows: ±1   PgUp/PgDn: ±10|方向键: ±1   PgUp/PgDn: ±10
 Auto save|自动存档
-Auto save on &exit, offer to resume|退出时自动存档并询问是否继续(&E)
+Auto save on e&xit or game change, offer to resume|退出时自动存档并询问是否继续(&E)
 CD audio level|CD 音频电平
 Can't create the screenshots folder: %1|无法创建截图文件夹: %1
 Choose a cover image|选择封面图片

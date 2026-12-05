@@ -3222,6 +3222,7 @@ int YabSaveState(const char *filename)
    int status;
    void *buffer = NULL;
    size_t size = 0;
+   char *tmpname;
 
    // use a second set of savestates for movies
    filename = MakeMovieStateName(filename);
@@ -3237,27 +3238,40 @@ int YabSaveState(const char *filename)
       return status;
    }
 
+   /* Written aside, then renamed: a crash or a full disk while writing leaves
+    * the previous state of the slot untouched. */
+   if ((tmpname = (char *)malloc(strlen(filename) + 5)) == NULL) {
+      free(buffer);
+      return -1;
+   }
+   sprintf(tmpname, "%s.tmp", filename);
+
    // stop if we can't open file
-   if ((fp = fopen(filename, "wb")) == NULL) {
+   if ((fp = fopen(tmpname, "wb")) == NULL) {
+      free(tmpname);
       free(buffer);
       return -1;
    }
 
    // if writing fails (out of space ?), cleanup and stop
-   if (fwrite(buffer, 1, size, fp) != size) {
-      fclose(fp);
-      free(buffer);
-      return -1;
-   }
-
-   // cleanup
-   if (fclose(fp) != 0) {
-      free(buffer);
-      return -1;
-   }
+   status = (fwrite(buffer, 1, size, fp) == size) ? 0 : -1;
+   if (fclose(fp) != 0)
+      status = -1;
    free(buffer);
 
-   return 0;
+   if (status != 0) {
+      remove(tmpname);
+   } else if (rename(tmpname, filename) != 0) {
+      /* Windows: rename() does not replace an existing file. The new state is
+       * complete on disk, the old one can go; if the second rename fails too,
+       * the new state stays in the .tmp file. */
+      remove(filename);
+      if (rename(tmpname, filename) != 0)
+         status = -1;
+   }
+   free(tmpname);
+
+   return status;
 }
 
 //////////////////////////////////////////////////////////////////////////////

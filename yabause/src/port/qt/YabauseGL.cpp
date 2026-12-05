@@ -189,6 +189,11 @@ void YabauseGL::pauseFrame() {
 }
 
 void YabauseGL::pause(bool pause) {
+  /* Resumed before the FrameStop of the pause was handled (a short
+     YabauseLocker without event loop): left in the queue, it stopped the
+     frames while the emulation thread believed it was running. */
+  if (!pause)
+    QCoreApplication::removePostedEvents(this, FrameStop::mType);
   if (pause != mPause) {
     if (!pause) {
       mPause = false;

@@ -52,7 +52,7 @@ Areas|Zones
 Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)|Flèches entre tables de commandes quand la liste ne passe pas à la table suivante : ASSIGN (gris), CALL (vert), RETURN (rouge)
 Arrows: ±1   PgUp/PgDn: ±10|Flèches : ±1   PgPréc/PgSuiv : ±10
 Auto save|Sauvegarde auto
-Auto save on &exit, offer to resume|Sauvegarde auto à la &fermeture, proposer de reprendre
+Auto save on e&xit or game change, offer to resume|Sauvegarde auto à la fermeture ou au &changement de jeu, proposer de reprendre
 Auto-fit|Ajustement auto
 Automatic (first camera)|Automatique (première caméra)
 Automatic: <image name>.elf next to the image|Automatique : <nom de l'image>.elf à côté de l'image
@@ -75,6 +75,7 @@ Can't load the program %1: %2.|Impossible de charger le programme %1 : %2.
 Can't read the file.|Impossible de lire le fichier.
 Capture every|Capturer toutes les
 Chacker|Chacker
+Changing disc while a game runs needs a BIOS file.|Changer de disque pendant un jeu demande un fichier BIOS.
 Checked: loading a save state keeps the movie and plays it from that frame. Unchecked: loading a save state resumes the recording from that frame (re-record)|Coché : charger un état garde le film et le rejoue depuis cette image. Décoché : charger un état reprend l'enregistrement depuis cette image (réenregistrement)
 Choose a Lua script|Choisir un script Lua
 Choose a cover image|Choisir une image de jaquette
@@ -104,6 +105,7 @@ Couldn't go back in the movie.|Impossible de revenir en arrière dans le film.
 Couldn't modify the movie.|Impossible de modifier le film.
 Couldn't open the watch list.|Impossible d'ouvrir la liste de surveillance.
 Couldn't play the input movie.|Impossible de lire le film d'entrées.
+Couldn't read the disc: %1|Impossible de lire le disque : %1
 Couldn't record the input movie.|Impossible d'enregistrer le film d'entrées.
 Couldn't undo the state load|Impossible d'annuler le chargement
 Couldn't write the watch list.|Impossible d'écrire la liste de surveillance.
@@ -184,9 +186,11 @@ Import edited layers|Importer les couches modifiées
 Import edited layers...|Importer les couches modifiées...
 Input &editor...|É&diteur d'entrées...
 Input editor|Éditeur d'entrées
+Insert &next disc|Insérer le disque &suivant
 Insert empty frames before the first selected frame, or at the end of the movie when nothing is selected|Insérer des images vides avant la première image sélectionnée, ou à la fin du film si rien n'est sélectionné
 Insert frames|Insérer des images
 Insert frames...|Insérer des images...
+Insert this disc?\n%1|Insérer ce disque ?\n%1
 Instruction address|Adresse de l'instruction
 Interface|Interface
 Invalid End Address|Adresse de fin invalide
@@ -246,6 +250,7 @@ No layer produced any output (all layers disabled?).|Aucune couche n'a produit d
 No link map loaded: functions are shown by address only.|Aucune carte de liens chargée : les fonctions sont affichées par adresse seulement.
 No map_*.png or palette.png found in this folder.|Aucun fichier map_*.png ni palette.png dans ce dossier.
 No movie: record or play an input movie (Tools > TAS / Input movie) to edit it.|Aucun film : enregistrez ou lisez un film d'entrées (Outils > TAS / Film d'entrées) pour le modifier.
+No other disc of this game was found.|Aucun autre disque de ce jeu n'a été trouvé.
 No other entry has this color.|Aucune autre entrée n'a cette couleur.
 No preset selected.|Aucun preset sélectionné.
 No script running. A script is loaded or stopped at the next emulated frame, so the emulation must be running (not paused).|Aucun script en cours. Un script est chargé ou arrêté à l'image émulée suivante : l'émulation doit donc tourner (pas en pause).
@@ -432,6 +437,7 @@ The emulation is not started.|L'émulation n'est pas démarrée.
 The emulator waits until the display has taken each frame, so the graphics driver cannot queue frames ahead. Lowers input lag; may cost speed on slow GPUs.|L'émulateur attend que l'écran ait pris chaque image, pour que le pilote graphique ne puisse pas en mettre en file d'avance. Réduit le retard des commandes ; peut coûter en vitesse sur les GPU lents.
 The movie was not recorded in the same conditions, the replay may diverge:|Le film n'a pas été enregistré dans les mêmes conditions, la relecture peut diverger :
 The picture has changes that were not applied to the game. Discard them?|L'image contient des modifications non appliquées au jeu. Les abandonner ?
+The previous state could not be restored, reset the emulation.|L'état précédent n'a pas pu être restauré, réinitialisez l'émulation.
 This CPE file has no entry point: uncheck the run option to only load it.|Ce fichier CPE n'a pas de point d'entrée : décochez l'option d'exécution pour seulement le charger.
 This is not a Kronos cheat file|Ce n'est pas un fichier de codes Kronos
 Title|Titre

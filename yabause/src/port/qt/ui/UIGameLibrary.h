@@ -56,7 +56,13 @@ namespace GameLibrary
 	int addScanned( const QList<Entry>& found ); // returns the number of new games
 	/* product number and title of the IP header of a disc image; false if no
 	   Saturn header can be read (compressed images are not read) */
-	bool readHeader( const QString& file, QString& serial, QString& title );
+	bool readHeader( const QString& file, QString& serial, QString& title, QString* discInfo = 0 );
+	/* "CD-n/m" of the IP header; without a readable header, "(Disc n)" in the
+	   file name (count is then 0: unknown) */
+	bool discNumber( const QString& file, int& number, int& count );
+	/* image of the following disc of the same game (the first one after the
+	   last), searched next to the file and in the library; empty if none */
+	QString nextDisc( const QString& file );
 	void remove( const QString& path );
 	void setCover( const QString& path, const QString& cover );
 	void removeMissing();

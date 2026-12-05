@@ -52,7 +52,7 @@ Areas|
 Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)|
 Arrows: ±1   PgUp/PgDn: ±10|
 Auto save|
-Auto save on &exit, offer to resume|
+Auto save on e&xit or game change, offer to resume|
 Auto-fit|
 Automatic (first camera)|
 Automatic: <image name>.elf next to the image|
@@ -75,6 +75,7 @@ Can't load the program %1: %2.|
 Can't read the file.|
 Capture every|
 Chacker|
+Changing disc while a game runs needs a BIOS file.|
 Checked: loading a save state keeps the movie and plays it from that frame. Unchecked: loading a save state resumes the recording from that frame (re-record)|
 Choose a Lua script|
 Choose a cover image|
@@ -104,6 +105,7 @@ Couldn't go back in the movie.|
 Couldn't modify the movie.|
 Couldn't open the watch list.|
 Couldn't play the input movie.|
+Couldn't read the disc: %1|
 Couldn't record the input movie.|
 Couldn't undo the state load|
 Couldn't write the watch list.|
@@ -184,9 +186,11 @@ Import edited layers|
 Import edited layers...|
 Input &editor...|
 Input editor|
+Insert &next disc|
 Insert empty frames before the first selected frame, or at the end of the movie when nothing is selected|
 Insert frames|
 Insert frames...|
+Insert this disc?\n%1|
 Instruction address|
 Invalid End Address|
 Invalid Start Address|
@@ -245,6 +249,7 @@ No layer produced any output (all layers disabled?).|
 No link map loaded: functions are shown by address only.|
 No map_*.png or palette.png found in this folder.|
 No movie: record or play an input movie (Tools > TAS / Input movie) to edit it.|
+No other disc of this game was found.|
 No other entry has this color.|
 No preset selected.|
 No script running. A script is loaded or stopped at the next emulated frame, so the emulation must be running (not paused).|
@@ -423,6 +428,7 @@ The emulation is not started.|
 The emulator waits until the display has taken each frame, so the graphics driver cannot queue frames ahead. Lowers input lag; may cost speed on slow GPUs.|
 The movie was not recorded in the same conditions, the replay may diverge:|
 The picture has changes that were not applied to the game. Discard them?|
+The previous state could not be restored, reset the emulation.|
 This CPE file has no entry point: uncheck the run option to only load it.|
 This is not a Kronos cheat file|
 Title|

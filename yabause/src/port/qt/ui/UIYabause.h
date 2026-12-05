@@ -133,6 +133,9 @@ private:
 	void loadSlot(int a);
 	bool loadStateFile( const QString& file );
 	void forgetUndoState();
+	QString currentDiscImage() const;
+	void insertNextDisc();
+	void closeTrayLater();
 	void undoLoad();
 	void autoSave();
 	void offerResume();

@@ -61,6 +61,7 @@ YabauseThread::YabauseThread( QObject* o )
 	showFPS = false;
 	mIsCdIn = false;
 	mIsCDDirty = false;
+	mTrayOpen = false;
 	mCamera = new CameraCapture( this );
 }
 
@@ -194,6 +195,7 @@ void YabauseThread::reloadCamera()
 
 void YabauseThread::deInitEmulation()
 {
+	mTrayOpen = false;
 	/* Never initialised (the program is closed before any emulation):
 	   YabauseDeInit() posted semaphores that did not exist and crashed. */
 	if ( mInit >= 0 )
@@ -831,9 +833,25 @@ bool YabauseThread::emulationPaused()
 
 void YabauseThread::OpenTray(){
 	Cs2ForceOpenTray();
+	mTrayOpen = true;
+}
+
+void YabauseThread::ejectDisc()
+{
+	mIsCdIn = false;
+	mIsCDDirty = false; // resuming must not close the tray right away
+	OpenTray();
+}
+
+bool YabauseThread::insertDisc()
+{
+	mIsCdIn = true;
+	mIsCDDirty = false;
+	return CloseTray() != 0;
 }
 
 int YabauseThread::CloseTray(){
+	mTrayOpen = false;
 	VolatileSettings* vs = QtYabause::volatileSettings();
 	mYabauseConf.cdcoretype = vs->value("General/CdRom", mYabauseConf.cdcoretype).toInt();
 	{

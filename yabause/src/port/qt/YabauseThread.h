@@ -49,6 +49,11 @@ public:
 	bool IsCDInserted() {return mIsCdIn;};
 	void OpenTray();
 	int CloseTray();
+	/* disc change without restarting the emulator: tray left open, then
+	   closed on the disc of the settings */
+	void ejectDisc();
+	bool isTrayOpen() const { return mTrayOpen; }
+	bool insertDisc();
 
 protected:
 	yabauseinit_struct mYabauseConf;
@@ -70,6 +75,7 @@ protected:
 	QList<char *> mRetiredStrings;
 	bool mIsCdIn;
 	bool mIsCDDirty;
+	bool mTrayOpen;
 	/* Print Club webcam (PrintClub/Camera), see CameraCapture.h */
 	CameraCapture* mCamera;
 

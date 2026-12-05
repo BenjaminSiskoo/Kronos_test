@@ -15,7 +15,7 @@ A volume changed from the toolbar or a shortcut while a game runs is kept for th
 Approximation: no color calculation, mesh or user clipping|Apytiksliai: be spalvų skaičiavimo, tinklelio ar naudotojo apkirpimo
 Arrows: ±1   PgUp/PgDn: ±10|Rodyklės: ±1   PgUp/PgDn: ±10
 Auto save|Automatinis išsaugojimas
-Auto save on &exit, offer to resume|Automatiškai išsaugoti &išeinant ir siūlyti tęsti
+Auto save on e&xit or game change, offer to resume|Automatiškai išsaugoti &išeinant ir siūlyti tęsti
 CD audio level|CD garso lygis
 Can't create the screenshots folder: %1|Nepavyksta sukurti ekrano nuotraukų aplanko: %1
 Choose a cover image|Pasirinkite viršelio paveikslėlį

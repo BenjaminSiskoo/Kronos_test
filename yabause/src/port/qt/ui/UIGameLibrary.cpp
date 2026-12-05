@@ -195,7 +195,7 @@ int GameLibrary::addScanned( const QList<Entry>& found )
 	return added;
 }
 
-bool GameLibrary::readHeader( const QString& file, QString& serial, QString& title )
+bool GameLibrary::readHeader( const QString& file, QString& serial, QString& title, QString* discInfo )
 {
 	const QFileInfo fi( file );
 	const QString suffix = fi.suffix().toLower();
@@ -235,11 +235,95 @@ bool GameLibrary::readHeader( const QString& file, QString& serial, QString& tit
 		return false;
 	/* product number (+20h, 10 bytes), up to the first space as in cs2.c */
 	serial = QString::fromLatin1( head.mid( ip + 0x20, 10 ) ).simplified().section( ' ', 0, 0 );
+	if ( discInfo ) // device information (+38h, 8 bytes), as in cs2.c
+		*discInfo = QString::fromLatin1( head.mid( ip + 0x38, 8 ) ).trimmed();
 	QByteArray name = head.mid( ip + 0x60, 112 );
 	name = QByteArray( name.constData() ); // stops at a zero byte
 	QTextCodec* codec = QTextCodec::codecForName( "Shift-JIS" );
 	title = ( codec ? codec->toUnicode( name ) : QString::fromLatin1( name ) ).simplified();
 	return true;
+}
+
+/* "Disc 1", "(disk 2)", "CD3"... in a file or folder name */
+static QRegExp discInName()
+{
+	return QRegExp( "((?:disc|disk|cd)[ _-]*)([1-9])(?![0-9])", Qt::CaseInsensitive );
+}
+
+bool GameLibrary::discNumber( const QString& file, int& number, int& count )
+{
+	QString serial, title, info;
+	if ( readHeader( file, serial, title, &info ) )
+	{
+		QRegExp rx( "CD-([0-9])/([0-9])" );
+		if ( rx.indexIn( info ) >= 0 )
+		{
+			number = rx.cap( 1 ).toInt();
+			count = rx.cap( 2 ).toInt();
+			return count > 1;
+		}
+	}
+	QRegExp rx = discInName();
+	if ( rx.lastIndexIn( QFileInfo( file ).completeBaseName() ) < 0 )
+		return false;
+	number = rx.cap( 2 ).toInt();
+	count = 0;
+	return true;
+}
+
+QString GameLibrary::nextDisc( const QString& file )
+{
+	int number = 0, count = 0;
+	if ( !discNumber( file, number, count ) )
+		return QString();
+	const QFileInfo current( file );
+	QString serial, title;
+	const bool header = readHeader( file, serial, title );
+	/* wanted: the following one, then the first one */
+	foreach ( int wanted, QList<int>() << number + 1 << 1 )
+	{
+		if ( wanted == number || ( count > 0 && wanted > count ) )
+			continue;
+		/* same name with the other number, in a folder named the same way */
+		QRegExp rx = discInName();
+		QString name = current.fileName();
+		const int at = rx.lastIndexIn( current.completeBaseName() );
+		if ( at >= 0 )
+		{
+			name.replace( at + rx.cap( 1 ).size(), 1, QString::number( wanted ) );
+			QString folder = current.absolutePath();
+			if ( QFile::exists( folder + "/" + name ) )
+				return folder + "/" + name;
+			QDir dir( folder );
+			QString base = dir.dirName();
+			const int in = rx.lastIndexIn( base );
+			if ( in >= 0 && dir.cdUp() )
+			{
+				base.replace( in + rx.cap( 1 ).size(), 1, QString::number( wanted ) );
+				const QString other = dir.absoluteFilePath( base + "/" + name );
+				if ( QFile::exists( other ) )
+					return other;
+			}
+		}
+		if ( !header || serial.isEmpty() || count == 0 )
+			continue;
+		/* same product number: images of the folder, then of the library */
+		QStringList candidates;
+		foreach ( const QFileInfo& fi, current.absoluteDir().entryInfoList( QStringList() << "*.cue" << "*.ccd" << "*.mds" << "*.iso", QDir::Files, QDir::Name ) )
+			candidates << fi.absoluteFilePath();
+		foreach ( const Entry& e, all() )
+			if ( !e.isSTV() && e.serial == serial )
+				candidates << e.path;
+		foreach ( const QString& candidate, candidates )
+		{
+			QString otherSerial, otherTitle;
+			int n = 0, m = 0;
+			if ( candidate != current.absoluteFilePath() && readHeader( candidate, otherSerial, otherTitle )
+				&& otherSerial == serial && discNumber( candidate, n, m ) && n == wanted && m == count )
+				return candidate;
+		}
+	}
+	return QString();
 }
 
 void GameLibrary::remove( const QString& path )
