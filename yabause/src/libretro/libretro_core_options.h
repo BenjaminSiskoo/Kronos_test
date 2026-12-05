@@ -210,6 +210,9 @@ struct retro_core_option_definition option_defs_us[] = {
          { "3", "Deinterlacing Adaptive" },
          { "4", "Deinterlacing Debug Adaptive" },
          { "5", "Deinterlacing Bob" },
+         { "14", "Deinterlacing Smooth Bob" },
+         { "13", "Deinterlacing Blend" },
+         { "15", "Deinterlacing Adaptive (field-aware)" },
          { "6", "Scanline" },
          { "7", "Lanczos3" },
          { "8", "Sharp Bilinear" },
@@ -285,7 +288,7 @@ struct retro_core_option_definition option_defs_us[] = {
          { "Japanese", NULL },
          { NULL, NULL},
       },
-      "EU"
+      "English"
    },
    { NULL, NULL, NULL, {{0}}, NULL },
 };

@@ -868,7 +868,8 @@ void YuiSwapBuffers(void)
    need an output larger than the composed frame: it is then multiplied by
    the largest integer factor that fits in the frontend framebuffer
    (max_width x max_height of the AV info). No filter, or one of the
-   deinterlacing filters alone (they work at the frame size, as before):
+   deinterlacing filters alone (ids 3-5 and 13-15, they work at the frame
+   size):
    the output keeps the frame size. */
 void YuiGetOutputSize(int *w, int *h)
 {
@@ -876,7 +877,10 @@ void YuiGetOutputSize(int *w, int *h)
    int filter_scales = (video_filter_type != AA_NONE) &&
                        (video_filter_type != AA_ADAPTATIVE_FILTER) &&
                        (video_filter_type != AA_ADAPTATIVE_DEBUG_FILTER) &&
-                       (video_filter_type != AA_BOB_FILTER);
+                       (video_filter_type != AA_BOB_FILTER) &&
+                       (video_filter_type != AA_DEINT_BLEND) &&
+                       (video_filter_type != AA_DEINT_BOB_SMOOTH) &&
+                       (video_filter_type != AA_DEINT_ADAPTIVE_FIELD);
 
    if ((filter_scales || (upscale_filter_type != UP_NONE)) && (*w > 0) && (*h > 0))
    {
