@@ -2136,6 +2136,138 @@ static const char fblitnear_interlace_img[] =
 
 GLuint textureCoord_buf[2] = {0,0};
 
+/* Deinterlacing ahead of the upscaler. The upscalers mix neighbouring lines,
+ * hence both fields, and change the height of the picture: a deinterlacer run
+ * on their output cannot tell the lines of a field apart any more (`scale` is
+ * the number of rows of a line in the composed frame only). With an upscaler
+ * the deinterlacer is therefore drawn first, at the size of the composed
+ * frame, and the upscaler works on its progressive output. */
+static GLuint deint_prg = 0;
+static int deint_mode = -1;
+static GLuint deint_fbo = 0;
+static GLuint deint_tex = 0;
+static int deint_w = 0;
+static int deint_h = 0;
+static GLuint deint_buf = 0;
+
+static int Ygl_isDeinterlaceMode(int mode)
+{
+  return ((mode >= AA_ADAPTATIVE_FILTER) && (mode <= AA_BOB_FILTER)) ||
+         ((mode >= AA_DEINT_BLEND) && (mode <= AA_DEINT_ADAPTIVE_FIELD));
+}
+
+static void Ygl_deintDestroy(void)
+{
+  if (deint_prg != 0) glDeleteProgram(deint_prg);
+  if (deint_fbo != 0) glDeleteFramebuffers(1, &deint_fbo);
+  if (deint_tex != 0) glDeleteTextures(1, &deint_tex);
+  if (deint_buf != 0) glDeleteBuffers(1, &deint_buf);
+  deint_prg = 0;
+  deint_fbo = 0;
+  deint_tex = 0;
+  deint_buf = 0;
+  deint_mode = -1;
+  deint_w = deint_h = 0;
+}
+
+/* src: 4 strings of the fragment shader. Draws srcTexture (w x h) deinterlaced
+ * into deint_tex. Changes the viewport and the bound framebuffer; the caller
+ * restores them and has disabled the scissor test. Returns 0 on success. */
+static int Ygl_deintPass(int mode, const GLchar ** src, u32 srcTexture, int w, int h)
+{
+  /* Positions then texture coordinates: 1:1 copy, never rotated */
+  static const float quad[16] = {
+    1.0f, -1.0f,  -1.0f, -1.0f,  1.0f, 1.0f,  -1.0f, 1.0f,
+    1.0f, 0.0f,    0.0f, 0.0f,   1.0f, 1.0f,   0.0f, 1.0f };
+
+  if ((w <= 0) || (h <= 0)) return -1;
+
+  if ((deint_prg == 0) || (deint_mode != mode)) {
+    const GLchar * vsrc[] = { vblit_img, NULL };
+    GLuint vshader = glCreateShader(GL_VERTEX_SHADER);
+    GLuint fshader = glCreateShader(GL_FRAGMENT_SHADER);
+    GLint vok = GL_FALSE, fok = GL_FALSE, linked = GL_FALSE;
+    if (deint_prg != 0) glDeleteProgram(deint_prg);
+    deint_prg = glCreateProgram();
+    glShaderSource(vshader, 1, vsrc, NULL);
+    glCompileShader(vshader);
+    glGetShaderiv(vshader, GL_COMPILE_STATUS, &vok);
+    glShaderSource(fshader, 4, src, NULL);
+    glCompileShader(fshader);
+    glGetShaderiv(fshader, GL_COMPILE_STATUS, &fok);
+    if ((vok == GL_TRUE) && (fok == GL_TRUE)) {
+      glAttachShader(deint_prg, vshader);
+      glAttachShader(deint_prg, fshader);
+      glLinkProgram(deint_prg);
+      glGetProgramiv(deint_prg, GL_LINK_STATUS, &linked);
+    }
+    glDeleteShader(vshader);
+    glDeleteShader(fshader);
+    if (linked != GL_TRUE) {
+      YuiMsg("Deinterlacing pass: shader error\n");
+      glDeleteProgram(deint_prg);
+      deint_prg = 0;
+      return -1;
+    }
+    deint_mode = mode;
+    glUseProgram(deint_prg);
+    glUniform1i(glGetUniformLocation(deint_prg, "u_Src"), 0);
+  }
+
+  if ((deint_tex == 0) || (deint_w != w) || (deint_h != h)) {
+    if (deint_tex == 0) glGenTextures(1, &deint_tex);
+    glActiveTexture(GL_TEXTURE0);
+    glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    glBindTexture(GL_TEXTURE_2D, deint_tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    if (deint_fbo == 0) glGenFramebuffers(1, &deint_fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, deint_fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, deint_tex, 0);
+    deint_w = w;
+    deint_h = h;
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+      YuiMsg("Deinterlacing pass: framebuffer %dx%d incomplete\n", w, h);
+      glBindFramebuffer(GL_FRAMEBUFFER, _Ygl->default_fbo);
+      Ygl_deintDestroy();
+      return -1;
+    }
+  }
+
+  glUseProgram(deint_prg);
+  glUniform1i(glGetUniformLocation(deint_prg, "field"), (Vdp2Regs->TVSTAT>>1)&0x1);
+  glUniform1i(glGetUniformLocation(deint_prg, "scale"), _Ygl->vdp1ratio);
+
+  glBindFramebuffer(GL_FRAMEBUFFER, deint_fbo);
+  glViewport(0, 0, w, h);
+  glDisable(GL_DEPTH_TEST);
+  glDisable(GL_BLEND);
+
+  if (deint_buf == 0) {
+    glGenBuffers(1, &deint_buf);
+    glBindBuffer(GL_ARRAY_BUFFER, deint_buf);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(quad), quad, GL_STATIC_DRAW);
+  }
+  glBindBuffer(GL_ARRAY_BUFFER, deint_buf);
+  glEnableVertexAttribArray(0);
+  glEnableVertexAttribArray(1);
+  glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, 0);
+  glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 0, (void*)(8*sizeof(float)));
+
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, srcTexture);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+
+  glDisableVertexAttribArray(0);
+  glDisableVertexAttribArray(1);
+  return 0;
+}
+
 static int last_upmode = 0;
 static InterlaceMode last_interlace = NORMAL_INTERLACE;
 
@@ -2203,7 +2335,12 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
   float outTexW = isRotated ? disph : dispw;
   float outTexH = isRotated ? dispw : disph;
 
+  /* No deinterlacing of a progressive picture */
+  if ((_Ygl->interlace == NORMAL_INTERLACE) && Ygl_isDeinterlaceMode(aamode))
+    aamode = AA_NONE;
+
   if (_Ygl->upmode != UP_NONE) {
+    u32 upsrc = srcTexture;
     int outw = 0;
     int outh = 0;
     GLint saved_viewport[4];
@@ -2225,25 +2362,35 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
     glGetIntegerv(GL_SCISSOR_BOX, saved_scissor);
     scissor_on = glIsEnabled(GL_SCISSOR_TEST);
     glDisable(GL_SCISSOR_TEST);
-    if ((Ygl_useUpscaleBuffer(outw, outh) == 0) &&
-        (YglUpscaleFramebuffer(srcTexture, _Ygl->upfbo, _Ygl->rwidth, _Ygl->rheight, _Ygl->width, _Ygl->height, outw, outh) == 0)) {
+    if (Ygl_isDeinterlaceMode(aamode)) {
+      const GLchar ** dsrc =
+        (aamode == AA_ADAPTATIVE_FILTER)       ? fblit_adaptative_img_v :
+        (aamode == AA_ADAPTATIVE_DEBUG_FILTER) ? fblit_adaptative_debug_img_v :
+        (aamode == AA_BOB_FILTER)              ? fblit_bob_img_v :
+        (aamode == AA_DEINT_BLEND)             ? fblit_deint_blend_img_v :
+        (aamode == AA_DEINT_BOB_SMOOTH)        ? fblit_deint_bobsmooth_img_v :
+                                                 fblit_deint_adaptivefield_img_v;
+      if (Ygl_deintPass(aamode, dsrc, srcTexture, (int)_Ygl->width, (int)_Ygl->height) == 0) {
+        upsrc = deint_tex;
+        tex = deint_tex;
+        aamode = AA_NONE;
+      }
+      else upsrc = 0; /* no upscaling: deinterlace the composed frame as usual */
+    }
+    if ((upsrc != 0) &&
+        (Ygl_useUpscaleBuffer(outw, outh) == 0) &&
+        (YglUpscaleFramebuffer(upsrc, _Ygl->upfbo, _Ygl->rwidth, _Ygl->rheight, _Ygl->width, _Ygl->height, outw, outh) == 0)) {
       tex = _Ygl->upfbotex;
       width = outw;
       height = outh;
     }
-    /* else: upscale shader unavailable, display the composed frame as is */
+    /* else: upscale shader unavailable, display the frame without upscaling */
     glBindFramebuffer(GL_FRAMEBUFFER, _Ygl->default_fbo);
     glViewport(saved_viewport[0], saved_viewport[1], saved_viewport[2], saved_viewport[3]);
     glScissor(saved_scissor[0], saved_scissor[1], saved_scissor[2], saved_scissor[3]);
     if (scissor_on) glEnable(GL_SCISSOR_TEST); else glDisable(GL_SCISSOR_TEST);
   }
   //if ((aamode == AA_NONE) && ((w != dispw) || (h != disph))) aamode = AA_BILINEAR_FILTER;
-  if (_Ygl->interlace == NORMAL_INTERLACE) {
-    if (((aamode >= AA_ADAPTATIVE_FILTER) && (aamode < AA_SCANLINE)) ||
-        ((aamode >= AA_DEINT_BLEND) && (aamode != AA_USER_SHADER))) {
-      aamode = AA_NONE;
-    }
-  }
 #ifndef __LIBRETRO__
   if (aamode == AA_USER_SHADER) {
     /* External preset: draws all its passes itself. When it cannot (no preset
@@ -2603,6 +2750,7 @@ void Ygl_prog_Destroy(void) {
   YglUserFxDestroy();
 #endif
   YglUpscaleDestroy();
+  Ygl_deintDestroy();
   for(int i = 0; i<PG_MAX; i++) {
     if(_prgid[i] != 0) {
       glDeleteProgram(_prgid[i]);
