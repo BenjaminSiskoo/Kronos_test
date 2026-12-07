@@ -2818,10 +2818,12 @@ Game GameList[NB_STV_GAMES]={
     {
         GAME_WORD_BLOB, "ic22",	0x0200000, 0x0200000, 0x0aea3b2c,
         GAME_WORD_BLOB, "ic24",	0x0400000, 0x0200000, 0x6428ef0f,
-        GAME_WORD_BLOB, "ic26",	0x0600000, 0x0200000, 0x9a4109e5,
-        GAME_WORD_BLOB, "ic28",	0x0800000, 0x0200000, 0x9a4109e5,
-        GAME_WORD_BLOB, "ic30",	0x0a00000, 0x0200000, 0x9a4109e5,
-        GAME_WORD_BLOB, "ic32",	0x0c00000, 0x0200000, 0x9a4109e5,
+        /* ic26..ic32 : 2 Mo de 0xFF (CRC 0x9a4109e5), absents de la dump
+           ic22 + ic24 : optionnels, le jeu est reconnu sans eux. */
+        GAME_WORD_BLOB_OPT, "ic26",	0x0600000, 0x0200000, 0x9a4109e5,
+        GAME_WORD_BLOB_OPT, "ic28",	0x0800000, 0x0200000, 0x9a4109e5,
+        GAME_WORD_BLOB_OPT, "ic30",	0x0a00000, 0x0200000, 0x9a4109e5,
+        GAME_WORD_BLOB_OPT, "ic32",	0x0c00000, 0x0200000, 0x9a4109e5,
         GAME_END, "", 0, 0, 0
     },
     STV,
@@ -3044,6 +3046,7 @@ int copyFile(JZFile *zip, void* id) {
               }
               break;
             case GAME_WORD_BLOB:
+            case GAME_WORD_BLOB_OPT:
               for (j=0; j<copyLen;j++) {
                 T2WriteByte(CartridgeArea->rom, availableGames[gameId].entry->blobs[i].offset+j, data[j]);
               }
@@ -3141,14 +3144,14 @@ int recordCallback(JZFile *zip, int idx, JZFileHeader *header, char *filename, v
 static int gameBlobsStrictSubset(const Game *a, const Game *b) {
   int i, j, na = 0, nb = 0;
   for (j = 0; b->blobs[j].type != GAME_END; j++) {
-    if (b->blobs[j].type != EEPROM_BLOB && b->blobs[j].type != RAX_BLOB && b->blobs[j].type != IO_CPU_BLOB) nb++;
+    if (b->blobs[j].type != EEPROM_BLOB && b->blobs[j].type != RAX_BLOB && b->blobs[j].type != IO_CPU_BLOB && b->blobs[j].type != GAME_WORD_BLOB_OPT) nb++;
   }
   for (i = 0; a->blobs[i].type != GAME_END; i++) {
     int found = 0;
-    if (a->blobs[i].type == EEPROM_BLOB || a->blobs[i].type == RAX_BLOB || a->blobs[i].type == IO_CPU_BLOB) continue;
+    if (a->blobs[i].type == EEPROM_BLOB || a->blobs[i].type == RAX_BLOB || a->blobs[i].type == IO_CPU_BLOB || a->blobs[i].type == GAME_WORD_BLOB_OPT) continue;
     na++;
     for (j = 0; b->blobs[j].type != GAME_END; j++) {
-      if (b->blobs[j].type == EEPROM_BLOB || b->blobs[j].type == RAX_BLOB || b->blobs[j].type == IO_CPU_BLOB) continue;
+      if (b->blobs[j].type == EEPROM_BLOB || b->blobs[j].type == RAX_BLOB || b->blobs[j].type == IO_CPU_BLOB || b->blobs[j].type == GAME_WORD_BLOB_OPT) continue;
       if ((a->blobs[i].crc32 == b->blobs[j].crc32) &&
           (strcmp(a->blobs[i].filename, b->blobs[j].filename) == 0)) {
         found = 1;
@@ -3217,7 +3220,7 @@ char * updateGameList(const char* file, int *nbGames){
       if (GameList[i].blobs[j].type == BIOS_BLOB) {
         isBiosFound |= fileFound[i][j];
       } else {
-        if (GameList[i].blobs[j].type != EEPROM_BLOB && GameList[i].blobs[j].type != RAX_BLOB && GameList[i].blobs[j].type != IO_CPU_BLOB)
+        if (GameList[i].blobs[j].type != EEPROM_BLOB && GameList[i].blobs[j].type != RAX_BLOB && GameList[i].blobs[j].type != IO_CPU_BLOB && GameList[i].blobs[j].type != GAME_WORD_BLOB_OPT)
           isBlobFound &= fileFound[i][j];
       }
       j++;
@@ -3440,7 +3443,8 @@ int loadGame(const char *romset){
       /* IO_CPU_BLOB est optionnel (CPU d'E/S non emule), comme dans le scan (l.3211). */
       if (availableGames[gameId].entry->blobs[i].type != EEPROM_BLOB &&
           availableGames[gameId].entry->blobs[i].type != RAX_BLOB &&
-          availableGames[gameId].entry->blobs[i].type != IO_CPU_BLOB)
+          availableGames[gameId].entry->blobs[i].type != IO_CPU_BLOB &&
+          availableGames[gameId].entry->blobs[i].type != GAME_WORD_BLOB_OPT)
         isBlobFound &= fileFound[gameId][i];
     }
     i++;
@@ -3448,6 +3452,17 @@ int loadGame(const char *romset){
   LOGSTV("isBlobFound %d isBiosFound %d hasBios %d\n",isBlobFound,isBiosFound,biosOk);
   if (isBlobFound & (isBiosFound|biosOk)) {
     LOGSTV("%s has been sucessfully loaded\n", availableGames[gameId].entry->name);
+    /* Blob optionnel absent du zip : sa zone lit 0xFF comme dans MAME
+       (ROM_REGION32_BE "cart", ROMREGION_ERASEFF). */
+    {
+      int k;
+      for (k = 0; availableGames[gameId].entry->blobs[k].type != GAME_END; k++) {
+        const FileEntry *b = &availableGames[gameId].entry->blobs[k];
+        if ((b->type == GAME_WORD_BLOB_OPT) && (fileFound[gameId][k] == 0) &&
+            ((u64)b->offset + b->length <= 0x3000000))
+          memset(&CartridgeArea->rom[b->offset], 0xFF, b->length);
+      }
+    }
     /* Une EEPROM deja chargee depuis le fichier .nv (hasEeprom == 1, voir le
        cas NV_1P/NV_2P ci-dessus) ne doit pas etre ecrasee par la table par
        defaut du jeu. */
