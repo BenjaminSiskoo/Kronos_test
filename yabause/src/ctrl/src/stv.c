@@ -2826,7 +2826,7 @@ Game GameList[NB_STV_GAMES]={
         GAME_WORD_BLOB_OPT, "ic32",	0x0c00000, 0x0200000, 0x9a4109e5,
         GAME_END, "", 0, 0, 0
     },
-    STV,
+    PATOCAR, /* cabine hopper : port A/B idle bas, capteur hopper, porte, trackball */
   },
 };
 
