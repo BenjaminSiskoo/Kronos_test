@@ -952,7 +952,6 @@ Magnet Sensor|المستشعر المغناطيسي
 Magnet Sensor (micrombc only)|المستشعر المغناطيسي (micrombc فقط)
 Mahjong Panel|لوحة الماهجونغ
 Mahjong Panel Configuration|إعدادات لوحة الماهجونغ
-Mame romset 0.269:|مجموعة ROM لـ Mame 0.269:
 Master SH2|SH2 الرئيسي
 Master SH2 Registers|مسجّلات SH2 الرئيسي
 Medal|ميدالية
@@ -1492,6 +1491,7 @@ Right stick|العصا اليمنى
 SLOW position|وضع SLOW
 SLOW switch|مفتاح SLOW
 ST-V game|لعبة ST-V
+ST-V games path:|مسار ألعاب ST-V:
 ST-V region|منطقة ST-V
 Sega 6Player or Hudson SBom Multitap in this port: slots 1-6 are its connectors. Not compatible with the gun.|Sega 6Player أو Hudson SBom Multitap على هذا المنفذ: الفتحات 1-6 هي موصلاته. غير متوافق مع المسدس.
 Sega Saturn Floppy Disk Drive (HSS-0128). Requires the real BIOS. The floppy is the folder below (fdd_part0.bin, fdd_part1.bin).|محرك الأقراص المرنة لـ Sega Saturn (HSS-0128). يتطلب BIOS الحقيقي. القرص المرن هو المجلد أدناه (fdd_part0.bin, fdd_part1.bin).

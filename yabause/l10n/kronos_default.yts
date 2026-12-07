@@ -912,7 +912,6 @@ Magnet Sensor|
 Magnet Sensor (micrombc only)|
 Mahjong Panel|
 Mahjong Panel Configuration|
-Mame romset 0.269:|
 Master SH2 Registers|
 Medal|
 Medal/ticket hopper cabinet (patocar, skychal, supgoal, techbowl, micrombc). The hopper sensor itself is simulated automatically and isn't bound to a key.|
@@ -1436,6 +1435,7 @@ Right stick|
 SLOW position|
 SLOW switch|
 ST-V game|
+ST-V games path:|
 ST-V region|
 Sega 6Player or Hudson SBom Multitap in this port: slots 1-6 are its connectors. Not compatible with the gun.|
 Sega Saturn Floppy Disk Drive (HSS-0128). Requires the real BIOS. The floppy is the folder below (fdd_part0.bin, fdd_part1.bin).|

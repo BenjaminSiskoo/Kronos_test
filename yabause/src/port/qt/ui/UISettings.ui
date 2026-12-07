@@ -320,7 +320,7 @@ QToolTip { background:#ffffff; color:#1f2937; border:1px solid #c9d3e3; padding:
         <property name="alignment"><set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignVCenter</set></property><property name="role" stdset="0"><string notr="true">row</string></property><property name="minimumSize"><size><width>150</width><height>0</height></size></property></widget>
        </item><item row="1" column="0" rowspan="1" colspan="1"><widget class="QLabel" name="lCartridgeSTVPath">
          <property name="text">
-          <string>Mame romset 0.269:</string>
+          <string>ST-V games path:</string>
          </property>
          <property name="visible">
           <bool>false</bool>

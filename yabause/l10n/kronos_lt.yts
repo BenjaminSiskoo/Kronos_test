@@ -958,7 +958,6 @@ Magnet Sensor|Magnetinis jutiklis
 Magnet Sensor (micrombc only)|Magnetinis jutiklis (tik micrombc)
 Mahjong Panel|Mahjong pultas
 Mahjong Panel Configuration|Mahjong pulto konfigūracija
-Mame romset 0.269:|Mame romset 0.269:
 Master SH2|Pagrindinis SH2
 Master SH2 Registers|Pagrindinio SH2 registrai
 Medal|Medalis
@@ -1497,6 +1496,7 @@ Right stick|Dešinioji lazdelė
 SLOW position|SLOW padėtis
 SLOW switch|SLOW jungiklis
 ST-V game|ST-V žaidimas
+ST-V games path:|ST-V žaidimų kelias:
 ST-V region|ST-V regionas
 Sega 6Player or Hudson SBom Multitap in this port: slots 1-6 are its connectors. Not compatible with the gun.|Sega 6Player arba Hudson SBom multitap šiame prievade: lizdai 1-6 yra jo jungtys. Nesuderinamas su šautuvu.
 Sega Saturn Floppy Disk Drive (HSS-0128). Requires the real BIOS. The floppy is the folder below (fdd_part0.bin, fdd_part1.bin).|Sega Saturn diskelių įrenginys (HSS-0128). Reikalingas tikras BIOS. Diskelis yra aplankas žemiau (fdd_part0.bin, fdd_part1.bin).
