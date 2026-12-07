@@ -1092,18 +1092,27 @@ u8 FASTCALL SmpcReadByte(SH2_struct *context, u8* mem, u32 addr) {
 
 //////////////////////////////////////////////////////////////////////////////
 
-u16 FASTCALL SmpcReadWord(SH2_struct *context, UNUSED u8* mem, USED_IF_SMPC_DEBUG u32 addr) {
-   // byte access only
+u16 FASTCALL SmpcReadWord(SH2_struct *context, u8* mem, USED_IF_SMPC_DEBUG u32 addr) {
+   /* SMPC registers sit on the odd bytes of the bus (SMPC User's Manual
+      ST-169-R1: 8-bit registers at odd addresses), so a word read at an even
+      address reaches the odd byte addr|1. Decathlete reads PDR2 with
+      "mov.w @0x20100076" (09B354): this handler returned 0, so PDR2 bits 1-2
+      read 0 and SERVICE/TEST were never seen in the game's own test menu.
+      Same principle as IOPortReadWord() in peripheral.c. */
    SMPCLOG("smpc\t: SMPC register read word - %08X\n", addr);
-   return 0;
+   return SmpcReadByte(context, mem, addr | 1);
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
 u32 FASTCALL SmpcReadLong(SH2_struct *context, u8* mem, USED_IF_SMPC_DEBUG u32 addr) {
-   // byte access only
+   /* Two word accesses, each reaching its odd byte. */
    SMPCLOG("smpc\t: SMPC register read long - %08X\n", addr);
-   return 0;
+   {
+      u32 hi = SmpcReadByte(context, mem, (addr & ~3u) | 1);
+      u32 lo = SmpcReadByte(context, mem, (addr & ~3u) | 3);
+      return (hi << 16) | lo;
+   }
 }
 
 //////////////////////////////////////////////////////////////////////////////

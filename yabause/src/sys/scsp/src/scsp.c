@@ -1707,6 +1707,21 @@ void get_panning(int pan, int * pan_val_l, int * pan_val_r)
    }
 }
 
+/* Pan attenuation: 3 dB per step (ST-241-042795 section 7.2, "Details on SCSP Pan
+ * (32 Levels)": 01h = -3 dB ... 0Eh = -42 dB, 0Fh = -infinity). The mixer used
+ * to shift by the pan amount, i.e. 6 dB per step, twice the real attenuation.
+ * An even step is an exact shift (6 dB per 2 steps), an odd one adds -3 dB
+ * (x 181/256 = 0.707). @p amount is the low 4 bits of the pan value. */
+static s32 scsp_pan_apply(s32 v, int amount)
+{
+   if (amount >= 15)
+      return 0;                         /* -infinity */
+   v >>= (amount >> 1);
+   if (amount & 1)
+      v = (v * 181) >> 8;
+   return v;
+}
+
 int get_sdl_shift(int sdl)
 {
    if (sdl == 0)
@@ -1760,8 +1775,8 @@ void generate_sample(struct Scsp * s, int rbp, int rbl, s16 * out_l, s16* out_r,
 
          get_panning(s->slots[last_step].regs.dipan, &pan_val_l, &pan_val_r);
 
-         outl32 = outl32 + ((disdl_applied >> pan_val_l));
-         outr32 = outr32 + ((disdl_applied >> pan_val_r));
+         outl32 = outl32 + scsp_pan_apply(disdl_applied, pan_val_l);
+         outr32 = outr32 + scsp_pan_apply(disdl_applied, pan_val_r);
          scsp_dsp.mixs[s->slots[last_step].regs.isel] += (mixs_input * 16);
       }
    }
@@ -1819,8 +1834,8 @@ void generate_sample(struct Scsp * s, int rbp, int rbl, s16 * out_l, s16* out_r,
 
       get_panning(s->slots[i].regs.efpan, &pan_val_l, &pan_val_r);
 
-      panned_l = (efsdl_applied >> pan_val_l);
-      panned_r = (efsdl_applied >> pan_val_r);
+      panned_l = (s16)scsp_pan_apply(efsdl_applied, pan_val_l);
+      panned_r = (s16)scsp_pan_apply(efsdl_applied, pan_val_r);
 
       outl32 = outl32 + panned_l;
       outr32 = outr32 + panned_r;
@@ -6917,8 +6932,8 @@ ScspSlotDebugAudio (u32 *workbuf, s16 *buf, u32 len)
                              ((((debug_preview_lfsr >> 5) ^ debug_preview_lfsr) & 1) << 16);
 
       out = (s16)(slot->state.output >> shift);
-      buf[i * 2]     = (s16)(out >> pan_l);
-      buf[i * 2 + 1] = (s16)(out >> pan_r);
+      buf[i * 2]     = (s16)scsp_pan_apply(out, pan_l);
+      buf[i * 2 + 1] = (s16)scsp_pan_apply(out, pan_r);
     }
 
   return len;

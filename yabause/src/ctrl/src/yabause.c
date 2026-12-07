@@ -1020,6 +1020,20 @@ static int YabauseRefreshInit(yabauseinit_struct *init) {
 
   YabauseResetNoLoad();
 
+  /* The performance SH-2 core keeps, per address, the already decoded
+     instruction handler (cacheCode[] in sh2int.c). It is only emptied by
+     SH2KronosInterpreterInit() (SH2Init(), first start) and by
+     SH2WriteNotify() on a CPU write. The new BIOS (loadBios()), the new
+     cartridge ROM and the cleared Work RAM / VRAM / Sound RAM above are
+     written without notification, so after a game change the CPU kept
+     executing the handlers decoded from the previous game's BIOS: Baku Baku
+     (JP BIOS) then Batman Forever (EU BIOS) ended in an endless "SH2 address
+     error: W32 @ FFFFFE92" loop at 20004108 (BIOS), a long write where the new
+     BIOS does a byte write. Empty the decode cache of both CPUs, as for a
+     loaded state. */
+  SH2PostLoadState(MSH2);
+  SH2PostLoadState(SSH2);
+
   if (init->skip_load)
   {
     return 0;
