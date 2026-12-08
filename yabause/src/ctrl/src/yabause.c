@@ -407,6 +407,14 @@ void resetSyncVideo(void) {
 #define VBLANKIN_STEP     (14)
 #define VBLANKOUT_IT_STEP (15)
 #define VBLANKOUT_STEP    (16)
+/* Vrai debut du H-Blank (bord droit) pour l'IRL2 de l'esclave : HCNT 320
+   sur 427 en 320 points (ST-210, precaution 31 : Timer 1 = 1AAH comptes par
+   ligne), 352 sur 455 en 352 points, soit 75 a 77 % de la ligne (position
+   du bord droit : Ymir vdp.cpp hTimings, faute de documentation VDP2).
+   NTSC : la deciligne 14 commence au cycle 1367 sur 1817 ; PAL : la
+   deciligne 12 commence au cycle 1292 sur 1702. */
+#define SLAVE_HBLANKIN_STEP_NTSC (14)
+#define SLAVE_HBLANKIN_STEP_PAL  (12)
 
 static const u32 cycles[DECILINE_STEP][2][2] = {
   {{12,12},{1,1}}, //HBlankout //Start of displayed line
@@ -1502,6 +1510,8 @@ int YabauseEmulateSlice(int maxDecilines) {
       Vdp2HBlankIN_It();
       PROFILE_STOP("hblankin");
     }
+    if (yabsys.DecilineCount == (yabsys.IsPal ? SLAVE_HBLANKIN_STEP_PAL : SLAVE_HBLANKIN_STEP_NTSC))
+      ScuSendSlaveHBlankIN(); /* IRL2 de l'esclave au vrai debut du H-Blank (voir scu.c) */
     if(yabsys.DecilineCount == HBLANKIN_STEP) //Hblankin
     {
       // HBlankIN
