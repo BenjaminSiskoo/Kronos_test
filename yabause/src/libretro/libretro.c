@@ -1459,12 +1459,11 @@ void retro_cheat_reset(void)
 
 void retro_cheat_set(unsigned index, bool enabled, const char *code)
 {
-   (void)index;
-   (void)enabled;
-   (void)code;
-
-   if (CheatAddARCode(code) == 0)
+   if (!enabled || code == NULL)
       return;
+
+   if (CheatAddARCode(code) != 0 && log_cb)
+      log_cb(RETRO_LOG_WARN, "[Kronos] cheat %u rejected: \"%s\"\n", index, code);
 }
 
 static int does_file_exist(const char *filename)
