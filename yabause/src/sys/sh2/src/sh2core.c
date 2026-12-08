@@ -112,6 +112,7 @@ void SH2IntcWithdrawIrl(SH2_struct *sh)
     SH2ScuAckPending[0] = 0;
     sh->intPriority = 0;
     sh->intVector = 0xFF;
+    sh->intFromIrl = 0;
     SH2EvaluateInterrupt(sh);   /* une source interne peut maintenant passer */
   }
 }
@@ -125,6 +126,7 @@ void SH2IntcSetNmi(SH2_struct *sh)
 void SH2EvaluateInterrupt(SH2_struct *sh) {
   if (sh->intPriority != 0) return;
   sh->intVector = 0xFF;
+  sh->intFromIrl = 0;
 
   if (sh->intc.nmi != 0) {
     sh->intVector = 0xB;
@@ -135,6 +137,7 @@ void SH2EvaluateInterrupt(SH2_struct *sh) {
   {
     //interrupt on IRL, determine the priority
     sh->intPriority = sh->intc.irl;
+    sh->intFromIrl = 1;
     if (sh->onchip.ICR & 0x1) {
       /* ICR.VECMD = 1 : le peripherique externe presente le numero de vecteur.
          C'est le mode normal sur Saturn, ou le SCU le pose sur le bus. */
@@ -164,10 +167,12 @@ void SH2EvaluateInterrupt(SH2_struct *sh) {
        Hardware Manual, chapitre 5, interruptions IRL et mode vecteur
        externe).
 
-       L'esclave garde l'ancien comportement : ses interruptions SCU sont en
-       auto-vecteur et le verrou est partage avec le maitre. */
+       L'esclave n'acquitte rien au SCU : ses IRL (V-Blank IN niveau 6,
+       H-Blank IN niveau 2) viennent du VDP2 par le DCC, pas du SCU
+       (STTECH28 2.3 ; posees par ScuSendVBlankIN() / ScuSendHBlankIN()).
+       L'appel a ScuAcceptInterrupt() depuis l'esclave effacait le front et
+       le verrou de la source presentee au MAITRE. */
     if (sh == MSH2) SH2ScuAckPending[0] = 1;
-    else ScuAcceptInterrupt(sh);
     sh->intc.irl = 0;
   }
   else if (((sh->onchip.DVCR & 0x3)==0x3) && (((sh->onchip.IPRA >> 12) & 0xF) > sh->regs.SR.part.I)) //DIVU
@@ -664,6 +669,19 @@ CACHE_LOG("%s reset\n", (context==SSH2)?"SSH2":"MSH2" );
    SH2Core->SetSR(context, 0x000000F0);
    SH2Core->SetGBR(context, 0x00000000);
    if (context == MSH2) SH2ScuAckPending[0] = 0;
+   /* Esclave (SSHOFF/SSHON) : une demande IRL ou une interruption reservee
+      avant le reset ne survit pas au reset. Elles survivaient : une IRL6
+      verrouillee pendant que l'esclave avait SR.I = 15 etait prise des que le
+      programme suivant abaissait SR.I. Pas pour le maitre : ses IRL viennent
+      du SCU, dont le verrou (currentInterrupt) n'est pas remis a zero ici. */
+   if (context == SSH2) {
+      context->intc.nmi = 0;
+      context->intc.irl = 0;
+      context->intc.d = 0;
+      context->intPriority = 0;
+      context->intVector = 0xFF;
+      context->intFromIrl = 0;
+   }
    SH2Core->SetVBR(context, 0x00000000);
    SH2Core->SetMACH(context, 0x00000000);
    SH2Core->SetMACL(context, 0x00000000);
@@ -3765,6 +3783,7 @@ int SH2LoadState(SH2_struct *context, const void * stream, UNUSED int version, i
    context->intc.d = 0;
    context->intPriority = 0;
    context->intVector = 0xFF;
+   context->intFromIrl = 0;
    context->blockingMask = 0;
    context->isBlocked = 0;
    context->isAccessingCPUBUS = 0;
