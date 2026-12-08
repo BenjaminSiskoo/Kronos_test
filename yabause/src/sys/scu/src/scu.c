@@ -3931,9 +3931,19 @@ void ScuSendHBlankOUT(void) {
   if (yabsys.IsSSH2Running && (SSH2->intc.irl == 2)) SH2IntcWithdrawIrl(SSH2);
 }
 
-void ScuSendHBlankIN(void) {
-  /* IRL2 de l'esclave (STTECH28 2.3), sans ecraser une IRL6 en attente. */
+/* IRL2 de l'esclave (STTECH28 2.3), sans ecraser une IRL6 en attente.
+   Appele par la boucle d'emulation au vrai debut du H-Blank (bord droit :
+   HCNT 320 sur 427 en 320 points, 352 sur 455 en 352 points, voir yabause.c
+   SLAVE_HBLANKIN_STEP_NTSC/PAL), et non plus au H-Blank IN Kronos de la
+   deciligne 10, qui tombe a 64 % de la ligne, environ 200 cycles trop tot.
+   Marvel Super Heroes vs. Street Fighter (vrai BIOS) : l'esclave arrive a
+   l'entree du jeu avec SR = 0 et une pile en 60001000H ; une IRL2 prise
+   avant le masquage de SR fait repartir le RTE en 0. */
+void ScuSendSlaveHBlankIN(void) {
   if (yabsys.IsSSH2Running && (SSH2->intc.irl < 2)) SH2IntcSetIrl(SSH2, 2, 0x41);
+}
+
+void ScuSendHBlankIN(void) {
   SetInterrupt(HBLANK_IN);
    ScuTimer0Count();
    if (ScuRegs->T1MD & 0x1)
