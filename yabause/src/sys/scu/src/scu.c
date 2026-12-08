@@ -104,6 +104,29 @@ static void ScuDmaWriteLong(u32 addr, u32 val) {
 
 Scu * ScuRegs;
 scudspregs_struct * ScuDsp;
+
+/* Port de donnees du DSP (25FE008C) : l'adresse ecrite dans 25FE0088 tient
+ * sur 8 bits (bits 7-6 = page de la Data RAM, bits 5-0 = mot) et avance
+ * d'un mot apres chaque lecture ou ecriture du port. Apres le mot 63 elle
+ * passe au mot 0 de la page suivante, et apres le mot 63 de la page 3 elle
+ * revient au mot 0 de la page 0 : on charge ainsi les 256 mots de la Data
+ * RAM d'un seul trait.
+ *
+ * C'etait le comportement de Kronos avant be4d0be5 (indice non masque dans
+ * MD[4][64], contigu), sauf le retour a 0 apres 255 : l'indice sortait
+ * alors de MD. be4d0be5 avait fait reboucler l'adresse dans la page, ce
+ * qu'aucun document du workspace n'indique (le SCU User's Manual ST-097
+ * n'y est pas) : X-Men vs. Street Fighter ecrit 256 mots d'affilee depuis
+ * la page 0 avant d'afficher ses ecrans, les pages 1 a 3 restaient vides,
+ * le DSP calculait une palette nulle et l'ecran restait noir apres Start.
+ * Instrumentation : 4 passages de page par chargement (trames 814, 1533),
+ * image correcte une fois le passage retabli. */
+static void ScuDspDataPortNext(void) {
+  u32 a = ((u32)(ScuDsp->DataRamPage & 3) << 6) | (ScuDsp->DataRamReadAddress & 0x3F);
+  a = (a + 1) & 0xFF;
+  ScuDsp->DataRamPage = (u8)(a >> 6);
+  ScuDsp->DataRamReadAddress = (u8)(a & 0x3F);
+}
 scubp_struct * ScuBP;
 static int incFlg[4] = { 0 };
 static void ScuTestInterruptMask(u8 id);
@@ -3097,13 +3120,11 @@ u32 FASTCALL ScuReadLong(SH2_struct *sh, u8* mem, u32 addr) {
          return ppaf;
       }
       case 0x8C: // DSP Data Ram Data Port
-         /* ST-097-R5 (PDD) : l'adresse s'incremente a chaque acces. Elle est
-          * sur 6 bits (PDA bits 5-0) : elle reste dans la page de 64 mots.
-          * L'indice n'etait pas masque : apres 64 acces, la lecture sortait
-          * de MD[page] (et au-dela de MD[3], de la structure). */
+         /* L'adresse du port avance apres chaque acces et passe a la page
+          * suivante apres le mot 63, voir ScuDspDataPortNext(). */
          if (!ScuDsp->ProgControlPort.part.EX) {
             u32 v = ScuDsp->MD[ScuDsp->DataRamPage & 3][ScuDsp->DataRamReadAddress & 0x3F];
-            ScuDsp->DataRamReadAddress = (ScuDsp->DataRamReadAddress + 1) & 0x3F;
+            ScuDspDataPortNext();
             return v;
          }
          else
@@ -3468,12 +3489,10 @@ void FASTCALL ScuWriteLong(SH2_struct *sh, u8* mem, u32 addr, u32 val) {
          break;
       case 0x8C: // DSP Data Ram Data Port
          //LOG("scu: wrote %08X to DSP Data Ram Data Port Page %d offset %02X", val, ScuDsp->DataRamPage, ScuDsp->DataRamReadAddress);
-         /* Adresse sur 6 bits, voir la lecture de 0x8C. L'ecriture sans
-          * masque debordait sur la page suivante puis sur les autres champs
-          * de ScuDsp. */
+         /* Voir la lecture de 0x8C et ScuDspDataPortNext(). */
          if (!ScuDsp->ProgControlPort.part.EX) {
             ScuDsp->MD[ScuDsp->DataRamPage & 3][ScuDsp->DataRamReadAddress & 0x3F] = val;
-            ScuDsp->DataRamReadAddress = (ScuDsp->DataRamReadAddress + 1) & 0x3F;
+            ScuDspDataPortNext();
          }
          break;
       /* ST-097-R5 : T0C sur 10 bits, T1S sur 9 bits, T1MD bits 8 et 0.
