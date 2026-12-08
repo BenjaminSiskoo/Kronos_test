@@ -918,11 +918,11 @@ void op4(struct Slot * slot)
 
    if (slot->state.envelope == ATTACK)
    {
-      // AR below 10H is played as 10H ("for Darius Gaiden", formerly forced
-      // into the AR register itself, which then read back changed). Not in
-      // the manual: AR = 00H is "minimum change" there.
-      int ar = (slot->regs.ar < 0x10) ? 0x10 : slot->regs.ar;
-      int rate = get_rate(slot, ar);
+      // AR is used as written (ST-077-R2 p.40-41: 00H = minimum change,
+      // 1FH = maximum). Every AR below 10H used to be played as 10H, for
+      // all games ("for Darius Gaiden", an old Yabause workaround with no
+      // documented cause), and was even forced into the register.
+      int rate = get_rate(slot, slot->regs.ar);
 
       // LPSLNK = 1 (ST-077-R2 p.42-44): the attack ends when the read
       // address reaches the loop start (SA + LSA). An attack that reaches
@@ -1400,7 +1400,7 @@ void scsp_slot_write_byte(struct Scsp *s, u32 addr, u8 data)
    case 9:
       slot->regs.d1r = (slot->regs.d1r & 0x1c) | ((data >> 6) & 3);
       slot->regs.hold = (data >> 5) & 1;
-      slot->regs.ar = data & 0x1f;   // AR clamp for Darius Gaiden and EGHOLD: see op4 / op5
+      slot->regs.ar = data & 0x1f;   // EGHOLD: see op5
       break;
    case 10:
       slot->regs.unknown1 = (data >> 7) & 1;
@@ -1617,7 +1617,7 @@ void scsp_slot_write_word(struct Scsp *s, u32 addr, u16 data)
       slot->regs.d2r = data >> 11;
       slot->regs.d1r = (data >> 6) & 0x1f;
       slot->regs.hold = (data >> 5) & 1;
-      slot->regs.ar = data & 0x1f;   // AR clamp for Darius Gaiden and EGHOLD: see op4 / op5
+      slot->regs.ar = data & 0x1f;   // EGHOLD: see op5
       break;
    case 5:
       slot->regs.unknown1 = (data >> 15) & 1;
