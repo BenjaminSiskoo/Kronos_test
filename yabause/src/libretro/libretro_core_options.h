@@ -132,7 +132,7 @@ struct retro_core_option_definition option_defs_us[] = {
    {
       "kronos_multitap_port2",
       "6Player Adaptor on Port 2",
-      "Enable multitap in port 2 (it is known for causing issues)",
+      "Enable multitap in port 2",
       {
          { "disabled", NULL },
          { "enabled", NULL },
