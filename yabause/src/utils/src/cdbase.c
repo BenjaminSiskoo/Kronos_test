@@ -2196,6 +2196,33 @@ static int CDSectorHeadLooksValid(const u8 *head)
    return 0;
 }
 
+/* En-tete d'un secteur CD-ROM reconstruit pour une piste stockee sans ses
+   16 premiers octets (MODE2/2336) ou sans en-tete ni sous-en-tete
+   (MODE2/2324) : motif de synchronisation, adresse absolue (minute, seconde,
+   trame en BCD, FAD = temps absolu, 150 compris) et octet de mode.
+   Le CS2 lit le mode en data[0x0F] et le sous-mode en data[0x12]. */
+static void CDBuildSectorHead(u8 *sector, u32 FAD, u8 mode)
+{
+   u32 m = FAD / 4500, sec = (FAD / 75) % 60, f = FAD % 75;
+   memcpy(sector, syncHdr, 12);
+   sector[12] = (u8)(((m / 10) << 4) | (m % 10));
+   sector[13] = (u8)(((sec / 10) << 4) | (sec % 10));
+   sector[14] = (u8)(((f / 10) << 4) | (f % 10));
+   sector[15] = mode;
+}
+
+/* Une piste MODE2/2324 ne garde que les donnees utilisateur Form 2 : le
+   sous-en-tete est perdu. On le reconstruit (fichier 0, canal 0, sous-mode
+   Form 2 = 0x20, codage 0), deux fois comme l'impose le format. Les filtres
+   CD sur canal ou sur les bits video/audio/donnees du sous-mode ne peuvent
+   donc pas distinguer ces secteurs : limite du format d'image, pas du CS2. */
+static void CDBuildForm2Subheader(u8 *sector)
+{
+   static const u8 subhdr[4] = { 0x00, 0x00, 0x20, 0x00 };
+   memcpy(sector + 16, subhdr, 4);
+   memcpy(sector + 20, subhdr, 4);
+}
+
 /* Lecture de 'len' octets a la position 'pos' d'une piste, qu'elle soit un
    fichier ouvert (fp) ou un fichier decompresse depuis un .zip (tr). Le
    pointeur de fichier n'est pas restaure : l'appelant (ISOCDReadSectorFAD)
@@ -2471,6 +2498,39 @@ static int ISOCDReadSectorFAD(u32 FAD, void *buffer) {
         memcpy((char *)buffer + 0x10, zipBuffer, delta);
         zipBuffer+=delta;
       }
+   }
+   else if (currentTrack->sector_size == 2336)
+   {
+      /* Mode 2 sans synchro ni en-tete : sous-en-tete (8 octets) + 2328
+         octets, places a partir de l'octet 16 du secteur brut. */
+      CDBuildSectorHead((u8 *)buffer, FAD, 0x02);
+      if (currentTrack->isZip != 1) {
+        num_read = fread((char *)buffer + 0x10, 2336, 1, currentTrack->fp);
+      } else {
+        int delta = ((tr->size - offset) < 2336)?(tr->size - offset):2336;
+        memcpy((char *)buffer + 0x10, zipBuffer, delta);
+        zipBuffer+=delta;
+      }
+   }
+   else if (currentTrack->sector_size == 2324)
+   {
+      /* Donnees Form 2 seules : en-tete et sous-en-tete reconstruits, les
+         2324 octets places a partir de l'octet 24 du secteur brut. */
+      CDBuildSectorHead((u8 *)buffer, FAD, 0x02);
+      CDBuildForm2Subheader((u8 *)buffer);
+      if (currentTrack->isZip != 1) {
+        num_read = fread((char *)buffer + 0x18, 2324, 1, currentTrack->fp);
+      } else {
+        int delta = ((tr->size - offset) < 2324)?(tr->size - offset):2324;
+        memcpy((char *)buffer + 0x18, zipBuffer, delta);
+        zipBuffer+=delta;
+      }
+   }
+   else
+   {
+      CDLOG("Warning: unsupported sector size %u (FAD %u)\n",
+            (unsigned)currentTrack->sector_size, FAD);
+      return 0;
    }
 
    /* Raw sectors only: the 2048 branch above builds its own sync header and
@@ -2774,6 +2834,19 @@ static int ISOCDReadSectorFADFromCHD(u32 FAD, void *buffer) {
     {
       memcpy(buffer, syncHdr, 12);
       memcpy((char *)buffer + 0x10, pChdInfo->hunk_buffer + hunk_offset, track->sector_size);
+    }
+    else if (track->sector_size == 2336)
+    {
+      /* Mode 2 sans les 16 premiers octets : en-tete reconstruit. */
+      CDBuildSectorHead((u8 *)buffer, FAD, 0x02);
+      memcpy((char *)buffer + 0x10, pChdInfo->hunk_buffer + hunk_offset, 2336);
+    }
+    else if (track->sector_size == 2324)
+    {
+      /* Donnees Form 2 seules : en-tete et sous-en-tete reconstruits. */
+      CDBuildSectorHead((u8 *)buffer, FAD, 0x02);
+      CDBuildForm2Subheader((u8 *)buffer);
+      memcpy((char *)buffer + 0x18, pChdInfo->hunk_buffer + hunk_offset, 2324);
     }
     else {
       memcpy(buffer, pChdInfo->hunk_buffer + hunk_offset, track->sector_size);
