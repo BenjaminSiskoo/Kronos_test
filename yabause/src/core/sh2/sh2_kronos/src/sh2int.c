@@ -116,15 +116,27 @@ void SH2HandleInterrupts(SH2_struct *context)
    * the latch cleared - so nothing is lost and nothing spins: SH2EvaluateInterrupt
    * will not latch it again while the mask blocks it, and LDC Rm,SR, LDC.L
    * @Rm+,SR and RTE all call it once the mask drops. NMI (vector 0x0B) is
-   * always accepted, as on hardware. */
+   * always accepted, as on hardware.
+   *
+   * Only an IRL request goes back to intc.irl. An on-chip source (DIVU, DMAC,
+   * WDT, SCI, FRT) was rebuilt there too, as if it were an IRL line: it was
+   * then taken again through the IRL branch of SH2EvaluateInterrupt, with
+   * vector 40H + level/2 on the slave (auto-vector mode, ICR.VECMD = 0)
+   * instead of its own VCR vector, and on the master as a pending SCU
+   * request (SH2ScuAckPending), acknowledged to the SCU when taken. Its request is still held by the
+   * module's own flag (FTCSR, CHCR TE, DVCR OVF, WTCSR OVF, SSR), which
+   * SH2EvaluateInterrupt checks again once the mask drops, so dropping the
+   * reservation loses nothing (SH7604 Hardware Manual, chapter 5: on-chip
+   * module interrupts are held until the flag is cleared). */
   if ((context->intPriority != 0x0) && (context->intVector != 0xB)
       && (context->intPriority <= context->regs.SR.part.I))
   {
-    if (context->intc.irl == 0) {
+    if (context->intFromIrl && (context->intc.irl == 0)) {
       context->intc.irl = context->intPriority;
       context->intc.d = context->intVector;
     }
     context->intPriority = 0;
+    context->intFromIrl = 0;
     SH2InterruptDeferred(context);   /* le SCU garde sa demande */
     UNLOCK(context);
     return;
