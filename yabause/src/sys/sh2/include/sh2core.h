@@ -482,6 +482,11 @@ typedef struct SH2_struct_s
    intc_s intc;
    u8 intVector;
    u8 intPriority;
+   /* 1 si l'interruption reservee (intPriority/intVector) vient d'une ligne
+      IRL, 0 pour NMI et les sources internes (DIVU, DMAC, WDT, SCI, FRT).
+      Voir SH2HandleInterrupts() (sh2int.c). Non sauvegarde : remis a 0 avec
+      intPriority. */
+   u8 intFromIrl;
    u32 AddressArray[0x100];
    u8 DataArray[0x1000];
    u32 target_cycles;
