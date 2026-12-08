@@ -23,6 +23,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include "cheat.h"
 #include "memory.h"
 #include "sh2core.h"
@@ -41,6 +42,10 @@ int cheatsize;
 
 int CheatInit(void)
 {
+   // A second CheatInit() without CheatDeInit() leaked the previous list.
+   if (cheatlist)
+      CheatDeInit();
+
    numcheats = 0;
    cheatsize = 10;
    if ((cheatlist = (cheatlist_struct *)calloc(cheatsize, sizeof(cheatlist_struct))) == NULL)
@@ -83,6 +88,11 @@ int CheatAddCode(int type, u32 addr, u32 val)
    if (cheatlist == NULL)
       return -1;
 
+   // An unknown type would never be applied, and CHEATTYPE_NONE would end
+   // the list early in CheatDoPatches().
+   if (type <= CHEATTYPE_NONE || type > CHEATTYPE_LONGWRITE)
+      return -1;
+
    // The list must hold the new entry plus the CHEATTYPE_NONE terminator.
    // Grow it before writing anything, so that a failed realloc leaves the
    // list exactly as it was (the old pointer stays valid on failure).
@@ -113,23 +123,204 @@ int CheatAddCode(int type, u32 addr, u32 val)
 
 //////////////////////////////////////////////////////////////////////////////
 
+// Action Replay codes
+//
+// A code is an 8-digit address followed by a 4-digit value. The type is
+// the top digit of the address:
+//   1xxxxxxx yyyy  word write
+//   3xxxxxxx 00yy  byte write
+//   Dxxxxxxx yyyy  apply the next code only if the word at xxxxxxx == yyyy
+//   Fxxxxxxx yyyy  master code (hooks the cartridge on a real Saturn)
+//   Bxxxxxxx yyyy  master code (second line)
+//   0xxxxxxx yyyy  write once: not supported
+//
+// Accepted text forms, several codes in one string:
+//   "1605C942 270F"                     the Qt dialog
+//   "1605C942+270F"                     the libretro database, where '+'
+//   "F6000914+C305+B6002800+0000"       separates every field
+//   "1605C942270F"                      12 digits without separator
+//   "D60B374E 0000\n160B374E 0005"      one code per line
+// The separators are blanks, '+', ',' and ';'. Any other character makes
+// the whole string invalid, so "00??" (a value the user has to fill in)
+// and a 7 or 9-digit address are rejected rather than read as a wrong
+// value. The old sscanf("%08lX %04hX") read the sign of "+270F" as part of
+// the value and stored 0x0270, and only the first code of the string was
+// used.
+
+#define CHEAT_AR_MAX 256
+
+typedef struct
+{
+   u32 addr;
+   u16 val;
+} arcode_struct;
+
+static int IsArSeparator(char c)
+{
+   return c == ' ' || c == '\t' || c == '\r' || c == '\n' ||
+          c == '+' || c == ',' || c == ';';
+}
+
+static u32 HexToU32(const char *p, int len)
+{
+   u32 v = 0;
+   int i;
+
+   for (i = 0; i < len; i++)
+   {
+      char c = p[i];
+      v <<= 4;
+      if (c >= '0' && c <= '9')
+         v |= (u32)(c - '0');
+      else
+         v |= (u32)(toupper((unsigned char)c) - 'A' + 10);
+   }
+
+   return v;
+}
+
+// Splits the string into codes. Returns the number of codes, or -1 when the
+// string is not a list of valid codes.
+static int ParseARCodes(const char *code, arcode_struct *out, int max)
+{
+   const char *p = code;
+   const char *tok[2 * CHEAT_AR_MAX];
+   int toklen[2 * CHEAT_AR_MAX];
+   int ntok = 0;
+   int count = 0;
+   int i;
+
+   if (code == NULL)
+      return -1;
+
+   // Hexadecimal tokens between separators
+   while (*p)
+   {
+      const char *start;
+
+      if (IsArSeparator(*p))
+      {
+         p++;
+         continue;
+      }
+
+      start = p;
+      while (*p && isxdigit((unsigned char)*p))
+         p++;
+
+      if (p == start || (*p && !IsArSeparator(*p)))
+         return -1;
+      if (ntok >= 2 * CHEAT_AR_MAX)
+         return -1;
+
+      tok[ntok] = start;
+      toklen[ntok] = (int)(p - start);
+      ntok++;
+   }
+
+   for (i = 0; i < ntok; )
+   {
+      if (count >= max)
+         return -1;
+
+      if (toklen[i] == 12)
+      {
+         out[count].addr = HexToU32(tok[i], 8);
+         out[count].val = (u16)HexToU32(tok[i] + 8, 4);
+         i++;
+      }
+      else if (toklen[i] == 8 && i + 1 < ntok &&
+               toklen[i + 1] >= 1 && toklen[i + 1] <= 4)
+      {
+         out[count].addr = HexToU32(tok[i], 8);
+         out[count].val = (u16)HexToU32(tok[i + 1], toklen[i + 1]);
+         i += 2;
+      }
+      else
+         return -1;
+
+      count++;
+   }
+
+   return count;
+}
+
+// Converts an Action Replay code. Returns 1 and sets type/addr/val for a
+// code to add, 0 for a master code (nothing to do in an emulator), -1 for
+// an unsupported code.
+static int ARCodeToCheat(const arcode_struct *ar, int *type, u32 *addr, u32 *val)
+{
+   *addr = ar->addr & 0x0FFFFFFF;
+   *val = ar->val;
+
+   switch (ar->addr >> 28)
+   {
+      case 0x1:
+         *type = CHEATTYPE_WORDWRITE;
+         return 1;
+      case 0x3:
+         *type = CHEATTYPE_BYTEWRITE;
+         return 1;
+      case 0xD:
+         *type = CHEATTYPE_ENABLE;
+         return 1;
+      case 0xB:
+      case 0xF:
+         return 0;
+      case 0x0:
+         // One time word write (fix me)
+      default:
+         return -1;
+   }
+}
+
 int CheatAddARCode(const char *code)
 {
-   unsigned long addr;
-   unsigned short val;
-   sscanf(code, "%08lX %04hX", &addr, &val);
-   switch (addr >> 28)
+   arcode_struct ar[CHEAT_AR_MAX];
+   int type[CHEAT_AR_MAX];
+   u32 addr[CHEAT_AR_MAX];
+   u32 val[CHEAT_AR_MAX];
+   int n, i, added = 0, first;
+
+   if (cheatlist == NULL)
+      return -1;
+
+   if ((n = ParseARCodes(code, ar, CHEAT_AR_MAX)) <= 0)
+      return -1;
+
+   // Check every code before adding any: a cheat is added completely or
+   // not at all. Adding only part of it could apply a write without the
+   // condition that goes with it.
+   for (i = 0; i < n; i++)
    {
-      case 0x0:
-         // One time word write(fix me)
+      int t, r = ARCodeToCheat(&ar[i], &t, &addr[added], &val[added]);
+
+      if (r < 0)
          return -1;
-      case 0x1:
-         return CheatAddCode(CHEATTYPE_WORDWRITE, addr & 0x0FFFFFFF, val);
-      case 0x3:
-         return CheatAddCode(CHEATTYPE_BYTEWRITE, addr & 0x0FFFFFFF, val);
-      case 0xD:
-         return CheatAddCode(CHEATTYPE_ENABLE, addr & 0x0FFFFFFF, val);
-      default: return -1;
+      if (r == 0)
+         continue;
+      type[added++] = t;
+   }
+
+   // A condition at the end of the string has no code to control: drop it
+   // (some database entries end with one) and keep the codes before it.
+   while (added > 0 && type[added - 1] == CHEATTYPE_ENABLE)
+      added--;
+
+   // Nothing to add (master codes only). The callers set the description
+   // of the last code of the list after a success, so do not report one.
+   if (added == 0)
+      return -1;
+
+   first = numcheats;
+   for (i = 0; i < added; i++)
+   {
+      if (CheatAddCode(type[i], addr[i], val[i]) != 0)
+      {
+         while (numcheats > first)
+            CheatRemoveCodeByIndex(numcheats - 1);
+         return -1;
+      }
    }
 
    return 0;
@@ -169,11 +360,21 @@ int CheatChangeDescription(int type, u32 addr, u32 val, char *desc)
 
 int CheatChangeDescriptionByIndex(int i, char *desc)
 {
+   char *newdesc;
+
+   // The callers pass "count - 1" after adding a code: check the index
+   // rather than writing outside the list when nothing was added.
+   if (cheatlist == NULL || i < 0 || i >= numcheats)
+      return -1;
+
+   if ((newdesc = strdup(desc ? desc : "")) == NULL)
+      return -1;
+
    // Free old description(if existing)
    if (cheatlist[i].desc)
       free(cheatlist[i].desc);
 
-   cheatlist[i].desc = strdup(desc);
+   cheatlist[i].desc = newdesc;
    return 0;
 }
 
@@ -194,6 +395,9 @@ int CheatRemoveCode(int type, u32 addr, u32 val)
 
 int CheatRemoveCodeByIndex(int i)
 {
+   if (cheatlist == NULL || i < 0 || i >= numcheats)
+      return -1;
+
    // If there's a description, free the memory.
    if (cheatlist[i].desc)
    {
@@ -217,20 +421,33 @@ int CheatRemoveCodeByIndex(int i)
 
 int CheatRemoveARCode(const char *code)
 {
-   unsigned long addr;
-   unsigned short val;
-   sscanf(code, "%08lX %04hX", &addr, &val);
+   arcode_struct ar[CHEAT_AR_MAX];
+   int n, i, ret = 0, removed = 0;
 
-   switch (addr >> 28)
+   if (cheatlist == NULL)
+      return -1;
+
+   if ((n = ParseARCodes(code, ar, CHEAT_AR_MAX)) <= 0)
+      return -1;
+
+   // Same parsing as CheatAddARCode(); master codes were never added.
+   for (i = 0; i < n; i++)
    {
-      case 0x1:
-         return CheatRemoveCode(CHEATTYPE_WORDWRITE, addr & 0x0FFFFFFF, val);
-      case 0x3:
-         return CheatRemoveCode(CHEATTYPE_BYTEWRITE, addr & 0x0FFFFFFF, val);
-      case 0xD:
-         return CheatRemoveCode(CHEATTYPE_ENABLE, addr & 0x0FFFFFFF, val);
-      default: return -1;
+      int type;
+      u32 addr, val;
+      int r = ARCodeToCheat(&ar[i], &type, &addr, &val);
+
+      if (r < 0)
+         return -1;
+      if (r == 0)
+         continue;
+      if (CheatRemoveCode(type, addr, val) != 0)
+         ret = -1;
+      else
+         removed++;
    }
+
+   return removed ? ret : -1;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -245,6 +462,8 @@ void CheatClearCodes(void)
 
 void CheatEnableCode(int index)
 {
+   if (cheatlist == NULL || index < 0 || index >= numcheats)
+      return;
    cheatlist[index].enable = 1;
 }
 
@@ -252,6 +471,8 @@ void CheatEnableCode(int index)
 
 void CheatDisableCode(int index)
 {
+   if (cheatlist == NULL || index < 0 || index >= numcheats)
+      return;
    cheatlist[index].enable = 0;
 }
 
@@ -261,6 +482,11 @@ void CheatDoPatches(SH2_struct *sh)
 {
    int i;
 
+   if (cheatlist == NULL)
+      return;
+
+   // SH2MappedMemoryWrite*() already calls SH2WriteNotify() for both CPUs:
+   // the extra call that followed every write here is removed.
    for (i = 0; ; i++)
    {
       switch (cheatlist[i].type)
@@ -290,21 +516,18 @@ void CheatDoPatches(SH2_struct *sh)
                continue;
             LOG("CheatDoPatches %08X", cheatlist[i].addr);
             SH2MappedMemoryWriteByte(sh, cheatlist[i].addr, (u8)cheatlist[i].val);
-            SH2WriteNotify(sh, cheatlist[i].addr, 1);
             break;
          case CHEATTYPE_WORDWRITE:
             if (cheatlist[i].enable == 0)
                continue;
             LOG("CheatDoPatches %08X", cheatlist[i].addr);
             SH2MappedMemoryWriteWord(sh, cheatlist[i].addr, (u16)cheatlist[i].val);
-            SH2WriteNotify(sh, cheatlist[i].addr, 2);
             break;
          case CHEATTYPE_LONGWRITE:
             if (cheatlist[i].enable == 0)
                continue;
             LOG("CheatDoPatches %08X", cheatlist[i].addr);
             SH2MappedMemoryWriteLong(sh, cheatlist[i].addr, cheatlist[i].val);
-            SH2WriteNotify(sh, cheatlist[i].addr, 4);
             break;
       }
    }
@@ -337,7 +560,8 @@ int CheatSave(const char *filename)
    if ((fp = fopen(filename, "wb")) == NULL)
       return -1;
 
-   fprintf(fp, "YCHT");
+   // Through ywrite() so that a write error is reported too.
+   ywrite(&check, (void *)"YCHT", 1, 4, fp);
    num = numcheats;
 #ifndef WORDS_BIGENDIAN
    DoubleWordSwap(num);
