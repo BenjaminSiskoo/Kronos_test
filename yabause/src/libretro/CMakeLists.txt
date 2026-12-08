@@ -22,9 +22,10 @@ endif()
 set(CORE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 get_filename_component(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/.. ABSOLUTE)
 set(LIBRETRO_COMM_DIR ${CORE_DIR}/libretro-common)
+# libchdr (rtissera/libchdr 72db197) : une seule unite de compilation,
+# unity.c (lzma 26.02, miniz 3.1.2, zstd 1.6.0 inclus ; CHD zstd/cdzs).
+# zlib 1.2.11 reste pour Kronos lui-meme (BIN/CUE zippes).
 set(LIBCHDR_DIR ${SOURCE_DIR}/tools/libchdr)
-set(LZMA_DIR ${LIBCHDR_DIR}/deps/lzma-16.04)
-set(FLAC_DIR ${LIBCHDR_DIR}/deps/flac-1.3.2)
 set(ZLIB_DIR ${LIBCHDR_DIR}/deps/zlib-1.2.11)
 
 option(KRONOS_LIBRETRO_BUNDLED_GLEXT
@@ -165,23 +166,7 @@ set(LIBRETRO_COMMON_SOURCES
   ${LIBRETRO_COMM_DIR}/glsym/glsym_gl.c)
 
 set(CHD_SOURCES
-  ${LIBCHDR_DIR}/src/chd.c
-  ${LIBCHDR_DIR}/src/bitstream.c
-  ${LIBCHDR_DIR}/src/huffman.c
-  ${LIBCHDR_DIR}/src/flac.c
-  ${LIBCHDR_DIR}/src/cdrom.c
-  ${FLAC_DIR}/src/libFLAC/stream_decoder.c
-  ${FLAC_DIR}/src/libFLAC/format.c
-  ${FLAC_DIR}/src/libFLAC/bitreader.c
-  ${FLAC_DIR}/src/libFLAC/crc.c
-  ${FLAC_DIR}/src/libFLAC/memory.c
-  ${FLAC_DIR}/src/libFLAC/lpc.c
-  ${FLAC_DIR}/src/libFLAC/cpu.c
-  ${FLAC_DIR}/src/libFLAC/md5.c
-  ${FLAC_DIR}/src/libFLAC/fixed.c
-  ${LZMA_DIR}/C/LzmaEnc.c
-  ${LZMA_DIR}/C/LzFind.c
-  ${LZMA_DIR}/C/LzmaDec.c
+  ${LIBCHDR_DIR}/unity.c
   ${ZLIB_DIR}/adler32.c
   ${ZLIB_DIR}/crc32.c
   ${ZLIB_DIR}/inffast.c
@@ -191,7 +176,6 @@ set(CHD_SOURCES
 
 if(WIN32)
   list(APPEND KRONOS_SOURCES ${SOURCE_DIR}/ctrl/threads/thr-windows.c)
-  list(APPEND CHD_SOURCES ${FLAC_DIR}/src/libFLAC/windows_unicode_filenames.c)
 elseif(APPLE)
   list(APPEND KRONOS_SOURCES
     ${SOURCE_DIR}/ctrl/threads/thr-linux.c
@@ -235,11 +219,8 @@ set(KRONOS_INCLUDE_DIRS
   ${SOURCE_DIR}/ctrl/threads/linux
   ${LIBRETRO_COMM_DIR}/include
   ${MUSASHI_SRC_DIR}
-  ${LIBCHDR_DIR}/src
-  ${LZMA_DIR}/C
-  ${LIBCHDR_DIR}/deps/crypto
-  ${FLAC_DIR}/include
-  ${FLAC_DIR}/src/libFLAC/include
+  ${LIBCHDR_DIR}/include
+  ${LIBCHDR_DIR}/include/libchdr
   ${ZLIB_CONF_DIR}
   ${ZLIB_DIR})
 if(KRONOS_LIBRETRO_BUNDLED_GLEXT)
@@ -248,8 +229,8 @@ endif()
 target_include_directories(kronos_libretro PRIVATE ${KRONOS_INCLUDE_DIRS})
 
 target_compile_definitions(kronos_libretro PRIVATE
-  __LIBRETRO__ HAVE_LIBGL VERSION="2.8.0" HAVE_LROUND _7ZIP_ST
-  FLAC__HAS_OGG=0 FLAC__NO_DLL NO_CLI HAVE_C99_VARIADIC_MACROS=1
+  __LIBRETRO__ HAVE_LIBGL VERSION="2.8.0" HAVE_LROUND
+  NO_CLI HAVE_C99_VARIADIC_MACROS=1
   HAVE_FLOORF=1 HAVE_STDINT_H=1 IMPROVED_SAVESTATES HAVE_GLSYM_PRIVATE
   CELL_ASYNC=1 HAVE_THREADS=1 USE_CACHE=1 _OGL3_)
 
@@ -287,7 +268,7 @@ if(WIN32)
   target_compile_definitions(kronos_libretro PRIVATE _WINDOWS)
   target_link_libraries(kronos_libretro PRIVATE opengl32 winmm)
   if(MINGW)
-    # FLAC's share/compat.h: MinGW has fseeko/ftello (Makefile: HAVE_FSEEKO = 1)
+    # MinGW has fseeko/ftello (Makefile: HAVE_FSEEKO = 1)
     target_compile_definitions(kronos_libretro PRIVATE HAVE_FSEEKO)
     target_link_options(kronos_libretro PRIVATE -static-libgcc -static-libstdc++)
   endif()
