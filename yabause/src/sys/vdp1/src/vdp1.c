@@ -662,6 +662,17 @@ static void abortVdp1() {
     vdp1_clock = 0;
     nbCmdToProcess = 0;
     needVdp1draw = 0;
+    /* Le trace interrompu est termine : le prochain RequestVdp1ToDraw() est
+     * un NOUVEAU debut de trace. ST-013-R3 §4.4 p.52-53 : au debut du trace
+     * (et au changement de frame buffer), BEF <- CEF puis CEF <- 0.
+     * Vdp1TryDraw() ne fait ce decalage d'EDSR (et la capture du debogueur)
+     * que sur la transition oldNeedVdp1draw 0 -> 1. oldNeedVdp1draw restait
+     * a 1 ici : apres une liste coupee par PTMR = 1 ecrit en plein trace, ou
+     * par la bascule en mode PTMR = 2 (liste trop longue pour l'image), le
+     * trace suivant demarrait sans decalage. BEF gardait la valeur d'une
+     * image anterieure (souvent 1, "fin atteinte") au lieu de 0 : le jeu ne
+     * voyait jamais le depassement. */
+    oldNeedVdp1draw = 0;
   }
 }
 //////////////////////////////////////////////////////////////////////////////
@@ -1837,9 +1848,8 @@ static int Vdp1NormalSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs){
   Vdp2 *varVdp2Regs = &Vdp2Lines[0];
   int ret = 1;
   if (emptyCmd(cmd)) {
-    /* Lecture de la table de 32 octets : 16 cycles, comme les commandes
-     * de clipping et de coordonnees locales plus bas. Rien a dessiner. */
-    yabsys.vdp1cycles += 16;
+    /* Lecture de la table de 32 octets : facturee par l'appelant
+     * (VDP1_CMD_FETCH_CYCLES). Rien a dessiner. */
     return 0;
   }
  
@@ -1868,7 +1878,7 @@ static int Vdp1NormalSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs){
     /* Taille nulle : commande valide qui ne produit pas de texture
      * exploitable. Cout de lecture de la table plus un pixel (Ymir compte
      * max(w,1) x max(h,1)), puis table suivante, sans perdre la ligne. */
-    yabsys.vdp1cycles += 16 + 1;
+    yabsys.vdp1cycles += 1;   /* + lecture de table, par l'appelant */
     return 0;
   }
  
@@ -1954,7 +1964,7 @@ static int Vdp1NormalSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs){
     {
       u32 gouraud_base = (u32)cmd->CMDGRDA << 3;
       for (int i = 0; i < 4; i++){
-        u16 color2 = Vdp1RamReadWord(NULL, ram,
+        u16 color2 = T1ReadWord(ram,
             (gouraud_base + (i << 1)) & 0x7FFFF);
         cmd->G[(i * 3) + 0] = (float)((int)((color2 & 0x001F))       - 0x10) / 31.0f;
         cmd->G[(i * 3) + 1] = (float)((int)((color2 & 0x03E0) >> 5)  - 0x10) / 31.0f;
@@ -2030,12 +2040,16 @@ static int Vdp1ScaledSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
   cmd->w = ((cmd->CMDSIZE >> 8) & 0x3F) * 8;
   cmd->h = cmd->CMDSIZE & 0xFF;
   if ((cmd->w == 0) || (cmd->h == 0)) {
-    yabsys.vdp1cycles += 70;
-    ret = 0;
+    /* Taille de caractere nulle : commande valide sans texture, comme pour
+     * le sprite normal (voir Vdp1NormalSpriteDraw). Le code facturait la
+     * penalite de commande invalide (70 cycles), transmettait quand meme le
+     * sprite au moteur de rendu, puis l'appelant perdait la ligne. */
+    yabsys.vdp1cycles += 1;
+    return 0;
   }
- 
+
   cmd->flip = (cmd->CMDCTRL & 0x30) >> 4;
- 
+
   /* VDP1 Manual §10 p.155: when HSS=1 the hardware internally ignores
    * end codes but does NOT rewrite CMDPMOD. The downstream renderer
    * uses cmd->hss (set below) to skip end-code processing. */
@@ -2208,7 +2222,7 @@ static int Vdp1ScaledSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
 	{
 		u32 gouraud_base = (u32)cmd->CMDGRDA << 3;
 		for (int i = 0; i < 4; i++){
-			u16 color2 = Vdp1RamReadWord(NULL, ram,
+			u16 color2 = T1ReadWord(ram,
 				(gouraud_base + (i << 1)) & 0x7FFFF);
 			/* VDP1 Manual §5.3 Table 5.3:
 			 * correction = table_value - 0x10
@@ -2262,19 +2276,21 @@ static int Vdp1DistortedSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
   }
  
   /* §6.3 p.89-92: color mode bits 5:3 values 110/111 are reserved.
-   * Keep return 0 to match original Vdp1DistortedSpriteDraw convention. */
+   * Commande invalide : -1, comme les autres sprites (l'appelant attend la
+   * ligne suivante, comportement inchange : 0 le faisait aussi avant). */
   if (((cmd->CMDPMOD >> 3) & 0x7) > 5) {
     yabsys.vdp1cycles += 70;
-    return 0;
+    return -1;
   }
- 
+
   cmd->w = ((cmd->CMDSIZE >> 8) & 0x3F) * 8;
   cmd->h = cmd->CMDSIZE & 0xFF;
   if ((cmd->w == 0) || (cmd->h == 0)) {
-    yabsys.vdp1cycles += 70;
-    ret = 0;
+    /* Taille nulle : commande valide sans texture (voir le sprite agrandi). */
+    yabsys.vdp1cycles += 1;
+    return 0;
   }
- 
+
   cmd->flip = (cmd->CMDCTRL & 0x30) >> 4;
  
   /* VDP1 Manual §6.3 p.81 (HSS, CMDPMOD bit 12) + §4.2 p.37 (FBCR bit 4 EOS):
@@ -2294,17 +2310,7 @@ static int Vdp1DistortedSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
    * Le code recopiait CMDPMOD bit 12 tel quel, ce qui neutralisait les
    * end codes aussi en agrandissement : les pixels de code de fin
    * etaient alors dessines comme des pixels de couleur. */
-  cmd->hss = (cmd->CMDPMOD >> 12) & 0x1;
-  if (cmd->hss) {
-    /* Quadrilatere quelconque : on compare la plus grande arete
-     * horizontale affichee a la largeur du caractere. */
-    int wAB = abs((int)cmd->CMDXB - (int)cmd->CMDXA) + 1;
-    int wDC = abs((int)cmd->CMDXC - (int)cmd->CMDXD) + 1;
-    if (MAX(wAB, wDC) >= (int)MAX(1u, cmd->w)) cmd->hss = 0;
-  }
-  cmd->eos = (Vdp1Regs->FBCR >> 4) & 0x1;
- 
-  if ( CONVERTCMD(&cmd->CMDXA) ||
+if ( CONVERTCMD(&cmd->CMDXA) ||
        CONVERTCMD(&cmd->CMDYA) ||
        CONVERTCMD(&cmd->CMDXB) ||
        CONVERTCMD(&cmd->CMDYB) ||
@@ -2315,7 +2321,22 @@ static int Vdp1DistortedSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
          yabsys.vdp1cycles += 70;
          return 0;
        }
- 
+
+  /* HSS : calcule sur les sommets DECODES (13 bits signes, CONVERTCMD).
+   * Il l'etait avant le decodage, sur les mots bruts de 16 bits : un sommet
+   * a gauche de x = 0 (0xFFF0 = -16) etait lu 65520, l'arete paraissait
+   * longue de ~65000 pixels, et une reduction HSS = 1 etait prise pour un
+   * agrandissement (end codes traces au lieu d'etre ignores). */
+  cmd->hss = (cmd->CMDPMOD >> 12) & 0x1;
+  if (cmd->hss) {
+    /* Quadrilatere quelconque : on compare la plus grande arete
+     * horizontale affichee a la largeur du caractere. */
+    int wAB = abs((int)cmd->CMDXB - (int)cmd->CMDXA) + 1;
+    int wDC = abs((int)cmd->CMDXC - (int)cmd->CMDXD) + 1;
+    if (MAX(wAB, wDC) >= (int)MAX(1u, cmd->w)) cmd->hss = 0;
+  }
+  cmd->eos = (Vdp1Regs->FBCR >> 4) & 0x1;
+
   cmd->CMDXA += regs->localX;
   cmd->CMDYA += regs->localY;
   cmd->CMDXB += regs->localX;
@@ -2324,7 +2345,7 @@ static int Vdp1DistortedSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
   cmd->CMDYC += regs->localY;
   cmd->CMDXD += regs->localX;
   cmd->CMDYD += regs->localY;
- 
+
   //mission 1 of burning rangers is loading a lot the vdp1.
   {
     const u32 emuCycles = (u32)getDistortedCycles(cmd);
@@ -2338,7 +2359,7 @@ static int Vdp1DistortedSpriteDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
   {
     u32 gouraud_base = (u32)cmd->CMDGRDA << 3;
     for (int i = 0; i < 4; i++) {
-      u16 color2 = Vdp1RamReadWord(NULL, ram,
+      u16 color2 = T1ReadWord(ram,
         (gouraud_base + (i << 1)) & 0x7FFFF);
       cmd->G[(i * 3) + 0] = (float)((int)((color2 & 0x001F))       - 0x10) / 31.0f;
       cmd->G[(i * 3) + 1] = (float)((int)((color2 & 0x03E0) >> 5)  - 0x10) / 31.0f;
@@ -2387,7 +2408,7 @@ static int Vdp1PolygonDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
 	{
 		u32 gouraud_base = (u32)cmd->CMDGRDA << 3;
 		for (int i = 0; i < 4; i++){
-			u16 color2 = Vdp1RamReadWord(NULL, ram,
+			u16 color2 = T1ReadWord(ram,
 				(gouraud_base + (i << 1)) & 0x7FFFF);
 			/* VDP1 Manual §5.3 Table 5.3:
 			 * correction = table_value - 0x10
@@ -2459,7 +2480,7 @@ static int Vdp1PolylineDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
 	{
 		u32 gouraud_base = (u32)cmd->CMDGRDA << 3;
 		for (int i = 0; i < 4; i++){
-			u16 color2 = Vdp1RamReadWord(NULL, ram,
+			u16 color2 = T1ReadWord(ram,
 				(gouraud_base + (i << 1)) & 0x7FFFF);
 			/* VDP1 Manual §5.3 Table 5.3:
 			 * correction = table_value - 0x10
@@ -2521,7 +2542,7 @@ static int Vdp1LineDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs) {
 	{
 		u32 gouraud_base = (u32)cmd->CMDGRDA << 3;
 		for (int i = 0; i < 4; i++){
-			u16 color2 = Vdp1RamReadWord(NULL, ram,
+			u16 color2 = T1ReadWord(ram,
 				(gouraud_base + (i << 1)) & 0x7FFFF);
 			/* VDP1 Manual §5.3 Table 5.3:
 			 * correction = table_value - 0x10
@@ -2724,6 +2745,15 @@ int EvaluateCmdListHash(Vdp1 * regs){
  * yabsys.vdp1cycles est incremente dans les fonctions de trace. Le comportement
  * actuel (tout tracer) est donc conserve ; seul le code mort disparait. */
  
+/* Lecture d'une table de commande de 32 octets : 16 cycles (16 mots de
+ * 16 bits). Le manuel ST-013-R3 ne chiffre pas ce cout ; c'est la valeur deja
+ * appliquee ici aux commandes de clipping, de coordonnees locales et aux
+ * commandes sautees, et celle de Mednafen (ss/vdp1.c, VDP1_EAT_CLOCKS(16)
+ * pour toute table lue), faute de documentation. Les commandes de trace ne
+ * la payaient pas dans le modele facture : seule la lecture du mot de
+ * commande passait par le chemin des acces CPU (2 cycles). */
+#define VDP1_CMD_FETCH_CYCLES 16
+
 static int lastHash = -1;
 void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
 {
@@ -2774,8 +2804,16 @@ void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
     * idle chip and skip the arbitration stall. Wrap instead. */
    regs->addr &= 0x7FFFF;
  
-    u16 command = Vdp1RamReadWord(NULL, ram, regs->addr);
- 
+    /* Lecture interne du VDP1 : T1ReadWord() et non Vdp1RamReadWord().
+     * Vdp1RamReadWord() est le chemin des acces SH-2 / SCU : pendant le
+     * trace, il retire 2 cycles de vdp1_clock en les comptant comme cycles
+     * voles par le CPU (statistiques du debogueur), et deplace
+     * lastVRamBankCol, ce qui fausse la penalite de changement de rangee du
+     * prochain acces SH-2. Idem pour les tables Gouraud (T1ReadWord). Le
+     * cout de lecture d'une table est facture explicitement (16 cycles, voir
+     * VDP1_CMD_FETCH_CYCLES). */
+    u16 command = T1ReadWord(ram, regs->addr);
+
  
    FRAMELOG_CMD("Command is 0x%x @ 0x%x available cycles %d %d(%d)\n", command, regs->addr, vdp1_clock, yabsys.LineCount, yabsys.DecilineCount);
  
@@ -2798,6 +2836,7 @@ void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
          switch (command & 0x000F) {
            case 0: // normal sprite draw
            ret = Vdp1NormalSpriteDraw(&cmd, ram, regs);
+           if (ret >= 0) yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
            if (ret == 1) nbCmdToProcess++;
            /* ret == 0 : commande valide sans pixel a tracer (table vide,
             * taille nulle, sprite hors du clipping systeme). Le VDP1 passe
@@ -2809,9 +2848,16 @@ void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
            }
            break;
            case 1: // scaled sprite draw
+           /* Meme convention que le sprite normal : 0 = commande valide sans
+            * rien a tracer (taille nulle, hors zone en pre-clipping), le VDP1
+            * passe a la table suivante ; seule -1 (commande invalide) fait
+            * attendre la ligne suivante. 0 remettait vdp1_clock a 0 : chaque
+            * sprite agrandi ecarte par le pre-clipping coutait le reste de
+            * la ligne d'affichage. */
            ret = Vdp1ScaledSpriteDraw(&cmd, ram, regs);
+           if (ret >= 0) yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
            if (ret == 1) nbCmdToProcess++;
-           else {
+           else if (ret < 0) {
              FRAMELOG_CMD("Reset vdp1_clock %d %d\n", yabsys.LineCount, __LINE__);
              vdp1_clock = 0; //Incorrect command, wait next line to continue
            }
@@ -2820,28 +2866,37 @@ void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
            case 3: /* this one should be invalid, but some games
            (Hardcore 4x4 for instance) use it instead of 2 */
            ret = Vdp1DistortedSpriteDraw(&cmd, ram, regs);
+           if (ret >= 0) yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
            if (ret == 1) nbCmdToProcess++;
-           else {
+           else if (ret < 0) {
              FRAMELOG_CMD("Reset vdp1_clock %d %d\n", yabsys.LineCount, __LINE__);
              vdp1_clock = 0; //Incorrect command, wait next line to continue
            }
            break;
+           /* Les erreurs (-1) etaient ajoutees a nbCmdToProcess (compteur
+            * diminue de 1). */
            case 4: // polygon draw
-             nbCmdToProcess += Vdp1PolygonDraw(&cmd, ram, regs);
+             ret = Vdp1PolygonDraw(&cmd, ram, regs);
+             if (ret >= 0) yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
+             if (ret == 1) nbCmdToProcess++;
              break;
              case 5: // polyline draw
              case 7: // undocumented mirror
-             nbCmdToProcess += Vdp1PolylineDraw(&cmd, ram, regs);
+             ret = Vdp1PolylineDraw(&cmd, ram, regs);
+             if (ret >= 0) yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
+             if (ret == 1) nbCmdToProcess++;
              break;
              case 6: // line draw
-             nbCmdToProcess += Vdp1LineDraw(&cmd, ram, regs);
+             ret = Vdp1LineDraw(&cmd, ram, regs);
+             if (ret >= 0) yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
+             if (ret == 1) nbCmdToProcess++;
              break;
              case 8: // user clipping coordinates
              /* VDP1 Manual §6.1 p.71: command table = 30 bytes, fetched as
               * 32-byte aligned block. No pixels drawn — fetch cost only.
               * At 28MHz pixel clock: 32 bytes / 2 bytes per cycle = 16 cycles.
               * VDP1 Manual §6.3 p.74 Table 6.1: set command overhead = 16. */
-             yabsys.vdp1cycles += 16;
+             yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
              VIDCore->Vdp1UserClipping(&cmd, ram, regs);
              break;
              case 11: // undocumented command
@@ -2850,13 +2905,13 @@ void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
              case 9: // system clipping coordinates
              /* VDP1 Manual §6.1/§6.3 Table 6.1: same fetch overhead as
               * user clipping — 16 cycles, no pixels drawn. */
-             yabsys.vdp1cycles += 16;
+             yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
              VIDCore->Vdp1SystemClipping(&cmd, ram, regs);
              break;
              case 10: // local coordinate
              /* VDP1 Manual §6.1/§6.3 Table 6.1: local coordinate set command
               * has fetch overhead only — 16 cycles, no pixels drawn. */
-             yabsys.vdp1cycles += 16;
+             yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
              VIDCore->Vdp1LocalCoordinate(&cmd, ram, regs);
              break;
              default: // Abort
@@ -2888,7 +2943,7 @@ void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
              return;
            }
       } else {
-        yabsys.vdp1cycles += 16;
+        yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
       }
       vdp1StatsCmd(regs->addr, yabsys.vdp1cycles, (command & 0x4000) != 0);
       vdp1_clock -= yabsys.vdp1cycles;
@@ -2955,8 +3010,8 @@ void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
 		   break;
       }
  
-      command = Vdp1RamReadWord(NULL,ram, regs->addr);
-      FRAMELOG_CMD("Command is 0x%x @ 0x%x\n", command, regs->addr);
+      command = T1ReadWord(ram, regs->addr & 0x7FFFF);
+FRAMELOG_CMD("Command is 0x%x @ 0x%x\n", command, regs->addr);
       //If we change directly CPR to last value, scorcher will not boot.
       //If we do not change it, Noon will not start
       //So store the value and update COPR with last value at VBlank In
