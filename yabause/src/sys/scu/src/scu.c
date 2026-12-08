@@ -1264,7 +1264,17 @@ static void SucDmaExecRaw(scudmainfo_struct * dma, int * time ) {
       while (*time > 0) {
         *time -= 1;
         u32 val = ScuDmaReadSourceLong(dma->ReadAddress);
-        DMAMappedMemoryWriteLong(dma->WriteAddress, val );
+        if (dma->TransferNumber < 4) {
+          /* Compte non multiple de 4 : seuls les octets restants sont
+           * ecrits. L'ecriture d'un long complet ecrasait 1 a 3 octets
+           * apres la fin de la zone (le chemin B-Bus s'arrete deja au mot
+           * pres). */
+          int b;
+          for (b = 0; b < dma->TransferNumber; b++)
+            DMAMappedMemoryWriteByte(dma->WriteAddress + b, (u8)(val >> (24 - 8 * b)));
+        }
+        else
+          DMAMappedMemoryWriteLong(dma->WriteAddress, val );
         dma->ReadAddress += 4;
         dma->WriteAddress += dma->WriteAdd;
         dma->TransferNumber -= 4;
@@ -1791,10 +1801,13 @@ static void ScuDspExec(u32 timing) {
                }
 
 
-               //if (ScuDsp->ALU.part.L ??) // set overflow flag
-               //    ScuDsp->ProgControlPort.part.V = 1;
-               //else
-               //   ScuDsp->ProgControlPort.part.V = 0;
+               /* V : debordement signe (ST-240-B-SP1 "Bugs" : sur le DSP
+                * reel, V est mis a 1 par un debordement signe de ADD, SUB
+                * ou AD2 et remis a 0 sinon ; SOA9 : ADD/SUB/AD2 modifient V).
+                * V n'etait jamais positionne. */
+               ScuDsp->ProgControlPort.part.V =
+                 ((~((u32)ScuDsp->AC.part.L ^ (u32)ScuDsp->P.part.L) &
+                   ((u32)ScuDsp->AC.part.L ^ (u32)ScuDsp->ALU.part.L)) >> 31) & 1;
                break;
             case 0x5: // SUB
             {
@@ -1817,10 +1830,10 @@ static void ScuDspExec(u32 timing) {
                 ScuDsp->ProgControlPort.part.C = 0;
 
 
-//               if (ScuDsp->ALU.part.L ??) // set overflow flag
-//                  ScuDsp->ProgControlPort.part.V = 1;
-//               else
-//                  ScuDsp->ProgControlPort.part.V = 0;
+              /* V : debordement signe de AC - P (voir ADD). */
+              ScuDsp->ProgControlPort.part.V =
+                ((((u32)ScuDsp->AC.part.L ^ (u32)ScuDsp->P.part.L) &
+                  ((u32)ScuDsp->AC.part.L ^ (u32)ScuDsp->ALU.part.L)) >> 31) & 1;
 		}
                break;
             case 0x6: // AD2
@@ -1847,10 +1860,10 @@ static void ScuDspExec(u32 timing) {
                else
                   ScuDsp->ProgControlPort.part.C = 0;
 
-//               if (ScuDsp->ALU.part.unused != 0)
-//                  ScuDsp->ProgControlPort.part.V = 1;
-//               else
-//                  ScuDsp->ProgControlPort.part.V = 0;
+               /* V : debordement signe sur 48 bits (bit 47), voir ADD. */
+               ScuDsp->ProgControlPort.part.V =
+                 (((~((u64)ScuDsp->AC.all ^ (u64)ScuDsp->P.all)) &
+                   ((u64)ScuDsp->AC.all ^ (u64)ScuDsp->ALU.all)) >> 47) & 1;
 
                break;
             case 0x8: // SR
@@ -2295,15 +2308,13 @@ void ScuExec(u32 timing) {
      ScuDspExec(timing>>1);
    }
 
+   /* T1MD bit 8 ("seulement sur les lignes designees par le Timer 0") est
+    * traite dans ScuTimer1Exec() (timer0_set). Le test ici lisait le bit 7,
+    * qui n'existe pas (ST-097-R5 : T1MD = bits 8 et 0) : la branche
+    * "LineCount == T0C || T0C > 500" n'etait atteinte qu'avec un bit 7
+    * parasite et n'a pas de base documentee. */
    if ( ScuRegs->T1MD & 0x1 ){
-     if ((ScuRegs->T1MD & 0x80) == 0) {
-       ScuTimer1Exec(timing);
-     }
-     else {
-       if (yabsys.LineCount == ScuRegs->T0C || ScuRegs->T0C > 500 ) {
-         ScuTimer1Exec(timing);
-       }
-     }
+     ScuTimer1Exec(timing);
    }
 }
 
@@ -3086,8 +3097,15 @@ u32 FASTCALL ScuReadLong(SH2_struct *sh, u8* mem, u32 addr) {
          return ppaf;
       }
       case 0x8C: // DSP Data Ram Data Port
-         if (!ScuDsp->ProgControlPort.part.EX)
-            return ScuDsp->MD[ScuDsp->DataRamPage][ScuDsp->DataRamReadAddress++];
+         /* ST-097-R5 (PDD) : l'adresse s'incremente a chaque acces. Elle est
+          * sur 6 bits (PDA bits 5-0) : elle reste dans la page de 64 mots.
+          * L'indice n'etait pas masque : apres 64 acces, la lecture sortait
+          * de MD[page] (et au-dela de MD[3], de la structure). */
+         if (!ScuDsp->ProgControlPort.part.EX) {
+            u32 v = ScuDsp->MD[ScuDsp->DataRamPage & 3][ScuDsp->DataRamReadAddress & 0x3F];
+            ScuDsp->DataRamReadAddress = (ScuDsp->DataRamReadAddress + 1) & 0x3F;
+            return v;
+         }
          else
             return 0;
       case 0xA4:
@@ -3450,21 +3468,27 @@ void FASTCALL ScuWriteLong(SH2_struct *sh, u8* mem, u32 addr, u32 val) {
          break;
       case 0x8C: // DSP Data Ram Data Port
          //LOG("scu: wrote %08X to DSP Data Ram Data Port Page %d offset %02X", val, ScuDsp->DataRamPage, ScuDsp->DataRamReadAddress);
+         /* Adresse sur 6 bits, voir la lecture de 0x8C. L'ecriture sans
+          * masque debordait sur la page suivante puis sur les autres champs
+          * de ScuDsp. */
          if (!ScuDsp->ProgControlPort.part.EX) {
-            ScuDsp->MD[ScuDsp->DataRamPage][ScuDsp->DataRamReadAddress] = val;
-            ScuDsp->DataRamReadAddress++;
+            ScuDsp->MD[ScuDsp->DataRamPage & 3][ScuDsp->DataRamReadAddress & 0x3F] = val;
+            ScuDsp->DataRamReadAddress = (ScuDsp->DataRamReadAddress + 1) & 0x3F;
          }
          break;
+      /* ST-097-R5 : T0C sur 10 bits, T1S sur 9 bits, T1MD bits 8 et 0.
+       * Les bits hauts n'etaient pas masques : un T0C ecrit avec des bits
+       * parasites au-dela du bit 9 n'etait jamais egale par le compteur. */
       case 0x90:
-         ScuRegs->T0C = val;
+         ScuRegs->T0C = val & 0x3FF;
          break;
       case 0x94:
-         ScuRegs->T1S = val;
+         ScuRegs->T1S = val & 0x1FF;
          // ScuRegs->timer1_set = 1;
-         ScuRegs->timer1_preset = val;
+         ScuRegs->timer1_preset = val & 0x1FF;
          break;
       case 0x98:
-         ScuRegs->T1MD = val;
+         ScuRegs->T1MD = val & 0x101;
          break;
       /* IMS : une demande masquee est retiree (ScuWithdrawInterrupt()),
          puis le SCU presente tout de suite la source la plus prioritaire
