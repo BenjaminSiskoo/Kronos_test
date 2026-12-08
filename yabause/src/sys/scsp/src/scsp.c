@@ -340,7 +340,8 @@ struct SlotState
    s32 sample_offset;
    u32 address_pointer;
    u32 lfo_counter;
-   u32 lfo_pos;
+   u32 lfo_pos;    // LFO step count, free running (noise waveform)
+   u32 lfo_phase;  // saw / square / triangle position, held at 0 by LFORE
 
    int num;
    int is_muted;
@@ -431,6 +432,27 @@ struct AlfoTables
 };
 
 struct AlfoTables alfo;
+
+/* Pitch LFO depth, ST-077-R2 Table 4.24 (p.79): PLFOS = 0 "No effect", then
+   +-7, +-13.5, +-27, +-55, +-112, +-230 and +-494 cents for a full-scale LFO.
+   The depth is a pitch ratio, the same at every octave. The PLFO value used
+   to be added to the phase increment after the octave shift: PLFOS = 0 still
+   modulated (by a quarter of the LFO), and the depth in cents changed with
+   OCT (about 27 cents at OCT = 0 for PLFOS = 7, x2 per octave below, /2 per
+   octave above). plfo_mult[PLFOS][PLFO & 0xFF] is the Q16 pitch ratio. */
+static const double plfos_cents[8] = { 0.0, 7.0, 13.5, 27.0, 55.0, 112.0, 230.0, 494.0 };
+static u32 plfo_mult[8][256];
+
+static void fill_plfo_mult(void)
+{
+   int s, v;
+   for (s = 0; s < 8; s++)
+      for (v = 0; v < 256; v++)
+      {
+         double cents = ((double)(s8)v / 128.0) * plfos_cents[s];
+         plfo_mult[s][v] = (u32)(65536.0 * pow(2.0, cents / 1200.0) + 0.5);
+      }
+}
 
 static YabSem *m68counterCond;
 
@@ -562,10 +584,10 @@ static INLINE s32 slot_loop_end(const struct Slot * slot)
 void op1(struct Slot * slot)
 {
    u32 oct = slot->regs.oct ^ 8;
-   u32 fns = 0x400 ^ slot->regs.fns;
+   // FNS is 10 bits (FNS[9:0], ST-077-R2 p.73), pitch = (1024 + FNS) / 1024
+   u32 fns = 0x400 | (slot->regs.fns & 0x3ff);
    u32 phase_increment = fns << oct;
    int plfo_val = 0;
-   int plfo_shifted = 0;
 
    if (slot_is_stopped(slot))
       return;
@@ -573,25 +595,33 @@ void op1(struct Slot * slot)
    if (slot->state.lfo_counter % lfo_step_table[slot->regs.lfof] == 0)
    {
       slot->state.lfo_counter = 0;
-      slot->state.lfo_pos++;
-
-      if (slot->state.lfo_pos > 0xff)
-         slot->state.lfo_pos = 0;
+      slot->state.lfo_pos = (slot->state.lfo_pos + 1) & 0xff;
+      slot->state.lfo_phase = (slot->state.lfo_phase + 1) & 0xff;
    }
 
-   if (slot->regs.plfows == 0)
-      plfo_val = plfo.saw_table[slot->state.lfo_pos];
-   else if (slot->regs.plfows == 1)
-      plfo_val = plfo.square_table[slot->state.lfo_pos];
-   else if (slot->regs.plfows == 2)
-      plfo_val = plfo.tri_table[slot->state.lfo_pos];
-   else if (slot->regs.plfows == 3)
-      plfo_val = plfo.noise_table[slot->state.lfo_pos];
+   // LFORE (ST-077-R2 p.76): 1 resets the LFO, writing 0 starts it again.
+   // The reset does not apply to the noise waveform (p.37): noise reads the
+   // free-running lfo_pos. This core ignored LFORE.
+   if (slot->regs.re)
+      slot->state.lfo_phase = 0;
 
-   plfo_shifted = (plfo_val * (1<<slot->regs.plfos)) >> 2;
+   if (slot->regs.plfos != 0)
+   {
+      if (slot->regs.plfows == 0)
+         plfo_val = plfo.saw_table[slot->state.lfo_phase];
+      else if (slot->regs.plfows == 1)
+         plfo_val = plfo.square_table[slot->state.lfo_phase];
+      else if (slot->regs.plfows == 2)
+         plfo_val = plfo.tri_table[slot->state.lfo_phase];
+      else
+         plfo_val = plfo.noise_table[slot->state.lfo_pos];
+
+      phase_increment = (u32)(((u64)phase_increment *
+                               plfo_mult[slot->regs.plfos][plfo_val & 0xff]) >> 16);
+   }
 
    slot->state.waveform_phase_value &= (1 << 18) - 1;//18 fractional bits
-   slot->state.waveform_phase_value += (phase_increment + plfo_shifted);
+   slot->state.waveform_phase_value += phase_increment;
 }
 
 //address pointer calculation
@@ -834,6 +864,13 @@ s32 get_rate(struct Slot * slot, int rate)
 {
    s32 result = 0;
 
+   // AR, D1R, D2R, RR = 00H: "minimum change" (0), ST-077-R2 p.40-42. Key
+   // rate scaling only scales a rate that is set: with KRS < FH a rate of 0
+   // used to become 2 x KRS + OCT, so a sustain with D2R = 0 kept decaying
+   // and a release with RR = 0 still ended.
+   if (rate == 0)
+      return 0;
+
    if (slot->regs.krs == 0xf)
       result = rate * 2;
    else
@@ -881,21 +918,36 @@ void op4(struct Slot * slot)
 
    if (slot->state.envelope == ATTACK)
    {
-      int rate = get_rate(slot, slot->regs.ar);
-      int need_step = need_envelope_step(rate, slot->state.sample_counter, slot);
+      // AR below 10H is played as 10H ("for Darius Gaiden", formerly forced
+      // into the AR register itself, which then read back changed). Not in
+      // the manual: AR = 00H is "minimum change" there.
+      int ar = (slot->regs.ar < 0x10) ? 0x10 : slot->regs.ar;
+      int rate = get_rate(slot, ar);
 
-      if (need_step)
+      // LPSLNK = 1 (ST-077-R2 p.42-44): the attack ends when the read
+      // address reaches the loop start (SA + LSA). An attack that reaches
+      // its maximum level first stays there until then. Ignored before.
+      if (slot->regs.ls && slot->state.sample_offset >= slot->regs.lsa)
       {
-         int attack_rate = 0;
+         change_envelope_state(slot, DECAY1);
+      }
+      else if (slot->state.attenuation != 0)
+      {
+         int need_step = need_envelope_step(rate, slot->state.sample_counter, slot);
 
-         if (rate <= 0x30)
-            attack_rate = attack_rate_table[0][sample_mod_4];
-         else
-            attack_rate = attack_rate_table[rate - 0x30][sample_mod_4];
-         slot->state.attenuation -= ((slot->state.attenuation >> attack_rate)) + 1;
+         if (need_step)
+         {
+            int attack_rate = 0;
 
-         if (slot->state.attenuation == 0)
-            change_envelope_state(slot, DECAY1);
+            if (rate <= 0x30)
+               attack_rate = attack_rate_table[0][sample_mod_4];
+            else
+               attack_rate = attack_rate_table[rate - 0x30][sample_mod_4];
+            slot->state.attenuation -= ((slot->state.attenuation >> attack_rate)) + 1;
+
+            if (slot->state.attenuation == 0 && !slot->regs.ls)
+               change_envelope_state(slot, DECAY1);
+         }
       }
    }
    else if (slot->state.envelope == DECAY1)
@@ -942,14 +994,15 @@ void op5(struct Slot * slot)
    {
       int alfo_val = 0;
       int lfo_add = 0;
+      u16 eg_level;
       s16 sample = 0;
 
       if (slot->regs.alfows == 0)
-         alfo_val = alfo.saw_table[slot->state.lfo_pos];
+         alfo_val = alfo.saw_table[slot->state.lfo_phase];
       else if (slot->regs.alfows == 1)
-         alfo_val = alfo.square_table[slot->state.lfo_pos];
+         alfo_val = alfo.square_table[slot->state.lfo_phase];
       else if (slot->regs.alfows == 2)
-         alfo_val = alfo.tri_table[slot->state.lfo_pos];
+         alfo_val = alfo.tri_table[slot->state.lfo_phase];
       else if (slot->regs.alfows == 3)
          alfo_val = alfo.noise_table[slot->state.lfo_pos];
 
@@ -964,7 +1017,13 @@ void op5(struct Slot * slot)
          * Ymir (hw/scsp/scsp.cpp, SlotProcessStep3_2) : alfoOutput = ALFO >>
          * (7 - ALFOS), 0 si ALFOS = 0 (recoupement, la doc suffit ici). */
         lfo_add = (slot->regs.alfos != 0) ? (alfo_val >> (7 - slot->regs.alfos)) : 0;
-        sample = apply_volume(slot->regs.tl, slot->state.attenuation + lfo_add, slot->state.output);
+        /* EGHOLD = 1 (ST-077-R2 p.40): during the attack the EG output is
+           held at 000H (maximum level); the attack itself still runs at AR
+           and sets how long the hold lasts before decay 1. The register
+           write used to force AR to 1FH instead (no hold time, and AR read
+           back as 1FH). */
+        eg_level = (slot->regs.hold && slot->state.envelope == ATTACK) ? 0 : slot->state.attenuation;
+        sample = apply_volume(slot->regs.tl, eg_level + lfo_add, slot->state.output);
       }
       slot->state.output = sample;
    }
@@ -1341,9 +1400,7 @@ void scsp_slot_write_byte(struct Scsp *s, u32 addr, u8 data)
    case 9:
       slot->regs.d1r = (slot->regs.d1r & 0x1c) | ((data >> 6) & 3);
       slot->regs.hold = (data >> 5) & 1;
-      slot->regs.ar = data & 0x1f;
-      if (slot->regs.ar < 0x010) slot->regs.ar = 0x10; // for Darius Gaiden
-      if (slot->regs.hold) slot->regs.ar = 0x1f; // SCSP Users manual 4.2
+      slot->regs.ar = data & 0x1f;   // AR clamp for Darius Gaiden and EGHOLD: see op4 / op5
       break;
    case 10:
       slot->regs.unknown1 = (data >> 7) & 1;
@@ -1375,10 +1432,10 @@ void scsp_slot_write_byte(struct Scsp *s, u32 addr, u8 data)
       slot->regs.unknown3 = (data >> 7) & 1;
       slot->regs.oct = (data >> 3) & 0xf;
       slot->regs.unknown4 = (data >> 2) & 1;
-      slot->regs.fns = (slot->regs.fns & 0xff) | ((data & 0x7) << 8);
+      slot->regs.fns = (slot->regs.fns & 0xff) | ((data & 0x3) << 8);   // FNS[9:8], bit 10 is unknown4
       break;
    case 17:
-      slot->regs.fns = (slot->regs.fns & 0x700) | data;
+      slot->regs.fns = (slot->regs.fns & 0x300) | data;
       break;
    case 18:
       slot->regs.re = (data >> 7) & 1;
@@ -1560,9 +1617,7 @@ void scsp_slot_write_word(struct Scsp *s, u32 addr, u16 data)
       slot->regs.d2r = data >> 11;
       slot->regs.d1r = (data >> 6) & 0x1f;
       slot->regs.hold = (data >> 5) & 1;
-      slot->regs.ar = data & 0x1f;
-      if (slot->regs.ar < 0x010) slot->regs.ar = 0x10; // for Darius Gaiden
-      if (slot->regs.hold) slot->regs.ar = 0x1f; // SCSP Users manual 4.2
+      slot->regs.ar = data & 0x1f;   // AR clamp for Darius Gaiden and EGHOLD: see op4 / op5
       break;
    case 5:
       slot->regs.unknown1 = (data >> 15) & 1;
@@ -1586,7 +1641,7 @@ void scsp_slot_write_word(struct Scsp *s, u32 addr, u16 data)
       slot->regs.unknown3 = (data >> 15) & 1;
       slot->regs.unknown4 = (data >> 10) & 1;
       slot->regs.oct = (data >> 11) & 0xf;
-      slot->regs.fns = data & 0x7ff;
+      slot->regs.fns = data & 0x3ff;   // FNS[9:0] (ST-077-R2 p.73), bit 10 is unknown4
       break;
    case 9:
       slot->regs.re = (data >> 15) & 1;
@@ -1880,6 +1935,7 @@ void new_scsp_reset(struct Scsp* s)
 
    fill_plfo_tables();
    fill_alfo_tables();
+   fill_plfo_mult();
 
    memset(&scsp_dsp, 0, sizeof(ScspDsp));
 
@@ -2419,20 +2475,30 @@ static void compat_midi_clock(void)
 // 100412h	DMEA[15:1] -
 // 100414h	DMEA[19:16]	DRGA[11:1] -
 // 100416h - GA	DI	EX	DTLG[11:1]
+// ST-077-R2 p.101-102:
+// - DDIR = 0: sound memory (DMEA) -> SCSP registers (DRGA); DDIR = 1: the
+//   other way. The DDIR = 1 branch had its two addresses swapped: it read
+//   the register area at the DMEA offset and wrote sound RAM at DRGA.
+// - DGATE = 1: the destination is cleared to 0 (the source is not touched).
+//   It was ignored (the test was commented out).
+// - DEXE goes back to 0 at the end of the transfer. DTLG is left as written
+//   (the end of the transfer also cleared DTLG[11:8] in the readback).
 static void
 scsp_dma (void)
 {
+  const int gate = (scsp.dmfl & 0x40) != 0;
+  u32 cnt = scsp.dmlen >> 1;
+  u32 i;
+
   if (scsp.dmfl & 0x20)
     {
-      // dsp -> scsp_ram
+      // SCSP registers -> sound RAM
       SCSPLOG ("scsp dma: scsp_ram(%08lx) <- reg(%08lx) * %08lx\n",
                scsp.dmea, scsp.drga, scsp.dmlen);
-      u32 from = scsp.dmea;
-      u32 to = scsp.drga;
-      u32 cnt = scsp.dmlen>>1;
-      for (int i = 0; i < cnt; i++) {
-        u16 val = scsp_r_w(NULL, NULL, from);
-        //if (scsp.dmfl & 0x40) val = 0;
+      u32 from = scsp.drga;
+      u32 to = scsp.dmea;
+      for (i = 0; i < cnt; i++) {
+        u16 val = gate ? 0 : scsp_r_w(NULL, NULL, from);
         SoundRamWriteWord(NULL, SoundRam, to, val);
         from += 2;
         to += 2;
@@ -2441,22 +2507,20 @@ scsp_dma (void)
     }
   else
     {
-      // scsp_ram -> dsp
+      // sound RAM -> SCSP registers
       SCSPLOG ("scsp dma: scsp_ram(%08lx) -> reg(%08lx) * %08lx\n",
                scsp.dmea, scsp.drga, scsp.dmlen);
       u32 from = scsp.dmea;
       u32 to = scsp.drga;
-      u32 cnt = scsp.dmlen>>1;
-      for (int i = 0; i < cnt; i++) {
-        u16 val = SoundRamReadWord(NULL, SoundRam, from);
-        //if (scsp.dmfl & 0x40) val = 0;
+      for (i = 0; i < cnt; i++) {
+        u16 val = gate ? 0 : SoundRamReadWord(NULL, SoundRam, from);
         scsp_w_w(NULL, NULL, to,val);
         from += 2;
         to += 2;
       }
     }
   scsp.dmfl &= ~0x10;
-  scsp_ccr[0x16 ^ 3] &= 0xE0;
+  scsp_ccr[0x16 ^ 3] &= ~0x10;
 
   scsp_sound_interrupt (0x10);
   scsp_main_interrupt (0x10);
@@ -3169,6 +3233,38 @@ static u16 scsp_slot_get_w(u32 s, u32 a)
 ////////////////////////////////////////////////////////////////
 // SCSP Access
 
+/* A source already pending in MCIPD and enabled now in MCIEB reaches the
+   SCU, whether MCIEB was written as a word or as bytes (the byte writes did
+   not do it). */
+static void
+scsp_mcieb_changed (void)
+{
+  int i;
+  for (i = 0; i < 11; i++)
+    {
+      if (scsp.mcieb & (1 << i) && scsp.mcipd & (1 << i))
+        scsp_trigger_main_interrupt ((1 << i));
+    }
+}
+
+/* Rebuilds the readback shadow of the common registers from the decoded
+   values (states saved before the shadow index fix kept it elsewhere). */
+static void
+scsp_ccr_shadow_rebuild (void)
+{
+#define CCR_W(a, v) (*(u16 *)&scsp_ccr[((a) & 0x3E) ^ 2] = (u16)(v))
+  CCR_W(0x00, (*(u16 *)&scsp_ccr[0x00 ^ 2] & 0x0100) | ((scsp.mem4b & 1) << 9) | (scsp.mvol & 0xF));
+  CCR_W(0x02, ((scsp.rbl & 3) << 7) | (scsp.rbp & 0x7F));
+  CCR_W(0x12, scsp.dmea & 0xFFFE);
+  CCR_W(0x14, ((scsp.dmea >> 4) & 0x7000) | (scsp.drga & 0xFFE));
+  CCR_W(0x16, ((scsp.dmfl & 0xF0) << 8) | (scsp.dmlen & 0xFFE));
+  CCR_W(0x24, scsp.scilv0);
+  CCR_W(0x26, scsp.scilv1);
+  CCR_W(0x28, scsp.scilv2);
+  CCR_W(0x2A, scsp.mcieb);
+#undef CCR_W
+}
+
 static void
 scsp_set_b (u32 a, u8 d)
 {
@@ -3177,7 +3273,11 @@ scsp_set_b (u32 a, u8 d)
       //SCSPLOG("scsp : reg %.2X = %.2X\n", a & 0x3F, d);
     }
 
-  scsp_ccr[a ^ 3] = d;
+  /* Shadow of the common registers, read back by scsp_get_b / scsp_get_w at
+     ((a & 0x3F) ^ 3). It was stored at (a ^ 3) with a = 400h-43Fh, i.e. at
+     scsp_reg[800h-83Fh]: every register read back from the shadow (MVOL,
+     MEM4MB, RBL/RBP, DMEA/DRGA/DTLG, SCILV0-2, MCIEB) read 0. */
+  scsp_ccr[(a & 0x3F) ^ 3] = d;
 
   switch (a & 0x3F)
     {
@@ -3314,10 +3414,12 @@ scsp_set_b (u32 a, u8 d)
 
     case 0x2A: // MCIEB(high byte)
       scsp.mcieb = (scsp.mcieb & 0xFF) | (d << 8);
+      scsp_mcieb_changed();
       return;
 
     case 0x2B: // MCIEB(low byte)
       scsp.mcieb = (scsp.mcieb & 0x700) | d;
+      scsp_mcieb_changed();
       return;
 
     case 0x2D: // MCIPD(low byte)
@@ -3345,7 +3447,8 @@ scsp_set_w (u32 a, u16 d)
 
   //SCSPLOG("SCSP REG WRITE WORD: addr=%08X, val = %04X\n",a,d);
 
-  *(u16 *)&scsp_ccr[a ^ 2] = d;
+  /* same index as scsp_get_w (see scsp_set_b) */
+  *(u16 *)&scsp_ccr[(a & 0x3E) ^ 2] = d;
 
   switch (a & 0x3E)
     {
@@ -3441,16 +3544,9 @@ scsp_set_w (u32 a, u16 d)
       return;
 
     case 0x2A: // MCIEB
-    {
-      int i;
       scsp.mcieb = d;
-      for (i = 0; i < 11; i++)
-        {
-          if (scsp.mcieb & (1 << i) && scsp.mcipd & (1 << i))
-            scsp_trigger_main_interrupt ((1 << i));
-        }
+      scsp_mcieb_changed();
       return;
-    }
 
     case 0x2C: // MCIPD
       if (d & 0x20) scsp_main_interrupt (0x20);
@@ -5825,7 +5921,7 @@ int SoundSaveState(void ** stream)
   int offset;
   u8 nextphase;
 
-  offset = MemStateWriteHeader (stream, "SCSP", 4);
+  offset = MemStateWriteHeader (stream, "SCSP", 5);
 
   // Save 68k registers first
   MemStateWrite((void *)&IsM68KRunning, 1, 1, stream);
@@ -5859,6 +5955,7 @@ int SoundSaveState(void ** stream)
 
   MemStateWrite((void *)&new_scsp_cycles, sizeof(int), 1, stream);
   MemStateWrite((void *)new_scsp.sound_stack, sizeof(u16), 64, stream);
+  MemStateWrite((void *)&new_scsp.sound_stack_pos, sizeof(u32), 1, stream);   /* version 5 */
   for (i = 0; i < 32; i++) {
     MemStateWrite((void *)&new_scsp.slots[i].regs.kx, sizeof(u8), 1, stream);
     MemStateWrite((void *)&new_scsp.slots[i].regs.kb, sizeof(u8),  1,stream);
@@ -5918,6 +6015,9 @@ int SoundSaveState(void ** stream)
     MemStateWrite((void *)&new_scsp.slots[i].state.lfo_pos, sizeof(u32), 1, stream);
     MemStateWrite((void *)&new_scsp.slots[i].state.num, sizeof(int), 1, stream);
     MemStateWrite((void *)&new_scsp.slots[i].state.is_muted, sizeof(int), 1, stream);
+    /* version 5 */
+    MemStateWrite((void *)&new_scsp.slots[i].state.keyed, sizeof(int), 1, stream);
+    MemStateWrite((void *)&new_scsp.slots[i].state.lfo_phase, sizeof(u32), 1, stream);
 
   }
 
@@ -6127,6 +6227,8 @@ int SoundSaveState(void ** stream)
   MemStateWrite((void *)&scspsoundlen, sizeof(u32), 1, stream);
   MemStateWrite((void *)&scsplines, sizeof(u32), 1, stream);
 
+  /* version 5 */
+  MemStateWrite((void *)&scsp_noise_lfsr, sizeof(u32), 1, stream);
 
   g_scsp_lock = 0;
 
@@ -6180,8 +6282,15 @@ if (IsM68KRunning != newM68state) {
 
   MemStateRead((void *)&new_scsp_cycles, 1, sizeof(u32), stream);
   MemStateRead((void *)new_scsp.sound_stack, 64, sizeof(u16), stream);
-  /* position de l'anneau SOUS non sauvegardee : repart alignee sur le pas 0 */
-  new_scsp.sound_stack_pos = 0;
+  if (version >= 5)
+    {
+      MemStateRead((void *)&new_scsp.sound_stack_pos, sizeof(u32), 1, stream);
+      new_scsp.sound_stack_pos &= 0x3f;
+    }
+  else
+    /* position de l'anneau SOUS non sauvegardee avant la version 5 : repart
+       alignee sur le pas 0 */
+    new_scsp.sound_stack_pos = 0;
   for (i = 0; i < 32; i++) {
     MemStateRead((void *)&new_scsp.slots[i].regs.kx, sizeof(u8), 1, stream);
     MemStateRead((void *)&new_scsp.slots[i].regs.kb, sizeof(u8),  1,stream);
@@ -6241,8 +6350,20 @@ if (IsM68KRunning != newM68state) {
     MemStateRead((void *)&new_scsp.slots[i].state.lfo_pos, sizeof(u32), 1, stream);
     MemStateRead((void *)&new_scsp.slots[i].state.num, sizeof(u32), 1, stream);
     MemStateRead((void *)&new_scsp.slots[i].state.is_muted, sizeof(u32), 1, stream);
-    // not in the save state: a slot that is still sounding is keyed on
-    new_scsp.slots[i].state.keyed = (new_scsp.slots[i].state.envelope != RELEASE);
+    if (version >= 5)
+      {
+        MemStateRead((void *)&new_scsp.slots[i].state.keyed, sizeof(int), 1, stream);
+        MemStateRead((void *)&new_scsp.slots[i].state.lfo_phase, sizeof(u32), 1, stream);
+        new_scsp.slots[i].state.lfo_phase &= 0xff;
+      }
+    else
+      {
+        /* not in states before version 5: a slot that is still sounding is
+           keyed on (a finished one-shot whose KYONB is still 1 is not: the
+           next KYONEX restarts it) */
+        new_scsp.slots[i].state.keyed = (new_scsp.slots[i].state.envelope != RELEASE);
+        new_scsp.slots[i].state.lfo_phase = new_scsp.slots[i].state.lfo_pos & 0xff;
+      }
 
   }
 
@@ -6277,6 +6398,12 @@ if (IsM68KRunning != newM68state) {
             //scsp_slot_set_w (i, 0x1E - i2, scsp_slot_get_w (i, 0x1E - i2));
             u32 addr = (i << 5) + 0x1E - i2;
             u16 val = *(u16 *)&scsp_isr[addr ^ 2];
+            /* KYONEX (word 0 bit 12) is an action, not a setting: the
+               shadow keeps it as last written, and replaying it ran a
+               KEY_ON/OFF of all 32 slots at load time (finished one-shots
+               with KYONB = 1 played again). */
+            if ((addr & 0x1F) == 0)
+              val &= ~0x1000;
             scsp_w_w(NULL, NULL, addr, val);
           }
         }
@@ -6522,6 +6649,12 @@ if (IsM68KRunning != newM68state) {
       MemStateRead((void *)&scspsoundlen, sizeof(u32), 1, stream);
       MemStateRead((void *)&scsplines, sizeof(u32), 1, stream);
     }
+
+  if (version >= 5)
+    MemStateRead((void *)&scsp_noise_lfsr, sizeof(u32), 1, stream);
+  else
+    scsp_ccr_shadow_rebuild();   /* shadow saved at the wrong index before */
+
   return size;
 }
 
