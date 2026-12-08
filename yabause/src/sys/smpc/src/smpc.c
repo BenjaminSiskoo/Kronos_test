@@ -1193,7 +1193,15 @@ static void SmpcSetTiming(void) {
       case 0x10:
           if (SmpcInternalVars->firstPeri == 1) {
             //Continue
-            if (yabsys.LineCount >= yabsys.VBlankLineCount) {
+            /* Next block of peripheral data already read (SR.NPE was set,
+               see SmpcINTBACKPeripheral): only the OREG are refilled, there
+               is no new port read to wait for, even during the V-Blank. The
+               wait for V-Blank OUT below is for the continue that follows
+               the status report (the peripheral read starts at V-Blank OUT). */
+            if ((SmpcInternalVars->port1.size > 0) || (SmpcInternalVars->port2.size > 0)) {
+              SmpcInternalVars->timing = 15;
+            }
+            else if (yabsys.LineCount >= yabsys.VBlankLineCount) {
               SMPCLOG("Continue on read for peri 1 - wait for vblankout\n");
               SmpcInternalVars->timing = 0;
               intback_wait_for_vblankout = 1;
@@ -1353,6 +1361,13 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
                // Break
                SMPCLOG("INTBACK Break\n");
                SmpcInternalVars->firstPeri = 0;
+               /* Drop the blocks not sent yet: the next INTBACK must read the
+                  ports again, not return the rest of this one (it only
+                  re-reads them when both ports are empty). */
+               SmpcInternalVars->port1.size = 0;
+               SmpcInternalVars->port1.offset = 0;
+               SmpcInternalVars->port2.size = 0;
+               SmpcInternalVars->port2.offset = 0;
                SmpcRegs->SR &= 0x0F;
                SmpcRegs->SF = 0;
                break;
