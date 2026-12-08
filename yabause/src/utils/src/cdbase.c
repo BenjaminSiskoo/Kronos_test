@@ -52,48 +52,9 @@
 #endif
 #endif
 
-#ifndef HAVE_WFOPEN
-static char * wcsdupstr(const wchar_t * path)
-{
-   char * mbs;
-   size_t len = wcstombs(NULL, path, 0);
-   if (len == (size_t) -1) return NULL;
-
-   mbs = (char*)calloc(1, len);
-   len = wcstombs(mbs, path, len);
-   if (len == (size_t) -1)
-   {
-      free(mbs);
-      return NULL;
-   }
-
-   return mbs;
-}
-
-static FILE * _wfopen(const wchar_t *wpath, const wchar_t *wmode)
-{
-   FILE * fd;
-   char * path;
-   char * mode;
-
-   path = wcsdupstr(wpath);
-   if (path == NULL) return NULL;
-
-   mode = wcsdupstr(wmode);
-   if (mode == NULL)
-   {
-      free(path);
-      return NULL;
-   }
-
-   fd = fopen(path, mode);
-
-   free(path);
-   free(mode);
-
-   return fd;
-}
-#endif
+/* wcsdupstr()/_wfopen() de remplacement retires : plus aucun appel hors
+   Windows depuis la reecriture de MdsOpenImage() (le nom UTF-16 du .mds y est
+   converti en UTF-8). Sous Windows, _wfopen() est celui de la CRT. */
 
 //////////////////////////////////////////////////////////////////////////////
 
@@ -297,6 +258,7 @@ typedef struct
    u32 physframeofs;
    u32 chdframeofs;
    u32 logframeofs;
+   u8 pregap_in_file;     /* CHD : PGTYPE 'V', le pre-gap est dans les donnees */
    int isZip;
    char* filename;
    ZipEntry* tr;
@@ -413,67 +375,52 @@ static int current_file_id = 0;
 #define MSF_TO_FAD(m,s,f) ((m * 4500) + (s * 75) + f)
 
 //////////////////////////////////////////////////////////////////////////////
-static int shallBeEscaped(char c) {
-  return ((c=='\\'));
-}
-
-static int charToEscape(char *buffer) {
-  int i;
-  int ret = 0;
-  for (i=0; i<strlen(buffer); i++) {
-    if(shallBeEscaped(buffer[i])) ret++;
-  }
-  return ret;
-}
-
+/* Ouvre 'filename' dans le dossier 'path'. Hors Windows, la recherche ignore
+   la casse (feuilles .cue ecrites sous Windows).
+   Corrige : le chemin etait construit en doublant les '\\' (fopen()
+   n'interprete aucun echappement, un nom contenant '\\' sous Linux ouvrait donc
+   un autre fichier), et ni le chemin alloue ni la liste de scandir() n'etaient
+   liberes. */
+static FILE* fopenInPath(const char* filename, const char* path){
+  FILE *fp = NULL;
+  char *filepath;
 #ifndef WIN32
-static FILE* fopenInPath(char* filename, char* path){
-  int nbFiles,i,k;
-  char* tmp;
-  int l = strlen(filename) + 2;
-  struct dirent **fileListTemp;
+  int nbFiles, i;
+  struct dirent **fileListTemp = NULL;
+  const char *name = NULL;
   nbFiles = scandir(path, &fileListTemp, NULL, alphasort);
-  for(i = 0; i < nbFiles; i++){
-    if (strncasecmp(filename, fileListTemp[i]->d_name, l) == 0) {
-      int p= (l + charToEscape(filename) + charToEscape(path)+strlen(path));
-      char* filepath = (char*)calloc(1, p*sizeof(char));
-      tmp = filepath;
-      for (k=0; k<strlen(path); k++) {
-        if (shallBeEscaped(path[k])) *tmp++='\\';
-           *tmp++ = path[k];
-      }
-      *tmp++ = '/';
-      for (k=0; k<strlen(fileListTemp[i]->d_name); k++) {
-        if (shallBeEscaped(fileListTemp[i]->d_name[k])) *tmp++='\\';
-           *tmp++ = fileListTemp[i]->d_name[k];
-      }
-      *tmp++ = '\0';
-      return fopen(filepath,"rb");
+  for (i = 0; i < nbFiles; i++) {
+    if (name == NULL && strcasecmp(filename, fileListTemp[i]->d_name) == 0) {
+      // nom exact prioritaire, sinon premier nom egal a la casse pres
+      name = fileListTemp[i]->d_name;
     }
   }
-  return NULL;
-
-}
+  for (i = 0; i < nbFiles; i++) {
+    if (strcmp(filename, fileListTemp[i]->d_name) == 0) {
+      name = fileListTemp[i]->d_name;
+      break;
+    }
+  }
+  if (name != NULL) {
+    filepath = (char*)malloc(strlen(path) + strlen(name) + 2);
+    if (filepath != NULL) {
+      sprintf(filepath, "%s/%s", path, name);
+      fp = fopen(filepath, "rb");
+      free(filepath);
+    }
+  }
+  for (i = 0; i < nbFiles; i++) free(fileListTemp[i]);
+  free(fileListTemp);
 #else
-static FILE* fopenInPath(char* filename, char* path){
-  size_t l = strlen(filename)+2;
-  int k;
-  char* filepath = (char*)calloc(1, (l + charToEscape(filename) + charToEscape(path)+strlen(path))*sizeof(char));
-  char* tmp;
-  tmp = filepath;
-  for (k=0; k<strlen(path); k++) {
-    if (shallBeEscaped(path[k])) *tmp++='\\';
-    *tmp++ = path[k];
+  filepath = (char*)malloc(strlen(path) + strlen(filename) + 2);
+  if (filepath != NULL) {
+    sprintf(filepath, "%s\\%s", path, filename);
+    fp = fopen(filepath, "rb");
+    free(filepath);
   }
-  *tmp++ = '\\';
-  for (k=0; k<strlen(filename); k++) {
-    if (shallBeEscaped(filename[k])) *tmp++='\\';
-    *tmp++ = filename[k];
-  }
-  *tmp++ = '\0';
-  return fopen(filepath,"rb");
-}
 #endif
+  return fp;
+}
 
 static FILE* OpenFile(char* buffer, const char* cue) {
    char *filename, *endofpath;
@@ -570,6 +517,8 @@ static int LoadBinCue(const char *cuefilename, FILE *iso_file)
    unsigned int track_num = 0;
    unsigned int indexnum, min, sec, frame;
    unsigned int pregap=0;
+   // Somme des PREGAP (non stockes) deja passes dans le FILE courant
+   unsigned int pregap_total=0;
    track_info_struct trk[100];
    int i;
    int matched = 0;
@@ -580,7 +529,12 @@ static int LoadBinCue(const char *cuefilename, FILE *iso_file)
    // fichier : pour un single-BIN (un seul FILE, temps INDEX absolus type Redump)
    // ce base reste 150 ; pour un multi-BIN il avance a la fin de piste precedente.
    int file_base_fad = 150;
+   // Fichiers ouverts par les lignes FILE : fermes en cas d'echec, et ceux
+   // qu'aucune piste n'utilise (FILE sans TRACK) fermes en cas de succes.
+   FILE *opened[100];
+   int nopened = 0;
 
+   temp_buffer = NULL;
 	memset(trk, 0, sizeof(trk));
    disc.session = (session_info_struct*)calloc(1, sizeof(session_info_struct));
    if (disc.session == NULL)
@@ -596,14 +550,18 @@ static int LoadBinCue(const char *cuefilename, FILE *iso_file)
    if(size <= 0)
    {
       YabSetError(YAB_ERR_FILEREAD, cuefilename);
-      return -1;
+      goto bincue_fail;
    }
 
    fseek(iso_file, 0, SEEK_SET);
 
-   // Allocate buffer with enough space for reading cue
-   if ((temp_buffer = (char *)calloc(size, 1)) == NULL)
-      return -1;
+   // Allocate buffer with enough space for reading cue (+1 : un mot peut
+   // faire toute la feuille)
+   if ((temp_buffer = (char *)calloc(size + 1, 1)) == NULL)
+   {
+      YabSetError(YAB_ERR_MEMORYALLOC, NULL);
+      goto bincue_fail;
+   }
 
    // Time to generate TOC
    for (;;)
@@ -615,12 +573,21 @@ static int LoadBinCue(const char *cuefilename, FILE *iso_file)
       if (strncmp(temp_buffer, "FILE", 4) == 0)
       {
          matched = fscanf(iso_file, " \"%[^\"]\"", temp_buffer);
+         // Nom sans guillemets (FILE image.bin BINARY) : accepte par la
+         // norme CDRWin quand il n'y a pas d'espace. temp_buffer contenait
+         // encore "FILE" et c'est ce fichier-la qui etait ouvert.
+         if (matched != 1)
+            matched = fscanf(iso_file, "%s", temp_buffer);
+         if (matched != 1 || nopened >= 100) {
+           YabSetError(YAB_ERR_FILEREAD, cuefilename);
+           goto bincue_fail;
+         }
          trackfp = OpenFile(temp_buffer, cuefilename);
          if (trackfp == NULL) {
            printf("Can not open file %s\n", temp_buffer);
-           free(temp_buffer);
-           return -1;
+           goto bincue_fail;
          }
+         opened[nopened++] = trackfp;
          fseek(trackfp, 0, SEEK_END);
          trackfp_size = ftell(trackfp);
          fseek(trackfp, 0, SEEK_SET);
@@ -632,6 +599,7 @@ static int LoadBinCue(const char *cuefilename, FILE *iso_file)
            fad = trk[track_num-1].fad_start + BinCueTrackSectors(&trk[track_num-1]);
          }
          file_base_fad = fad; // nouveau FILE -> nouvelle base pour les temps INDEX
+         pregap_total = 0;    // la base inclut deja les PREGAP des FILE precedents
          continue;
       }
 
@@ -639,8 +607,16 @@ static int LoadBinCue(const char *cuefilename, FILE *iso_file)
       if (strncmp(temp_buffer, "TRACK", 5) == 0)
       {
          // Handle accordingly
-         if (fscanf(iso_file, "%d %[^\r\n]\r\n", &track_num, temp_buffer) == EOF)
+         if (fscanf(iso_file, "%u %[^\r\n]\r\n", &track_num, temp_buffer) != 2)
             break;
+         // trk[] a 100 entrees (99 pistes + sentinelle) ; une ligne TRACK
+         // avant tout FILE n'a pas de donnees. Etait verifie seulement dans
+         // la version zip : TRACK 00 ou > 99 ecrivait hors du tableau.
+         if (track_num < 1 || track_num > 99 || trackfp == NULL)
+         {
+            YabSetError(YAB_ERR_FILEREAD, cuefilename);
+            goto bincue_fail;
+         }
 
          trk[track_num-1].fp = trackfp;
          trk[track_num-1].file_size = trackfp_size;
@@ -664,48 +640,52 @@ static int LoadBinCue(const char *cuefilename, FILE *iso_file)
       {
          // Handle accordingly
 
-         if (fscanf(iso_file, "%d %d:%d:%d\r\n", &indexnum, &min, &sec, &frame) == EOF)
+         if (fscanf(iso_file, "%u %u:%u:%u\r\n", &indexnum, &min, &sec, &frame) != 4)
             break;
 
-         if (indexnum == 1)
+         if (indexnum == 1 && track_num > 0)
          {
             // Update toc entry
-            // FAD = base du FILE courant + temps INDEX (relatif au fichier) + pregap.
-            // Etait "fad += ..." (accumulation) -> faussait les FAD des pistes 3+ d'un
-            // single-BIN (Redump). Equivalent au multi-BIN (file_base = fad_end precedent).
-            fad = file_base_fad + MSF_TO_FAD(min, sec, frame) + pregap;
+            // FAD = base du FILE courant + temps INDEX (relatif au fichier) + somme
+            // des PREGAP du FILE jusqu'a cette piste incluse.
+            // Corrige : le PREGAP etait remis a 0 apres chaque piste, donc il ne
+            // decalait que sa propre piste. Or un PREGAP (CDRWin) insere du temps
+            // non stocke dans le disque : toutes les pistes suivantes du meme
+            // FILE sont decalees d'autant (c'est aussi l'interpretation de chdman,
+            // un .chd cree depuis le meme .cue donnait une autre TOC). Le cumul
+            // repart a 0 a chaque FILE : la base d'un nouveau FILE (fin de la
+            // piste precedente) inclut deja les decalages, ce qui evite
+            // l'accumulation d'un FILE sur l'autre.
+            pregap_total += pregap;
+            fad = file_base_fad + MSF_TO_FAD(min, sec, frame) + pregap_total;
             trk[track_num-1].fad_start = fad;
             trk[track_num-1].file_offset = MSF_TO_FAD(min, sec, frame) * trk[track_num-1].sector_size;
             CDLOG("Start[%d] %d\n", track_num, trk[track_num-1].fad_start);
-            // Meme fichier : la piste precedente s'etend jusqu'a INDEX 01 de
-            // celle-ci (son pre-gap INDEX 00 est dans ce meme fichier, a la
-            // suite). Fichier different : sa fin a deja ete fixee a la fin de
-            // son propre fichier lors de la ligne FILE ; le pre-gap INDEX 00
-            // de cette piste est au debut du nouveau fichier et lui appartient.
+            // Meme fichier : la piste precedente s'etend jusqu'au debut du pre-gap
+            // de celle-ci. Pre-gap INDEX 00 stocke : il fait partie du fichier, a
+            // la suite de la piste precedente, et lui reste rattache. PREGAP non
+            // stocke : ces secteurs n'existent pas dans le fichier, la piste
+            // precedente s'arrete avant (ils etaient lus dans les donnees de la
+            // piste suivante) ; un FAD de cette zone rend un secteur vide.
+            // Fichier different : sa fin a deja ete fixee a la fin de son propre
+            // fichier lors de la ligne FILE.
             if (track_num > 1 && trk[track_num-2].file_id == trk[track_num-1].file_id) {
-              trk[track_num-2].fad_end = trk[track_num-1].fad_start-1;
+              trk[track_num-2].fad_end = trk[track_num-1].fad_start - 1 - pregap;
               CDLOG("End[%d] %d\n", track_num-1, trk[track_num-2].fad_end);
             }
-            // PREGAP ne s'applique qu'a la piste qui vient d'etre positionnee : une
-            // fois consomme il doit repartir a 0, sinon toute piste SUIVANTE sans
-            // PREGAP propre herite a tort du gap de la precedente (et les pistes
-            // qui declarent chacune leur propre PREGAP -- convention Redump courante
-            // pour des CDDA consecutives -- accumulent l'erreur piste apres piste :
-            // +2s, +4s, +6s..., ce qui finit par placer fad_start hors de la zone
-            // reelle du fichier -> pistes audio muettes/desalignees en fin de disque).
-            pregap = 0;
+            pregap = 0; // consomme par cette piste (le cumul est dans pregap_total)
          }
       }
       else if (strncmp(temp_buffer, "PREGAP", 6) == 0)
       {
-         if (fscanf(iso_file, "%d:%d:%d\r\n", &min, &sec, &frame) == EOF)
+         if (fscanf(iso_file, "%u:%u:%u\r\n", &min, &sec, &frame) != 3)
             break;
 
          pregap += MSF_TO_FAD(min, sec, frame);
       }
       else if (strncmp(temp_buffer, "POSTGAP", 7) == 0)
       {
-         if (fscanf(iso_file, "%d:%d:%d\r\n", &min, &sec, &frame) == EOF)
+         if (fscanf(iso_file, "%u:%u:%u\r\n", &min, &sec, &frame) != 3)
             break;
       }
    }
@@ -715,10 +695,7 @@ static int LoadBinCue(const char *cuefilename, FILE *iso_file)
 
    if (track_num == 0) {
      YabSetError(YAB_ERR_FILENOTFOUND, NULL);
-     free(disc.session);
-     disc.session = NULL;
-     disc.session_num = 0;
-     return -1;
+     goto bincue_fail;
    }
 
    // Derniere piste : fin inclusive ; le lead-out (session.fad_end) est le
@@ -735,19 +712,38 @@ static int LoadBinCue(const char *cuefilename, FILE *iso_file)
    if (disc.session[0].track == NULL)
    {
       YabSetError(YAB_ERR_MEMORYALLOC, NULL);
-      free(disc.session);
-      disc.session = NULL;
-      disc.session_num = 0;
-      return -1;
+      goto bincue_fail;
    }
 
    memcpy(disc.session[0].track, trk, track_num * sizeof(track_info_struct));
+
+   // FILE qu'aucune piste n'utilise : ferme ici, ISOCDDeInit() ne le
+   // connait pas.
+   for (i = 0; i < nopened; i++)
+   {
+      unsigned int t;
+      int used = 0;
+      for (t = 0; t < track_num; t++)
+         if (trk[t].fp == opened[i]) { used = 1; break; }
+      if (!used) fclose(opened[i]);
+   }
 
    // buffer is no longer needed
    free(temp_buffer);
 
    fclose(iso_file);
    return 0;
+
+bincue_fail:
+   for (i = 0; i < nopened; i++)
+      fclose(opened[i]);
+   free(temp_buffer);
+   if (disc.session != NULL)
+      free(disc.session[0].track);
+   free(disc.session);
+   disc.session = NULL;
+   disc.session_num = 0;
+   return -1;
 }
 
 
@@ -1143,6 +1139,8 @@ static int LoadBinCueInZip(const char *filename, FILE *fp)
    unsigned int track_num = 0;
    unsigned int indexnum, min, sec, frame;
    unsigned int pregap=0;
+   // Somme des PREGAP (non stockes) deja passes dans le FILE courant
+   unsigned int pregap_total=0;
    track_info_struct trk[100];
    int i;
    int matched = 0;
@@ -1214,15 +1212,24 @@ static int LoadBinCueInZip(const char *filename, FILE *fp)
    for (;;)
    {
       // Retrieve a line in cue
-      if (sscanf((const char*)&data[index], "%s%n", temp_buffer, &pos) == EOF)
+      // pos remis a 0 : quand sscanf() ne lit rien, %n n'est pas ecrit et
+      // l'ancienne valeur faisait avancer index au hasard.
+      pos = 0;
+      if (sscanf((const char*)&data[index], "%s%n", temp_buffer, &pos) != 1)
          break;
       index+= pos;
       if (strncmp(temp_buffer, "FILE", 4) == 0)
       {
          ZipDirEntry *d;
          ZipStream *f;
+         pos = 0;
          matched = sscanf((const char *)&data[index], " \"%[^\"]\"%n", temp_buffer, &pos);
-         if (matched != 1) break; // FILE without a quoted name
+         if (matched != 1) // nom sans guillemets (FILE image.bin BINARY)
+         {
+            pos = 0;
+            matched = sscanf((const char *)&data[index], "%s%n", temp_buffer, &pos);
+         }
+         if (matched != 1) break;
          index+= pos;
          // Only the directory is consulted here: the track is inflated by
          // the worker started at the end of this function.
@@ -1240,6 +1247,10 @@ static int LoadBinCueInZip(const char *filename, FILE *fp)
          }
          trackfp_size = f->e.size;
          current_file_id++;
+         // Nom d'un FILE precedent qu'aucune piste n'a repris (FILE sans
+         // TRACK) : il n'est reference nulle part, le liberer ici.
+         if (trackfp != NULL && (track_num == 0 || trk[track_num-1].filename != trackfp))
+            free(trackfp);
          trackfp = strdup(temp_buffer);
          tracktr = &f->e;
          if(track_num > 0) {
@@ -1249,6 +1260,7 @@ static int LoadBinCueInZip(const char *filename, FILE *fp)
            fad = trk[track_num-1].fad_start + BinCueTrackSectors(&trk[track_num-1]);
          }
          file_base_fad = fad; // nouveau FILE -> nouvelle base pour les temps INDEX
+         pregap_total = 0;    // la base inclut deja les PREGAP des FILE precedents
          continue;
       }
 
@@ -1256,7 +1268,8 @@ static int LoadBinCueInZip(const char *filename, FILE *fp)
       if (strncmp(temp_buffer, "TRACK", 5) == 0)
       {
          // Handle accordingly
-         if (sscanf((const char *)&data[index], "%d %[^\r\n]\r\n%n", &track_num, temp_buffer, &pos) == EOF)
+         pos = 0;
+         if (sscanf((const char *)&data[index], "%u %[^\r\n]\r\n%n", &track_num, temp_buffer, &pos) != 2)
             break;
          index+= pos;
          if (track_num < 1 || track_num > 99 || tracktr == NULL)
@@ -1289,42 +1302,42 @@ static int LoadBinCueInZip(const char *filename, FILE *fp)
       {
          // Handle accordingly
 
-         if (sscanf((const char *)&data[index], "%d %d:%d:%d\r\n%n", &indexnum, &min, &sec, &frame,&pos) == EOF)
+         pos = 0;
+         if (sscanf((const char *)&data[index], "%u %u:%u:%u\r\n%n", &indexnum, &min, &sec, &frame,&pos) != 4)
             break;
          index+= pos;
 
-         if (indexnum == 1)
+         if (indexnum == 1 && track_num > 0)
          {
             // Update toc entry
-            // FAD = base du FILE courant + temps INDEX + pregap (cf. LoadBinCue).
-            fad = file_base_fad + MSF_TO_FAD(min, sec, frame) + pregap;
+            // FAD = base du FILE courant + temps INDEX + somme des PREGAP du
+            // FILE (cf. LoadBinCue).
+            pregap_total += pregap;
+            fad = file_base_fad + MSF_TO_FAD(min, sec, frame) + pregap_total;
             trk[track_num-1].fad_start = fad;
             trk[track_num-1].file_offset = MSF_TO_FAD(min, sec, frame) * trk[track_num-1].sector_size;
             CDLOG("Start[%d] %d\n", track_num, trk[track_num-1].fad_start);
-            // Meme fichier : la piste precedente s'etend jusqu'a INDEX 01 de
-            // celle-ci (son pre-gap INDEX 00 est dans ce meme fichier, a la
-            // suite). Fichier different : sa fin a deja ete fixee a la fin de
-            // son propre fichier lors de la ligne FILE ; le pre-gap INDEX 00
-            // de cette piste est au debut du nouveau fichier et lui appartient.
+            // Meme fichier : fin de la piste precedente avant le pre-gap non
+            // stocke de celle-ci (cf. LoadBinCue).
             if (track_num > 1 && trk[track_num-2].file_id == trk[track_num-1].file_id) {
-              trk[track_num-2].fad_end = trk[track_num-1].fad_start-1;
+              trk[track_num-2].fad_end = trk[track_num-1].fad_start - 1 - pregap;
               CDLOG("End[%d] %d\n", track_num-1, trk[track_num-2].fad_end);
             }
-            // cf. LoadBinCue : un PREGAP ne s'applique qu'a la piste qui suit, il doit
-            // etre remis a 0 une fois consomme (sinon accumulation piste apres piste).
             pregap = 0;
          }
       }
       else if (strncmp(temp_buffer, "PREGAP", 6) == 0)
       {
-         if (sscanf((const char *)&data[index], "%d:%d:%d\r\n%n", &min, &sec, &frame, &pos) == EOF)
+         pos = 0;
+         if (sscanf((const char *)&data[index], "%u:%u:%u\r\n%n", &min, &sec, &frame, &pos) != 3)
             break;
          index+= pos;
          pregap += MSF_TO_FAD(min, sec, frame);
       }
       else if (strncmp(temp_buffer, "POSTGAP", 7) == 0)
       {
-         if (sscanf((const char *)&data[index], "%d:%d:%d\r\n%n", &min, &sec, &frame, &pos) == EOF)
+         pos = 0;
+         if (sscanf((const char *)&data[index], "%u:%u:%u\r\n%n", &min, &sec, &frame, &pos) != 3)
             break;
          index+= pos;
       }
@@ -1357,6 +1370,10 @@ static int LoadBinCueInZip(const char *filename, FILE *fp)
 
    memcpy(disc.session[0].track, trk, track_num * sizeof(track_info_struct));
 
+   // Dernier FILE sans TRACK : nom non repris par une piste.
+   if (trackfp != NULL && trk[track_num-1].filename != trackfp)
+      free(trackfp);
+
    // buffer is no longer needed
    free(temp_buffer);
    ZipDirFree(&dir);
@@ -1374,7 +1391,13 @@ zipfail:
    // trk[].filename strings are duplicated per FILE line
    for (i = 0; i < 100; i++)
       if (trk[i].filename != NULL && (i == 0 || trk[i].filename != trk[i-1].filename))
+      {
+         if (trk[i].filename == trackfp) trackfp = NULL; // deja libere ici
          free(trk[i].filename);
+      }
+   free(trackfp); // FILE sans TRACK
+   if (disc.session != NULL)
+      free(disc.session[0].track);
    free(temp_buffer);
    ZipDirFree(&dir);
    ZipLoaderStop();
@@ -1389,19 +1412,174 @@ zipfail:
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* Ouvre le fichier image designe par le pied de piste d'un .mds.
+   Le nom est stocke en UTF-16LE (is_widechar) ou en octets, termine par 0.
+   "*.mdf" veut dire : meme nom que le .mds, autre extension. Un nom sans
+   chemin est cherche a cote du .mds (OpenFile), comme pour un .cue.
+
+   Corrige :
+   - fscanf("%512c") remplissait un tampon de 512 octets sans '\0' garanti ;
+   - strrchr(nom_mds, '.') pouvait renvoyer NULL (nom sans extension) ;
+   - le cas UTF-16 passait par fwscanf() sur un flux deja lu avec fread()
+     (orientation octet fixee : fwscanf echoue avec la glibc), lisait des
+     wchar_t de 4 octets la ou le fichier en a 2, et formatait le nom du .mds
+     avec "%S" (chaine large attendue hors MSVC) ;
+   - un nom sans chemin etait ouvert relativement au dossier courant. */
+static FILE *MdsOpenImage(const char *mds_filename, FILE *iso_file, u32 name_offset, int widechar)
+{
+   char name[1024];
+   char path[1024 + 512];
+   size_t n = 0;
+   FILE *fp;
+#if defined(WIN32) || defined(_WIN32)
+   wchar_t wname[512];   // nom UTF-16 tel quel, pour _wfopen()
+   size_t wn = 0;
+#endif
+
+   if (fseek(iso_file, name_offset, SEEK_SET) != 0)
+      return NULL;
+
+   if (widechar)
+   {
+      // UTF-16LE -> UTF-8
+      u8 c[2];
+      while (n < sizeof(name) - 4 && fread(c, 1, 2, iso_file) == 2)
+      {
+         u32 ch = c[0] | (c[1] << 8);
+         if (ch == 0) break;
+#if defined(WIN32) || defined(_WIN32)
+         if (wn < 511) wname[wn++] = (wchar_t)ch;
+#endif
+         if (ch >= 0xD800 && ch <= 0xDBFF)
+         {
+            u8 d[2];
+            u32 lo;
+            if (fread(d, 1, 2, iso_file) != 2) break;
+            lo = d[0] | (d[1] << 8);
+            if (lo < 0xDC00 || lo > 0xDFFF) break;
+#if defined(WIN32) || defined(_WIN32)
+            if (wn < 511) wname[wn++] = (wchar_t)lo;
+#endif
+            ch = 0x10000 + ((ch - 0xD800) << 10) + (lo - 0xDC00);
+         }
+         if (ch < 0x80)
+            name[n++] = (char)ch;
+         else if (ch < 0x800)
+         {
+            name[n++] = (char)(0xC0 | (ch >> 6));
+            name[n++] = (char)(0x80 | (ch & 0x3F));
+         }
+         else if (ch < 0x10000)
+         {
+            name[n++] = (char)(0xE0 | (ch >> 12));
+            name[n++] = (char)(0x80 | ((ch >> 6) & 0x3F));
+            name[n++] = (char)(0x80 | (ch & 0x3F));
+         }
+         else
+         {
+            name[n++] = (char)(0xF0 | (ch >> 18));
+            name[n++] = (char)(0x80 | ((ch >> 12) & 0x3F));
+            name[n++] = (char)(0x80 | ((ch >> 6) & 0x3F));
+            name[n++] = (char)(0x80 | (ch & 0x3F));
+         }
+      }
+   }
+   else
+   {
+      int ch;
+      while (n < sizeof(name) - 1 && (ch = fgetc(iso_file)) != EOF && ch != 0)
+         name[n++] = (char)ch;
+   }
+   name[n] = '\0';
+#if defined(WIN32) || defined(_WIN32)
+   wname[wn] = 0;
+#endif
+   if (n == 0)
+      return NULL;
+
+   if (strncmp(name, "*.", 2) == 0)
+   {
+      // Meme nom que le .mds, extension du pied de piste
+      const char *base = mds_filename;
+      const char *dot = strrchr(mds_filename, '.');
+      const char *sep = strrchr(mds_filename, '/');
+      const char *bsep = strrchr(mds_filename, '\\');
+      size_t len;
+      if (bsep != NULL && (sep == NULL || bsep > sep)) sep = bsep;
+      if (dot == NULL || (sep != NULL && dot < sep)) dot = mds_filename + strlen(mds_filename);
+      len = (size_t)(dot - base);
+      if (len + strlen(name + 1) >= sizeof(path))
+         return NULL;
+      memcpy(path, base, len);
+      strcpy(path + len, name + 1);
+      fp = fopen(path, "rb");
+      if (fp == NULL)
+         YabSetError(YAB_ERR_FILENOTFOUND, path);
+      return fp;
+   }
+
+#if defined(WIN32) || defined(_WIN32)
+   if (widechar)
+   {
+      // Windows : fopen() attend la page de code ANSI, pas de l'UTF-8. Le
+      // nom UTF-16 du .mds est ouvert tel quel, puis a cote du .mds.
+      fp = _wfopen(wname, L"rb");
+      if (fp == NULL && wcschr(wname, L'\\') == NULL && wcschr(wname, L'/') == NULL)
+      {
+         wchar_t wpath[1024 + 512];
+         const char *sep = strrchr(mds_filename, '\\');
+         const char *sep2 = strrchr(mds_filename, '/');
+         size_t dirlen, k;
+         if (sep2 != NULL && (sep == NULL || sep2 > sep)) sep = sep2;
+         dirlen = (sep != NULL) ? (size_t)(sep - mds_filename + 1) : 0;
+         if (dirlen + wn + 1 < sizeof(wpath)/sizeof(wpath[0]))
+         {
+            // dossier du .mds : mbstowcs() (page de code courante)
+            char dir[1024];
+            size_t m = 0;
+            if (dirlen < sizeof(dir))
+            {
+               memcpy(dir, mds_filename, dirlen);
+               dir[dirlen] = '\0';
+               m = mbstowcs(wpath, dir, sizeof(wpath)/sizeof(wpath[0]) - wn - 1);
+            }
+            else
+               m = (size_t)-1;
+            if (m != (size_t)-1 && m + wn + 1 <= sizeof(wpath)/sizeof(wpath[0]))
+            {
+               for (k = 0; k <= wn; k++) wpath[m + k] = wname[k];
+               fp = _wfopen(wpath, L"rb");
+            }
+         }
+      }
+      if (fp != NULL)
+         return fp;
+   }
+#endif
+
+   // Nom explicite : tel quel, puis a cote du .mds (OpenFile s'en charge)
+   return OpenFile(name, mds_filename);
+}
+
 int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *mds_session, session_info_struct *session)
 {
    int i;
    int track_num=0;
    u32 fad_end = 0;
 
+   session->track = NULL;
+   session->track_num = 0;
+   if (mds_session->last_track == 0 || mds_session->last_track > 99)
+   {
+      YabSetError(YAB_ERR_FILEREAD, mds_filename);
+      return -1;
+   }
    session->track = (track_info_struct*)calloc(1, sizeof(track_info_struct) * mds_session->last_track);
    if (session->track == NULL)
    {
       YabSetError(YAB_ERR_MEMORYALLOC, NULL);
       return -1;
    }
-	memset(session->track, 0, sizeof(track_info_struct) * mds_session->last_track);
 
    for (i = 0; i < mds_session->total_blocks; i++)
    {
@@ -1413,14 +1591,18 @@ int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *
       if (fread(&track, 1, sizeof(mds_track_struct), iso_file) != sizeof(mds_track_struct))
       {
          YabSetError(YAB_ERR_FILEREAD, mds_filename);
-         free(session->track);
-         return -1;
+         goto mds_fail;
       }
 
       if (track.track_num == 0xA2)
          fad_end = MSF_TO_FAD(track.m, track.s, track.f);
       if (!track.extra_offset)
          continue;
+      if (track_num >= mds_session->last_track)
+      {
+         YabSetError(YAB_ERR_FILEREAD, mds_filename);
+         goto mds_fail;
+      }
 
       if (track.footer_offset)
       {
@@ -1431,7 +1613,7 @@ int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *
          // Make sure we haven't already opened file already
          for (j = 0; j < track_num; j++)
          {
-            if (track.footer_offset == session->track[j].file_id)
+            if (track.footer_offset == (u32)session->track[j].file_id)
             {
                found_dupe = 1;
                break;
@@ -1449,79 +1631,14 @@ int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *
             if (fread(&footer, 1, sizeof(mds_footer_struct), iso_file) != sizeof(mds_footer_struct))
             {
                YabSetError(YAB_ERR_FILEREAD, mds_filename);
-               free(session->track);
-               session->track = NULL;
-               return -1;
+               goto mds_fail;
             }
 
-            fseek(iso_file, footer.filename_offset, SEEK_SET);
-            if (footer.is_widechar)
-            {
-               wchar_t filename[512];
-               wchar_t img_filename[512];
-               memset(img_filename, 0, 512 * sizeof(wchar_t));
-
-               if (fwscanf(iso_file, L"%512c", img_filename) != 1)
-               {
-                  YabSetError(YAB_ERR_FILEREAD, mds_filename);
-                  free(session->track);
-                  session->track = NULL;
-                  return -1;
-               }
-
-               if (wcsncmp(img_filename, L"*.", 2) == 0)
-               {
-                  wchar_t *ext;
-                  swprintf(filename, sizeof(filename)/sizeof(wchar_t), L"%S", mds_filename);
-                  ext = wcsrchr(filename, '.');
-                  wcscpy(ext, img_filename+1);
-               }
-               else
-                  wcscpy(filename, img_filename);
-
-               fp = _wfopen(filename, L"rb");
-            }
-            else
-            {
-               char filename[512];
-               char img_filename[512];
-               memset(img_filename, 0, 512);
-
-               if (fscanf(iso_file, "%512c", img_filename) != 1)
-               {
-                  YabSetError(YAB_ERR_FILEREAD, mds_filename);
-                  free(session->track);
-                  session->track = NULL;
-                  return -1;
-               }
-
-               if (strncmp(img_filename, "*.", 2) == 0)
-               {
-                  char *ext;
-                  size_t mds_filename_len = strlen(mds_filename);
-                  if (mds_filename_len >= 512)
-                  {
-                     YabSetError(YAB_ERR_FILEREAD, mds_filename);
-                     free(session->track);
-                     session->track = NULL;
-                     return -1;
-                  }
-                  strcpy(filename, mds_filename);
-                  ext = strrchr(filename, '.');
-                  strcpy(ext, img_filename+1);
-               }
-               else
-                  strcpy(filename, img_filename);
-
-               fp = fopen(filename, "rb");
-            }
-
+            fp = MdsOpenImage(mds_filename, iso_file, footer.filename_offset, footer.is_widechar != 0);
             if (fp == NULL)
             {
                YabSetError(YAB_ERR_FILEREAD, mds_filename);
-               free(session->track);
-               session->track = NULL;
-               return -1;
+               goto mds_fail;
             }
 
             fseek(fp, 0, SEEK_END);
@@ -1532,9 +1649,11 @@ int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *
 
       session->track[track_num].ctl_addr = (((track.addr_ctl << 4) | (track.addr_ctl >> 4)) & 0xFF);
       session->track[track_num].fad_start = track.start_sector+150;
+      // Fin incluse, comme pour les autres formats. Etait = debut de la piste
+      // suivante : le premier secteur de la piste n+1 etait lu dans la piste n.
       if (track_num > 0)
-         session->track[track_num-1].fad_end = session->track[track_num].fad_start;
-      session->track[track_num].file_offset = track.start_offset;
+         session->track[track_num-1].fad_end = session->track[track_num].fad_start - 1;
+      session->track[track_num].file_offset = (u32)track.start_offset;
       session->track[track_num].sector_size = track.sector_size;
       session->track[track_num].fp = fp;
       session->track[track_num].file_size = file_size;
@@ -1542,16 +1661,42 @@ int LoadMDSTracks(const char *mds_filename, FILE *iso_file, mds_session_struct *
       session->track[track_num].interleaved_sub = track.subchannel_mode != 0 ? 1 : 0;
 
       track_num++;
+      session->track_num = track_num; // pour mds_fail
    }
 
-   session->track[track_num-1].fad_end = fad_end;
+   if (track_num == 0 || fad_end == 0)
+   {
+      YabSetError(YAB_ERR_FILEREAD, mds_filename);
+      goto mds_fail;
+   }
+
+   // A2 = debut du lead-out : la derniere piste finit juste avant.
+   session->track[track_num-1].fad_end = fad_end - 1;
    session->fad_start = session->track[0].fad_start;
    session->fad_end = fad_end;
    session->track_num = track_num;
    return 0;
+
+mds_fail:
+   {
+      int j, k;
+      for (j = 0; j < session->track_num; j++)
+      {
+         if (session->track[j].fp == NULL) continue;
+         for (k = 0; k < j; k++)
+            if (session->track[k].fp == session->track[j].fp) break;
+         if (k == j) fclose(session->track[j].fp);
+      }
+   }
+   free(session->track);
+   session->track = NULL;
+   session->track_num = 0;
+   return -1;
 }
 
 //////////////////////////////////////////////////////////////////////////////
+
+static void DiscFree(void);
 
 static int LoadMDS(const char *mds_filename, FILE *iso_file)
 {
@@ -1583,6 +1728,12 @@ static int LoadMDS(const char *mds_filename, FILE *iso_file)
       return -1;
    }
 
+   if (header.session_count == 0)
+   {
+      YabSetError(YAB_ERR_FILEREAD, mds_filename);
+      return -1;
+   }
+
    disc.session_num = header.session_count;
    disc.session = (session_info_struct*)calloc(1, sizeof(session_info_struct) * disc.session_num);
    if (disc.session == NULL)
@@ -1599,15 +1750,16 @@ static int LoadMDS(const char *mds_filename, FILE *iso_file)
       fseek(iso_file, header.sessions_blocks_offset + i * sizeof(mds_session_struct), SEEK_SET);
       if (fread(&session, 1, sizeof(mds_session_struct), iso_file) != sizeof(mds_session_struct))
       {
-         free(disc.session);
-         disc.session = NULL;
-         disc.session_num = 0;
          YabSetError(YAB_ERR_FILEREAD, mds_filename);
+         DiscFree(); // sessions deja chargees : fichiers fermes, memoire liberee
          return -1;
       }
 
       if (LoadMDSTracks(mds_filename, iso_file, &session, &disc.session[i]) != 0)
+      {
+         DiscFree(); // etait : retour sans rien liberer
          return -1;
+      }
    }
 
    fclose(iso_file);
@@ -1615,11 +1767,27 @@ static int LoadMDS(const char *mds_filename, FILE *iso_file)
    return 0;
 }
 
-//////////////////////////////////////////////////////////////////////////////
-
 static int LoadISO(FILE *iso_file)
 {
    track_info_struct *track;
+   long file_size;
+   u8 head[12];
+   int raw;
+
+   fseek(iso_file, 0, SEEK_END);
+   file_size = ftell(iso_file);
+   fseek(iso_file, 0, SEEK_SET);
+   // Un secteur brut commence par le motif de synchronisation. Corrige :
+   // "% 2048" etait teste en premier, donc une image brute de 2352 octets
+   // par secteur dont le nombre de secteurs est multiple de 128 etait prise
+   // pour une image de 2048 octets par secteur.
+   raw = (fread(head, 1, 12, iso_file) == 12 && memcmp(head, syncHdr, 12) == 0);
+
+   if (file_size <= 0)
+   {
+      YabSetError(YAB_ERR_OTHER, "Unsupported CD image!\n");
+      return -1;
+   }
 
    disc.session = (session_info_struct*)calloc(1, sizeof(session_info_struct));
    if (disc.session == NULL)
@@ -1641,28 +1809,36 @@ static int LoadISO(FILE *iso_file)
       return -1;
    }
 
-	memset(disc.session[0].track, 0, sizeof(track_info_struct) * disc.session[0].track_num);
-
    track = disc.session[0].track;
    track->ctl_addr = 0x41;
    track->fad_start = 150;
    track->file_offset = 0;
-   track->fp = iso_file;
-   fseek(iso_file, 0, SEEK_END);
-   track->file_size = ftell(iso_file);
+   track->file_size = (int)file_size;
    track->file_id = 0;
 
-   if (0 == (track->file_size % 2048))
+   if (raw && 0 == (file_size % 2352))
+      track->sector_size = 2352;
+   else if (0 == (file_size % 2048))
       track->sector_size = 2048;
-   else if (0 == (track->file_size % 2352))
+   else if (0 == (file_size % 2352))
       track->sector_size = 2352;
    else
    {
+      // Etait : retour sans liberer la session
       YabSetError(YAB_ERR_OTHER, "Unsupported CD image!\n");
+      free(disc.session[0].track);
+      free(disc.session);
+      disc.session_num = 0;
+      disc.session = NULL;
       return -1;
    }
 
-   disc.session[0].fad_end = track->fad_end = disc.session[0].fad_start + (track->file_size / track->sector_size);
+   // fp affecte seulement en cas de succes : en cas d'echec c'est
+   // ISOCDInit() qui ferme le fichier.
+   track->fp = iso_file;
+   // Fin de piste incluse (etait exclue) ; le lead-out reste juste apres.
+   disc.session[0].fad_end = disc.session[0].fad_start + (u32)(file_size / track->sector_size);
+   track->fad_end = disc.session[0].fad_end - 1;
 
    return 0;
 }
@@ -1700,7 +1876,9 @@ char* StripPreSuffixWhitespace(char* string)
 
 int LoadParseCCD(FILE *ccd_fp, ccd_struct *ccd)
 {
-	char text[60], section[CCD_MAX_SECTION], old_name[CCD_MAX_NAME] = "";
+	// text[] etait de 60 octets : une ligne plus longue etait coupee en deux
+	// et la seconde moitie (sans '=') faisait echouer toute l'image.
+	char text[256], section[CCD_MAX_SECTION] = "", old_name[CCD_MAX_NAME] = "";
 	char * start, *end, *name, *value;
 	int lineno = 0, error = 0, max_size = 100;
 
@@ -1730,7 +1908,7 @@ int LoadParseCCD(FILE *ccd_fp, ccd_struct *ccd)
 			{
 				end[0] = '\0';
 				memset(section, 0, sizeof(section));
-				strncpy(section, start + 1, sizeof(section));
+				strncpy(section, start + 1, sizeof(section) - 1); // '\0' garanti
 				old_name[0] = '\0';
 			}
 		}
@@ -1745,21 +1923,29 @@ int LoadParseCCD(FILE *ccd_fp, ccd_struct *ccd)
 				value = StripPreSuffixWhitespace(end + 1);
 
 				memset(old_name, 0, sizeof(old_name));
-				strncpy(old_name, name, sizeof(old_name));
+				strncpy(old_name, name, sizeof(old_name) - 1);
 				if (ccd->num_dict+1 > max_size)
 				{
+					// Etait : ccd->dict = realloc(...) puis free(NULL) en cas
+					// d'echec, l'ancien bloc etait perdu.
+					ccd_dict_struct *grown;
 					max_size *= 2;
-					ccd->dict = (ccd_dict_struct*)realloc(ccd->dict, sizeof(ccd_dict_struct)*max_size);
-					if (ccd->dict == NULL)
+					grown = (ccd_dict_struct*)realloc(ccd->dict, sizeof(ccd_dict_struct)*max_size);
+					if (grown == NULL)
 					{
 						free(ccd->dict);
-            ccd->dict = NULL;
+						ccd->dict = NULL;
+						ccd->num_dict = 0;
 						return -2;
 					}
+					ccd->dict = grown;
 				}
-				strcpy(ccd->dict[ccd->num_dict].section, section);
-				strcpy(ccd->dict[ccd->num_dict].name, name);
-				strcpy(ccd->dict[ccd->num_dict].value, value);
+				// Copies bornees : strcpy() vers des champs de 20/30 octets
+				// debordait sur une valeur ou un nom trop long.
+				memset(&ccd->dict[ccd->num_dict], 0, sizeof(ccd_dict_struct));
+				strncpy(ccd->dict[ccd->num_dict].section, section, CCD_MAX_SECTION - 1);
+				strncpy(ccd->dict[ccd->num_dict].name, name, CCD_MAX_NAME - 1);
+				strncpy(ccd->dict[ccd->num_dict].value, value, CCD_MAX_VALUE - 1);
 				ccd->num_dict++;
 			}
 			else
@@ -1811,9 +1997,14 @@ static int LoadCCD(const char *ccd_filename, FILE *iso_file)
 	char img_filename[512];
 	char *ext;
 	FILE *fp;
+	long img_size;
+	int scrambled;
    size_t ccd_filename_len = strlen(ccd_filename);
 
-   if (ccd_filename_len >= 512)
+   ccd.dict = NULL;
+   ccd.num_dict = 0;
+
+   if (ccd_filename_len >= 512 - 4)
    {
       YabSetError(YAB_ERR_FILEREAD, ccd_filename);
       return -1;
@@ -1821,12 +2012,12 @@ static int LoadCCD(const char *ccd_filename, FILE *iso_file)
 
 	strcpy(img_filename, ccd_filename);
 	ext = strrchr(img_filename, '.');
+	if (ext == NULL) ext = img_filename + strlen(img_filename);
 	strcpy(ext, ".img");
 	fp = fopen(img_filename, "rb");
 
 	if (fp == NULL)
 	{
-		ext = strrchr(img_filename, '.');
 		strcpy(ext, ".iso");
 		fp = fopen(img_filename, "rb");
 		if (fp == NULL){
@@ -1835,46 +2026,50 @@ static int LoadCCD(const char *ccd_filename, FILE *iso_file)
 		}
 	}
 
+	// Toutes les pistes sont dans le meme .img : la taille du fichier est
+	// celle de l'image entiere. Corrige : file_size valait la longueur de la
+	// piste (et 0 pour la derniere), alors que file_offset est une position
+	// absolue dans le .img. ISOCDReadSectorFAD() borne l'offset a file_size :
+	// la derniere piste (toute l'image pour un CD a une piste) etait lue a
+	// l'octet 0, les autres de travers, et le controle de synchro etait saute.
+	fseek(fp, 0, SEEK_END);
+	img_size = ftell(fp);
+	fseek(fp, 0, SEEK_SET);
+
 	fseek(iso_file, 0, SEEK_SET);
 
 	// Load CCD file as dictionary
 	if (LoadParseCCD(iso_file, &ccd))
 	{
-		fclose(fp);
 		YabSetError(YAB_ERR_FILEREAD, ccd_filename);
-		return -1;
+		goto ccd_fail;
 	}
 
 	num_toc = GetIntCCD(&ccd, "DISC", "TocEntries");
 	disc.session_num = GetIntCCD(&ccd, "DISC", "Sessions");
 	if (disc.session_num != 1)
 	{
-		fclose(fp);
+		disc.session_num = 0;
 		YabSetError(YAB_ERR_OTHER, "Sessions more than 1 are unsupported");
-		return -1;
+		goto ccd_fail;
 	}
 
 	disc.session = (session_info_struct*)calloc(1, sizeof(session_info_struct));
 	if (disc.session == NULL)
 	{
-		fclose(fp);
-		free(ccd.dict);
-    ccd.dict = NULL;
+		disc.session_num = 0;
 		YabSetError(YAB_ERR_MEMORYALLOC, NULL);
-		return -1;
+		goto ccd_fail;
 	}
     disc.session_num = 1;
 
-	if (GetIntCCD(&ccd, "DISC", "DataTracksScrambled"))
+	// GetIntCCD() renvoie -1 quand la cle manque : seul 1 veut dire brouille.
+	// Etait "if (GetIntCCD(...))", qui refusait une image sans cette cle.
+	scrambled = GetIntCCD(&ccd, "DISC", "DataTracksScrambled");
+	if (scrambled > 0)
 	{
-		fclose(fp);
-		free(ccd.dict);
-		free(disc.session);
-    ccd.dict = NULL;
-    disc.session = NULL;
-    disc.session_num = 0;
 		YabSetError(YAB_ERR_OTHER, "CCD Scrambled Tracks not supported");
-		return -1;
+		goto ccd_fail;
 	}
 
 	// Find track number and allocate
@@ -1889,31 +2084,37 @@ static int LoadCCD(const char *ccd_filename, FILE *iso_file)
 		if (point == 0xA1)
 		{
 			int ses = GetIntCCD(&ccd, sect_name, "Session");
+			int last = GetIntCCD(&ccd, sect_name, "PMin");
 
-			disc.session[ses-1].fad_start = 150;
-			disc.session[ses-1].track_num=GetIntCCD(&ccd, sect_name, "PMin");;
-			disc.session[ses-1].track = (track_info_struct *)calloc(1, disc.session[ses-1].track_num * sizeof(track_info_struct));
-			if (disc.session[ses-1].track == NULL)
+			// Session et numero de piste verifies avant d'indexer
+			if (ses != 1 || last < 1 || last > 99 || disc.session[0].track != NULL)
 			{
-				fclose(fp);
-				free(ccd.dict);
-				free(disc.session);
-        ccd.dict = NULL;
-        disc.session = NULL;
-        disc.session_num = 0;
-				YabSetError(YAB_ERR_MEMORYALLOC, NULL);
-				return -1;
+				YabSetError(YAB_ERR_FILEREAD, ccd_filename);
+				goto ccd_fail;
 			}
-			memset(disc.session[ses-1].track, 0, disc.session[ses-1].track_num * sizeof(track_info_struct));
+			disc.session[0].fad_start = 150;
+			disc.session[0].track_num = last;
+			disc.session[0].track = (track_info_struct *)calloc(1, last * sizeof(track_info_struct));
+			if (disc.session[0].track == NULL)
+			{
+				YabSetError(YAB_ERR_MEMORYALLOC, NULL);
+				goto ccd_fail;
+			}
 		}
+	}
+
+	if (disc.session[0].track == NULL)
+	{
+		YabSetError(YAB_ERR_FILEREAD, ccd_filename);
+		goto ccd_fail;
 	}
 
 	// Load TOC
 	for (i = 0; i < num_toc; i++)
 	{
 		char sect_name[64];
-		int ses, point, adr, control, trackno, amin, asec, aframe;
-		int alba, zero, pmin, psec, pframe, plba;
+		int ses, point, adr, control;
+		int pmin, psec, pframe, plba;
 
 		sprintf(sect_name, "Entry %d", i);
 
@@ -1921,42 +2122,65 @@ static int LoadCCD(const char *ccd_filename, FILE *iso_file)
 		point = GetIntCCD(&ccd, sect_name, "Point");
 		adr = GetIntCCD(&ccd, sect_name, "ADR");
 		control = GetIntCCD(&ccd, sect_name, "Control");
-		trackno = GetIntCCD(&ccd, sect_name, "TrackNo");
-		amin = GetIntCCD(&ccd, sect_name, "AMin");
-		asec = GetIntCCD(&ccd, sect_name, "ASec");
-		aframe = GetIntCCD(&ccd, sect_name, "AFrame");
-		alba = GetIntCCD(&ccd, sect_name, "ALBA");
-		zero = GetIntCCD(&ccd, sect_name, "Zero");
 		pmin = GetIntCCD(&ccd, sect_name, "PMin");
 		psec = GetIntCCD(&ccd, sect_name, "PSec");
 		pframe = GetIntCCD(&ccd, sect_name, "PFrame");
 		plba = GetIntCCD(&ccd, sect_name, "PLBA");
 
-		if(point >= 1 && point <= 99)
+		if (ses != 1)
+			continue;
+
+		if(point >= 1 && point <= disc.session[0].track_num)
 		{
-			track_info_struct *track=&disc.session[ses-1].track[point-1];
+			track_info_struct *track=&disc.session[0].track[point-1];
 			track->ctl_addr = (control << 4) | adr;
 			track->fad_start = MSF_TO_FAD(pmin, psec, pframe);
-			if (point >= 2) {
-			   disc.session[ses-1].track[point-2].fad_end = track->fad_start-1;
-         disc.session[ses-1].track[point-2].file_size = (disc.session[ses-1].track[point-2].fad_end+1-disc.session[ses-1].track[point-2].fad_start)*2352;
-      }
+			if (point >= 2)
+				disc.session[0].track[point-2].fad_end = track->fad_start-1;
 			track->file_offset = plba*2352;
 			track->sector_size = 2352;
 			track->fp = fp;
+			track->file_size = (int)img_size;
 			track->file_id = 0;
 			track->interleaved_sub = 0;
 		}
 		else if (point == 0xA2)
 		{
-			disc.session[ses-1].fad_end = MSF_TO_FAD(pmin, psec, pframe);
-			disc.session[ses-1].track[disc.session[ses-1].track_num-1].fad_end = disc.session[ses-1].fad_end;
+			disc.session[0].fad_end = MSF_TO_FAD(pmin, psec, pframe);
+			// A2 = debut du lead-out : fin incluse de la derniere piste juste avant
+			disc.session[0].track[disc.session[0].track_num-1].fad_end = disc.session[0].fad_end - 1;
 		}
 	}
 
+	// Pas d'entree A2 : lead-out deduit de la taille du .img
+	if (disc.session[0].fad_end == 0)
+	{
+		disc.session[0].fad_end = 150 + (u32)(img_size / 2352);
+		disc.session[0].track[disc.session[0].track_num-1].fad_end = disc.session[0].fad_end - 1;
+	}
+
+	// Chaque piste annoncee doit avoir ete decrite (fp pose)
+	for (i = 0; i < disc.session[0].track_num; i++)
+		if (disc.session[0].track[i].fp == NULL)
+		{
+			YabSetError(YAB_ERR_FILEREAD, ccd_filename);
+			goto ccd_fail;
+		}
+
+	free(ccd.dict); // etait jamais libere
 	fclose(iso_file);
 
 	return 0;
+
+ccd_fail:
+	fclose(fp);
+	free(ccd.dict);
+	if (disc.session != NULL)
+		free(disc.session[0].track);
+	free(disc.session);
+	disc.session = NULL;
+	disc.session_num = 0;
+	return -1;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -1982,6 +2206,9 @@ void BuildTOC()
 #endif
 //////////////////////////////////////////////////////////////////////////////
 
+static void ChdFree(void);
+extern track_info_struct *currentTrack;
+
 static int ISOCDInit(const char * iso) {
    char header[6];
    char *ext;
@@ -1991,6 +2218,7 @@ static int ISOCDInit(const char * iso) {
    memset(isoTOC, 0xFF, 0xCC * 2);
    memset(&disc, 0, sizeof(disc));
    iso_cd_status = 0;
+   currentTrack = NULL;
 
    if (!iso)
       return -1;
@@ -2002,6 +2230,12 @@ static int ISOCDInit(const char * iso) {
    }
 
    ext = strrchr((char *)iso, '.');
+   // Fichier sans extension (ou point dans un dossier seulement) : traite
+   // comme une ISO. Etait stricmp(NULL, ...) -> plantage.
+   if (ext != NULL && (strchr(ext, '/') != NULL || strchr(ext, '\\') != NULL))
+      ext = NULL;
+   if (ext == NULL)
+      ext = "";
 
    // Figure out what kind of image format we're dealing with
    if (stricmp(ext, ".CUE") == 0)
@@ -2018,7 +2252,7 @@ static int ISOCDInit(const char * iso) {
    }
    else if (stricmp(ext, ".MDS") == 0) {
      num_read = fread((void *)header, 1, 6, iso_file);
-     if (strncmp(header, "MEDIA ", sizeof(header)) == 0)
+     if (num_read == 6 && strncmp(header, "MEDIA ", sizeof(header)) == 0)
      {
         // It's a MDS
         imgtype = IMG_MDS;
@@ -2033,7 +2267,7 @@ static int ISOCDInit(const char * iso) {
    }
   else if (stricmp(ext, ".CHD") == 0)
   {
-    // It's a CCD
+    // It's a CHD
     imgtype = IMG_CHD;
     ret = LoadCHD(iso, iso_file);
   }
@@ -2061,12 +2295,11 @@ static int ISOCDInit(const char * iso) {
 
 //////////////////////////////////////////////////////////////////////////////
 
-static void ISOCDDeInit(void) {
+/* Ferme les fichiers des pistes et libere les sessions. Sert a
+   ISOCDDeInit() et aux chargeurs qui echouent en cours de route (MDS). */
+static void DiscFree(void)
+{
    int i, j, k;
-   if( ISOCDInitStatus == 0) return;
-   // Stop the zip worker before anything it uses goes away; this also
-   // releases every decompressed track (track->tr).
-   ZipLoaderStop();
    if (disc.session != NULL)
    {
       for (i = 0; i < disc.session_num; i++)
@@ -2088,13 +2321,23 @@ static void ISOCDDeInit(void) {
 
                if (disc.session[i].track[j].fp)
                {
-                  fclose(disc.session[i].track[j].fp);
+                  FILE *fp = disc.session[i].track[j].fp;
+                  fclose(fp);
 
-                  // Make sure we don't close the same file twice
+                  // Make sure we don't close the same file twice: meme
+                  // pointeur, dans cette session et les suivantes (MDS
+                  // multisession). La comparaison par file_id ne couvrait
+                  // que la session courante.
                   for (k = j+1; k < disc.session[i].track_num; k++)
-                  {
-                     if (disc.session[i].track[j].file_id == disc.session[i].track[k].file_id)
+                     if (disc.session[i].track[k].fp == fp)
                         disc.session[i].track[k].fp = NULL;
+                  for (k = i+1; k < disc.session_num; k++)
+                  {
+                     int t;
+                     if (disc.session[k].track == NULL) continue;
+                     for (t = 0; t < disc.session[k].track_num; t++)
+                        if (disc.session[k].track[t].fp == fp)
+                           disc.session[k].track[t].fp = NULL;
                   }
                }
             }
@@ -2103,13 +2346,25 @@ static void ISOCDDeInit(void) {
          }
       }
       free(disc.session);
-      disc.session = NULL;
-      disc.session_num = 0;
-      if (disc.zip != NULL)
-        disc.zip->close(disc.zip);
-      disc.zip = NULL;
-      disc.endRecord = NULL; // no longer allocated (see LoadBinCueInZip)
    }
+   disc.session = NULL;
+   disc.session_num = 0;
+   currentTrack = NULL; // pointait dans la memoire liberee
+}
+
+static void ISOCDDeInit(void) {
+   if( ISOCDInitStatus == 0) return;
+   // Stop the zip worker before anything it uses goes away; this also
+   // releases every decompressed track (track->tr).
+   ZipLoaderStop();
+   DiscFree();
+   if (disc.zip != NULL)
+     disc.zip->close(disc.zip);
+   disc.zip = NULL;
+   disc.endRecord = NULL; // no longer allocated (see LoadBinCueInZip)
+   // CHD : le fichier et le tampon de bloc n'etaient jamais liberes
+   ChdFree();
+   imgtype = IMG_NONE;
    ISOCDInitStatus = 0;
 }
 
@@ -2490,7 +2745,8 @@ static int ISOCDReadSectorFAD(u32 FAD, void *buffer) {
    }
    else if (currentTrack->sector_size == 2048)
    {
-      memcpy(buffer, syncHdr, 12);
+      // Synchro + adresse MSF + mode 1 (etait : synchro seule, mode a 0)
+      CDBuildSectorHead((u8 *)buffer, FAD, 0x01);
       if (currentTrack->isZip != 1) {
         num_read = fread((char *)buffer + 0x10, 2048, 1, currentTrack->fp);
       } else {
@@ -2559,13 +2815,71 @@ static void ISOCDReadAheadFAD(UNUSED u32 FAD)
 
 typedef struct ChdInfo_ {
   chd_file *chd;
-  core_file * image_file;
   const chd_header * header;
   char * hunk_buffer;
   int current_hunk_id;
 } ChdInfo;
 
 ChdInfo * pChdInfo = NULL;
+
+/* Ferme le CHD ouvert et libere son tampon. Corrige : chd_close() n'etait
+   jamais appele (ni a la fermeture du disque, ni quand LoadCHD() remplacait
+   l'ancien pChdInfo par un free()), le tampon de bloc non plus : un fichier
+   ouvert et un bloc de memoire perdus a chaque changement de disque. */
+static void ChdFree(void)
+{
+  if (pChdInfo == NULL)
+    return;
+  if (pChdInfo->chd != NULL)
+    chd_close(pChdInfo->chd);
+  free(pChdInfo->hunk_buffer);
+  free(pChdInfo);
+  pChdInfo = NULL;
+}
+
+/* Disposition logique (FAD) d'un CHD de CD, a partir des metadonnees de
+   chdman :
+   - FRAMES : secteurs stockes pour la piste ; ils incluent le pre-gap quand
+     PGTYPE commence par 'V' (donnees du pre-gap presentes, cas d'un .cue
+     avec INDEX 00), sinon le pre-gap n'est pas stocke (silence/zeros) ;
+   - chaque piste est completee a un multiple de 4 secteurs dans le CHD
+     (CD_TRACK_PADDING), ce qui ne compte pas dans le temps du disque ;
+   - POSTGAP : secteurs non stockes apres la piste.
+   La zone d'une piste va de logframeofs (debut du pre-gap) a fad_end
+   (inclus) ; fad_start est son INDEX 01. La piste 1 commence a FAD 150
+   (INDEX 01) quel que soit son pre-gap.
+
+   Corrige :
+   - fad_end etait exclu (fin = debut de la piste suivante) ;
+   - un pre-gap non stocke (PGTYPE sans 'V') decalait toutes les pistes
+     suivantes : il n'etait pas compte dans le temps du disque ;
+   - la recherche de piste ignorait la derniere piste (voir
+     ISOCDReadSectorFADFromCHD).
+
+   Pistes acceptees : celles de chdman (MODE1, MODE1_RAW, MODE2, MODE2_FORM1,
+   MODE2_FORM2, MODE2_FORM_MIX, MODE2_RAW, AUDIO) et les noms de type cue. */
+static int ChdTrackType(const char *type, track_info_struct *t)
+{
+  static const struct { const char *name; u8 ctl; u32 size; } types[] = {
+    { "MODE1",          0x41, 2048 }, { "MODE1/2048",  0x41, 2048 },
+    { "MODE1_RAW",      0x41, 2352 }, { "MODE1/2352",  0x41, 2352 },
+    { "MODE2",          0x41, 2336 }, { "MODE2/2336",  0x41, 2336 },
+    { "MODE2_FORM1",    0x41, 2048 }, { "MODE2/2048",  0x41, 2048 },
+    { "MODE2_FORM2",    0x41, 2324 }, { "MODE2/2324",  0x41, 2324 },
+    { "MODE2_FORM_MIX", 0x41, 2336 },
+    { "MODE2_RAW",      0x41, 2352 }, { "MODE2/2352",  0x41, 2352 },
+    { "AUDIO",          0x01, 2352 },
+  };
+  size_t i;
+  for (i = 0; i < sizeof(types) / sizeof(types[0]); i++)
+    if (strcmp(type, types[i].name) == 0)
+    {
+      t->ctl_addr = types[i].ctl;
+      t->sector_size = types[i].size;
+      return 0;
+    }
+  return -1;
+}
 
 static int LoadCHD(const char *chd_filename, FILE *iso_file)
 {
@@ -2577,186 +2891,125 @@ static int LoadCHD(const char *chd_filename, FILE *iso_file)
   char pg_type[64];
   char pg_sub_type[64];
   int postgap = 0;
-
-  int meta_outlen = 512 * 1024;
-  u8 * buf = (u8*)calloc(1, meta_outlen);
+  const u32 meta_outlen = 4096; // une ligne de metadonnees de piste
+  u8 *buf = NULL;
   u32 resultlen;
   u32 resulttag;
   u8 resultflags;
-
-  if (pChdInfo != NULL) {
-    free(pChdInfo);
-    pChdInfo = NULL;
-  }
-
-  pChdInfo = (ChdInfo*)calloc(1, sizeof(ChdInfo));
-  memset(pChdInfo, 0, sizeof(ChdInfo));
-
   track_info_struct trk[100];
-  memset(trk, 0, sizeof(trk));
-
   int num_tracks = 0;
+  chd_error error;
+  u32 chdofs = 0;
+  u32 logofs = 150;
+  int i;
 
-  chd_error error = chd_open(chd_filename, CHD_OPEN_READ, NULL, &pChdInfo->chd);
+  ChdFree(); // etait free(pChdInfo) sans chd_close()
+
+  memset(trk, 0, sizeof(trk));
+  pChdInfo = (ChdInfo*)calloc(1, sizeof(ChdInfo));
+  buf = (u8*)calloc(1, meta_outlen + 1);
+  if (pChdInfo == NULL || buf == NULL) {
+    YabSetError(YAB_ERR_MEMORYALLOC, NULL);
+    goto chd_fail;
+  }
+  pChdInfo->current_hunk_id = -1;
+
+  error = chd_open(chd_filename, CHD_OPEN_READ, NULL, &pChdInfo->chd);
   if (error != CHDERR_NONE) {
-    free(buf);
-    return -1;
+    YuiMsg("[CD] chd: cannot open \"%s\": %s\n", chd_filename, chd_error_string(error));
+    YabSetError(YAB_ERR_FILEREAD, chd_filename);
+    goto chd_fail;
   }
 
   pChdInfo->header = chd_get_header(pChdInfo->chd);
+  if (pChdInfo->header == NULL || pChdInfo->header->hunkbytes == 0 ||
+      (pChdInfo->header->hunkbytes % CD_FRAME_SIZE) != 0) {
+    // Pas un CHD de CD (disque dur, LaserDisc...) : blocs non multiples d'une trame
+    YabSetError(YAB_ERR_OTHER, "CHD is not a CD image");
+    goto chd_fail;
+  }
 
-  trk[num_tracks].fad_start = frame + pregap + 150;
-
-  while ( chd_get_metadata(pChdInfo->chd, 0, num_tracks, buf, meta_outlen, &resultlen, &resulttag, &resultflags) == CHDERR_NONE )  {
+  for (;;) {
+    memset(buf, 0, meta_outlen + 1);
+    // Recherche par etiquette : d'abord CHT2 (chdman recent), sinon CHTR
+    // (ancien format sans pre-gap). Etait : etiquette 0 (n'importe quelle
+    // metadonnee) et "return -1" au premier type inconnu, sans rien liberer.
+    if (chd_get_metadata(pChdInfo->chd, CDROM_TRACK_METADATA2_TAG, num_tracks, buf, meta_outlen,
+                         &resultlen, &resulttag, &resultflags) == CHDERR_NONE) {
+      strcpy(pg_type, "NONE");
+      pregap = postgap = 0;
+      if (sscanf((const char*)buf, CDROM_TRACK_METADATA2_FORMAT, &trak_number, track_type, track_subtype,
+                 &frame, &pregap, pg_type, pg_sub_type, &postgap) < 4)
+        break;
+    }
+    else if (chd_get_metadata(pChdInfo->chd, CDROM_TRACK_METADATA_TAG, num_tracks, buf, meta_outlen,
+                              &resultlen, &resulttag, &resultflags) == CHDERR_NONE) {
+      strcpy(pg_type, "NONE");
+      pregap = postgap = 0;
+      if (sscanf((const char*)buf, CDROM_TRACK_METADATA_FORMAT, &trak_number, track_type, track_subtype, &frame) != 4)
+        break;
+    }
+    else
+      break;
 
     LOG("track info %s", buf);
-    switch (resulttag) {
-    case CDROM_TRACK_METADATA_TAG:
-      sscanf((const char*)buf, CDROM_TRACK_METADATA_FORMAT, &trak_number, track_type, track_subtype, &frame);
-      pregap = 0;
-      postgap = 0;
-      sprintf(pg_type, "NONE");
-      break;
-    case CDROM_TRACK_METADATA2_TAG:
-      sscanf((const char*)buf, CDROM_TRACK_METADATA2_FORMAT, &trak_number, track_type, track_subtype, &frame, &pregap, pg_type, pg_sub_type, &postgap);
-      break;
-    default:
-      return -1;
+    if (num_tracks >= 99 || frame <= 0 || pregap < 0 || postgap < 0) {
+      YabSetError(YAB_ERR_FILEREAD, chd_filename);
+      goto chd_fail;
+    }
+    if (ChdTrackType(track_type, &trk[num_tracks]) != 0) {
+      YuiMsg("[CD] chd: track %d has unsupported type %s\n", trak_number, track_type);
+      YabSetError(YAB_ERR_OTHER, "Unsupported CHD track type");
+      goto chd_fail;
     }
 
     trk[num_tracks].pregap = pregap;
     trk[num_tracks].postgap = postgap;
-
+    trk[num_tracks].pregap_in_file = (pg_type[0] == 'V');
     trk[num_tracks].frames = frame;
-    int padded = (frame + CD_TRACK_PADDING - 1) / CD_TRACK_PADDING;
-    trk[num_tracks].extraframes = padded * CD_TRACK_PADDING - frame;
-
-
-    if (!strcmp(track_type, "MODE1"))
     {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2048;
+      int padded = (frame + CD_TRACK_PADDING - 1) / CD_TRACK_PADDING;
+      trk[num_tracks].extraframes = padded * CD_TRACK_PADDING - frame;
     }
-    else if (!strcmp(track_type, "MODE1/2048"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2048;
-    }
-    else if (!strcmp(track_type, "MODE1_RAW"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2352;
-    }
-    else if (!strcmp(track_type, "MODE1/2352"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2352;
-    }
-    else if (!strcmp(track_type, "MODE2"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2336;
-    }
-    else if (!strcmp(track_type, "MODE2/2336"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2336;
-    }
-    else if (!strcmp(track_type, "MODE2_FORM1"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2048;
-    }
-    else if (!strcmp(track_type, "MODE2/2048"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2048;
-    }
-    else if (!strcmp(track_type, "MODE2_FORM2"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2324;
-    }
-    else if (!strcmp(track_type, "MODE2/2324"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2324;
-    }
-    else if (!strcmp(track_type, "MODE2_FORM_MIX"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2336;
-    }
-    else if (!strcmp(track_type, "MODE2/2336"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2336;
-    }
-    else if (!strcmp(track_type, "MODE2_RAW"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2352;
-    }
-    else if (!strcmp(track_type, "MODE2/2352"))
-    {
-      trk[num_tracks].ctl_addr = 0x41;
-      trk[num_tracks].sector_size = 2352;
-    }
-    else if (!strcmp(track_type, "AUDIO"))
-    {
-      trk[num_tracks].ctl_addr = 0x01;
-      trk[num_tracks].sector_size = 2352;
-      //trk[num_tracks].pregap = 0;
-    }
-
-    //trk[num_tracks].fad_start = trk[num_tracks].fad_start + pregap;
-    //trk[num_tracks].fad_end = trk[num_tracks].fad_start + (frame - 1) + postgap;
-    //frame = trk[num_tracks].fad_end+1;
     num_tracks++;
-    //trk[num_tracks].fad_start = frame;
   }
   free(buf);
+  buf = NULL;
 
-  trk[num_tracks].file_offset = 0;
-  trk[num_tracks].fad_start = 0xFFFFFFFF;
+  if (num_tracks == 0) {
+    YabSetError(YAB_ERR_FILEREAD, chd_filename);
+    goto chd_fail;
+  }
 
-  u32 chdofs = 0;
-  u32 physofs = 0;
-  u32 logofs = 150;
-  int i;
+  // Piste 1 : INDEX 01 a FAD 150, son pre-gap (stocke ou non) avant.
+  logofs = (trk[0].pregap <= 150) ? 150 - trk[0].pregap : 0;
   for (i = 0; i < num_tracks; i++)
   {
-    trk[i].fad_start = logofs + trk[i].pregap;
-
-    trk[i].physframeofs = physofs;
+    u32 stored = trk[i].frames;  // secteurs presents dans le CHD
+    trk[i].logframeofs = logofs; // debut de zone (pre-gap compris)
     trk[i].chdframeofs = chdofs;
-    trk[i].logframeofs = logofs;
-
-    //logofs += trk[i].pregap;
-    //logofs += trk[i].postgap;
-    logofs += trk[i].frames;
-    trk[i].fad_end = logofs;
-
-    physofs += trk[i].frames;
-
-    chdofs += trk[i].frames;
-    chdofs += trk[i].extraframes;
+    trk[i].physframeofs = chdofs;
+    trk[i].fad_start = logofs + trk[i].pregap;           // INDEX 01
+    if (trk[i].pregap_in_file)
+      logofs += stored;                                   // pre-gap deja dedans
+    else
+      logofs += trk[i].pregap + stored;                   // pre-gap virtuel
+    logofs += trk[i].postgap;                             // post-gap virtuel
+    trk[i].fad_end = logofs - 1;                          // inclus
+    trk[i].fad_lookup_start = trk[i].logframeofs;
+    chdofs += stored + trk[i].extraframes;
   }
-  trk[i].logframeofs = logofs;
-  trk[i].physframeofs = physofs;
-  trk[i].chdframeofs = chdofs;
-
-  //trk[num_tracks - 1].fad_end = (pChdInfo->header->logicalbytes - trk[num_tracks - 1].file_offset) / trk[num_tracks - 1].sector_size;
 
   disc.session_num = 1;
   disc.session = (session_info_struct*)calloc(1, sizeof(session_info_struct) * disc.session_num);
   if (disc.session == NULL)
   {
+    disc.session_num = 0;
     YabSetError(YAB_ERR_MEMORYALLOC, NULL);
-    return -1;
+    goto chd_fail;
   }
   disc.session[0].fad_start = 150;
-  disc.session[0].fad_end = trk[num_tracks - 1].fad_end;
+  disc.session[0].fad_end = logofs; // lead-out
   disc.session[0].track_num = num_tracks;
   disc.session[0].track = (track_info_struct*)calloc(1, sizeof(track_info_struct) * disc.session[0].track_num);
   if (disc.session[0].track == NULL)
@@ -2765,45 +3018,61 @@ static int LoadCHD(const char *chd_filename, FILE *iso_file)
     free(disc.session);
     disc.session = NULL;
     disc.session_num = 0;
-    return -1;
+    goto chd_fail;
   }
 
   memcpy(disc.session[0].track, trk, num_tracks * sizeof(track_info_struct));
 
-  pChdInfo->hunk_buffer = (char*)calloc(1, pChdInfo->header->hunkbytes);
-  chd_read(pChdInfo->chd, 0, pChdInfo->hunk_buffer);
-  pChdInfo->current_hunk_id = 0;
+  pChdInfo->hunk_buffer = (char*)malloc(pChdInfo->header->hunkbytes);
+  if (pChdInfo->hunk_buffer == NULL)
+  {
+    YabSetError(YAB_ERR_MEMORYALLOC, NULL);
+    free(disc.session[0].track);
+    free(disc.session);
+    disc.session = NULL;
+    disc.session_num = 0;
+    goto chd_fail;
+  }
 
+  // libchdr a ouvert le .chd de son cote : le FILE ouvert par ISOCDInit()
+  // n'est plus utile (il n'etait jamais ferme).
+  fclose(iso_file);
   return 0;
+
+chd_fail:
+  free(buf);
+  ChdFree();
+  return -1;
 }
 
 
 static int ISOCDReadSectorFADFromCHD(u32 FAD, void *buffer) {
   int i, j;
-  size_t num_read = 0;
   track_info_struct *track = NULL;
+  u32 rel = 0;
   u32 chdlba;
-  u32 physlba;
-  u32 loglba = FAD;
+  u32 hunkbytes;
+  u32 hunkid;
+  u32 hunk_offset;
 
-  chdlba = loglba;
-  for (i = 0; i < disc.session_num; i++)
+  if (pChdInfo == NULL || pChdInfo->hunk_buffer == NULL)
+    return 0;
+
+  memset(buffer, 0, 2448);
+
+  /* Corrige : la boucle allait de 0 a track_num-2 en comparant FAD au debut
+     de la piste suivante, donc la derniere piste n'etait jamais trouvee
+     (CHD a une seule piste illisible, derniere piste audio muette), et un
+     FAD < 150 tombait dans la piste 1 avec un calcul negatif. */
+  for (i = 0; i < disc.session_num && track == NULL; i++)
   {
-    for (j = 0; j < disc.session[i].track_num-1 ; j++)
+    for (j = 0; j < disc.session[i].track_num; j++)
     {
-      //if (j == 1) {
-      //  int a = 0;
-      //}
-      if (loglba < disc.session[i].track[j+1].logframeofs) {
-        //if ((loglba > disc.session[i].track[j].pregap)) {
-       //   loglba -= disc.session[i].track[j].pregap;
-       // }
-        physlba = disc.session[i].track[j].physframeofs + (loglba - disc.session[i].track[j].logframeofs);
-        //if (disc.session[i].track[j].ctl_addr == 0x01) {
-        //  physlba += disc.session[i].track[j].pregap;
-        //}
-        chdlba = physlba - disc.session[i].track[j].physframeofs + disc.session[i].track[j].chdframeofs;
-        track = &disc.session[i].track[j];
+      track_info_struct *t = &disc.session[i].track[j];
+      if (FAD >= t->logframeofs && FAD <= t->fad_end)
+      {
+        track = t;
+        rel = FAD - t->logframeofs;
         break;
       }
     }
@@ -2815,16 +3084,35 @@ static int ISOCDReadSectorFADFromCHD(u32 FAD, void *buffer) {
     return 0;
   }
 
-  int hunkid = (chdlba*CD_FRAME_SIZE) / pChdInfo->header->hunkbytes ;
-  int hunk_offset =  (chdlba*CD_FRAME_SIZE) % pChdInfo->header->hunkbytes;
+  // Pre-gap non stocke et post-gap : secteur vide (silence pour l'audio)
+  if (!track->pregap_in_file)
+  {
+    if (rel < track->pregap)
+      goto empty_sector;
+    rel -= track->pregap;
+  }
+  if (rel >= track->frames)
+    goto empty_sector;
 
-  if (pChdInfo->current_hunk_id != hunkid) {
-    chd_read(pChdInfo->chd, hunkid, pChdInfo->hunk_buffer);
-    pChdInfo->current_hunk_id = hunkid;
+  chdlba = track->chdframeofs + rel;
+  hunkbytes = pChdInfo->header->hunkbytes;
+  hunkid = (u32)(((u64)chdlba * CD_FRAME_SIZE) / hunkbytes);
+  hunk_offset = (u32)(((u64)chdlba * CD_FRAME_SIZE) % hunkbytes);
+
+  if (pChdInfo->current_hunk_id != (int)hunkid) {
+    chd_error err = chd_read(pChdInfo->chd, hunkid, pChdInfo->hunk_buffer);
+    if (err != CHDERR_NONE) {
+      // Etait ignore : le bloc etait marque charge avec un contenu faux
+      pChdInfo->current_hunk_id = -1;
+      YuiMsg("[CD] chd: read error on hunk %u: %s\n", hunkid, chd_error_string(err));
+      return 0;
+    }
+    pChdInfo->current_hunk_id = (int)hunkid;
   }
 
   if (track->ctl_addr == 0x01) {
-    for (int i = 0; i < track->sector_size; i += 2) {
+    // CD-DA : chdman stocke les echantillons en gros-boutiste
+    for (i = 0; i < 2352; i += 2) {
       ((char*)buffer)[i] = pChdInfo->hunk_buffer[hunk_offset + i + 1];
       ((char*)buffer)[i+1] = pChdInfo->hunk_buffer[hunk_offset + i];
     }
@@ -2832,8 +3120,9 @@ static int ISOCDReadSectorFADFromCHD(u32 FAD, void *buffer) {
   else {
     if (track->sector_size == 2048)
     {
-      memcpy(buffer, syncHdr, 12);
-      memcpy((char *)buffer + 0x10, pChdInfo->hunk_buffer + hunk_offset, track->sector_size);
+      // Synchro + adresse MSF + mode 1 (etait : synchro seule, mode a 0)
+      CDBuildSectorHead((u8 *)buffer, FAD, 0x01);
+      memcpy((char *)buffer + 0x10, pChdInfo->hunk_buffer + hunk_offset, 2048);
     }
     else if (track->sector_size == 2336)
     {
@@ -2849,9 +3138,16 @@ static int ISOCDReadSectorFADFromCHD(u32 FAD, void *buffer) {
       memcpy((char *)buffer + 0x18, pChdInfo->hunk_buffer + hunk_offset, 2324);
     }
     else {
-      memcpy(buffer, pChdInfo->hunk_buffer + hunk_offset, track->sector_size);
+      memcpy(buffer, pChdInfo->hunk_buffer + hunk_offset, 2352);
     }
   }
 
+  return 1;
+
+empty_sector:
+  // Piste de donnees : en-tete valide pour que le CS2 ne prenne pas le
+  // secteur pour du CD-DA ; piste audio : silence.
+  if (track->ctl_addr & 0x40)
+    CDBuildSectorHead((u8 *)buffer, FAD, track->sector_size == 2048 ? 0x01 : 0x02);
   return 1;
 }
