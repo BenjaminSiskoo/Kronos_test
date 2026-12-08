@@ -529,18 +529,38 @@ static void SmpcINTBACKStatus(void) {
 
 static u16 m_pmode = 0;
 
+/* Copies the rest of one port's data into the OREG, from OREG[oregoffset]
+   and at most up to OREG[31]. The port data keeps its read position
+   (offset): what doesn't fit is sent by the next "continue" request. The
+   port is marked empty (size = 0) once all its bytes have been sent.
+   Returns the new OREG position. */
+static int SmpcINTBACKCopyPort(PortData_struct * port, int oregoffset)
+{
+  int left, n;
+
+  if (port->size <= 0 || oregoffset >= 32)
+     return oregoffset;
+
+  left = port->size - port->offset;
+  n = (left < (32 - oregoffset)) ? left : (32 - oregoffset);
+  if (n > 0)
+     memcpy(SmpcRegs->OREG + oregoffset, port->data + port->offset, n);
+  port->offset += n;
+  if (port->offset >= port->size)
+  {
+     port->size = 0;
+     port->offset = 0;
+  }
+  return oregoffset + n;
+}
+
 static void SmpcINTBACKPeripheral(void) {
   int oregoffset;
+  int firstData = 0;
+  int remaining;
   PortData_struct *port1, *port2;
   if(PERCore)
        PERCore->HandleEvents();
-  if (SmpcInternalVars->firstPeri == 2) {
-    SmpcRegs->SR = 0x80 | m_pmode;
-    SmpcInternalVars->firstPeri = 0;
-  } else {
-    SmpcRegs->SR = 0xC0 | m_pmode;
-    SmpcInternalVars->firstPeri++;
-  }
 
   /* Port Status:
   0x04 - Sega-tap is connected
@@ -580,6 +600,9 @@ static void SmpcINTBACKPeripheral(void) {
 
   if (SmpcInternalVars->port1.size == 0 && SmpcInternalVars->port2.size == 0)
   {
+     /* No data left from the previous block: new peripheral read, its
+        first block (SR.PDL = 1). */
+     firstData = 1;
      // Request data from the Peripheral Interface
      port1 = &PORTDATA1;
      port2 = &PORTDATA2;
@@ -616,36 +639,30 @@ static void SmpcINTBACKPeripheral(void) {
      if (m_pmode & 0x8) SmpcInternalVars->port2.size = 0;
   }
 
-  // Port 1
-  if (SmpcInternalVars->port1.size > 0)
-  {
-     if ((SmpcInternalVars->port1.size-SmpcInternalVars->port1.offset) < 32)
-     {
-        memcpy(SmpcRegs->OREG, SmpcInternalVars->port1.data+SmpcInternalVars->port1.offset, SmpcInternalVars->port1.size-SmpcInternalVars->port1.offset);
-        oregoffset += SmpcInternalVars->port1.size-SmpcInternalVars->port1.offset;
-        SmpcInternalVars->port1.size = 0;
-     }
-     else
-     {
-        memcpy(SmpcRegs->OREG, SmpcInternalVars->port1.data, 32);
-        oregoffset += 32;
-        SmpcInternalVars->port1.offset += 32;
-     }
-  }
-  // Port 2
-  if (SmpcInternalVars->port2.size > 0 && oregoffset < 32)
-  {
-     if ((SmpcInternalVars->port2.size-SmpcInternalVars->port2.offset) < (32 - oregoffset))
-     {
-        memcpy(SmpcRegs->OREG + oregoffset, SmpcInternalVars->port2.data+SmpcInternalVars->port2.offset, SmpcInternalVars->port2.size-SmpcInternalVars->port2.offset);
-        SmpcInternalVars->port2.size = 0;
-     }
-     else
-     {
-        memcpy(SmpcRegs->OREG + oregoffset, SmpcInternalVars->port2.data, 32 - oregoffset);
-        SmpcInternalVars->port2.offset += 32 - oregoffset;
-     }
-  }
+  /* The two ports are sent one after the other as a single byte stream,
+     32 bytes (OREG0-OREG31) per block. When the stream is longer (two
+     6Player multitaps with 6 pads: 2 x 19 = 38 bytes, or 6 3D pads on one
+     multitap: 1 + 6 x 7 = 43 bytes), SR.NPE (bit 5) tells the game that
+     data remains, the game sends a "continue" request (IREG0 bit 7) and
+     the next block starts where this one stopped, PDL = 0.
+     SR: bit 7 = 1, bit 6 = PDL (first block), bit 5 = NPE (data remains),
+     bits 3-0 = port modes. SMPC User's Manual ST-169-R1 is not in the
+     workspace: taken from Mednafen (ss/smpc.cpp, INTBACK job: OREG full ->
+     SR NPE, wait for continue; PDL only on the first block).
+
+     Before: SR was 0xC0 on the first block and NPE never set, so the game
+     never asked for the rest and what didn't fit in 32 bytes was lost
+     (pads 5 and 6 of port 2 with two multitaps). The data of a port
+     longer than 32 bytes was also copied again from its start (port->data
+     without + offset) in the next block. */
+  oregoffset = SmpcINTBACKCopyPort(&SmpcInternalVars->port1, oregoffset);
+  oregoffset = SmpcINTBACKCopyPort(&SmpcInternalVars->port2, oregoffset);
+
+  remaining = (SmpcInternalVars->port1.size > 0) || (SmpcInternalVars->port2.size > 0);
+  SmpcRegs->SR = 0x80 | (firstData << 6) | (remaining << 5) | m_pmode;
+  /* 1 = a "continue" request is awaited (SmpcINTBACK, SmpcSetTiming and
+     SmpcINTBACKEnd test this value). */
+  SmpcInternalVars->firstPeri = remaining ? 1 : 0;
 
 /*
   Use this as a reference for implementing other peripherals
@@ -1676,6 +1693,15 @@ int SmpcLoadState(const void * stream, int version, int size)
       MemStateRead((void *)SmpcInternalVars, internalsizev2, 1, stream);
    else
       MemStateRead((void *)SmpcInternalVars, sizeof(SmpcInternal), 1, stream);
+
+   /* Older states: firstPeri = 2 meant "last block sent" and no
+      "continue" is awaited any more (SmpcINTBACKPeripheral). */
+   if (SmpcInternalVars->firstPeri > 1)
+   {
+      SmpcInternalVars->firstPeri = 0;
+      SmpcInternalVars->port1.size = 0;
+      SmpcInternalVars->port2.size = 0;
+   }
 
    // Read ID's of currently emulated peripherals(fix me)
 
