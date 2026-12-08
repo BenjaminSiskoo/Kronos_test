@@ -3597,11 +3597,8 @@ void ScuAcceptInterrupt(SH2_struct *sh) {
      the array and ANDed whatever it found out of ITEdge, silently dropping
      unrelated pending interrupt edges.
 
-     It is reachable in normal operation: currentInterrupt is shared by both
-     SH2s while the accept path is per-CPU, so on V-Blank IN and H-Blank IN
-     -- where ScuTestInterruptMask() also raises IRL on the slave -- whichever
-     CPU accepts first releases the latch and the second arrives here with
-     currentInterrupt already 0xFF. */
+     Only the master calls it now: the slave's IRL lines come from the VDP2
+     (ScuSendVBlankIN() / ScuSendHBlankIN()), not from the SCU latch. */
   if (currentInterrupt >= (sizeof(ScuInterrupt) / sizeof(ScuInterrupt[0])))
     return;
 
@@ -3693,8 +3690,8 @@ static void ScuTestInterruptMask(u8 i)
      if (newInterrupt != 0xFF) {
        currentInterrupt = newInterrupt;
        SH2IntcSetIrl(MSH2, ScuInterrupt[currentInterrupt].level, ScuInterrupt[currentInterrupt].vector);
-       if ((currentInterrupt == VBLANK_IN) && (yabsys.IsSSH2Running)) SH2IntcSetIrl(SSH2, 6, 0x43); //Slave is in auto vector mode
-       if ((currentInterrupt == HBLANK_IN) && (yabsys.IsSSH2Running)) SH2IntcSetIrl(SSH2, 2, 0x41);
+       /* Les IRL de l'esclave ne sont plus posees ici : elles ne viennent pas
+          du SCU mais du VDP2, par le DCC (voir ScuSendVBlankIN()). */
      }
    }
 }
@@ -3813,8 +3810,24 @@ static INLINE void ScuChekIntrruptDMA(int id){
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* IRL de l'esclave (Using Dual CPUs on the Sega Saturn, STTECH28, 2.3) :
+ * "slave CPU interrupts are not set from the SCU. Instead, the slave CPU
+ * interrupts are connected from a peripheral module called DCC". V-Blank IN
+ * est IRL6 (vecteur 43H), H-Blank IN est IRL2 (vecteur 41H), et ce sont des
+ * signaux de NIVEAU, actifs pendant la periode de blanking.
+ *
+ * Kronos posait ces IRL quand le SCU PRESENTAIT V-Blank IN / H-Blank IN au
+ * maitre (ScuTestInterruptMask()), donc selon le masque IMS du maitre et ses
+ * autres demandes en attente, et la demande restait verrouillee jusqu'a sa
+ * prise, meme apres un SSHOFF/SSHON. Marvel Super Heroes vs. Street Fighter
+ * (T-1238G), vrai BIOS : la fonction d'entree de l'esclave (0600C35CH)
+ * charge R15 puis masque SR ; entre les deux, une IRL6 hors V-Blank (trame
+ * 1808, ligne 23) est prise, l'empilement part dans R15 = 60001000H et le
+ * RTE repart en 0 : "Slave SH2 invalid opcode", blocage sur l'ecran de
+ * licence. */
 void ScuSendVBlankIN(void) {
    ScuBusFramePush();
+   if (yabsys.IsSSH2Running) SH2IntcSetIrl(SSH2, 6, 0x43);
    SetInterrupt(VBLANK_IN);
    ScuChekIntrruptDMA(0);
 }
@@ -3822,6 +3835,10 @@ void ScuSendVBlankIN(void) {
 //////////////////////////////////////////////////////////////////////////////
 
 void ScuSendVBlankOUT(void) {
+   /* Fin du V-Blank : le niveau IRL6 de l'esclave retombe (STTECH28 2.3).
+      Une demande jamais prise (esclave masque pendant tout le V-Blank)
+      disparait, comme sur la console. Une IRL2 en attente n'est pas touchee. */
+   if (yabsys.IsSSH2Running && (SSH2->intc.irl == 6)) SH2IntcWithdrawIrl(SSH2);
    SetInterrupt(VBLANK_OUT);
    ScuRegs->timer0 = 0;
    if (ScuRegs->T1MD & 0x1)
@@ -3902,7 +3919,21 @@ void ScuHBlankInVBlank(void) {
 
 
 
+/* Fin du H-Blank (debut de ligne, HBLANKOUT_STEP dans YabauseEmulate()) :
+ * le niveau IRL2 de l'esclave retombe (STTECH28 2.3, signal de niveau actif
+ * pendant la periode de blanking). Une IRL2 jamais prise disparait, comme sur
+ * la console. Sans cela, un H-Blank IN arrive pendant que l'esclave execute le
+ * boot ROM (SR.I = 15) restait verrouille et etait pris des que le boot ROM
+ * abaissait SR.I : Marvel Super Heroes vs. Street Fighter (T-1238G), trame
+ * 1808, interruption de niveau 2 entre le chargement de R15 et le masquage
+ * de SR dans la fonction d'entree (0600C35CH). Une IRL6 n'est pas touchee. */
+void ScuSendHBlankOUT(void) {
+  if (yabsys.IsSSH2Running && (SSH2->intc.irl == 2)) SH2IntcWithdrawIrl(SSH2);
+}
+
 void ScuSendHBlankIN(void) {
+  /* IRL2 de l'esclave (STTECH28 2.3), sans ecraser une IRL6 en attente. */
+  if (yabsys.IsSSH2Running && (SSH2->intc.irl < 2)) SH2IntcSetIrl(SSH2, 2, 0x41);
   SetInterrupt(HBLANK_IN);
    ScuTimer0Count();
    if (ScuRegs->T1MD & 0x1)
