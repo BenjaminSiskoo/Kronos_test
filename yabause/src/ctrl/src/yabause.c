@@ -1490,6 +1490,7 @@ int YabauseEmulateSlice(int maxDecilines) {
     if (yabsys.DecilineCount == HBLANKOUT_STEP)
     {
       PROFILE_START("hblankout");
+      ScuSendHBlankOUT(); /* IRL2 de l'esclave retombe (voir scu.c) */
       Vdp1StartVisibleLine();
       Vdp2StartVisibleLine();
       PROFILE_STOP("hblankout");
