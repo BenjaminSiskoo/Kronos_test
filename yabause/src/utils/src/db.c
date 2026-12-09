@@ -113,6 +113,7 @@ static const char * const SH2CacheDBList[] = {
    "T-17703G", // Tennis Arena (Japan)
    "T-32508G", // Tilk ~Aoi Umi kara Kita Shoujo (Japan)
    "T-27807G", //Yuukyuu Gensoukyoku 2nd Album (Japan)
+   "6106842", // Yuukyuu Gensoukyoku 2nd Album (Japan) (Demo) -- en-tete SEGA TP T-278
    "T-27808G", // Yuukyuu Gensoukyoku ensemble (Japan)
    "T-27809G", // Yuukyuu Gensoukyoku ensemble 2 (Japan)
    "T-27806G", //Yuukyuu no Kobako Official Collection (Japan)
