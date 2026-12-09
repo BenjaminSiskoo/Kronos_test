@@ -21,6 +21,17 @@
  *                      (same maths as libretro's "sharp-bilinear-simple"):
  *                      crisp pixels without the uneven pixel widths of
  *                      nearest at non-integer ratios. Needs GL_LINEAR.
+ *  - Pixel AA        : "pixel-exact" scaling with the lightest possible blur.
+ *                      The picture is shown as nearest-neighbour (every source
+ *                      pixel keeps its full colour and its exact position, no
+ *                      uneven pixel widths) and only the border between two
+ *                      source pixels is blended, over exactly PIXEL_AA_WIDTH
+ *                      output pixel (1.0 = the result of a one-output-pixel box
+ *                      filter, i.e. anti-aliased edges and nothing more).
+ *                      Unlike "Sharp bilinear" the edge width does not depend
+ *                      on an integer prescale: it is the same at any ratio.
+ *                      Below 1 source pixel per output pixel it becomes plain
+ *                      bilinear. Needs GL_LINEAR.
  *  - FXAA            : Timothy Lottes' FXAA (console/"FXAA 2" variant),
  *                      edge anti-aliasing computed on the source texels,
  *                      then bilinear scaling. Best with an internal
@@ -89,6 +100,30 @@ static const char fblitsharpbilinear_img[] =
   "  vec2 center_dist = s - 0.5;\n"
   "  vec2 f = (center_dist - clamp(center_dist, -region_range, region_range)) * prescale + 0.5;\n"
   "  return texture(textureSampler, (texel_floored + f) / texSize);\n"
+  "}\n";
+
+static const char fblitpixelaa_img[] =
+  /* width of the transition between two source pixels, in OUTPUT pixels:
+   * 1.0 = anti-aliased edge (no shimmering when scrolling), smaller =
+   * sharper (down to a plain nearest at 0), 1.5 = softer */
+  "#define PIXEL_AA_WIDTH 1.0\n"
+  "vec4 Filter( sampler2D textureSampler, vec2 TexCoord )\n"
+  "{\n"
+  "  vec2 texSize = vec2(fWidth, fHeight);\n"
+  /* texel centres at integer positions: the border between texels
+   * base and base+1 is at fr = 0.5 */
+  "  vec2 pos = TexCoord * texSize - 0.5;\n"
+  "  vec2 base = floor(pos);\n"
+  "  vec2 fr = pos - base;\n"
+  /* size of one output pixel in source texels, per axis (outSize is already
+   * in texture orientation, also when the screen is rotated); >= 1 means
+   * minification: plain bilinear */
+  "  vec2 w = clamp(texSize / max(outSize, vec2(1.0)) * PIXEL_AA_WIDTH, vec2(1.0e-3), vec2(1.0));\n"
+  /* blend weight of texel base+1: 0 / 1 inside the pixel, linear ramp of
+   * width w centred on the border */
+  "  vec2 a = clamp((fr - 0.5) / w + 0.5, 0.0, 1.0);\n"
+  /* hardware bilinear then returns mix(texel base, texel base+1, a) */
+  "  return texture(textureSampler, (base + 0.5 + a) / texSize);\n"
   "}\n";
 
 static const char fblitfxaa_img[] =

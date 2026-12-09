@@ -30,6 +30,8 @@
 #include "scanline_shader.h"
 #include "embellish_shader.h"
 #include "crt_cgwg_shader.h"
+#include "crt_geom_shader.h"
+#include "crt_lottes_shader.h"
 #include "cellshading_shader.h"
 #include "common_glshader.h"
 #ifndef __LIBRETRO__
@@ -2340,10 +2342,13 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
   const GLchar * fblit_crt_img_v[] = { fblit_head, fblitcrt_img, fblit_img, fblit_img_end, NULL };
   const GLchar * fblit_crtcgwg_img_v[] = { fblit_head, fblitcrtcgwg_img, fblit_img, fblit_img_end, NULL };
   const GLchar * fblit_cellshading_img_v[] = { fblit_head, fblitcellshading_img, fblit_img, fblit_img_end, NULL };
+  const GLchar * fblit_pixelaa_img_v[] = { fblit_head, fblitpixelaa_img, fblit_img, fblit_img_end, NULL };
+  const GLchar * fblit_crtgeom_img_v[] = { fblit_head, fblitcrtgeom_img, fblit_img, fblit_img_end, NULL };
+  const GLchar * fblit_crtlottes_img_v[] = { fblit_head, fblitcrtlottes_img, fblit_img, fblit_img_end, NULL };
 
   int aamode = _Ygl->aamode;
   /* Unknown value (e.g. config written by a newer build): plain display */
-  if ((aamode < AA_NONE) || (aamode > AA_USER_SHADER)) aamode = AA_NONE;
+  if ((aamode < AA_NONE) || (aamode > AA_LAST_BUILTIN)) aamode = AA_NONE;
 
   float const vertexPosition[] = {
     1.0f, -1.0f,
@@ -2377,7 +2382,7 @@ int YglBlitFramebuffer(u32 srcTexture, float w, float h, float dispw, float disp
   /* No deinterlacing of a progressive picture */
   if ((_Ygl->interlace == NORMAL_INTERLACE) && Ygl_isDeinterlaceMode(aamode))
     aamode = AA_NONE;
-  if ((aamode < AA_USER_SHADER) && (blit_failed & (1u << aamode)))
+  if ((aamode != AA_USER_SHADER) && (blit_failed & (1u << aamode)))
     aamode = AA_NONE;
 
   if (_Ygl->upmode != UP_NONE) {
@@ -2536,6 +2541,15 @@ build_blit:
       case AA_CELL_SHADING:
         glShaderSource(fshader, 4, fblit_cellshading_img_v, NULL);
         break;
+      case AA_PIXEL_AA:
+        glShaderSource(fshader, 4, fblit_pixelaa_img_v, NULL);
+        break;
+      case AA_CRT_GEOM:
+        glShaderSource(fshader, 4, fblit_crtgeom_img_v, NULL);
+        break;
+      case AA_CRT_LOTTES:
+        glShaderSource(fshader, 4, fblit_crtlottes_img_v, NULL);
+        break;
       case AA_DEINT_BLEND:
         glShaderSource(fshader, 4, fblit_deint_blend_img_v, NULL);
         break;
@@ -2628,7 +2642,10 @@ build_blit:
 
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, tex);
+  /* AA_PIXEL_AA needs GL_LINEAR; CRT-Geom and CRT-Lottes snap to the Saturn
+   * texels themselves and want GL_NEAREST like AA_CRT_CGWG_FAST */
   if ((aamode == AA_BILINEAR_FILTER) || (aamode == AA_SHARP_BILINEAR_FILTER) ||
+      (aamode == AA_PIXEL_AA) ||
       (aamode == AA_FXAA_FILTER) || (aamode == AA_CRT_FILTER) ||
       (aamode == AA_CELL_SHADING)) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);

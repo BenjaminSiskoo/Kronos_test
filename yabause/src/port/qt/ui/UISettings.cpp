@@ -156,10 +156,13 @@ const Items mVideoFilterMode = Items()
 	<< Item("6", "Scanline")
 	<< Item("7", "Lanczos3")
 	<< Item("8", "Sharp Bilinear")
+	<< Item("17", "Pixel AA (sharp, lightest blur)")
 	<< Item("9", "FXAA")
 	<< Item("10", "CRT (Aperture Grille)")
 	<< Item("11", "CRT (cgwg)")
 	<< Item("12", "Cell Shading (Toon)")
+	<< Item("18", "CRT (Geom)")
+	<< Item("19", "CRT (Lottes)")
 	<< Item("16", "User shader (preset)");
 
 /* Folders searched for the shader presets: the data folder, then the program folder */

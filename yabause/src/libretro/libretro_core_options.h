@@ -132,7 +132,7 @@ struct retro_core_option_definition option_defs_us[] = {
    {
       "kronos_multitap_port2",
       "6Player Adaptor on Port 2",
-      "Enable multitap in port 2 (it is known for causing issues)",
+      "Enable multitap in port 2",
       {
          { "disabled", NULL },
          { "enabled", NULL },
@@ -216,10 +216,13 @@ struct retro_core_option_definition option_defs_us[] = {
          { "6", "Scanline" },
          { "7", "Lanczos3" },
          { "8", "Sharp Bilinear" },
+         { "17", "Pixel AA (sharp, lightest blur)" },
          { "9", "FXAA" },
          { "10", "CRT (Aperture Grille)" },
          { "11", "CRT (cgwg)" },
          { "12", "Cell Shading (Toon)" },
+         { "18", "CRT (Geom)" },
+         { "19", "CRT (Lottes)" },
          { NULL, NULL},
       },
       "0"

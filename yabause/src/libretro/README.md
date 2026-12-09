@@ -70,6 +70,14 @@ drawn at the largest integer multiple of its size that fits the output buffer
 (1280x720 with the internal resolution "original", larger with 2X, 4X...),
 so that the CRT mask, the scanlines or HQ4x have pixels to work on.
 
+Added filters (ids 17 to 19): "Pixel AA" keeps every Saturn pixel at its exact
+position and full colour and blends only the border between two pixels, over
+one pixel of the core output (the lightest possible blur; use an integer
+scale in the frontend for a fully crisp picture). "CRT (Geom)" and "CRT
+(Lottes)" are one-pass ports of the libretro slang shaders crt-geom (curved
+screen, scanlines, mask, rounded corners) and crt-lottes (scanlines, bloom,
+warp, shadow mask).
+
 ## Saves
 Saturn backup memory goes to SAVE_DIRECTORY/kronos/saturn, ST-V NVRAM and EEPROM
 to SAVE_DIRECTORY/kronos/stv. The core option "Share saves with beetle" uses

@@ -415,8 +415,15 @@ typedef enum
   /* External GLSL preset (one or several passes), see ogl_userfx.c. Id 16.
    * Works on progressive and interlaced output; not available in libretro,
    * where it shows the plain picture. */
-  AA_USER_SHADER
+  AA_USER_SHADER,
+  /* Added after the external preset (ids 17..19), same rule: new values are
+   * appended because the settings store the numeric id. Use AA_LAST_BUILTIN
+   * for range checks, not AA_USER_SHADER. */
+  AA_PIXEL_AA,       /* 17: exact nearest pixels, edge blended over 1 output pixel */
+  AA_CRT_GEOM,       /* 18: CRT-Geom (cgwg, Themaister, DOLLS) */
+  AA_CRT_LOTTES      /* 19: CRT-Lottes (Timothy Lottes) */
 } AAMODE;
+#define AA_LAST_BUILTIN AA_CRT_LOTTES
 
 typedef enum
 {
