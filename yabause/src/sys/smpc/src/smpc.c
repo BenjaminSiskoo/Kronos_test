@@ -63,9 +63,15 @@ static int intback_sf_clear_line = 0;
 static int intback_status_pending = 0;
 #define SMPC_INTBACK_STATUS_TIME 300   /* us, ST-169-R1 p.17 */
 static u8 bustmp = 0;
-static u16 m_pmode;           /* defini plus bas (SmpcINTBACKPeripheral) */
+/* Port modes of the current INTBACK, IREG1 bits 7-4 (P2MD1 P2MD0 P1MD1
+   P1MD0), returned in SR bits 3-0 (ST-169-R1 Figure 3.13). */
+static u16 m_pmode = 0;
 static u8 m_pdr2_readback = 0;   /* derniere valeur ecrite dans PDR2 (lignes en sortie) */
-static u8 m_pdr1_readback;
+static u8 m_pdr1_readback = 0;   /* derniere valeur ecrite dans PDR1 (EEPROM ST-V) */
+/* Value of the CONT bit (IREG0 bit 7) at the last "continue" request taken
+   into account, or when the INTBACK was issued. ST-169-R1 p.50 and Figure
+   3.7: "CONTINUE is requested by changing the value of this bit". */
+static u8 intback_cont_bit = 0;
 /* Derniere valeur ECRITE par le SH-2 dans PDR1/PDR2 (lignes en sortie).
    SmpcRegsT[] garde, lui, la valeur calculee pour la relecture. */
 static u8 m_pdr_out[2] = { 0x7F, 0x7F };
@@ -239,6 +245,7 @@ void SmpcReset(void) {
    bustmp = 0;
    m_pmode = 0;
    m_pdr1_readback = 0;
+   intback_cont_bit = 0;
    m_pdr2_readback = 0;
 
    memset((void *)&SmpcInternalVars->port1, 0, sizeof(PortData_struct));
@@ -488,7 +495,10 @@ static void SmpcINTBACKStatus(void) {
    SmpcRegs->OREG[7] = ((times.tm_sec / 10) << 4) | (times.tm_sec % 10);
 
    // write cartidge data in OREG8
-   SmpcRegs->OREG[8] = 0; // FIXME : random value
+   /* Cartridge code: bits 1-0 = CTG1/CTG0, bits 7-2 = 0 (ST-169-R1 p.39,
+      INTBACK result parameter). The manual gives only the format, not where
+      CTG1/CTG0 come from, so 0 is kept. */
+   SmpcRegs->OREG[8] = 0;
 
    // write zone data in OREG9 bits 0-7
    // 1 -> japan
@@ -527,20 +537,98 @@ static void SmpcINTBACKStatus(void) {
 
 //////////////////////////////////////////////////////////////////////////////
 
-static u16 m_pmode = 0;
+/* Port mode 00 (15-byte mode) of IREG1. ST-169-R1 Figure 3.13: "Returns
+   peripheral data up to a maximum of 15 bytes", and p.70-72 (Table 3.8,
+   Table 3.9, Figures 3.16-3.18): the limit applies to each peripheral, on a
+   direct connection as on each tap of a multitap, not to the whole port.
+   A peripheral of 15 bytes or less (SATURN peripheral ID data size 1H-FH)
+   is returned whole in both modes. A peripheral of 16 bytes or more has a
+   data size 0H and an extension data size byte: in 255-byte mode all its
+   data is returned (configuration 3), in 15-byte mode the extension data
+   size becomes 0FH and only its first 15 bytes are returned
+   (configuration 2). An empty tap is FFH (Figure 3.19), an UNKNOWN tap is
+   FH + Mega Drive ID with no data (Figure 3.20).
+   Port status (Figure 3.14, Table 3.5): connectors 1H = direct connection,
+   2H-FH = multitap, 0H = nothing connected or UNKNOWN device.
+   None of the peripherals emulated now is longer than 15 bytes, so this
+   changes nothing for them; it is here for completeness. */
+static void SmpcApply15ByteMode(PortData_struct * port)
+{
+  int count, i, off, end;
+
+  if (port->size <= 1)
+     return;
+  count = port->data[0] & 0x0F;
+  if (count == 0)
+     return;
+  off = 1;
+  end = port->size;
+  for (i = 0; i < count && off < end; i++)
+  {
+     const u8 id = port->data[off];
+     int size;
+
+     if (id == 0xFF || (id & 0xF0) == 0xF0)
+     {
+        off += 1;                 /* empty or UNKNOWN tap: ID only */
+        continue;
+     }
+     size = id & 0x0F;
+     if (size != 0)
+     {
+        off += 1 + size;
+        continue;
+     }
+     if (off + 1 >= end)
+        break;
+     size = port->data[off + 1];  /* extension data size */
+     if (size > 15)
+     {
+        const int cut = size - 15;
+        const int from = off + 2 + size;
+        if (from <= end)
+           memmove(port->data + off + 2 + 15, port->data + from, end - from);
+        end -= cut;
+        port->data[off + 1] = 0x0F;
+        size = 15;
+     }
+     off += 2 + size;
+  }
+  port->size = end;
+}
+
+/* Copies the rest of one port's data into the OREG, from OREG[oregoffset]
+   and at most up to OREG[31]. The port data keeps its read position
+   (offset): what doesn't fit is sent by the next "continue" request. The
+   port is marked empty (size = 0) once all its bytes have been sent.
+   Returns the new OREG position. */
+static int SmpcINTBACKCopyPort(PortData_struct * port, int oregoffset)
+{
+  int left, n;
+
+  if (port->size <= 0 || oregoffset >= 32)
+     return oregoffset;
+
+  left = port->size - port->offset;
+  n = (left < (32 - oregoffset)) ? left : (32 - oregoffset);
+  if (n > 0)
+     memcpy(SmpcRegs->OREG + oregoffset, port->data + port->offset, n);
+  port->offset += n;
+  if (port->offset >= port->size)
+  {
+     port->size = 0;
+     port->offset = 0;
+  }
+  return oregoffset + n;
+}
 
 static void SmpcINTBACKPeripheral(void) {
   int oregoffset;
+  int firstData = 0;
+  int remaining;
   PortData_struct *port1, *port2;
   if(PERCore)
        PERCore->HandleEvents();
-  if (SmpcInternalVars->firstPeri == 2) {
-    SmpcRegs->SR = 0x80 | m_pmode;
-    SmpcInternalVars->firstPeri = 0;
-  } else {
-    SmpcRegs->SR = 0xC0 | m_pmode;
-    SmpcInternalVars->firstPeri++;
-  }
 
   /* Port Status:
   0x04 - Sega-tap is connected
@@ -580,6 +668,9 @@ static void SmpcINTBACKPeripheral(void) {
 
   if (SmpcInternalVars->port1.size == 0 && SmpcInternalVars->port2.size == 0)
   {
+     /* No data left from the previous block: new peripheral read, its
+        first block (SR.PDL = 1). */
+     firstData = 1;
      // Request data from the Peripheral Interface
      port1 = &PORTDATA1;
      port2 = &PORTDATA2;
@@ -614,38 +705,35 @@ static void SmpcINTBACKPeripheral(void) {
         Start n'etaient jamais vus. */
      if (m_pmode & 0x2) SmpcInternalVars->port1.size = 0;
      if (m_pmode & 0x8) SmpcInternalVars->port2.size = 0;
+     /* 15-byte mode (00B), see SmpcApply15ByteMode. */
+     if ((m_pmode & 0x3) == 0x0) SmpcApply15ByteMode(&SmpcInternalVars->port1);
+     if ((m_pmode & 0xC) == 0x0) SmpcApply15ByteMode(&SmpcInternalVars->port2);
   }
 
-  // Port 1
-  if (SmpcInternalVars->port1.size > 0)
-  {
-     if ((SmpcInternalVars->port1.size-SmpcInternalVars->port1.offset) < 32)
-     {
-        memcpy(SmpcRegs->OREG, SmpcInternalVars->port1.data+SmpcInternalVars->port1.offset, SmpcInternalVars->port1.size-SmpcInternalVars->port1.offset);
-        oregoffset += SmpcInternalVars->port1.size-SmpcInternalVars->port1.offset;
-        SmpcInternalVars->port1.size = 0;
-     }
-     else
-     {
-        memcpy(SmpcRegs->OREG, SmpcInternalVars->port1.data, 32);
-        oregoffset += 32;
-        SmpcInternalVars->port1.offset += 32;
-     }
-  }
-  // Port 2
-  if (SmpcInternalVars->port2.size > 0 && oregoffset < 32)
-  {
-     if ((SmpcInternalVars->port2.size-SmpcInternalVars->port2.offset) < (32 - oregoffset))
-     {
-        memcpy(SmpcRegs->OREG + oregoffset, SmpcInternalVars->port2.data+SmpcInternalVars->port2.offset, SmpcInternalVars->port2.size-SmpcInternalVars->port2.offset);
-        SmpcInternalVars->port2.size = 0;
-     }
-     else
-     {
-        memcpy(SmpcRegs->OREG + oregoffset, SmpcInternalVars->port2.data, 32 - oregoffset);
-        SmpcInternalVars->port2.offset += 32 - oregoffset;
-     }
-  }
+  /* The two ports are sent one after the other as a single byte stream,
+     32 bytes (OREG0-OREG31) per block. When the stream is longer (two
+     6Player multitaps with 6 pads: 2 x 19 = 38 bytes, or 6 3D pads on one
+     multitap: 1 + 6 x 7 = 43 bytes), SR.NPE (bit 5) tells the game that
+     data remains, the game sends a "continue" request (IREG0 bit 7) and
+     the next block starts where this one stopped, PDL = 0.
+     SR: bit 7 = 1, bit 6 = PDL (first block), bit 5 = NPE (data remains),
+     bits 3-0 = port modes. SMPC User's Manual ST-169-R1 is not in the
+     workspace: taken from Mednafen (ss/smpc.cpp, INTBACK job: OREG full ->
+     SR NPE, wait for continue; PDL only on the first block).
+
+     Before: SR was 0xC0 on the first block and NPE never set, so the game
+     never asked for the rest and what didn't fit in 32 bytes was lost
+     (pads 5 and 6 of port 2 with two multitaps). The data of a port
+     longer than 32 bytes was also copied again from its start (port->data
+     without + offset) in the next block. */
+  oregoffset = SmpcINTBACKCopyPort(&SmpcInternalVars->port1, oregoffset);
+  oregoffset = SmpcINTBACKCopyPort(&SmpcInternalVars->port2, oregoffset);
+
+  remaining = (SmpcInternalVars->port1.size > 0) || (SmpcInternalVars->port2.size > 0);
+  SmpcRegs->SR = 0x80 | (firstData << 6) | (remaining << 5) | m_pmode;
+  /* 1 = a "continue" request is awaited (SmpcINTBACK, SmpcSetTiming and
+     SmpcINTBACKEnd test this value). */
+  SmpcInternalVars->firstPeri = remaining ? 1 : 0;
 
 /*
   Use this as a reference for implementing other peripherals
@@ -893,16 +981,61 @@ void SmpcSetLegacyIntbackTiming(int on)
    SmpcLegacyIntbackTiming = on;
 }
 
-static s32 SmpcPeripheralAcquireTime(void)
+/* SMPC clocks to read one port. Direct connection: the pad figure, as
+   before. Multitap (port status connectors 2H-FH, ST-169-R1 Table 3.5):
+   each tap is read in turn, so each connected tap costs the pad figure and
+   each empty tap (ID FFH) the "no peripheral" figure. Before, a multitap
+   was counted as one pad: with 6 pads on each port, SF fell to 0 about 4
+   times too early. The per-tap cost is the Mednafen pad figure; the
+   multitap handshake itself is not counted (no figure in the manual, which
+   only says that the time "varies depending on the type and number of
+   peripherals", p.56). */
+static s32 SmpcPortAcquireClocks(const PortData_struct * port)
 {
    const s32 port_base = 380 + 2 * 50;           /* port start + ID read */
    const s32 pad_data = 2 * 50 + 30 + 8 * 21;    /* digital pad data */
    const s32 empty_data = 2 * 21;                /* "no peripheral" */
+   const u8 status = port->data[0];
+   int count, i, off;
+   s32 clocks = port_base;
+
+   if (status == 0xF0)
+      return clocks + empty_data;
+   count = status & 0x0F;
+   if ((status & 0xF0) == 0xF0 || count < 2)
+      return clocks + pad_data;                  /* direct connection */
+
+   off = 1;
+   for (i = 0; i < count && off < port->size; i++)
+   {
+      const u8 id = port->data[off];
+      if (id == 0xFF || (id & 0xF0) == 0xF0)
+      {
+         clocks += empty_data;
+         off += 1;
+      }
+      else if ((id & 0x0F) == 0)
+      {
+         clocks += pad_data;
+         off += 2 + port->data[off + 1];
+      }
+      else
+      {
+         clocks += pad_data;
+         off += 1 + (id & 0x0F);
+      }
+   }
+   return clocks;
+}
+
+static s32 SmpcPeripheralAcquireTime(void)
+{
    s32 clocks = 120;
    if (SmpcLegacyIntbackTiming)
       return 1;   /* SmpcLegacyIntbackDBList : fin a la ligne suivante */
-   clocks += port_base + ((PORTDATA1.data[0] == 0xF0) ? empty_data : pad_data);
-   clocks += port_base + ((PORTDATA2.data[0] == 0xF0) ? empty_data : pad_data);
+   /* Port en mode 0 octet : il n'est pas lu (ST-169-R1 Figure 3.13). */
+   if ((m_pmode & 0x3) != 0x3) clocks += SmpcPortAcquireClocks(&PORTDATA1);
+   if ((m_pmode & 0xC) != 0xC) clocks += SmpcPortAcquireClocks(&PORTDATA2);
    return (clocks + 3) / 4;                      /* 4 SMPC clocks per us */
 }
 
@@ -1003,7 +1136,6 @@ void SmpcINTBACKEnd(void) {
 }
 
 //////////////////////////////////////////////////////////////////////////////
-static u8 m_pdr1_readback = 0;
 
 
 u8 FASTCALL SmpcReadByte(SH2_struct *context, u8* mem, u32 addr) {
@@ -1176,7 +1308,15 @@ static void SmpcSetTiming(void) {
       case 0x10:
           if (SmpcInternalVars->firstPeri == 1) {
             //Continue
-            if (yabsys.LineCount >= yabsys.VBlankLineCount) {
+            /* Next block of peripheral data already read (SR.NPE was set,
+               see SmpcINTBACKPeripheral): only the OREG are refilled, there
+               is no new port read to wait for, even during the V-Blank. The
+               wait for V-Blank OUT below is for the continue that follows
+               the status report (the peripheral read starts at V-Blank OUT). */
+            if ((SmpcInternalVars->port1.size > 0) || (SmpcInternalVars->port2.size > 0)) {
+              SmpcInternalVars->timing = 15;
+            }
+            else if (yabsys.LineCount >= yabsys.VBlankLineCount) {
               SMPCLOG("Continue on read for peri 1 - wait for vblankout\n");
               SmpcInternalVars->timing = 0;
               intback_wait_for_vblankout = 1;
@@ -1256,32 +1396,55 @@ static void SmpcSetTiming(void) {
 
 //////////////////////////////////////////////////////////////////////////////
 
-//acquiring megadrive id
-//world heroes perfect wants to find a saturn pad
-//id = 0xb
+/* Mega Drive peripheral ID of the peripheral on a port, read in SH-2
+   direct mode with TH as output (DDR 40H). ST-169-R1 3.4 (p.86-89):
+     ID3 = R # L (TH=1), ID2 = D # U (TH=1),
+     ID1 = R # L (TH=0), ID0 = D # U (TH=0),
+   Table 3.24: SATURN Standard PAD = BH, SEGA Mouse = 3H, SATURN Analog
+   Joystick = 5H, SATURN Keyboard = 5H, SATURN Multitap = 5H. The 5H
+   peripherals answer D,U = 0,1 for both TH values (p.89, 3-line handshake
+   method). Stunner = AH (STTECH41 section 3: BIT3|BIT2 = 1, BIT1|BIT0 = 0
+   for both TH values).
+   Returned here: bits 7-4 = R L D U with TH = 1, bits 3-0 = R L D U with
+   TH = 0. World Heroes Perfect looks for a SATURN pad (BH).
+   Before, do_th_mode() returned the pad (BH) for everything but the gun,
+   while the DDR write returned 5H (71H) for the 3D pad and the keyboard,
+   3H (70H) for the mouse, and for a wheel, Mission Stick or Twin Sticks
+   left PDR1 unchanged on port 1 but returned A0H (bit 7 set, not a port
+   value) on port 2. The 3D Control Pad is in analog mode here (ID 16H), so
+   5H like the analog joystick. */
+static u8 SmpcDirectModeId(const PortData_struct * port)
+{
+  const u8 status = port->data[0];
+  u8 md;
+
+  if (status == 0xA0 && port->data[1] == PERGUN)
+     md = 0xA;
+  else if (status == 0xF1)
+  {
+     switch (port->data[1]) {
+        case PERPAD:   md = 0xB; break;
+        case PERMOUSE: md = 0x3; break;
+        default:       md = 0x5; break;   /* analog devices, keyboard */
+     }
+  }
+  else
+     md = 0x5;   /* multitap (16H), unknown device (as before: 71H) */
+
+  if (md == 0x5)
+     return 0x11;                         /* D,U = 0,1 for TH = 1 and 0 */
+  return (u8)((((md & 0x8) ? 0xC : 0) | ((md & 0x4) ? 0x3 : 0)) << 4 |
+              (((md & 0x2) ? 0xC : 0) | ((md & 0x1) ? 0x3 : 0)));
+}
+
 u8 do_th_mode(u8 val, PortData_struct* port)
 {
-  u8 id;
+   const u8 id = SmpcDirectModeId(port);
 
-  switch (port->data[1]) {
-    default:
-      id = 0xCF;
-    break;
-    case PERGUN:
-      id = 0xCC;
-    break;
-  }
-   switch (val & 0x40) {
-   case 0x40:
-      return 0x70 | (id>>4);
-      break;
-   case 0x00:
-      return 0x30 | (id&0xF);
-      break;
-   }
-
-   //should not happen
-   return 0;
+   /* TR and TL read 1 (bits 5-4), TH reads back what was written. */
+   if (val & 0x40)
+      return 0x70 | (id >> 4);
+   return 0x30 | (id & 0xF);
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -1315,10 +1478,8 @@ static INLINE u8 SmpcEmptyPortRead(u8 val, u8 ddr)
 }
 
 void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
-   u8 oldVal;
    if(!(addr & 0x1)) return;
    addr &= 0x7F;
-   oldVal = SmpcRegsT[addr >> 1];
    bustmp = val;
    if (addr == 0x1F) {
       //COMREG
@@ -1336,13 +1497,30 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
                // Break
                SMPCLOG("INTBACK Break\n");
                SmpcInternalVars->firstPeri = 0;
+               /* Drop the blocks not sent yet: the next INTBACK must read the
+                  ports again, not return the rest of this one (it only
+                  re-reads them when both ports are empty). */
+               SmpcInternalVars->port1.size = 0;
+               SmpcInternalVars->port1.offset = 0;
+               SmpcInternalVars->port2.size = 0;
+               SmpcInternalVars->port2.offset = 0;
                SmpcRegs->SR &= 0x0F;
                SmpcRegs->SF = 0;
                break;
             }
-            // else if ((SmpcRegs->IREG[0] & 0x80)^(oldVal& 0x80)) {
-            else if (SmpcRegs->IREG[0] & 0x80) {
+            /* Continue: the CONT bit (IREG0 bit 7) CHANGES value. ST-169-R1
+               p.50 ("A continue request ... is done by reversing the IREG
+               bit 7") and Figure 3.7 ("CONTINUE is requested by changing
+               the value of this bit"). Before, only CONT = 1 was taken as a
+               request: the 2nd continue of an INTBACK (CONT back to 0) was
+               never seen. It was harmless while the peripheral data was
+               never sent in more than one block, but with two multitaps
+               (38 bytes, SR.NPE) the second block got lost. The first
+               continue after the INTBACK is issued (IREG0 = 00H/01H, CONT =
+               0) is still the write of 80H. */
+            else if ((SmpcRegs->IREG[0] ^ intback_cont_bit) & 0x80) {
                // Continue
+               intback_cont_bit = SmpcRegs->IREG[0] & 0x80;
                SMPCLOG("INTBACK Continue\n");
                SmpcSetTiming();
                SmpcRegs->SF = 1;
@@ -1350,13 +1528,29 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
          }
          return;
       case 0x1F:
+         /* New INTBACK: CONT reference = IREG0 bit 7 now (00H or 01H, ST-169-R1
+            Figure 3.6), see the continue request above. */
+         if ((SmpcRegs->COMREG == 0x10) && (SmpcInternalVars->firstPeri == 0))
+            intback_cont_bit = SmpcRegs->IREG[0] & 0x80;
          intback_status_pending = 0;     /* remis a 1 par SmpcSetTiming() si c'est un statut */
          intback_sf_clear_pending = 0;   /* nouvelle commande : ne pas effacer son SF */
          SmpcSetTiming();
          return;
       case 0x63:
-         SmpcRegs->SF &= val;
-         SMPCLOG("Limit SF = 0%x (0%x)\n", SmpcRegs->SF, val);
+         /* ST-169-R1 p.6, SF: "Flag set is performed by the SH-2 before
+            command issue and the flag is reset by the SMPC when the command
+            is ended. When from the SH-2, only set is possible, and when
+            setting, write to 01H." Also p.13 and STTECH28 7.1: wait for
+            SF = 0, write 1 to SF, then write COMREG, then wait for SF = 0.
+            Before: SF &= val. Writing 01H left SF at 0, so for every command
+            but INTBACK and CKCHG the game's wait ended at once and a 2nd
+            command could overwrite the 1st one before it ran; writing 00H
+            cleared SF, which the SH-2 can't do. That "&= val" came from a
+            Greatest Nine '97 fix; that game's hang is now handled by the SF
+            read (bus bits 7-1, see SmpcReadByte). */
+         if (val & 0x01)
+            SmpcRegs->SF = 1;
+         SMPCLOG("Write SF = 0%x (0%x)\n", SmpcRegs->SF, val);
          return;
       case 0x75: // PDR1
          m_pdr_out[0] = val;
@@ -1479,45 +1673,12 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
          switch (SmpcRegs->DDR[0] & 0x7F) { // Which Control Method do we use?
             case 0x00: // Low Nibble of Peripheral ID
             case 0x40: // High Nibble of Peripheral ID
-               switch (PORTDATA1.data[0])
-               {
-                  case 0xA0:
-                  {
-                     if (PORTDATA1.data[1] == PERGUN)
-                        SmpcRegs->PDR[0] = 0x7C;
-                           break;
-                  }
-                  case 0xF0:
-                     SmpcRegs->PDR[0] = 0x7F;
-                     break;
-                  case 0xF1:
-                  {
-                     switch(PORTDATA1.data[1])
-                     {
-                        case PERPAD:
-                           SmpcRegs->PDR[0] = 0x7C;
-                           break;
-                        case PER3DPAD:
-                        case PERKEYBOARD:
-                           SmpcRegs->PDR[0] = 0x71;
-                           break;
-                        case PERMOUSE:
-                           SmpcRegs->PDR[0] = 0x70;
-                           break;
-                        case PERWHEEL:
-                        case PERMISSIONSTICK:
-                        case PERTWINSTICKS:
-                        default:
-                           SMPCLOG("smpc\t: Peripheral TH Control Method not supported for peripherl id %02X\n", PORTDATA1.data[1]);
-                           break;
-                     }
-                     break;
-                  }
-                  default:
-                     SmpcRegs->PDR[0] = 0x71;
-                     break;
-               }
-
+               /* TH = 1 read of the Mega Drive peripheral ID (SmpcDirectModeId),
+                  same value for both ports; empty port: pulled-up lines. */
+               if (PORTDATA1.data[0] == 0xF0)
+                  SmpcRegs->PDR[0] = 0x7F;
+               else
+                  SmpcRegs->PDR[0] = 0x70 | (SmpcDirectModeId(&PORTDATA1) >> 4);
                break;
             default: break;
          }
@@ -1527,48 +1688,11 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
          switch (SmpcRegs->DDR[1] & 0x7F) { // Which Control Method do we use?
             case 0x00: // Low Nibble of Peripheral ID
             case 0x40: // High Nibble of Peripheral ID
-               switch (PORTDATA2.data[0])
-               {
-                  case 0xA0:
-                  {
-                    SMPCLOG("value 0x%x\n", PORTDATA2.data[1]);
-                     if (PORTDATA2.data[1] == PERGUN)
-                        SmpcRegs->PDR[1] = 0x7C;
-                           break;
-                  }
-                  case 0xF0:
-                     SmpcRegs->PDR[1] = 0x7F;
-                     break;
-                  case 0xF1:
-                  {
-                     switch(PORTDATA2.data[1])
-                     {
-                        case PERPAD:
-                           SmpcRegs->PDR[1] = 0x7C;
-                           break;
-                        case PER3DPAD:
-                        case PERKEYBOARD:
-                           SmpcRegs->PDR[1] = 0x71;
-                           break;
-                        case PERMOUSE:
-                           SmpcRegs->PDR[1] = 0x70;
-                           break;
-                        case PERWHEEL:
-                        case PERMISSIONSTICK:
-                        case PERTWINSTICKS:
-                        case PERGUN:
-                        default:
-                           SmpcRegs->PDR[1] = 0xA0;
-                           SMPCLOG("smpc\t: Peripheral TH Control Method not supported for peripherl id %02X\n", PORTDATA2.data[1]);
-                           break;
-                     }
-                     break;
-                  }
-                  default:
-                     SmpcRegs->PDR[1] = 0x71;
-                     break;
-               }
-
+               /* Same as DDR1 (SmpcDirectModeId). */
+               if (PORTDATA2.data[0] == 0xF0)
+                  SmpcRegs->PDR[1] = 0x7F;
+               else
+                  SmpcRegs->PDR[1] = 0x70 | (SmpcDirectModeId(&PORTDATA2) >> 4);
                break;
             default: break;
          }
@@ -1614,7 +1738,7 @@ int SmpcSaveState(void ** stream)
 {
    int offset;
 
-   offset = MemStateWriteHeader(stream, "SMPC", 4);
+   offset = MemStateWriteHeader(stream, "SMPC", 5);
 
    // Write registers
    MemStateWrite((void *)SmpcRegs->IREG, sizeof(u8), 7, stream);
@@ -1635,6 +1759,8 @@ int SmpcSaveState(void ** stream)
 #define X(v) MemStateWrite((void *)&(v), sizeof(v), 1, stream);
    SMPC_STATE_EXT(X)
 #undef X
+   /* Version 5 */
+   MemStateWrite((void *)&intback_cont_bit, sizeof(intback_cont_bit), 1, stream);
 
    return MemStateFinishHeader(stream, offset);
 }
@@ -1677,6 +1803,15 @@ int SmpcLoadState(const void * stream, int version, int size)
    else
       MemStateRead((void *)SmpcInternalVars, sizeof(SmpcInternal), 1, stream);
 
+   /* Older states: firstPeri = 2 meant "last block sent" and no
+      "continue" is awaited any more (SmpcINTBACKPeripheral). */
+   if (SmpcInternalVars->firstPeri > 1)
+   {
+      SmpcInternalVars->firstPeri = 0;
+      SmpcInternalVars->port1.size = 0;
+      SmpcInternalVars->port2.size = 0;
+   }
+
    // Read ID's of currently emulated peripherals(fix me)
 
    /* Etat interne hors sauvegarde (statiques de ce fichier) : il venait de
@@ -1704,6 +1839,13 @@ int SmpcLoadState(const void * stream, int version, int size)
       SMPC_STATE_EXT(X)
 #undef X
    }
+   /* Version 5: CONT reference of the continue request. Older states: the
+      current IREG0 bit 7 (00H/01H after the INTBACK, 80H after a first
+      continue), the value the SMPC compares the next write with. */
+   if (version >= 5)
+      MemStateRead((void *)&intback_cont_bit, sizeof(intback_cont_bit), 1, stream);
+   else
+      intback_cont_bit = SmpcRegs->IREG[0] & 0x80;
 
    return size;
 }

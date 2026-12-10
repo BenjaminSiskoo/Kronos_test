@@ -83,6 +83,11 @@ typedef enum{
   /* ROM programme d'un CPU d'E/S externe (MAME region "io_cpu", yattrmnp):
      non emulee, jamais requise pour reconnaitre le jeu. */
   IO_CPU_BLOB,
+  /* ROM de cartouche (meme chargement que GAME_WORD_BLOB) dont l'absence du
+     zip n'empeche pas de reconnaitre le jeu : support de ROM non peuple ou
+     blob "tout a 0xFF" qui n'est pas dumpe. Absent, sa zone est remplie de
+     0xFF (MAME : ROMREGION_ERASEFF). */
+  GAME_WORD_BLOB_OPT,
   GAME_END
 } blobType;
 

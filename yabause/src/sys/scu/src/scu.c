@@ -104,6 +104,29 @@ static void ScuDmaWriteLong(u32 addr, u32 val) {
 
 Scu * ScuRegs;
 scudspregs_struct * ScuDsp;
+
+/* Port de donnees du DSP (25FE008C) : l'adresse ecrite dans 25FE0088 tient
+ * sur 8 bits (bits 7-6 = page de la Data RAM, bits 5-0 = mot) et avance
+ * d'un mot apres chaque lecture ou ecriture du port. Apres le mot 63 elle
+ * passe au mot 0 de la page suivante, et apres le mot 63 de la page 3 elle
+ * revient au mot 0 de la page 0 : on charge ainsi les 256 mots de la Data
+ * RAM d'un seul trait.
+ *
+ * C'etait le comportement de Kronos avant be4d0be5 (indice non masque dans
+ * MD[4][64], contigu), sauf le retour a 0 apres 255 : l'indice sortait
+ * alors de MD. be4d0be5 avait fait reboucler l'adresse dans la page, ce
+ * qu'aucun document du workspace n'indique (le SCU User's Manual ST-097
+ * n'y est pas) : X-Men vs. Street Fighter ecrit 256 mots d'affilee depuis
+ * la page 0 avant d'afficher ses ecrans, les pages 1 a 3 restaient vides,
+ * le DSP calculait une palette nulle et l'ecran restait noir apres Start.
+ * Instrumentation : 4 passages de page par chargement (trames 814, 1533),
+ * image correcte une fois le passage retabli. */
+static void ScuDspDataPortNext(void) {
+  u32 a = ((u32)(ScuDsp->DataRamPage & 3) << 6) | (ScuDsp->DataRamReadAddress & 0x3F);
+  a = (a + 1) & 0xFF;
+  ScuDsp->DataRamPage = (u8)(a >> 6);
+  ScuDsp->DataRamReadAddress = (u8)(a & 0x3F);
+}
 scubp_struct * ScuBP;
 static int incFlg[4] = { 0 };
 static void ScuTestInterruptMask(u8 id);
@@ -1264,7 +1287,17 @@ static void SucDmaExecRaw(scudmainfo_struct * dma, int * time ) {
       while (*time > 0) {
         *time -= 1;
         u32 val = ScuDmaReadSourceLong(dma->ReadAddress);
-        DMAMappedMemoryWriteLong(dma->WriteAddress, val );
+        if (dma->TransferNumber < 4) {
+          /* Compte non multiple de 4 : seuls les octets restants sont
+           * ecrits. L'ecriture d'un long complet ecrasait 1 a 3 octets
+           * apres la fin de la zone (le chemin B-Bus s'arrete deja au mot
+           * pres). */
+          int b;
+          for (b = 0; b < dma->TransferNumber; b++)
+            DMAMappedMemoryWriteByte(dma->WriteAddress + b, (u8)(val >> (24 - 8 * b)));
+        }
+        else
+          DMAMappedMemoryWriteLong(dma->WriteAddress, val );
         dma->ReadAddress += 4;
         dma->WriteAddress += dma->WriteAdd;
         dma->TransferNumber -= 4;
@@ -1791,10 +1824,13 @@ static void ScuDspExec(u32 timing) {
                }
 
 
-               //if (ScuDsp->ALU.part.L ??) // set overflow flag
-               //    ScuDsp->ProgControlPort.part.V = 1;
-               //else
-               //   ScuDsp->ProgControlPort.part.V = 0;
+               /* V : debordement signe (ST-240-B-SP1 "Bugs" : sur le DSP
+                * reel, V est mis a 1 par un debordement signe de ADD, SUB
+                * ou AD2 et remis a 0 sinon ; SOA9 : ADD/SUB/AD2 modifient V).
+                * V n'etait jamais positionne. */
+               ScuDsp->ProgControlPort.part.V =
+                 ((~((u32)ScuDsp->AC.part.L ^ (u32)ScuDsp->P.part.L) &
+                   ((u32)ScuDsp->AC.part.L ^ (u32)ScuDsp->ALU.part.L)) >> 31) & 1;
                break;
             case 0x5: // SUB
             {
@@ -1817,10 +1853,10 @@ static void ScuDspExec(u32 timing) {
                 ScuDsp->ProgControlPort.part.C = 0;
 
 
-//               if (ScuDsp->ALU.part.L ??) // set overflow flag
-//                  ScuDsp->ProgControlPort.part.V = 1;
-//               else
-//                  ScuDsp->ProgControlPort.part.V = 0;
+              /* V : debordement signe de AC - P (voir ADD). */
+              ScuDsp->ProgControlPort.part.V =
+                ((((u32)ScuDsp->AC.part.L ^ (u32)ScuDsp->P.part.L) &
+                  ((u32)ScuDsp->AC.part.L ^ (u32)ScuDsp->ALU.part.L)) >> 31) & 1;
 		}
                break;
             case 0x6: // AD2
@@ -1847,10 +1883,10 @@ static void ScuDspExec(u32 timing) {
                else
                   ScuDsp->ProgControlPort.part.C = 0;
 
-//               if (ScuDsp->ALU.part.unused != 0)
-//                  ScuDsp->ProgControlPort.part.V = 1;
-//               else
-//                  ScuDsp->ProgControlPort.part.V = 0;
+               /* V : debordement signe sur 48 bits (bit 47), voir ADD. */
+               ScuDsp->ProgControlPort.part.V =
+                 (((~((u64)ScuDsp->AC.all ^ (u64)ScuDsp->P.all)) &
+                   ((u64)ScuDsp->AC.all ^ (u64)ScuDsp->ALU.all)) >> 47) & 1;
 
                break;
             case 0x8: // SR
@@ -2295,15 +2331,13 @@ void ScuExec(u32 timing) {
      ScuDspExec(timing>>1);
    }
 
+   /* T1MD bit 8 ("seulement sur les lignes designees par le Timer 0") est
+    * traite dans ScuTimer1Exec() (timer0_set). Le test ici lisait le bit 7,
+    * qui n'existe pas (ST-097-R5 : T1MD = bits 8 et 0) : la branche
+    * "LineCount == T0C || T0C > 500" n'etait atteinte qu'avec un bit 7
+    * parasite et n'a pas de base documentee. */
    if ( ScuRegs->T1MD & 0x1 ){
-     if ((ScuRegs->T1MD & 0x80) == 0) {
-       ScuTimer1Exec(timing);
-     }
-     else {
-       if (yabsys.LineCount == ScuRegs->T0C || ScuRegs->T0C > 500 ) {
-         ScuTimer1Exec(timing);
-       }
-     }
+     ScuTimer1Exec(timing);
    }
 }
 
@@ -3086,8 +3120,13 @@ u32 FASTCALL ScuReadLong(SH2_struct *sh, u8* mem, u32 addr) {
          return ppaf;
       }
       case 0x8C: // DSP Data Ram Data Port
-         if (!ScuDsp->ProgControlPort.part.EX)
-            return ScuDsp->MD[ScuDsp->DataRamPage][ScuDsp->DataRamReadAddress++];
+         /* L'adresse du port avance apres chaque acces et passe a la page
+          * suivante apres le mot 63, voir ScuDspDataPortNext(). */
+         if (!ScuDsp->ProgControlPort.part.EX) {
+            u32 v = ScuDsp->MD[ScuDsp->DataRamPage & 3][ScuDsp->DataRamReadAddress & 0x3F];
+            ScuDspDataPortNext();
+            return v;
+         }
          else
             return 0;
       case 0xA4:
@@ -3450,21 +3489,25 @@ void FASTCALL ScuWriteLong(SH2_struct *sh, u8* mem, u32 addr, u32 val) {
          break;
       case 0x8C: // DSP Data Ram Data Port
          //LOG("scu: wrote %08X to DSP Data Ram Data Port Page %d offset %02X", val, ScuDsp->DataRamPage, ScuDsp->DataRamReadAddress);
+         /* Voir la lecture de 0x8C et ScuDspDataPortNext(). */
          if (!ScuDsp->ProgControlPort.part.EX) {
-            ScuDsp->MD[ScuDsp->DataRamPage][ScuDsp->DataRamReadAddress] = val;
-            ScuDsp->DataRamReadAddress++;
+            ScuDsp->MD[ScuDsp->DataRamPage & 3][ScuDsp->DataRamReadAddress & 0x3F] = val;
+            ScuDspDataPortNext();
          }
          break;
+      /* ST-097-R5 : T0C sur 10 bits, T1S sur 9 bits, T1MD bits 8 et 0.
+       * Les bits hauts n'etaient pas masques : un T0C ecrit avec des bits
+       * parasites au-dela du bit 9 n'etait jamais egale par le compteur. */
       case 0x90:
-         ScuRegs->T0C = val;
+         ScuRegs->T0C = val & 0x3FF;
          break;
       case 0x94:
-         ScuRegs->T1S = val;
+         ScuRegs->T1S = val & 0x1FF;
          // ScuRegs->timer1_set = 1;
-         ScuRegs->timer1_preset = val;
+         ScuRegs->timer1_preset = val & 0x1FF;
          break;
       case 0x98:
-         ScuRegs->T1MD = val;
+         ScuRegs->T1MD = val & 0x101;
          break;
       /* IMS : une demande masquee est retiree (ScuWithdrawInterrupt()),
          puis le SCU presente tout de suite la source la plus prioritaire
@@ -3554,11 +3597,8 @@ void ScuAcceptInterrupt(SH2_struct *sh) {
      the array and ANDed whatever it found out of ITEdge, silently dropping
      unrelated pending interrupt edges.
 
-     It is reachable in normal operation: currentInterrupt is shared by both
-     SH2s while the accept path is per-CPU, so on V-Blank IN and H-Blank IN
-     -- where ScuTestInterruptMask() also raises IRL on the slave -- whichever
-     CPU accepts first releases the latch and the second arrives here with
-     currentInterrupt already 0xFF. */
+     Only the master calls it now: the slave's IRL lines come from the VDP2
+     (ScuSendVBlankIN() / ScuSendHBlankIN()), not from the SCU latch. */
   if (currentInterrupt >= (sizeof(ScuInterrupt) / sizeof(ScuInterrupt[0])))
     return;
 
@@ -3650,8 +3690,8 @@ static void ScuTestInterruptMask(u8 i)
      if (newInterrupt != 0xFF) {
        currentInterrupt = newInterrupt;
        SH2IntcSetIrl(MSH2, ScuInterrupt[currentInterrupt].level, ScuInterrupt[currentInterrupt].vector);
-       if ((currentInterrupt == VBLANK_IN) && (yabsys.IsSSH2Running)) SH2IntcSetIrl(SSH2, 6, 0x43); //Slave is in auto vector mode
-       if ((currentInterrupt == HBLANK_IN) && (yabsys.IsSSH2Running)) SH2IntcSetIrl(SSH2, 2, 0x41);
+       /* Les IRL de l'esclave ne sont plus posees ici : elles ne viennent pas
+          du SCU mais du VDP2, par le DCC (voir ScuSendVBlankIN()). */
      }
    }
 }
@@ -3770,8 +3810,24 @@ static INLINE void ScuChekIntrruptDMA(int id){
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* IRL de l'esclave (Using Dual CPUs on the Sega Saturn, STTECH28, 2.3) :
+ * "slave CPU interrupts are not set from the SCU. Instead, the slave CPU
+ * interrupts are connected from a peripheral module called DCC". V-Blank IN
+ * est IRL6 (vecteur 43H), H-Blank IN est IRL2 (vecteur 41H), et ce sont des
+ * signaux de NIVEAU, actifs pendant la periode de blanking.
+ *
+ * Kronos posait ces IRL quand le SCU PRESENTAIT V-Blank IN / H-Blank IN au
+ * maitre (ScuTestInterruptMask()), donc selon le masque IMS du maitre et ses
+ * autres demandes en attente, et la demande restait verrouillee jusqu'a sa
+ * prise, meme apres un SSHOFF/SSHON. Marvel Super Heroes vs. Street Fighter
+ * (T-1238G), vrai BIOS : la fonction d'entree de l'esclave (0600C35CH)
+ * charge R15 puis masque SR ; entre les deux, une IRL6 hors V-Blank (trame
+ * 1808, ligne 23) est prise, l'empilement part dans R15 = 60001000H et le
+ * RTE repart en 0 : "Slave SH2 invalid opcode", blocage sur l'ecran de
+ * licence. */
 void ScuSendVBlankIN(void) {
    ScuBusFramePush();
+   if (yabsys.IsSSH2Running) SH2IntcSetIrl(SSH2, 6, 0x43);
    SetInterrupt(VBLANK_IN);
    ScuChekIntrruptDMA(0);
 }
@@ -3779,6 +3835,10 @@ void ScuSendVBlankIN(void) {
 //////////////////////////////////////////////////////////////////////////////
 
 void ScuSendVBlankOUT(void) {
+   /* Fin du V-Blank : le niveau IRL6 de l'esclave retombe (STTECH28 2.3).
+      Une demande jamais prise (esclave masque pendant tout le V-Blank)
+      disparait, comme sur la console. Une IRL2 en attente n'est pas touchee. */
+   if (yabsys.IsSSH2Running && (SSH2->intc.irl == 6)) SH2IntcWithdrawIrl(SSH2);
    SetInterrupt(VBLANK_OUT);
    ScuRegs->timer0 = 0;
    if (ScuRegs->T1MD & 0x1)
@@ -3858,6 +3918,30 @@ void ScuHBlankInVBlank(void) {
 }
 
 
+
+/* Fin du H-Blank (debut de ligne, HBLANKOUT_STEP dans YabauseEmulate()) :
+ * le niveau IRL2 de l'esclave retombe (STTECH28 2.3, signal de niveau actif
+ * pendant la periode de blanking). Une IRL2 jamais prise disparait, comme sur
+ * la console. Sans cela, un H-Blank IN arrive pendant que l'esclave execute le
+ * boot ROM (SR.I = 15) restait verrouille et etait pris des que le boot ROM
+ * abaissait SR.I : Marvel Super Heroes vs. Street Fighter (T-1238G), trame
+ * 1808, interruption de niveau 2 entre le chargement de R15 et le masquage
+ * de SR dans la fonction d'entree (0600C35CH). Une IRL6 n'est pas touchee. */
+void ScuSendHBlankOUT(void) {
+  if (yabsys.IsSSH2Running && (SSH2->intc.irl == 2)) SH2IntcWithdrawIrl(SSH2);
+}
+
+/* IRL2 de l'esclave (STTECH28 2.3), sans ecraser une IRL6 en attente.
+   Appele par la boucle d'emulation au vrai debut du H-Blank (bord droit :
+   HCNT 320 sur 427 en 320 points, 352 sur 455 en 352 points, voir yabause.c
+   SLAVE_HBLANKIN_STEP_NTSC/PAL), et non plus au H-Blank IN Kronos de la
+   deciligne 10, qui tombe a 64 % de la ligne, environ 200 cycles trop tot.
+   Marvel Super Heroes vs. Street Fighter (vrai BIOS) : l'esclave arrive a
+   l'entree du jeu avec SR = 0 et une pile en 60001000H ; une IRL2 prise
+   avant le masquage de SR fait repartir le RTE en 0. */
+void ScuSendSlaveHBlankIN(void) {
+  if (yabsys.IsSSH2Running && (SSH2->intc.irl < 2)) SH2IntcSetIrl(SSH2, 2, 0x41);
+}
 
 void ScuSendHBlankIN(void) {
   SetInterrupt(HBLANK_IN);

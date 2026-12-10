@@ -116,15 +116,27 @@ void SH2HandleInterrupts(SH2_struct *context)
    * the latch cleared - so nothing is lost and nothing spins: SH2EvaluateInterrupt
    * will not latch it again while the mask blocks it, and LDC Rm,SR, LDC.L
    * @Rm+,SR and RTE all call it once the mask drops. NMI (vector 0x0B) is
-   * always accepted, as on hardware. */
+   * always accepted, as on hardware.
+   *
+   * Only an IRL request goes back to intc.irl. An on-chip source (DIVU, DMAC,
+   * WDT, SCI, FRT) was rebuilt there too, as if it were an IRL line: it was
+   * then taken again through the IRL branch of SH2EvaluateInterrupt, with
+   * vector 40H + level/2 on the slave (auto-vector mode, ICR.VECMD = 0)
+   * instead of its own VCR vector, and on the master as a pending SCU
+   * request (SH2ScuAckPending), acknowledged to the SCU when taken. Its request is still held by the
+   * module's own flag (FTCSR, CHCR TE, DVCR OVF, WTCSR OVF, SSR), which
+   * SH2EvaluateInterrupt checks again once the mask drops, so dropping the
+   * reservation loses nothing (SH7604 Hardware Manual, chapter 5: on-chip
+   * module interrupts are held until the flag is cleared). */
   if ((context->intPriority != 0x0) && (context->intVector != 0xB)
       && (context->intPriority <= context->regs.SR.part.I))
   {
-    if (context->intc.irl == 0) {
+    if (context->intFromIrl && (context->intc.irl == 0)) {
       context->intc.irl = context->intPriority;
       context->intc.d = context->intVector;
     }
     context->intPriority = 0;
+    context->intFromIrl = 0;
     SH2InterruptDeferred(context);   /* le SCU garde sa demande */
     UNLOCK(context);
     return;
@@ -185,8 +197,31 @@ static u8 cacheId[0x1000];
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* Fetch dans la ROM du BIOS. BiosRomMemoryReadWord() ne coute rien : une
+ * instruction lue en ROM ne payait que le cycle d'execution. La ROM est sur
+ * l'aire 0, bus 16 bits (une instruction = un acces) ; le manuel SH7604 n'est
+ * pas dans la documentation du projet et le reglage WCR de l'aire 0 n'est
+ * documente nulle part : la valeur vient de Mednafen (ss/ss.c, BusRW_DB_CS0,
+ * "BIOS ROM" : 8 cycles par acces 16 bits), soit 7 de plus que le cycle deja
+ * compte. Seuls les acces qui sortent sur le bus paient : zone cache-through
+ * (2xxxxxxx), ou zone cache avec le cache inactif (CCR.CE = 0).
+ *
+ * Marvel Super Heroes vs. Street Fighter (T-1238G), vrai BIOS : apres SSHON,
+ * l'esclave execute plus de 600 instructions du boot ROM en 2000xxxx avant
+ * de sauter a l'entree du jeu (0600C35CH). Gratuites, elles l'y amenaient
+ * 2 a 3 lignes trop tot, pendant le H-Blank IN de la ligne 23 : l'IRL2 etait
+ * prise entre le chargement de R15 = 60001000H et le masquage de SR, et le
+ * RTE repartait en 0 ("Slave SH2 invalid opcode"). Avec l'IRL2 levee au vrai
+ * debut du H-Blank (scu.c ScuSendSlaveHBlankIN), l'entree tombe aux
+ * decilignes 3 a 9, loin de la deciligne 14 ; sans ce cout, elle tombait
+ * aux decilignes 10 a 14 et le jeu plantait encore une fois sur deux. */
+#define SH2_BIOSROM_FETCH_EXTRA_CYCLES 7
+
 static u16 FASTCALL FetchBios(SH2_struct *context, u32 addr)
 {
+   if ((context != NULL) &&
+       (((addr >> 29) == 1) || (((addr >> 29) == 0) && !context->cacheOn)))
+      context->cycles += SH2_BIOSROM_FETCH_EXTRA_CYCLES;
    return SH2FetchWord(context, addr);
 }
 

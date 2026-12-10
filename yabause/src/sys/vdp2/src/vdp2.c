@@ -733,88 +733,36 @@ void Vdp2ClearMemory(void) {
    }
 }
 
+/* Remise a zero du VDP2 (reset materiel, et CKCHG via SmpcCKCHGStart()).
+ *
+ * L'ancienne version ne remettait a zero qu'une partie des registres : les
+ * motifs de cycle (CYCA0L..CYCB1U), PNCN0-3, PLSZ, PNCR, MPOFR, les tables
+ * de carte MPABN0/1, MPCDN0/1, MPxxRA/RB, BMPNB, MZCTL, SFSEL, SFCODE,
+ * LSTA0/1, LCTA, RPTA, LWTA0/1, CCRSA-D, CCRR et CCRLB gardaient la valeur
+ * du jeu precedent (ou d'avant le CKCHG). updateCyclePattern(), appele plus
+ * bas, recalculait donc l'acces CPU a la VRAM a partir de motifs perimes.
+ * Tous les registres repartent maintenant de 0, comme a la mise sous
+ * tension (Vdp2Init() les alloue avec calloc).
+ *
+ * TVSTAT bit 0 (PAL) n'est pas un registre que le jeu ecrit : il decrit le
+ * materiel et reste en place (voir YabauseSetVideoFormat()).
+ * VRSIZE bits 3-0 (VER) valent 0, comme le rend Mednafen (ss/vdp2.cpp) :
+ * le VDP2 User's Manual ST-58-R2 qui definit ce champ n'est pas dans le
+ * workspace. */
 void Vdp2Reset(void) {
-   Vdp2Regs->TVMD = 0x0000;
-   Vdp2Regs->EXTEN = 0x0000;
-   Vdp2Regs->TVSTAT = Vdp2Regs->TVSTAT & 0x1;
-   Vdp2Regs->VRSIZE = 0x0000; // fix me(version should be set)
-   Vdp2Regs->RAMCTL = 0x0000;
-   Vdp2Regs->BGON = 0x0000;
-   Vdp2Regs->CHCTLA = 0x0000;
-   Vdp2Regs->CHCTLB = 0x0000;
-   Vdp2Regs->BMPNA = 0x0000;
-   Vdp2Regs->MPOFN = 0x0000;
-   Vdp2Regs->MPABN2 = 0x0000;
-   Vdp2Regs->MPCDN2 = 0x0000;
-   Vdp2Regs->SCXIN0 = 0x0000;
-   Vdp2Regs->SCXDN0 = 0x0000;
-   Vdp2Regs->SCYIN0 = 0x0000;
-   Vdp2Regs->SCYDN0 = 0x0000;
-   Vdp2Regs->ZMXN0.all = 0x00000000;
-   Vdp2Regs->ZMYN0.all = 0x00000000;
-   Vdp2Regs->SCXIN1 = 0x0000;
-   Vdp2Regs->SCXDN1 = 0x0000;
-   Vdp2Regs->SCYIN1 = 0x0000;
-   Vdp2Regs->SCYDN1 = 0x0000;
-   Vdp2Regs->ZMXN1.all = 0x00000000;
-   Vdp2Regs->ZMYN1.all = 0x00000000;
-   Vdp2Regs->SCXN2 = 0x0000;
-   Vdp2Regs->SCYN2 = 0x0000;
-   Vdp2Regs->SCXN3 = 0x0000;
-   Vdp2Regs->SCYN3 = 0x0000;
-   Vdp2Regs->ZMCTL = 0x0000;
-   Vdp2Regs->SCRCTL = 0x0000;
-   Vdp2Regs->VCSTA.all = 0x00000000;
-   Vdp2Regs->BKTAU = 0x0000;
-   Vdp2Regs->BKTAL = 0x0000;
-   Vdp2Regs->RPMD = 0x0000;
-   Vdp2Regs->RPRCTL = 0x0000;
-   Vdp2Regs->KTCTL = 0x0000;
-   Vdp2Regs->KTAOF = 0x0000;
-   Vdp2Regs->OVPNRA = 0x0000;
-   Vdp2Regs->OVPNRB = 0x0000;
-   Vdp2Regs->WPSX0 = 0x0000;
-   Vdp2Regs->WPSY0 = 0x0000;
-   Vdp2Regs->WPEX0 = 0x0000;
-   Vdp2Regs->WPEY0 = 0x0000;
-   Vdp2Regs->WPSX1 = 0x0000;
-   Vdp2Regs->WPSY1 = 0x0000;
-   Vdp2Regs->WPEX1 = 0x0000;
-   Vdp2Regs->WPEY1 = 0x0000;
-   Vdp2Regs->WCTLA = 0x0000;
-   Vdp2Regs->WCTLB = 0x0000;
-   Vdp2Regs->WCTLC = 0x0000;
-   Vdp2Regs->WCTLD = 0x0000;
-   Vdp2Regs->SPCTL = 0x0000;
-   Vdp2Regs->SDCTL = 0x0000;
-   Vdp2Regs->CRAOFA = 0x0000;
-   Vdp2Regs->CRAOFB = 0x0000;
-   Vdp2Regs->LNCLEN = 0x0000;
-   Vdp2Regs->SFPRMD = 0x0000;
-   Vdp2Regs->CCCTL = 0x0000;
-   Vdp2Regs->SFCCMD = 0x0000;
-   Vdp2Regs->PRISA = 0x0000;
-   Vdp2Regs->PRISB = 0x0000;
-   Vdp2Regs->PRISC = 0x0000;
-   Vdp2Regs->PRISD = 0x0000;
-   Vdp2Regs->PRINA = 0x0000;
-   Vdp2Regs->PRINB = 0x0000;
-   Vdp2Regs->PRIR = 0x0000;
-   Vdp2Regs->CCRNA = 0x0000;
-   Vdp2Regs->CCRNB = 0x0000;
-   Vdp2Regs->CLOFEN = 0x0000;
-   Vdp2Regs->CLOFSL = 0x0000;
-   Vdp2Regs->COAR = 0x0000;
-   Vdp2Regs->COAG = 0x0000;
-   Vdp2Regs->COAB = 0x0000;
-   Vdp2Regs->COBR = 0x0000;
-   Vdp2Regs->COBG = 0x0000;
-   Vdp2Regs->COBB = 0x0000;
+   const u16 pal = Vdp2Regs->TVSTAT & 0x1;
+   memset(Vdp2Regs, 0, sizeof(Vdp2));
+   Vdp2Regs->TVSTAT = pal;
 
    yabsys.VBlankLineCount = 225;
    Vdp2Internal.ColorMode = 0;
 
    Vdp2External.disptoggle = 0xFF;
+
+   /* TVMD vient de repasser a 0 (320, mode normal) : le budget VDP1 par
+    * ligne doit suivre, sinon il garde celui de l'ancien HRESO jusqu'a la
+    * prochaine ecriture de TVMD (VDP1 Manual Table 4.4 p.49). */
+   Vdp1SetRaster(0);
 
    updateCyclePattern();
 
@@ -1697,7 +1645,7 @@ u8 FASTCALL Vdp2ReadByte(SH2_struct *context, u8* mem, u32 addr) {
 //////////////////////////////////////////////////////////////////////////////
 
 u16 FASTCALL Vdp2ReadWord(SH2_struct *context, u8* mem, u32 addr) {
-  LOG("VDP2 register long read = %08X\n", addr);
+  LOG("VDP2 register word read = %08X\n", addr);
    addr &= 0x1FF;
 
    switch (addr)
@@ -1737,7 +1685,10 @@ u16 FASTCALL Vdp2ReadWord(SH2_struct *context, u8* mem, u32 addr) {
         return Vdp2Regs->RAMCTL;
       default:
       {
-         YuiMsg("Unhandled VDP2 word read: %08X\n", addr);
+         /* Les registres 00CH-11EH sont en ecriture seule. YuiMsg() a chaque
+          * lecture inondait la sortie (une ligne par lecture) dans les jeux
+          * qui relisent un registre ecrit ; LOG() suffit. */
+         LOG("Unhandled VDP2 word read: %08X\n", addr);
          break;
       }
    }
@@ -1789,7 +1740,11 @@ void FASTCALL Vdp2WriteWord(SH2_struct *context, u8* mem, u32 addr, u16 val) {
          // TVSTAT is read-only
          return;
       case 0x006:
-         Vdp2Regs->VRSIZE = val;
+         /* Seul VRAMSZ (bit 15) s'ecrit ; VER (bits 3-0) est en lecture
+          * seule et vaut 0. Les autres bits sont reserves. Avant, la valeur
+          * ecrite etait gardee telle quelle et relue dans VER. (ST-58-R2
+          * absent du workspace : Mednafen ss/vdp2.cpp, VRAMSize.) */
+         Vdp2Regs->VRSIZE = val & 0x8000;
          return;
       case 0x008:
          // HCNT is read-only
@@ -2321,6 +2276,16 @@ int Vdp2LoadState(const void * stream, int version, int size)
 
    if (version >= 2)
       MemStateRead((void *)&vdp2_is_odd_frame, sizeof(int), 1, stream);
+
+   /* L'etat derive des registres n'est pas dans la sauvegarde : il faut le
+    * reconstruire depuis TVMD, RAMCTL, BGON et les motifs de cycle charges.
+    *  - Budget VDP1 par ligne (HRESO) : sans cet appel, une sauvegarde
+    *    352/704 chargee depuis un jeu en 320 dessinait avec le budget 320
+    *    (et inversement) jusqu'a ce que le jeu reecrive TVMD.
+    *  - AC_VRAM[] et le blocage CPU des banques : gardaient les motifs de
+    *    l'etat precedent jusqu'a la ligne 1 de la trame suivante. */
+   Vdp1SetRaster(Vdp2Regs->TVMD & 0x7);
+   updateCyclePattern();
 
    return size;
 }

@@ -333,18 +333,31 @@ int PERLIBRETROInit(void)
 
    PortData_struct* portdata = NULL;
 
-   //1 multitap + 1 peripherial
-   if(multitap[0] == 0 && multitap[1] == 0)
-      players = 2;
-   else if(multitap[0] == 1 && multitap[1] == 1)
+   /* Multitap: 6 pads on its port. Port 1 only: pads 1-6 on port 1,
+      pad 7 on port 2. Port 2 only: pad 1 on port 1, pads 2-7 on port 2.
+      Before, players was only set when both multitaps were on or both off:
+      with one multitap it kept 7 or the previous value (12), and with the
+      multitap on port 2 alone the 6 pads went to port 1. */
+   if (multitap[0] && multitap[1])
       players = 12;
+   else if (multitap[0] || multitap[1])
+      players = 7;
+   else
+      players = 2;
 
    PerPortReset();
 
+   /* The port shows a multitap (status 16h, empty connectors FFh) even
+      with a single pad, like the Qt port's "Multitap" checkbox. */
+   if (multitap[0]) PerMultitapAdd(&PORTDATA1);
+   if (multitap[1]) PerMultitapAdd(&PORTDATA2);
+
    for(i = 0; i < players; i++)
    {
-      //Ports can handle 6 peripherals, fill port 1 first.
-      portdata = ((players > 2 && i < 6) || i == 0 ? &PORTDATA1 : &PORTDATA2);
+      if (multitap[0])
+         portdata = (i < 6) ? &PORTDATA1 : &PORTDATA2;
+      else
+         portdata = (i == 0) ? &PORTDATA1 : &PORTDATA2;
 
       switch(pad_type[i])
       {
@@ -1459,12 +1472,11 @@ void retro_cheat_reset(void)
 
 void retro_cheat_set(unsigned index, bool enabled, const char *code)
 {
-   (void)index;
-   (void)enabled;
-   (void)code;
-
-   if (CheatAddARCode(code) == 0)
+   if (!enabled || code == NULL)
       return;
+
+   if (CheatAddARCode(code) != 0 && log_cb)
+      log_cb(RETRO_LOG_WARN, "[Kronos] cheat %u rejected: \"%s\"\n", index, code);
 }
 
 static int does_file_exist(const char *filename)
