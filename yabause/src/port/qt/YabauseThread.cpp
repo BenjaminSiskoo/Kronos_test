@@ -22,6 +22,7 @@
 #include "Settings.h"
 #include "VolatileSettings.h"
 #include "ui/UIPortManager.h"
+#include "ui/UIEditsExport.h"
 #include "ui/UIYabause.h"
 #include "YabauseGL.h"
 #include "CameraCapture.h"
@@ -199,7 +200,13 @@ void YabauseThread::deInitEmulation()
 	/* Never initialised (the program is closed before any emulation):
 	   YabauseDeInit() posted semaphores that did not exist and crashed. */
 	if ( mInit >= 0 )
+	{
+		/* Graphics edits not in a pack: kept before the video memories go. */
+		const QString kept = UIEditsExport::saveRecoveryPack();
+		if ( !kept.isEmpty() )
+			YuiMsg( "Unsaved graphics edits kept in %s\n", QFile::encodeName( kept ).constData() );
 		YabauseDeInit();
+	}
 	mInit = -1;
 	/* Le coeur est arrete : plus aucun pointeur vers les chaines remplacees. */
 	freeRetiredStrings();

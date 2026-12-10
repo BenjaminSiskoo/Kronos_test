@@ -687,6 +687,9 @@ const char *codecName(int codec)
     case CodecLzssZero: return "LZSS (Okumura, ring 0x00)";
     case CodecLzssSize: return "LZSS + size header";
     case CodecPrs:      return "PRS (Sega)";
+    case CodecCmp8:     return "SBL CMP run length (byte)";
+    case CodecCmp16:    return "SBL CMP run length (word)";
+    case CodecCmp32:    return "SBL CMP run length (long)";
     default:            return "?";
     }
 }
@@ -940,6 +943,113 @@ static std::vector<uint8_t> prsEncode(const std::vector<uint8_t> &d)
     return out;
 }
 
+// ---- SBL CMP run length (ST-135-R4, Figure 1.3, Tables 1.2 and 1.3) ----
+
+static size_t cmpUnit(int codec) { return codec == CodecCmp8 ? 1 : codec == CodecCmp16 ? 2 : 4; }
+
+int cmpHeader(const uint8_t *src, size_t n, bool *wideSize)
+{
+    if (n < 4) return -1;
+    const unsigned h = (unsigned)src[0] << 8 | src[1];
+    if (h & 0xF3F7) return -1;              // algorithm 0000, reserved bits 0
+    const unsigned unit = (h >> 10) & 3;
+    if (unit == 2) return -1;
+    if (wideSize) *wideSize = (h & 8) != 0;
+    return unit == 0 ? CodecCmp8 : unit == 1 ? CodecCmp16 : CodecCmp32;
+}
+
+static bool cmpDecode(int codec, const uint8_t *src, size_t n, size_t maxOut, std::vector<uint8_t> &out,
+                      size_t *consumed, std::string &err)
+{
+    bool wide = false;
+    if (cmpHeader(src, n, &wide) != codec) { err = "No CMP header of this unit."; return false; }
+    size_t pos = wide ? 8 : 4;
+    if (n < pos) { err = "Data cut short."; return false; }
+    const size_t size = wide ? ((size_t)src[4] << 24 | (size_t)src[5] << 16 | (size_t)src[6] << 8 | src[7])
+                             : ((size_t)src[2] << 8 | src[3]);
+    if (size == 0 || size > maxOut) { err = "Size header out of range."; return false; }
+    const size_t m = cmpUnit(codec);
+    while (out.size() < size) {
+        if (n - pos < m) { err = "Data cut short."; return false; }
+        uint32_t v = 0;
+        for (size_t k = 0; k < m; k++) v = v << 8 | src[pos + k];
+        pos += m;
+        const uint32_t sign = 1u << (8 * m - 1);
+        const bool literal = (v & sign) != 0;
+        const uint64_t count = literal ? ((uint64_t)sign << 1) - v : (uint64_t)v + 2;
+        // the last code may cover the padding to a whole unit, no more
+        const uint64_t left = size - out.size();
+        const uint64_t units = (left + m - 1) / m;
+        if (count > units) { err = "Code past the end of the data."; return false; }
+        const uint64_t bytes = std::min<uint64_t>(count * m, left);
+        if (literal) {
+            if (count * m > n - pos) { err = "Data cut short."; return false; }
+            out.insert(out.end(), src + pos, src + pos + (size_t)bytes);
+            pos += (size_t)(count * m);
+        } else {
+            if (n - pos < m) { err = "Data cut short."; return false; }
+            for (uint64_t k = 0; k < bytes; k++) out.push_back(src[pos + (size_t)(k % m)]);
+            pos += m;
+        }
+    }
+    if (consumed) *consumed = pos;
+    return true;
+}
+
+// Smallest output: cost of every suffix, computed from the end. The cost of a
+// suffix never grows when it gets shorter, so a run code takes the longest run;
+// the best end of a literal code is kept in a sliding minimum.
+static std::vector<uint8_t> cmpEncode(int codec, const std::vector<uint8_t> &data, bool wideSize)
+{
+    const size_t m = cmpUnit(codec);
+    const uint32_t unitBits = codec == CodecCmp8 ? 0 : codec == CodecCmp16 ? 1 : 3;
+    const bool wide = wideSize || data.size() > 0xFFFF;
+    std::vector<uint8_t> in = data;
+    in.resize((data.size() + m - 1) / m * m, 0);
+    const size_t n = in.size() / m;
+    const size_t maxRun = codec == CodecCmp8 ? 129 : codec == CodecCmp16 ? 32769 : 0x7FFFFFFF;
+    const size_t maxLit = codec == CodecCmp8 ? 128 : codec == CodecCmp16 ? 32768 : 0x7FFFFFFF;
+
+    std::vector<uint64_t> cost(n + 1, 0);
+    std::vector<size_t> next(n + 1, n), run(n + 1, 0), window(n + 1, 0);
+    std::vector<uint8_t> isRun(n + 1, 0);
+    size_t head = 0, tail = 0;                 // window: ends of literal codes
+    for (size_t i = n; i-- > 0; ) {
+        run[i] = (i + 1 < n && memcmp(&in[i * m], &in[(i + 1) * m], m) == 0) ? run[i + 1] + 1 : 1;
+        const size_t j = i + 1;
+        const uint64_t key = cost[j] + (uint64_t)j * m;
+        while (tail > head && cost[window[tail - 1]] + (uint64_t)window[tail - 1] * m >= key) tail--;
+        window[tail++] = j;
+        while (window[head] - i > maxLit) head++;
+        const size_t e = window[head];
+        cost[i] = m + cost[e] + (uint64_t)(e - i) * m;
+        next[i] = e;
+        isRun[i] = 0;
+        if (run[i] >= 2) {
+            const size_t r = i + std::min(run[i], maxRun);
+            if (2 * m + cost[r] <= cost[i]) { cost[i] = 2 * m + cost[r]; next[i] = r; isRun[i] = 1; }
+        }
+    }
+
+    std::vector<uint8_t> out;
+    out.push_back((uint8_t)(unitBits << 2));
+    out.push_back(wide ? 8 : 0);
+    if (wide) {
+        out.push_back(0); out.push_back(0);
+        for (int s = 24; s >= 0; s -= 8) out.push_back((uint8_t)(data.size() >> s));
+    } else {
+        out.push_back((uint8_t)(data.size() >> 8));
+        out.push_back((uint8_t)data.size());
+    }
+    for (size_t i = 0; i < n; i = next[i]) {
+        const size_t len = next[i] - i;
+        const uint32_t v = isRun[i] ? (uint32_t)(len - 2) : (uint32_t)(0u - (uint32_t)len);
+        for (size_t k = m; k-- > 0; ) out.push_back((uint8_t)(v >> (8 * k)));
+        out.insert(out.end(), in.begin() + i * m, in.begin() + (isRun[i] ? i + 1 : next[i]) * m);
+    }
+    return out;
+}
+
 bool decompress(int codec, const uint8_t *src, size_t n, std::vector<uint8_t> &out, size_t *consumed,
                 size_t maxOut, std::string &err)
 {
@@ -959,11 +1069,14 @@ bool decompress(int codec, const uint8_t *src, size_t n, std::vector<uint8_t> &o
         return true;
     }
     case CodecPrs: return prsDecode(src, n, maxOut, out, consumed, err);
+    case CodecCmp8:
+    case CodecCmp16:
+    case CodecCmp32: return cmpDecode(codec, src, n, maxOut, out, consumed, err);
     default: err = "Unknown format."; return false;
     }
 }
 
-std::vector<uint8_t> compress(int codec, const std::vector<uint8_t> &data)
+std::vector<uint8_t> compress(int codec, const std::vector<uint8_t> &data, bool wideSize)
 {
     switch (codec) {
     case CodecLzss:
@@ -978,6 +1091,9 @@ std::vector<uint8_t> compress(int codec, const std::vector<uint8_t> &data)
         return out;
     }
     case CodecPrs: return prsEncode(data);
+    case CodecCmp8:
+    case CodecCmp16:
+    case CodecCmp32: return cmpEncode(codec, data, wideSize);
     default: return data;
     }
 }

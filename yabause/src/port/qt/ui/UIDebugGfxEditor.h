@@ -145,6 +145,7 @@ private:
     u32 mPrimary = 1, mSecondary = 0, mTransparent = 0, mStrokeCode = 0;
     int mBrush = 1, mZoom = 8, mCellGrid = 0;
     bool mGrid = true, mDrawing = false;
+    Qt::MouseButton mStrokeButton = Qt::NoButton;   // button of the stroke in progress
     QPoint mAnchor, mLast = QPoint(-1, -1), mHover = QPoint(-1, -1);
     QRect mHighlight;
 };

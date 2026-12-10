@@ -172,12 +172,24 @@ bool readString(const Source &src, uint64_t offset, const CharTable &table, size
 //    copy, 16-bit little endian word w: offset (w >> 3) - 0x2000, length w & 7
 //    + 2, or the next byte + 1 when w & 7 = 0, w = 0 ends the data; 0 0 = short
 //    copy, 2 more bits = length - 2, next byte = offset + 256.
-enum Codec { CodecLzss = 0, CodecLzssZero = 1, CodecLzssSize = 2, CodecPrs = 3, CodecCount = 4 };
+//  - SBL CMP run length (ST-135-R4, "Compression Decompression Library"):
+//    16-bit big endian header word, bits 15-12 = 0 (run length), bits 11-10 =
+//    processing unit (00 byte, 01 word, 11 long, Table 1.3), bit 3 = width of
+//    the source size (0: 16 bits right after; 1: 2 unused bytes, then 32
+//    bits). Then codes: a signed length as wide as the unit; >= 0: one unit
+//    repeated length + 2 times; < 0: -length units copied as they are.
+enum Codec { CodecLzss = 0, CodecLzssZero = 1, CodecLzssSize = 2, CodecPrs = 3,
+             CodecCmp8 = 4, CodecCmp16 = 5, CodecCmp32 = 6, CodecCount = 7 };
+inline bool isCmpCodec(int codec) { return codec >= CodecCmp8 && codec <= CodecCmp32; }
+// CMP codec named by the header at 'src', -1 if it is not a CMP header.
+// *wideSize = the source size takes 32 bits.
+int cmpHeader(const uint8_t *src, size_t n, bool *wideSize = 0);
 const char *codecName(int codec);
 // Unpacks from src (n bytes available). *consumed = compressed bytes used.
 bool decompress(int codec, const uint8_t *src, size_t n, std::vector<uint8_t> &out, size_t *consumed,
                 size_t maxOut, std::string &err);
-std::vector<uint8_t> compress(int codec, const std::vector<uint8_t> &data);
+// wideSize (CMP only): keep the 32-bit source size of the original header.
+std::vector<uint8_t> compress(int codec, const std::vector<uint8_t> &data, bool wideSize = false);
 struct PackedBlock { uint64_t offset; uint32_t packedSize; uint32_t size; };
 // PRS blocks of a buffer: they end with their end code, every copy stays
 // inside the data already unpacked, and unpack to minSize bytes at least.

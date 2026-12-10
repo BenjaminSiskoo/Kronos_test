@@ -23,8 +23,9 @@
       edited by hand or completed by a relative search;
     - search of the strings on the disc image (text through the table,
       relative search, hex bytes), string dump of a file or of the disc;
-    - compressed data: LZSS (Okumura) and PRS blocks are unpacked, searched
-      like files, and packed again when the image is written;
+    - compressed data: LZSS (Okumura), PRS and SBL CMP (run length) blocks
+      are unpacked, searched like files, and packed again when the image is
+      written;
     - pointers: the base of the pointers of a file / block is guessed from the
       strings found, then each string gets the words that point to it. A
       translation longer than its original is moved to free space (given or
@@ -44,6 +45,7 @@
 
 #include <QDialog>
 #include <QHash>
+#include <QJsonObject>
 #include <QMap>
 #include <QString>
 #include <QVector>
@@ -84,7 +86,8 @@ public:
         bool enabled;
         QVector<quint64> ptrs;   // words pointing to the text (disc offsets, or block offsets when ptrsInBlock)
         bool ptrsInBlock;
-        Str() : block(-1), offset(0), length(0), termLength(0), enabled(true), ptrsInBlock(false) {}
+        bool missing;            // not on the open image: kept, never written (not saved)
+        Str() : block(-1), offset(0), length(0), termLength(0), enabled(true), ptrsInBlock(false), missing(false) {}
     };
 
     // Unpacked compressed data.
@@ -94,8 +97,11 @@ public:
         quint32 packSize;        // packed bytes
         quint32 room;            // bytes the packed data may take again: packSize + the 00 bytes after it in the file
         int codec;               // TextTools::Codec
-        QByteArray data;         // unpacked
-        Block() : file(-1), packOffset(0), packSize(0), room(0), codec(0) {}
+        QByteArray data;         // unpacked; empty when the open image does not hold the block
+        QString path;            // ISO file of the block, kept when it is not on the image
+        int size;                // unpacked size, kept when 'data' is empty
+        bool wide;               // CMP: 32-bit source size in the header
+        Block() : file(-1), packOffset(0), packSize(0), room(0), codec(0), size(0), wide(false) {}
     };
 
     // Pointers and free space of one container (a file, a block, the disc).
@@ -120,7 +126,13 @@ public:
         PlanItem() : place(PlaceNone), newOffset(0) {}
     };
 
+    // Asks to save the project when it has unsaved work. False = stay open.
+    bool maybeSave();
+    bool isModified() const;
+
     // ---- used by the tests too ----
+    // The strings and blocks of the project are read again from the new image;
+    // *err gets the error, or the notes when it returns true.
     bool openImage(const QString &path, QString *err = 0);
     const TextTools::CharTable &table() const { return mTable; }
     void setTable(const TextTools::CharTable &t);
@@ -160,6 +172,9 @@ public:
     std::vector<std::pair<int64_t, int> > baseFromRam(const QString &key, QString *msg = 0);
     int findPointers(const QString &key, QString *msg = 0);
     QString findFreeSpace(const QString &key, int minLen, QString *note = 0);
+
+public slots:
+    void done(int r) override;
 
 private slots:
     void onBrowseImage();
@@ -202,6 +217,10 @@ private slots:
 
 private:
     void buildUi();
+    bool openImageFile(const QString &path, QString *err);
+    QJsonObject projectJson() const;
+    void applyProject(const QJsonObject &root, QStringList &notes);
+    QByteArray workState() const;
     void fillFiles();
     void fillTableWidget();
     void fillStrings();
@@ -238,6 +257,17 @@ private:
     QVector<Str> mStrings;
     QVector<Block> mBlocks;
     QMap<QString, PtrSpec> mSpecs;
+    QJsonObject mOrphanSpecs;          // pointer settings of files not on the open image
+    mutable QByteArray mSavedState;    // workState() at the last save / load
+    bool mTableEdited;
+    // What "Live in game" wrote, to follow a translation changed afterwards.
+    struct LiveWrite {
+        QString id;
+        quint32 addr;                  // SH-2 address of the bytes written
+        QByteArray before, written;
+        quint32 ptrFrom, ptrTo;        // moved text: pointers rewritten (0 = in place)
+    };
+    QVector<LiveWrite> mLive;
     mutable QHash<int, QByteArray> mFileCache;
     std::vector<PlanItem> mPlan;
     bool mPlanOk;

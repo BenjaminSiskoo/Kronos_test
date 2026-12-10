@@ -69,6 +69,10 @@ public:
     // loaded); otherwise a pack for another disc is refused. Returns the
     // number of edits loaded, -1 on error / refusal (message in *msg).
     static int loadPackFile(const QString &path, bool ask, QWidget *parent, QString *msg);
+    // Edits that are in no pack file are written to <mods folder>/recovery (not
+    // loaded automatically). Called before the game is closed. Returns the
+    // file written, "" when there was nothing to keep or on error.
+    static QString saveRecoveryPack();
 
 private slots:
     void refreshList();
@@ -92,7 +96,7 @@ private slots:
 
 private:
     // edits as pack records ('onlyIds' empty = all enabled, non-empty edits)
-    std::vector<EditsPatcher::Record> collectPack(const std::vector<unsigned int> &onlyIds) const;
+    static std::vector<EditsPatcher::Record> collectPack(const std::vector<unsigned int> &onlyIds);
     // edits ready to be looked for on the disc (colors grouped in palettes)
     std::vector<EditsPatcher::Record> collectForDisc() const;
     bool prepare(EditsPatcher::Image &img, EditsPatcher::Build &build);

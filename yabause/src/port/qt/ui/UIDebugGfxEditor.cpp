@@ -639,6 +639,11 @@ void GfxCanvas::mousePressEvent(QMouseEvent *e)
     if (e->button() == Qt::MiddleButton) { e->ignore(); return; }
     const bool primary = (e->button() == Qt::LeftButton);
     if (!primary && e->button() != Qt::RightButton) return;
+    if (mDrawing) {
+        if (e->buttons() & mStrokeButton) return;   // second button during a stroke
+        endStroke();                                // the release was never received
+    }
+    mStrokeButton = e->button();
     mStrokeCode = primary ? mPrimary : mSecondary;
 
     if (mTool == Picker || (e->modifiers() & Qt::AltModifier)) {
@@ -705,9 +710,9 @@ void GfxCanvas::mouseMoveEvent(QMouseEvent *e)
     }
 }
 
-void GfxCanvas::mouseReleaseEvent(QMouseEvent *)
+void GfxCanvas::mouseReleaseEvent(QMouseEvent *e)
 {
-    if (mDrawing) endStroke();
+    if (mDrawing && e->button() == mStrokeButton) endStroke();
 }
 
 void GfxCanvas::leaveEvent(QEvent *)
@@ -1609,7 +1614,10 @@ void UIDebugGfxEditor::done(int r)
             tr_("The picture has changes that were not applied to the game. Apply them?"),
             QMessageBox::Apply | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Apply);
         if (b == QMessageBox::Cancel) return;
-        if (b == QMessageBox::Apply) applyItem();
+        if (b == QMessageBox::Apply) {
+            applyItem();
+            if (mDirty) return;     // not written: keep the window open
+        }
     }
     // Opened from a debugger that paused the game: leave it paused as found.
     YabauseThread *t = thread();
@@ -2361,7 +2369,7 @@ int UIDebugGfxEditor::applyItem()
         if (rc == 0) later++; else now++;
         b.applied = bytes;
     }
-    mDirty = false;
+    mDirty = failed > 0;       // a block that could not be written is not applied
     QString s;
     if (now + later + failed == 0) s = tr_("Nothing changed.");
     else {

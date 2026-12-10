@@ -64,6 +64,7 @@
 #include <QTreeWidgetItemIterator>
 #include <QListWidget>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QVBoxLayout>
 #include <unordered_map>
 #include <algorithm>
@@ -197,6 +198,7 @@ UIDebugTextEditor::UIDebugTextEditor(QWidget *parent)
       cbPreset(nullptr), twTable(nullptr), lePadding(nullptr), leTest(nullptr),
       lTestOut(nullptr), lTableInfo(nullptr), cbLive(nullptr), lStatus(nullptr), mLiveTimer(nullptr)
 {
+    mTableEdited = false;
     setWindowTitle(tr_("Text Editor"));
     resize(1360, 820);
     setSizeGripEnabled(true);
@@ -213,6 +215,8 @@ UIDebugTextEditor::UIDebugTextEditor(QWidget *parent)
     fillPtrPanel();
     updateChips();
     QtYabause::retranslateWidget(this);
+    mTableEdited = false;
+    mSavedState = workState();
 }
 
 static QFrame *panel(QWidget *parent)
@@ -295,7 +299,8 @@ void UIDebugTextEditor::buildUi()
     vl->addWidget(section(tr_("Compressed data"), left));
     QHBoxLayout *cl = new QHBoxLayout();
     cbCodec = new QComboBox(left);
-    for (int c = 0; c < TextTools::CodecCount; c++) cbCodec->addItem(QString::fromLatin1(TextTools::codecName(c)));
+    for (int c = 0; c < TextTools::CodecCmp8; c++) cbCodec->addItem(QString::fromLatin1(TextTools::codecName(c)));
+    cbCodec->addItem(tr_("SBL CMP run length"));      // index CodecCmp8: unit read in the header
     cbCodec->setCurrentIndex(TextTools::CodecPrs);
     lePackOffset = new QLineEdit(left);
     lePackOffset->setPlaceholderText(tr_("offset (hex)"));
@@ -704,7 +709,22 @@ void UIDebugTextEditor::buildUi()
 // Disc, files and unpacked blocks
 // ===========================================================================
 
+// Another image with a project open: the project is written out, the image
+// changed, and the project read again from it. Nothing is lost: what the new
+// image does not hold is marked and stays in the list.
 bool UIDebugTextEditor::openImage(const QString &path, QString *errOut)
+{
+    if (mStrings.isEmpty() && mBlocks.isEmpty() && mSpecs.isEmpty() && mOrphanSpecs.isEmpty())
+        return openImageFile(path, errOut);
+    const QJsonObject keep = projectJson();
+    if (!openImageFile(path, errOut)) return false;
+    QStringList notes;
+    applyProject(keep, notes);
+    if (errOut) *errOut = notes.join("\n");
+    return true;
+}
+
+bool UIDebugTextEditor::openImageFile(const QString &path, QString *errOut)
 {
     std::string err;
     EditsPatcher::Image img;
@@ -751,7 +771,8 @@ void UIDebugTextEditor::fillFiles()
         QTreeWidgetItem *parent = (bl.file >= 0 && bl.file < items.size()) ? items[bl.file] : all;
         QTreeWidgetItem *it = new QTreeWidgetItem(parent);
         it->setText(0, QString("@%1 %2").arg(QString::number(bl.packOffset - (bl.file >= 0 ? (quint64)mFiles[bl.file].lba * 2048 : 0), 16).toUpper())
-                           .arg(QString::fromLatin1(TextTools::codecName(bl.codec))));
+                           .arg(QString::fromLatin1(TextTools::codecName(bl.codec)))
+                       + (bl.data.isEmpty() ? " " + tr_("(not on this image)") : QString()));
         it->setText(2, QString("%1>%2").arg(bl.packSize).arg(bl.data.size()));
         it->setToolTip(0, tr_("Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes")
                               .arg(bl.packSize).arg(hexOff(bl.packOffset)).arg(bl.data.size()).arg(qMax(bl.room, bl.packSize)));
@@ -824,7 +845,7 @@ QString UIDebugTextEditor::blockName(int b) const
     const Block &bl = mBlocks[b];
     const QString file = bl.file >= 0 && bl.file < (int)mFiles.size() ? fromStd(mFiles[bl.file].path) : tr_("disc");
     const quint64 at = bl.packOffset - (bl.file >= 0 ? (quint64)mFiles[bl.file].lba * 2048 : 0);
-    static const char *shortNames[TextTools::CodecCount] = { "LZSS", "LZSS 00", "LZSS+size", "PRS" };
+    static const char *shortNames[TextTools::CodecCount] = { "LZSS", "LZSS 00", "LZSS+size", "PRS", "CMP 8", "CMP 16", "CMP 32" };
     return QString("%1 @%2 %3").arg(file).arg(QString::number(at, 16).toUpper())
         .arg(QString::fromLatin1(bl.codec >= 0 && bl.codec < TextTools::CodecCount ? shortNames[bl.codec] : "?"));
 }
@@ -893,6 +914,7 @@ void UIDebugTextEditor::onBrowseImage()
     if (f.isEmpty()) return;
     QString err;
     if (!openImage(f, &err)) QMessageBox::warning(this, windowTitle(), err);
+    else if (!err.isEmpty()) QMessageBox::warning(this, windowTitle(), err);
 }
 
 void UIDebugTextEditor::onScopeChanged()
@@ -933,6 +955,11 @@ int UIDebugTextEditor::unpackAt(int fileIndex, quint64 offsetInFile, int codec, 
     std::string err;
     if (!EditsPatcher::readUserData(mImg, 0, start + offsetInFile, (size_t)n, packed, err)) { if (msg) *msg = fromStd(err); return -1; }
     size_t used = 0;
+    bool wide = false;
+    if (TextTools::isCmpCodec(codec)) {
+        const int c = TextTools::cmpHeader(packed.data(), packed.size(), &wide);
+        if (c >= 0) codec = c;
+    }
     if (!TextTools::decompress(codec, packed.data(), packed.size(), out, &used, 16u << 20, err) || out.size() < 16 || used == 0) {
         if (msg) *msg = tr_("No %1 data at this offset (%2).").arg(QString::fromLatin1(TextTools::codecName(codec)))
                             .arg(err.empty() ? tr_("too little data") : fromStd(err));
@@ -945,7 +972,10 @@ int UIDebugTextEditor::unpackAt(int fileIndex, quint64 offsetInFile, int codec, 
     bl.packOffset = start + offsetInFile;
     bl.packSize = (quint32)used;
     bl.codec = codec;
+    bl.wide = wide;
     bl.data = QByteArray((const char *)out.data(), (int)out.size());
+    bl.size = bl.data.size();
+    if (fileIndex >= 0 && fileIndex < (int)mFiles.size()) bl.path = fromStd(mFiles[fileIndex].path);
     bl.room = blockRoom(bl);
     mBlocks.push_back(bl);
     fillFiles();
@@ -979,6 +1009,8 @@ int UIDebugTextEditor::findPrsBlocks(int fileIndex, QString *msg)
         bl.packSize = (quint32)used;
         bl.codec = TextTools::CodecPrs;
         bl.data = QByteArray((const char *)out.data(), (int)out.size());
+        bl.size = bl.data.size();
+        bl.path = fromStd(mFiles[fileIndex].path);
         bl.room = blockRoom(bl);
         mBlocks.push_back(bl);
         added++;
@@ -1220,6 +1252,7 @@ int UIDebugTextEditor::dumpStrings(int minChars, bool requireEnd, QString *msg)
     endProgress();
     if (!ok) { if (msg) *msg = fromStd(err); return -1; }
     int added = 0;
+    const QString current = mCurrent >= 0 && mCurrent < mStrings.size() ? mStrings[mCurrent].id : QString();
     for (size_t i = 0; i < found.size(); i++) {
         if (indexOf(block, found[i].offset) >= 0) continue;
         std::vector<uint8_t> raw;
@@ -1238,8 +1271,14 @@ int UIDebugTextEditor::dumpStrings(int minChars, bool requireEnd, QString *msg)
     std::stable_sort(mStrings.begin(), mStrings.end(), [](const Str &a, const Str &b) {
         return a.block != b.block ? a.block < b.block : a.offset < b.offset;
     });
+    // the sort moved the rows: follow the selected string, not its row number
+    mCurrent = -1;
+    for (int i = 0; i < mStrings.size() && !current.isEmpty(); i++)
+        if (mStrings[i].id == current) { mCurrent = i; break; }
     invalidatePlan();
     fillStrings();
+    updateEditor();
+    fillPtrPanel();
     updateChips();
     tabs->setCurrentIndex(0);
     if (msg) *msg = tr_("%1 string(s) in %2, %3 new in the list.").arg(found.size()).arg(where).arg(added)
@@ -1338,6 +1377,11 @@ void UIDebugTextEditor::computePlan()
             const Str &s = mStrings[i];
             PlanItem &it = mPlan[(size_t)i];
             if (!s.enabled || s.translation.isEmpty()) continue;
+            if (s.missing) {
+                it.place = PlaceRefused;
+                it.why = tr_("The original text is not on the open disc image.");
+                continue;
+            }
             QString why;
             int over = 0;
             if (replacement(s, it.bytes, &why, &over)) { it.place = PlaceInPlace; continue; }
@@ -1555,6 +1599,7 @@ void UIDebugTextEditor::onRelSelected()
 
 int UIDebugTextEditor::applyRelativeHit(int row)
 {
+    mTableEdited = true;
     if (row < 0 || row >= (int)mRelHits.size()) return 0;
     const std::vector<TblEntry> e = TextTools::relativeProposal(toStd(mRelQuery), mRelHits[(size_t)row]);
     for (size_t i = 0; i < e.size(); i++) mTable.set(e[i].bytes, e[i].text, TextTools::Normal);
@@ -1937,6 +1982,7 @@ void UIDebugTextEditor::fillTableWidget()
 
 void UIDebugTextEditor::onTableCellChanged(int, int)
 {
+    mTableEdited = true;
     if (mFilling) return;
     std::vector<TblEntry> v;
     int bad = 0;
@@ -1961,6 +2007,7 @@ void UIDebugTextEditor::onTableCellChanged(int, int)
 
 void UIDebugTextEditor::onAddEntry()
 {
+    mTableEdited = true;
     const int r = twTable->rowCount();
     {
         QSignalBlocker b(twTable);
@@ -1975,6 +2022,7 @@ void UIDebugTextEditor::onAddEntry()
 
 void UIDebugTextEditor::onDeleteEntries()
 {
+    mTableEdited = true;
     QList<int> rows;
     foreach (QTableWidgetItem *it, twTable->selectedItems()) if (!rows.contains(it->row())) rows << it->row();
     std::sort(rows.begin(), rows.end());
@@ -2070,7 +2118,7 @@ void UIDebugTextEditor::onHexGo()
 
 void UIDebugTextEditor::showHex(int block, quint64 offset)
 {
-    if (!mImgOk) return;
+    if (!mImgOk || block >= mBlocks.size()) return;
     const TextTools::Source src = block >= 0 ? TextTools::Source((const uint8_t *)mBlocks[block].data.constData(), (size_t)mBlocks[block].data.size())
                                              : TextTools::Source(mImg, 0);
     const quint64 total = src.size();
@@ -2123,7 +2171,57 @@ int UIDebugTextEditor::writeLive()
 {
     if (!HighWram || !LowWram) return 0;
     computePlan();
-    struct Pat { QByteArray orig; std::vector<uint8_t> repl; bool moved; qint64 base; quint64 coff, newOff; };
+    int written = 0;
+    // 1. Undo what was written for a translation that has changed since: the
+    // original (and its pointers) come back, then step 2 writes the new one.
+    std::unordered_map<uint32_t, uint32_t> back;
+    QHash<QString, int> byId;
+    for (int i = 0; i < mStrings.size(); i++) byId.insert(mStrings[i].id, i);
+    for (int k = mLive.size() - 1; k >= 0; k--) {
+        const LiveWrite &w = mLive[k];
+        u32 off;
+        u8 *m = wramOf(w.addr, &off);
+        bool there = m && off + (u32)w.written.size() <= 0x100000;
+        for (int j = 0; there && j < w.written.size(); j++) there = T2ReadByte(m, off + j) == (u8)w.written[j];
+        if (!there) { mLive.remove(k); continue; }    // the game wrote something else there
+        const int i = byId.value(w.id, -1);
+        bool same = false;
+        if (i >= 0) {
+            const PlanItem &p = mPlan[(size_t)i];
+            same = (p.place == PlaceInPlace || p.place == PlaceMoved) && (int)p.bytes.size() == w.written.size()
+                   && memcmp(p.bytes.data(), w.written.constData(), p.bytes.size()) == 0
+                   && (p.place == PlaceMoved) == (w.ptrFrom != 0);
+            if (same && p.place == PlaceMoved)
+                same = w.ptrTo == (quint32)((mSpecs.value(containerKey(mStrings[i])).base + (qint64)p.newOffset) & 0x0FFFFFFF);
+        }
+        if (same) continue;
+        for (int j = 0; j < w.before.size(); j++) T2WriteByte(m, off + j, (u8)w.before[j]);
+        if (w.ptrFrom) back[w.ptrTo] = w.ptrFrom;
+        written++;
+        mLive.remove(k);
+    }
+    // aligned 32-bit words holding an address of 'map' get its new value
+    auto retargetPointers = [](const std::unordered_map<uint32_t, uint32_t> &map) -> int {
+        int n = 0;
+        u8 *mems[2] = { HighWram, LowWram };
+        for (int m = 0; m < 2; m++) {
+            u8 *mem = mems[m];
+            for (u32 a = 0; a + 4 <= 0x100000; a += 4) {
+                const uint32_t v = (uint32_t)T2ReadByte(mem, a) << 24 | T2ReadByte(mem, a + 1) << 16 | T2ReadByte(mem, a + 2) << 8 | T2ReadByte(mem, a + 3);
+                std::unordered_map<uint32_t, uint32_t>::const_iterator it = map.find(v & 0x0FFFFFFF);
+                if (it == map.end() || (v & 0xF0000000) > 0x20000000) continue;
+                const uint32_t nv = (v & 0xF0000000) | it->second;
+                T2WriteByte(mem, a, (u8)(nv >> 24)); T2WriteByte(mem, a + 1, (u8)(nv >> 16));
+                T2WriteByte(mem, a + 2, (u8)(nv >> 8)); T2WriteByte(mem, a + 3, (u8)nv);
+                n++;
+            }
+        }
+        return n;
+    };
+    if (!back.empty()) written += retargetPointers(back);
+
+    // 2. Write the translations wherever the game holds the original text.
+    struct Pat { QString id; QByteArray orig; std::vector<uint8_t> repl; bool moved; qint64 base; quint64 coff, newOff; };
     std::vector<Pat> pats;
     std::unordered_map<uint32_t, std::vector<int> > byKey;
     for (int i = 0; i < mStrings.size(); i++) {
@@ -2131,6 +2229,7 @@ int UIDebugTextEditor::writeLive()
         const PlanItem &p = mPlan[(size_t)i];
         if (s.orig.size() < 4 || (p.place != PlaceInPlace && p.place != PlaceMoved)) continue;
         Pat pt;
+        pt.id = s.id;
         pt.orig = s.orig;
         pt.repl = p.bytes;
         pt.moved = p.place == PlaceMoved;
@@ -2149,8 +2248,7 @@ int UIDebugTextEditor::writeLive()
         byKey[(uint32_t)o[0] << 24 | o[1] << 16 | o[2] << 8 | o[3]].push_back((int)pats.size());
         pats.push_back(pt);
     }
-    if (pats.empty()) return 0;
-    int written = 0;
+    if (pats.empty()) return written;
     u8 *mems[2] = { HighWram, LowWram };
     const quint32 bases[2] = { 0x06000000, 0x00200000 };
     std::vector<uint8_t> lin(0x100000);
@@ -2169,6 +2267,13 @@ int UIDebugTextEditor::writeLive()
                 const quint32 at = bases[m] + (quint32)p;
                 if (!pt.moved) {
                     for (size_t j = 0; j < len; j++) { lin[p + j] = pt.repl[j]; T2WriteByte(mem, (u32)(p + j), pt.repl[j]); }
+                    LiveWrite w;
+                    w.id = pt.id;
+                    w.addr = at;
+                    w.before = pt.orig;
+                    w.written = QByteArray((const char *)pt.repl.data(), (int)len);
+                    w.ptrFrom = w.ptrTo = 0;
+                    mLive.push_back(w);
                     written++;
                     p += len - 1;
                     break;
@@ -2179,6 +2284,18 @@ int UIDebugTextEditor::writeLive()
                 u32 doff;
                 u8 *dm = wramOf(dst, &doff);
                 if (!dm || doff + pt.repl.size() > 0x100000) continue;
+                bool known = false;
+                for (int q = 0; q < mLive.size() && !known; q++) known = mLive[q].id == pt.id && mLive[q].addr == dst;
+                if (!known) {
+                    LiveWrite w;
+                    w.id = pt.id;
+                    w.addr = dst;
+                    for (size_t j = 0; j < pt.repl.size(); j++) w.before.append((char)T2ReadByte(dm, doff + (u32)j));
+                    w.written = QByteArray((const char *)pt.repl.data(), (int)pt.repl.size());
+                    w.ptrFrom = at & 0x0FFFFFFF;
+                    w.ptrTo = dst & 0x0FFFFFFF;
+                    mLive.push_back(w);
+                }
                 bool changed = false;
                 for (size_t j = 0; j < pt.repl.size(); j++)
                     if (T2ReadByte(dm, doff + (u32)j) != pt.repl[j]) { T2WriteByte(dm, doff + (u32)j, pt.repl[j]); changed = true; }
@@ -2193,18 +2310,7 @@ int UIDebugTextEditor::writeLive()
     if (!retarget.empty()) {
         std::unordered_map<uint32_t, uint32_t> map;
         for (size_t i = 0; i < retarget.size(); i++) map[retarget[i].first] = retarget[i].second;
-        for (int m = 0; m < 2; m++) {
-            u8 *mem = mems[m];
-            for (u32 a = 0; a + 4 <= 0x100000; a += 4) {
-                const uint32_t v = (uint32_t)T2ReadByte(mem, a) << 24 | T2ReadByte(mem, a + 1) << 16 | T2ReadByte(mem, a + 2) << 8 | T2ReadByte(mem, a + 3);
-                std::unordered_map<uint32_t, uint32_t>::const_iterator it = map.find(v & 0x0FFFFFFF);
-                if (it == map.end() || (v & 0xF0000000) > 0x20000000) continue;
-                const uint32_t nv = (v & 0xF0000000) | it->second;
-                T2WriteByte(mem, a, (u8)(nv >> 24)); T2WriteByte(mem, a + 1, (u8)(nv >> 16));
-                T2WriteByte(mem, a + 2, (u8)(nv >> 8)); T2WriteByte(mem, a + 3, (u8)nv);
-                written++;
-            }
-        }
+        written += retargetPointers(map);
     }
     return written;
 }
@@ -2226,7 +2332,7 @@ void UIDebugTextEditor::onLiveTick()
 // Project, CSV
 // ===========================================================================
 
-bool UIDebugTextEditor::saveProject(const QString &path) const
+QJsonObject UIDebugTextEditor::projectJson() const
 {
     QJsonObject root;
     root["type"] = "kronos-text";
@@ -2238,15 +2344,15 @@ bool UIDebugTextEditor::saveProject(const QString &path) const
     QJsonArray blocks;
     for (int b = 0; b < mBlocks.size(); b++) {
         QJsonObject o;
-        o["file"] = mBlocks[b].file >= 0 ? fromStd(mFiles[mBlocks[b].file].path) : QString();
+        o["file"] = mBlocks[b].path;
         o["packOffset"] = QString::number(mBlocks[b].packOffset, 16).toUpper();
         o["packSize"] = (int)mBlocks[b].packSize;
-        o["size"] = mBlocks[b].data.size();
+        o["size"] = mBlocks[b].size;
         o["codec"] = mBlocks[b].codec;
         blocks.append(o);
     }
     root["blocks"] = blocks;
-    QJsonObject specs;
+    QJsonObject specs = mOrphanSpecs;
     for (QMap<QString, PtrSpec>::const_iterator it = mSpecs.begin(); it != mSpecs.end(); ++it) {
         QString key = it.key();
         if (key.startsWith("f:")) {
@@ -2285,10 +2391,53 @@ bool UIDebugTextEditor::saveProject(const QString &path) const
         a.append(o);
     }
     root["strings"] = a;
-    QFile f(path);
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
-    const QByteArray j = QJsonDocument(root).toJson();
-    return f.write(j) == j.size();
+    return root;
+}
+
+// The part of the project that is the user's work (not the paths).
+QByteArray UIDebugTextEditor::workState() const
+{
+    QJsonObject o = projectJson();
+    o.remove("image");
+    o.remove("product");
+    return QJsonDocument(o).toJson(QJsonDocument::Compact);
+}
+
+bool UIDebugTextEditor::isModified() const
+{
+    if (mStrings.isEmpty() && mSpecs.isEmpty() && mOrphanSpecs.isEmpty() && !mTableEdited) return false;
+    return workState() != mSavedState;
+}
+
+bool UIDebugTextEditor::maybeSave()
+{
+    if (!isModified()) return true;
+    show();
+    raise();
+    const QMessageBox::StandardButton b = QMessageBox::question(this, windowTitle(),
+        tr_("The translation project has changes that were not saved. Save them?"),
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    if (b == QMessageBox::Cancel) return false;
+    if (b == QMessageBox::Discard) { mSavedState = workState(); return true; }
+    onSaveProject();
+    return !isModified();
+}
+
+// Close button, window close box and Escape all end here.
+void UIDebugTextEditor::done(int r)
+{
+    if (!maybeSave()) return;
+    if (mLiveTimer) mLiveTimer->stop();
+    QDialog::done(r);
+}
+
+bool UIDebugTextEditor::saveProject(const QString &path) const
+{
+    const QByteArray j = QJsonDocument(projectJson()).toJson();
+    QSaveFile f(path);      // the old project stays whole if the writing fails
+    if (!f.open(QIODevice::WriteOnly) || f.write(j) != j.size() || !f.commit()) return false;
+    mSavedState = workState();
+    return true;
 }
 
 bool UIDebugTextEditor::loadProject(const QString &path, QString *errOut)
@@ -2299,59 +2448,86 @@ bool UIDebugTextEditor::loadProject(const QString &path, QString *errOut)
     if (root["type"].toString() != "kronos-text") { if (errOut) *errOut = tr_("%1 is not a project of the text editor.").arg(path); return false; }
     QStringList notes;
     const QString img = root["image"].toString();
-    if (!img.isEmpty() && QFileInfo(img).exists() && img != leImage->text()) openImage(img);
+    if (!img.isEmpty() && QFileInfo(img).exists() && img != leImage->text()) openImageFile(img, 0);
+    else if (!img.isEmpty() && !QFileInfo(img).exists())
+        notes << tr_("The image of the project was not found (%1): open it with Browse, nothing is lost.").arg(img);
     const QString prod = root["product"].toString(), cur = UIEditsExport::currentProduct();
     if (!prod.isEmpty() && !cur.isEmpty() && prod != cur)
         notes << tr_("This project was made for %1, the disc in the drive is %2.").arg(prod).arg(cur);
+    applyProject(root, notes);
+    mTableEdited = false;
+    mSavedState = workState();
+    if (errOut) *errOut = notes.join("\n");
+    return true;
+}
+
+// Reads a project against the open image. Blocks, strings and pointer settings
+// the image does not hold are kept (and saved again), never written.
+void UIDebugTextEditor::applyProject(const QJsonObject &root, QStringList &notes)
+{
     CharTable t;
     std::string err;
-    if (t.parse(toStd(root["table"].toString()), err)) { mTable = t; QSignalBlocker bp(cbPreset); cbPreset->setCurrentIndex(3); }
+    if (root["table"].toString() != fromStd(mTable.toTbl()) && t.parse(toStd(root["table"].toString()), err)) {
+        mTable = t;
+        QSignalBlocker bp(cbPreset);
+        cbPreset->setCurrentIndex(3);
+    }
     { QSignalBlocker bp(lePadding); lePadding->setText(root["padding"].toString()); }
     auto fileIndex = [this](const QString &p) -> int {
         for (size_t i = 0; i < mFiles.size(); i++) if (fromStd(mFiles[i].path) == p) return (int)i;
         return -1;
     };
-    // blocks: unpacked again from the image
+    // blocks: unpacked again from the image, at the same place in the list
     mBlocks.clear();
-    QVector<int> blockMap;
     const QJsonArray ba = root["blocks"].toArray();
     for (int i = 0; i < ba.size(); i++) {
         const QJsonObject o = ba[i].toObject();
         Block bl;
-        bl.file = fileIndex(o["file"].toString());
+        bl.path = o["file"].toString();
+        bl.file = fileIndex(bl.path);
         bl.packOffset = o["packOffset"].toString().toULongLong(0, 16);
+        bl.packSize = (quint32)o["packSize"].toInt();
         bl.codec = o["codec"].toInt();
+        bl.size = o["size"].toInt();
         std::vector<uint8_t> packed, out;
+        std::string e;
         size_t used = 0;
-        const quint64 avail = mImgOk ? EditsPatcher::userDataSize(mImg, 0) - qMin<quint64>(bl.packOffset, EditsPatcher::userDataSize(mImg, 0)) : 0;
-        const size_t n = (size_t)qMin<quint64>(avail, qMax<quint64>((quint64)o["packSize"].toInt(), 16u) + 16);
-        if (!mImgOk || !EditsPatcher::readUserData(mImg, 0, bl.packOffset, n, packed, err) ||
-            !TextTools::decompress(bl.codec, packed.data(), qMin<size_t>(packed.size(), (size_t)o["packSize"].toInt()), out, &used, 16u << 20, err) ||
-            (int)out.size() != o["size"].toInt()) {
-            notes << tr_("A compressed block at %1 is not on this image any more: its strings are left out.").arg(hexOff(bl.packOffset));
-            blockMap << -1;
-            continue;
+        const quint64 total = mImgOk ? EditsPatcher::userDataSize(mImg, 0) : 0;
+        const quint64 avail = total - qMin<quint64>(bl.packOffset, total);
+        const size_t n = (size_t)qMin<quint64>(avail, qMax<quint64>(bl.packSize, 16u) + 16);
+        if (n && EditsPatcher::readUserData(mImg, 0, bl.packOffset, n, packed, e) &&
+            TextTools::decompress(bl.codec, packed.data(), qMin<size_t>(packed.size(), bl.packSize), out, &used, 16u << 20, e) &&
+            (int)out.size() == bl.size) {
+            if (TextTools::isCmpCodec(bl.codec)) TextTools::cmpHeader(packed.data(), packed.size(), &bl.wide);
+            bl.packSize = (quint32)used;
+            bl.data = QByteArray((const char *)out.data(), (int)out.size());
+            bl.room = blockRoom(bl);
+        } else {
+            notes << tr_("The compressed block at %1 is not on this image: its strings are kept but will not be written.").arg(hexOff(bl.packOffset));
         }
-        bl.packSize = (quint32)used;
-        bl.data = QByteArray((const char *)out.data(), (int)out.size());
-        bl.room = blockRoom(bl);
-        blockMap << mBlocks.size();
         mBlocks.push_back(bl);
     }
     mSpecs.clear();
+    mOrphanSpecs = QJsonObject();
     const QJsonObject specs = root["pointers"].toObject();
     for (QJsonObject::const_iterator it = specs.begin(); it != specs.end(); ++it) {
         QString key = it.key();
-        if (key.startsWith("f:")) { const int fi = fileIndex(key.mid(2)); if (fi < 0) continue; key = QString("f:%1").arg(fi); }
-        else if (key.startsWith("b:")) { const int bi = key.mid(2).toInt(); if (bi < 0 || bi >= blockMap.size() || blockMap[bi] < 0) continue; key = QString("b:%1").arg(blockMap[bi]); }
         const QJsonObject o = it.value().toObject();
+        const int where = o["where"].toString().isEmpty() ? -2 : fileIndex(o["where"].toString());
+        if (key.startsWith("f:")) {
+            const int fi = fileIndex(key.mid(2));
+            if (fi < 0 || where == -1) { mOrphanSpecs[it.key()] = o; continue; }
+            key = QString("f:%1").arg(fi);
+        } else if (where == -1) {
+            mOrphanSpecs[it.key()] = o;
+            continue;
+        }
         PtrSpec sp;
         sp.on = o["on"].toBool();
         sp.width = o["width"].toInt(4) == 2 ? 2 : 4;
         sp.bigEndian = o["bigEndian"].toBool(true);
         sp.base = o["base"].toString().toLongLong();
-        sp.where = o["where"].toString().isEmpty() ? -2 : fileIndex(o["where"].toString());
-        if (sp.where == -1) sp.where = -2;
+        sp.where = where;
         sp.freeSpace = o["free"].toString();
         sp.reuse = o["reuse"].toBool();
         mSpecs[key] = sp;
@@ -2365,7 +2541,7 @@ bool UIDebugTextEditor::loadProject(const QString &path, QString *errOut)
         Str s;
         s.id = o["id"].toString();
         const int b = o["block"].toInt(-1);
-        if (b >= 0) { if (b >= blockMap.size() || blockMap[b] < 0) continue; s.block = blockMap[b]; }
+        if (b >= 0) { if (b >= mBlocks.size()) continue; s.block = b; }
         s.offset = o["offset"].toString().toULongLong(0, 16);
         s.length = (quint32)o["length"].toInt();
         s.termLength = (quint32)o["term"].toInt();
@@ -2377,16 +2553,15 @@ bool UIDebugTextEditor::loadProject(const QString &path, QString *errOut)
         for (int k = 0; k < p.size(); k++) s.ptrs << p[k].toString().toULongLong(0, 16);
         s.ptrsInBlock = o["ptrsInBlock"].toBool();
         // compatibility: the disc (or the block) must still hold the original text
-        if (mImgOk) {
-            QByteArray cur2;
-            if (s.block >= 0) cur2 = mBlocks[s.block].data.mid((int)s.offset, s.orig.size());
-            else {
-                std::vector<uint8_t> v;
-                std::string e2;
-                if (EditsPatcher::readUserData(mImg, 0, s.offset, (size_t)s.orig.size(), v, e2)) cur2 = QByteArray((const char *)v.data(), (int)v.size());
-            }
-            if (cur2 != s.orig) changed++;
+        QByteArray cur2;
+        if (s.block >= 0) cur2 = mBlocks[s.block].data.mid((int)s.offset, s.orig.size());
+        else if (mImgOk) {
+            std::vector<uint8_t> v;
+            std::string e2;
+            if (EditsPatcher::readUserData(mImg, 0, s.offset, (size_t)s.orig.size(), v, e2)) cur2 = QByteArray((const char *)v.data(), (int)v.size());
         }
+        s.missing = cur2 != s.orig;
+        if (s.missing) changed++;
         const int n = s.id.mid(1).toInt();
         if (n >= mNextId) mNextId = n + 1;
         mStrings.push_back(s);
@@ -2400,8 +2575,6 @@ bool UIDebugTextEditor::loadProject(const QString &path, QString *errOut)
     updateChips();
     fillPtrPanel();
     if (changed) notes << tr_("%1 string(s) are not on this disc image (other image or other version): they will not be written.").arg(changed);
-    if (errOut) *errOut = notes.join("\n");
-    return true;
 }
 
 bool UIDebugTextEditor::exportCsv(const QString &path) const
@@ -2429,21 +2602,49 @@ int UIDebugTextEditor::importCsv(const QString &path, QString *errOut)
     const QStringList head = rows[0];
     const int cId = head.indexOf("id"), cTr = head.indexOf("translation");
     if (cId < 0 || cTr < 0) { if (errOut) *errOut = tr_("The first line must name the columns \"id\" and \"translation\"."); return -1; }
+    // The identifier alone is not enough: another dump numbers other strings the
+    // same way. Offset and original must agree when the file has them.
+    const int cOff = head.indexOf("offset"), cOrig = head.indexOf("original"), cFile = head.indexOf("file");
     QMap<QString, int> byId;
     for (int i = 0; i < mStrings.size(); i++) byId[mStrings[i].id] = i;
+    auto plain = [](QString t) { t.remove('\r'); return t; };
+    auto same = [&](const QStringList &row, int i) -> bool {
+        const Str &s = mStrings[i];
+        if (cOrig >= 0 && cOrig < row.size() && plain(row[cOrig]) != plain(s.text)) return false;
+        if (cOff >= 0 && cOff < row.size()) {
+            bool ok = false;
+            const quint64 off = row[cOff].trimmed().remove("0x", Qt::CaseInsensitive).toULongLong(&ok, 16);
+            if (!ok || off != s.offset) return false;
+        }
+        return true;
+    };
     int n = 0, unknown = 0;
     for (int r = 1; r < rows.size(); r++) {
         const QStringList &row = rows[r];
         if (row.size() <= qMax(cId, cTr)) continue;
-        if (!byId.contains(row[cId])) { if (!row[cId].isEmpty()) unknown++; continue; }
-        const int i = byId[row[cId]];
+        int i = byId.value(row[cId], -1);
+        if (i < 0 || !same(row, i)) {
+            // same text at the same place under another identifier
+            i = -1;
+            int count = 0;
+            if (cOff >= 0 && cOrig >= 0 && row.size() > qMax(cOff, cOrig))
+                for (int k = 0; k < mStrings.size(); k++) {
+                    if (!same(row, k)) continue;
+                    const Str &s = mStrings[k];
+                    if (cFile >= 0 && cFile < row.size() &&
+                        row[cFile] != (s.block >= 0 ? blockName(s.block) : fileName(s.offset))) continue;
+                    i = k;
+                    count++;
+                }
+            if (count != 1) { if (!row[cId].isEmpty()) unknown++; continue; }
+        }
         if (mStrings[i].translation != row[cTr]) { mStrings[i].translation = row[cTr]; n++; }
     }
     invalidatePlan();
     fillStrings();
     updateEditor();
     updateChips();
-    if (errOut) *errOut = unknown ? tr_("%1 line(s) with an unknown ID.").arg(unknown) : QString();
+    if (errOut) *errOut = unknown ? tr_("%1 line(s) left out: no string with this ID, offset and original text.").arg(unknown) : QString();
     return n;
 }
 
@@ -2576,7 +2777,7 @@ bool UIDebugTextEditor::buildDisc(EditsPatcher::Build &build, int *refused, QStr
         const Block &bl = mBlocks[it.key()];
         if (it.value() == bl.data) continue;
         const std::vector<uint8_t> data(it.value().constData(), it.value().constData() + it.value().size());
-        std::vector<uint8_t> packed = TextTools::compress(bl.codec, data);
+        std::vector<uint8_t> packed = TextTools::compress(bl.codec, data, bl.wide);
         const quint32 room = qMax(bl.room, bl.packSize);
         if (packed.size() > room) {
             problems << tr_("%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.")

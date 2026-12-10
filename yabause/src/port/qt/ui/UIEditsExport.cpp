@@ -203,6 +203,53 @@ bool UIEditsExport::autoLoadEnabled()
     return s ? s->value("GfxEditor/AutoLoadPacks", true).toBool() : true;
 }
 
+// Changes known to be in a pack file (saved or loaded).
+static std::set<std::string> sInPacks;
+
+static std::string editKey(const EditsPatcher::Record &r)
+{
+    std::string k = std::to_string(r.type) + ":" + std::to_string(r.addr) + ":" + std::to_string(r.orig.size()) + ":";
+    k.append(r.orig.begin(), r.orig.end());
+    k.append(r.repl.begin(), r.repl.end());
+    return k;
+}
+
+static void noteInPack(const std::vector<EditsPatcher::Record> &recs)
+{
+    for (size_t i = 0; i < recs.size(); i++) sInPacks.insert(editKey(recs[i]));
+}
+
+QString UIEditsExport::saveRecoveryPack()
+{
+    const int total = VdpEditCount(-1);
+    if (total <= 0) return QString();
+    std::vector<unsigned int> ids;             // every edit, switched off ones too
+    for (int i = 0; i < total; i++) {
+        VdpEditInfo e;
+        if (VdpEditGetInfo(i, &e) == 0) ids.push_back(e.id);
+    }
+    const std::vector<EditsPatcher::Record> recs = collectPack(ids);
+    bool unsaved = false;
+    for (size_t i = 0; i < recs.size() && !unsaved; i++) unsaved = !sInPacks.count(editKey(recs[i]));
+    if (!unsaved) return QString();
+    const QString dir = modsDir() + "/recovery";
+    if (!QDir().mkpath(dir)) return QString();
+    QString base = currentProduct();
+    if (base.isEmpty()) base = "edits";
+    base.replace(QRegularExpression(QString::fromLatin1("[\\\\/:*?\"<>|]")), "_");
+    const QString file = QDir(dir).filePath(base + " " + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz") + ".kmod");
+    EditsPatcher::PackInfo info;
+    info["product"] = currentProduct().toStdString();
+    info["version"] = currentVersion().toStdString();
+    info["title"] = currentTitle().toStdString();
+    info["saved"] = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+    info["tool"] = "Kronos graphics editor";
+    std::string err;
+    if (!EditsPatcher::savePack(file.toLocal8Bit().constData(), recs, EditsPatcher::packInfoToString(info), err)) return QString();
+    noteInPack(recs);
+    return file;
+}
+
 int UIEditsExport::loadPackFile(const QString &path, bool ask, QWidget *parent, QString *msg)
 {
     std::vector<EditsPatcher::Record> recs;
@@ -233,6 +280,7 @@ int UIEditsExport::loadPackFile(const QString &path, bool ask, QWidget *parent, 
         VdpEditRemovePack(packName.toUtf8().constData());
     }
     const QByteArray packUtf8 = packName.toUtf8();
+    noteInPack(recs);
     int ok = 0, bad = 0;
     for (size_t i = 0; i < recs.size(); ++i) {
         if (recs[i].orig.empty() || recs[i].orig.size() != recs[i].repl.size()) { ++bad; continue; }
@@ -538,7 +586,8 @@ void UIEditsExport::updateHeader()
     lChipConflicts->setProperty("alert", c > 0);
     lChipConflicts->style()->unpolish(lChipConflicts);
     lChipConflicts->style()->polish(lChipConflicts);
-    lModsDir->setText(tr_("Mods folder: %1").arg(QDir::toNativeSeparators(modsDir())));
+    lModsDir->setText(tr_("Mods folder: %1").arg(QDir::toNativeSeparators(modsDir())) + "\n" +
+                      tr_("Edits not saved when a game is closed are kept in its \"recovery\" subfolder."));
 }
 
 void UIEditsExport::refreshList()
@@ -702,7 +751,7 @@ void UIEditsExport::onDelete()
 // Packs
 // ===========================================================================
 
-std::vector<EditsPatcher::Record> UIEditsExport::collectPack(const std::vector<unsigned int> &onlyIds) const
+std::vector<EditsPatcher::Record> UIEditsExport::collectPack(const std::vector<unsigned int> &onlyIds)
 {
     std::vector<EditsPatcher::Record> out;
     const int total = VdpEditCount(-1);
@@ -748,6 +797,7 @@ bool UIEditsExport::savePackTo(const QString &file, const std::vector<unsigned i
         QMessageBox::warning(this, windowTitle(), QString::fromLocal8Bit(err.c_str()));
         return false;
     }
+    noteInPack(recs);
     // the edits of this session now belong to that pack
     const QByteArray pack = QFileInfo(file).fileName().toUtf8();
     std::set<u32> only(ids.begin(), ids.end());

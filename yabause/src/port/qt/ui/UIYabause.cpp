@@ -336,6 +336,14 @@ void UIYabause::showEvent( QShowEvent* e )
 
 void UIYabause::closeEvent( QCloseEvent* e )
 {
+	/* Translation project not saved: Cancel keeps the emulator open. */
+	UIDebugTextEditor *text = findChild<UIDebugTextEditor *>();
+	if ( text && !text->maybeSave() )
+	{
+		e->ignore();
+		return;
+	}
+
 	aEmulationPause->trigger();
 	autoSave();
 
@@ -346,6 +354,10 @@ void UIYabause::closeEvent( QCloseEvent* e )
 	   perdues. L'emulation tourne dans ce thread (YabauseGL::event()), rien
 	   ne s'execute en parallele. */
 	YabFlushBackups();
+
+	/* Graphics edits not in a pack: the core is not shut down here either. */
+	if ( mYabauseThread->init() >= 0 )
+		UIEditsExport::saveRecoveryPack();
 
 	if (isFullScreen())
 		// Need to switch out of full screen or the geometry settings get saved
