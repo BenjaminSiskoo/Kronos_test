@@ -79,6 +79,18 @@ static const char *smpcfilename = NULL;
 /* Frame of the last host input poll made by a TH/TR direct mode access
    (SmpcPollDirectInput). Host side only: not saved in states. */
 static u32 smpc_direct_poll_frame = 0xFFFFFFFF;
+/* 3-line handshake in SH-2 direct mode (ST-169-R1 3.4), one per port:
+   the nibbles of the sequence in progress (nibble[0] = the one given at
+   TH = 0, TR = 1), the current one and the last TR written. */
+#define SMPC_HS_MAX 264
+typedef struct {
+   u8 nibble[SMPC_HS_MAX];
+   u16 len;
+   u16 pos;
+   u8 tr;
+   u8 active;
+} SmpcHandshake;
+static SmpcHandshake smpc_hs[2];
 
 // #define SMPCLOG printf
 
@@ -212,6 +224,7 @@ void SmpcReset(void) {
    memset((void *)SmpcInternalVars->SMEM, 0, 4);
    m_pdr_out[0] = m_pdr_out[1] = 0x7F;
    smpc_direct_poll_frame = 0xFFFFFFFF;
+   memset(smpc_hs, 0, sizeof(smpc_hs));
 
    SmpcRecheckRegion();
    SmpcLoadBiosSettings();
@@ -1499,6 +1512,104 @@ static void SmpcPollDirectInput(void)
       PERCore->HandleEvents();
 }
 
+/* Peripherals that are read with the 3-line handshake (ST-169-R1 p.87):
+   everything directly connected but the standard pad (Saturn mouse, analog
+   devices, keyboard) and the 6P multitap. The standard pad uses the TH/TR
+   method; the gun and an empty port are handled elsewhere. */
+static int SmpcPortUsesHandshake(const PortData_struct * port)
+{
+   const u8 status = port->data[0];
+
+   if (status == 0xF1)
+      return port->data[1] != PERPAD;
+   return (status & 0xF0) == 0x10;   /* multitap */
+}
+
+static void SmpcHandshakePut(SmpcHandshake * hs, u8 nibble)
+{
+   if (hs->len < SMPC_HS_MAX)
+      hs->nibble[hs->len++] = nibble & 0xF;
+}
+
+static void SmpcHandshakePutByte(SmpcHandshake * hs, u8 val)
+{
+   SmpcHandshakePut(hs, val >> 4);
+   SmpcHandshakePut(hs, val);
+}
+
+/* Start of a data request (TH goes to 0): takes a copy of the port data, so
+   that the whole sequence describes one state of the peripheral.
+   - Saturn mouse, Table 3.29 (p.93): BH, FH, FH, then flags, buttons, X, Y.
+   - Analog joystick and keyboard, Tables 3.37 and 3.38 (p.98, p.100): 1H,
+     then the SATURN peripheral ID and its data, then 0H, 1H.
+   - 6P multitap, Table 3.39 (p.103): 1H, 0H, the port status (16H), 0H, then
+     the ID and data of each connector (FFH when empty), then 0H, 1H. */
+static void SmpcHandshakeStart(SmpcHandshake * hs, PortData_struct * port)
+{
+   int i;
+   const int size = (port->size < sizeof(port->data)) ? (int)port->size : (int)sizeof(port->data);
+
+   /* As for an INTBACK read: next keyboard code, then mouse counters. */
+   PerKeyboardUpdate(port);
+
+   hs->len = 0;
+   hs->pos = 0;
+   hs->tr = 0x20;
+   hs->active = 1;
+
+   if (port->data[0] == 0xF1 && port->data[1] == PERMOUSE) {
+      SmpcHandshakePut(hs, 0xB);
+      SmpcHandshakePut(hs, 0xF);
+      SmpcHandshakePut(hs, 0xF);
+      for (i = 2; i < size; i++)
+         SmpcHandshakePutByte(hs, port->data[i]);
+   } else {
+      SmpcHandshakePut(hs, 0x1);
+      if (port->data[0] != 0xF1) {
+         SmpcHandshakePut(hs, 0x0);
+         SmpcHandshakePutByte(hs, port->data[0]);
+         SmpcHandshakePut(hs, 0x0);
+      }
+      for (i = 1; i < size; i++)
+         SmpcHandshakePutByte(hs, port->data[i]);
+      SmpcHandshakePut(hs, 0x0);
+      SmpcHandshakePut(hs, 0x1);
+   }
+
+   PerFlush(port);
+}
+
+/* Value read in PDR after the SH-2 has written val (DDR 60H: TH = bit 6,
+   TR = bit 5, both outputs). TH = 1: idle, D3-D0 give the first half of the
+   Mega Drive ID (0H mouse, 1H for the 5H peripherals); the mouse reset
+   request is acknowledged by TL following TR (Table 3.28). TH = 0: each
+   change of TR gives the next nibble, and TL takes the value of TR as the
+   acknowledge. */
+static u8 SmpcHandshakeWrite(int p, PortData_struct * port, u8 val)
+{
+   SmpcHandshake * hs = &smpc_hs[p];
+   const u8 tr = val & 0x20;
+   u8 tl, data;
+
+   if (val & 0x40) {
+      const int mouse = (port->data[0] == 0xF1 && port->data[1] == PERMOUSE);
+      hs->active = 0;
+      data = mouse ? 0x0 : 0x1;
+      tl = mouse ? (u8)(tr >> 1) : 0x10;
+   } else {
+      if (!hs->active)
+         SmpcHandshakeStart(hs, port);
+      if (tr != hs->tr) {
+         hs->tr = tr;
+         if (hs->pos + 1 < hs->len)
+            hs->pos++;
+      }
+      data = hs->nibble[hs->pos];
+      tl = (u8)(tr >> 1);
+   }
+   return (u8)((val & 0xE0) | tl | data);
+}
+
 void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
    if(!(addr & 0x1)) return;
    addr &= 0x7F;
@@ -1603,6 +1714,10 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
             case 0x60:
                LagFrameFlag = 0; /* pad polled in direct mode: not a lag frame */
                SmpcPollDirectInput();
+               if (SmpcPortUsesHandshake(&PORTDATA1)) {
+                  SmpcRegs->PDR[0] = SmpcHandshakeWrite(0, &PORTDATA1, val);
+                  break;
+               }
                switch (val & 0x60) {
                   case 0x60: // 1st Data
                      val = (val & 0xE0) | 0x14 | (PORTDATA1.data[3] & 0x8);
@@ -1664,6 +1779,10 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
 		  case 0x60:
 			  LagFrameFlag = 0; /* pad polled in direct mode: not a lag frame */
 			  SmpcPollDirectInput();
+			  if (SmpcPortUsesHandshake(&PORTDATA2)) {
+			     SmpcRegs->PDR[1] = SmpcHandshakeWrite(1, &PORTDATA2, val);
+			     break;
+			  }
 			  switch (val & 0x60) {
 			  case 0x60: // 1st Data
 				  val = (val & 0xE0) | 0x14 | (PORTDATA2.data[3] & 0x8);
@@ -1766,7 +1885,7 @@ int SmpcSaveState(void ** stream)
 {
    int offset;
 
-   offset = MemStateWriteHeader(stream, "SMPC", 5);
+   offset = MemStateWriteHeader(stream, "SMPC", 6);
 
    // Write registers
    MemStateWrite((void *)SmpcRegs->IREG, sizeof(u8), 7, stream);
@@ -1789,6 +1908,8 @@ int SmpcSaveState(void ** stream)
 #undef X
    /* Version 5 */
    MemStateWrite((void *)&intback_cont_bit, sizeof(intback_cont_bit), 1, stream);
+   /* Version 6 */
+   MemStateWrite((void *)smpc_hs, sizeof(smpc_hs), 1, stream);
 
    return MemStateFinishHeader(stream, offset);
 }
@@ -1874,6 +1995,11 @@ int SmpcLoadState(const void * stream, int version, int size)
       MemStateRead((void *)&intback_cont_bit, sizeof(intback_cont_bit), 1, stream);
    else
       intback_cont_bit = SmpcRegs->IREG[0] & 0x80;
+   /* Version 6: direct mode handshake in progress. */
+   if (version >= 6)
+      MemStateRead((void *)smpc_hs, sizeof(smpc_hs), 1, stream);
+   else
+      memset(smpc_hs, 0, sizeof(smpc_hs));
 
    return size;
 }
