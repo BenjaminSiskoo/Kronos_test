@@ -952,6 +952,26 @@ static int computeBresenhamLinePoints(int x1, int y1, int x2, int y2, point **da
 	return i;
 }
 
+/* Gouraud value of point i of a len-point edge, from vertex value G0 to vertex
+ * value G1, both stored as (g - 16) / 31. Same integer stepping as along the
+ * lines (gouraudStep() in vdp1_prog_compute.h, after Mednafen's
+ * GourauderTheTerrible). */
+static float vdp1GouraudEdge(float G0, float G1, int i, int len) {
+	int g0 = (int)floorf(G0 * 31.0f + 16.5f);
+	int g1 = (int)floorf(G1 * 31.0f + 16.5f);
+	int d = g1 - g0;
+	int a = abs(d);
+	int n = (d < 0) ? 1 : 0;
+	int k = 0;
+	if (len <= a) {
+		k = ((2 * i + 1) * (a + 1) - n) / (2 * len);
+		if (k < 0) k = 0;
+	} else if (len > 1) {
+		k = (2 * a * i + len - 2 + n) / (2 * len - 2);
+	}
+	return (float)(((d < 0) ? g0 - k : g0 + k) - 16) / 31.0f;
+}
+
 static void drawQuad(vdp1cmd_struct* cmd) {
 	point *dataL, *dataR;
 	// printf("Quad\n");
@@ -979,11 +999,6 @@ static void drawQuad(vdp1cmd_struct* cmd) {
              && ((dataL[idl].x >= 0) || (dataR[idr].x >= 0))
              && ((dataL[idl].y >= 0) || (dataR[idr].y >= 0)))
 			{
-            /* VDP1 §5.3: Gouraud correction is interpolated linearly along
-             * each edge.  Use the true edge-point index divided by edge length
-             * for a correct parametric factor, not the scan-line counter. */
-            float dl = (li > 1) ? ((float)(idl) + 0.5f) / (float)(li) : 0.5f;
-            float dr = (ri > 1) ? ((float)(idr) + 0.5f) / (float)(ri) : 0.5f;
             /* VDP1 §4.2 FBCR bit 4 = EOS. Placed at bit 10 in misc (consistent
              * with drawLine) so the shader reads it from the same position. */
             u32 eos_bit = ((Vdp1Regs->FBCR >> 4) & 0x1) << 10;
@@ -1008,12 +1023,12 @@ static void drawQuad(vdp1cmd_struct* cmd) {
 				// 	cmd_pol[i].CMDXA,cmd_pol[i].CMDYA,
 				// 	cmd_pol[i].CMDXB,cmd_pol[i].CMDYB
 				// );
-				cmd_pol[add].G[0] = MIX(cmd->G[0], cmd->G[9], dl);
-				cmd_pol[add].G[1] = MIX(cmd->G[1], cmd->G[10], dl);
-				cmd_pol[add].G[2] = MIX(cmd->G[2], cmd->G[11], dl);
-				cmd_pol[add].G[3] = MIX(cmd->G[3], cmd->G[6], dr);
-				cmd_pol[add].G[4] = MIX(cmd->G[4], cmd->G[7], dr);
-				cmd_pol[add].G[5] = MIX(cmd->G[5], cmd->G[8], dr);
+				cmd_pol[add].G[0] = vdp1GouraudEdge(cmd->G[0], cmd->G[9], idl, li);
+				cmd_pol[add].G[1] = vdp1GouraudEdge(cmd->G[1], cmd->G[10], idl, li);
+				cmd_pol[add].G[2] = vdp1GouraudEdge(cmd->G[2], cmd->G[11], idl, li);
+				cmd_pol[add].G[3] = vdp1GouraudEdge(cmd->G[3], cmd->G[6], idr, ri);
+				cmd_pol[add].G[4] = vdp1GouraudEdge(cmd->G[4], cmd->G[7], idr, ri);
+				cmd_pol[add].G[5] = vdp1GouraudEdge(cmd->G[5], cmd->G[8], idr, ri);
 				add++;
 			}
 			if (abs(a) >= abs(li)) {
@@ -1035,10 +1050,6 @@ static void drawQuad(vdp1cmd_struct* cmd) {
 			 &&((dataL[idl].y >= 0)
 			 || (dataR[idr].y >= 0)))
 			{
-				/* Match the guarded, float-explicit form used in the
-				 * li>ri branch for symmetry and future-proofing. */
-				float dl = (li > 1) ? ((float)(idl) + 0.5f) / (float)(li) : 0.5f;
-				float dr = (ri > 1) ? ((float)(idr) + 0.5f) / (float)(ri) : 0.5f;
 				/* VDP1 §4.2 FBCR bit 4 = EOS. Must match shift used in
 				 * drawLine() and the li>ri branch above: bit 10. */
 				u32 eos_bit = ((Vdp1Regs->FBCR >> 4) & 0x1) << 10;
@@ -1061,12 +1072,12 @@ static void drawQuad(vdp1cmd_struct* cmd) {
 				// 	cmd_pol[i].CMDXA,cmd_pol[i].CMDYA,
 				// 	cmd_pol[i].CMDXB,cmd_pol[i].CMDYB
 				// );
-				cmd_pol[add].G[0] = MIX(cmd->G[0], cmd->G[9], dl);
-				cmd_pol[add].G[1] = MIX(cmd->G[1], cmd->G[10], dl);
-				cmd_pol[add].G[2] = MIX(cmd->G[2], cmd->G[11], dl);
-				cmd_pol[add].G[3] = MIX(cmd->G[3], cmd->G[6], dr);
-				cmd_pol[add].G[4] = MIX(cmd->G[4], cmd->G[7], dr);
-				cmd_pol[add].G[5] = MIX(cmd->G[5], cmd->G[8], dr);
+				cmd_pol[add].G[0] = vdp1GouraudEdge(cmd->G[0], cmd->G[9], idl, li);
+				cmd_pol[add].G[1] = vdp1GouraudEdge(cmd->G[1], cmd->G[10], idl, li);
+				cmd_pol[add].G[2] = vdp1GouraudEdge(cmd->G[2], cmd->G[11], idl, li);
+				cmd_pol[add].G[3] = vdp1GouraudEdge(cmd->G[3], cmd->G[6], idr, ri);
+				cmd_pol[add].G[4] = vdp1GouraudEdge(cmd->G[4], cmd->G[7], idr, ri);
+				cmd_pol[add].G[5] = vdp1GouraudEdge(cmd->G[5], cmd->G[8], idr, ri);
 				add++;
 			}
 			if (abs(a) >= abs(ri)) {
