@@ -196,6 +196,12 @@ struct PackedBlock { uint64_t offset; uint32_t packedSize; uint32_t size; };
 std::vector<PackedBlock> findPrsBlocks(const uint8_t *data, size_t n, size_t minSize, size_t maxBlocks,
                                        Progress prog);
 
+// CMP blocks of a buffer, at offsets multiple of 4. The header is weak: only
+// blocks that unpack to minSize bytes at least, gain 10 % or more, and never
+// have two literal codes in a row (unless the first is full) are kept.
+std::vector<PackedBlock> findCmpBlocks(const uint8_t *data, size_t n, size_t minSize, size_t maxBlocks,
+                                       Progress prog);
+
 // ---- pointers ----
 // A pointer is a word (2 or 4 bytes, big or little endian) whose value is
 // base + offset of the string in its container (the file, or the unpacked

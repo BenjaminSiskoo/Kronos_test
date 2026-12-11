@@ -65,6 +65,9 @@
 #include <QListWidget>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QFormLayout>
+#include <QDialogButtonBox>
+#include <QDateTime>
 #include <QVBoxLayout>
 #include <unordered_map>
 #include <algorithm>
@@ -199,6 +202,10 @@ UIDebugTextEditor::UIDebugTextEditor(QWidget *parent)
       lTestOut(nullptr), lTableInfo(nullptr), cbLive(nullptr), lStatus(nullptr), mLiveTimer(nullptr)
 {
     mTableEdited = false;
+    mAutoTimer = nullptr;
+    leListFilter = nullptr;
+    cbListFilter = nullptr;
+    lPreview = lPreviewInfo = nullptr;
     setWindowTitle(tr_("Text Editor"));
     resize(1360, 820);
     setSizeGripEnabled(true);
@@ -217,6 +224,11 @@ UIDebugTextEditor::UIDebugTextEditor(QWidget *parent)
     QtYabause::retranslateWidget(this);
     mTableEdited = false;
     mSavedState = workState();
+    mAutoTimer = new QTimer(this);
+    mAutoTimer->setInterval(120000);
+    connect(mAutoTimer, &QTimer::timeout, this, [this]() { autoSave(); });
+    mAutoTimer->start();
+    if (QFile::exists(autoSaveFile())) QTimer::singleShot(0, this, [this]() { offerAutoSave(); });
 }
 
 static QFrame *panel(QWidget *parent)
@@ -313,8 +325,13 @@ void UIDebugTextEditor::buildUi()
     QPushButton *unpack = button(tr_("Unpack"), left, tr_("Unpacks the data at this offset of the selected file; the block appears under the file"));
     QPushButton *findPrs = button(tr_("Find PRS"), left, tr_("Looks for every PRS block of the selected file"));
     cb2->addWidget(unpack);
-    cb2->addWidget(findPrs);
     vl->addLayout(cb2);
+    QHBoxLayout *cb3 = new QHBoxLayout();
+    cb3->addWidget(findPrs);
+    QPushButton *findCmp = button(tr_("Find CMP"), left, tr_("Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)"));
+    cb3->addWidget(findCmp);
+    connect(findCmp, SIGNAL(clicked()), this, SLOT(onFindCmp()));
+    vl->addLayout(cb3);
     QLabel *chelp = new QLabel(tr_("Blocks are searched like files and packed again when the image is written."), left);
     chelp->setToolTip(tr_("The packed data written again must fit in the room of the old one (plus the 00 padding after it)."));
     chelp->setWordWrap(true);
@@ -419,9 +436,36 @@ void UIDebugTextEditor::buildUi()
     eg->addWidget(teOriginal, 1, 0);
     eg->addWidget(teTranslation, 1, 1);
     eg->addWidget(lBytes, 2, 0, 1, 2);
+    QHBoxLayout *pl2 = new QHBoxLayout();
+    QPushButton *fontBtn = button(tr_("Game font..."), ed, tr_("Sheet of the letters of the game: preview of the translation and width of the text box"));
+    lPreview = new QLabel(ed);
+    lPreviewInfo = new QLabel(ed);
+    lPreviewInfo->setWordWrap(true);
+    pl2->addWidget(fontBtn, 0, Qt::AlignTop);
+    pl2->addWidget(lPreview, 0, Qt::AlignTop);
+    pl2->addWidget(lPreviewInfo, 1);
+    eg->addLayout(pl2, 3, 0, 1, 2);
+    connect(fontBtn, SIGNAL(clicked()), this, SLOT(onGameFont()));
     sv->addWidget(twStrings);
     sv->addWidget(ed);
     sv->setSizes(QList<int>() << 420 << 180);
+    QHBoxLayout *fl = new QHBoxLayout();
+    leListFilter = new QLineEdit(ts);
+    leListFilter->setPlaceholderText(tr_("Filter the list (ID, file, original, translation)..."));
+    leListFilter->setClearButtonEnabled(true);
+    cbListFilter = new QComboBox(ts);
+    cbListFilter->addItem(tr_("All strings"));
+    cbListFilter->addItem(tr_("Not translated"));
+    cbListFilter->addItem(tr_("Translated"));
+    cbListFilter->addItem(tr_("Problems (too long, refused)"));
+    QPushButton *same = button(tr_("Copy to identical"), ts, tr_("Gives the translation of the selected string to every string with the same original and no translation"));
+    fl->addWidget(leListFilter, 1);
+    fl->addWidget(cbListFilter);
+    fl->addWidget(same);
+    vs->addLayout(fl);
+    connect(leListFilter, SIGNAL(textChanged(QString)), this, SLOT(onFilterEdited()));
+    connect(cbListFilter, SIGNAL(activated(int)), this, SLOT(onFilterEdited()));
+    connect(same, SIGNAL(clicked()), this, SLOT(onCopyIdentical()));
     vs->addWidget(sv);
     tabs->addTab(ts, tr_("Strings"));
     // relative search
@@ -1451,6 +1495,7 @@ void UIDebugTextEditor::fillStrings()
     for (int i = 0; i < mStrings.size(); i++) updateStringRow(i);
     mFilling = false;
     if (mCurrent >= 0 && mCurrent < mStrings.size()) twStrings->setCurrentItem(twStrings->topLevelItem(mCurrent));
+    applyFilter();
 }
 
 void UIDebugTextEditor::updateStringRow(int i)
@@ -1484,6 +1529,16 @@ void UIDebugTextEditor::updateStringRow(int i)
                            : p.place == PlaceMoved ? tr_("Moved to offset %1 of %2, %3 pointer(s) rewritten")
                                                          .arg(hexOff(p.newOffset)).arg(containerName(containerKey(s))).arg(s.ptrs.size())
                            : p.why);
+    // line too wide for the box of the game
+    if (mFont.valid() && (mFont.maxWidth > 0 || mFont.maxLines > 0) && !s.translation.isEmpty()) {
+        const QStringList over = layoutGameText(mFont, mTable, s.translation, false).problems;
+        if (!over.isEmpty()) it->setForeground(ColTrans, QBrush(QColor(0xE0, 0x80, 0x00)));
+        it->setToolTip(ColTrans, over.join("\n"));
+        it->setData(ColTrans, Qt::UserRole, !over.isEmpty());
+    } else {
+        it->setToolTip(ColTrans, QString());
+        it->setData(ColTrans, Qt::UserRole, false);
+    }
 }
 
 void UIDebugTextEditor::onStringItemChanged(QTreeWidgetItem *item, int column)
@@ -1509,6 +1564,7 @@ void UIDebugTextEditor::onStringSelected()
 
 void UIDebugTextEditor::updateEditor()
 {
+    updatePreview();
     const bool ok = mCurrent >= 0 && mCurrent < mStrings.size();
     {
         QSignalBlocker b(teTranslation);
@@ -2315,6 +2371,260 @@ int UIDebugTextEditor::writeLive()
     return written;
 }
 
+// ===========================================================================
+// Filter, identical strings, preview with the font of the game
+// ===========================================================================
+
+void UIDebugTextEditor::applyFilter()
+{
+    if (!leListFilter || !cbListFilter) return;
+    const QString q = leListFilter->text();
+    const int state = cbListFilter->currentIndex();
+    if (state == 3) computePlan();
+    QSignalBlocker blk(twStrings);
+    for (int i = 0; i < mStrings.size(); i++) {
+        QTreeWidgetItem *it = twStrings->topLevelItem(i);
+        if (!it) continue;
+        const Str &s = mStrings[i];
+        bool show = q.isEmpty() || s.id.contains(q, Qt::CaseInsensitive) || s.text.contains(q, Qt::CaseInsensitive)
+                    || s.translation.contains(q, Qt::CaseInsensitive) || it->text(ColFile).contains(q, Qt::CaseInsensitive);
+        if (state == 1) show = show && s.translation.isEmpty();
+        else if (state == 2) show = show && !s.translation.isEmpty();
+        else if (state == 3) show = show && (mPlan[(size_t)i].place == PlaceRefused || it->data(ColTrans, Qt::UserRole).toBool());
+        it->setHidden(!show);
+        // a hidden row must not be removed with the selected ones
+        if (!show) it->setSelected(false);
+    }
+}
+
+void UIDebugTextEditor::onFilterEdited() { applyFilter(); }
+
+void UIDebugTextEditor::setFilter(const QString &text, int state)
+{
+    cbListFilter->setCurrentIndex(state);
+    leListFilter->setText(text);
+    applyFilter();
+}
+
+int UIDebugTextEditor::copyToIdentical(int i)
+{
+    if (i < 0 || i >= mStrings.size() || mStrings[i].translation.isEmpty()) return 0;
+    int n = 0;
+    for (int k = 0; k < mStrings.size(); k++)
+        if (k != i && mStrings[k].text == mStrings[i].text && mStrings[k].translation.isEmpty()) {
+            mStrings[k].translation = mStrings[i].translation;
+            n++;
+        }
+    if (n) refreshAll();
+    return n;
+}
+
+void UIDebugTextEditor::onCopyIdentical()
+{
+    if (mCurrent < 0 || mCurrent >= mStrings.size() || mStrings[mCurrent].translation.isEmpty()) {
+        lStatus->setText(tr_("Select a translated string first."));
+        return;
+    }
+    lStatus->setText(tr_("Translation copied to %1 identical string(s).").arg(copyToIdentical(mCurrent)));
+}
+
+void UIDebugTextEditor::updatePreview()
+{
+    if (!lPreview) return;
+    lPreview->clear();
+    lPreviewInfo->clear();
+    if (!mFont.valid() || mCurrent < 0 || mCurrent >= mStrings.size()) return;
+    const Str &s = mStrings[mCurrent];
+    const GameTextLayout l = layoutGameText(mFont, mTable, s.translation.isEmpty() ? s.text : s.translation);
+    if (!l.picture.isNull()) {
+        const int z = l.picture.width() <= 200 ? 3 : l.picture.width() <= 360 ? 2 : 1;
+        lPreview->setPixmap(QPixmap::fromImage(l.picture.scaled(l.picture.size() * z)));
+    }
+    lPreviewInfo->setText(l.problems.join("\n"));
+}
+
+void UIDebugTextEditor::setGameFont(const GameFont &f)
+{
+    mFont = f;
+    mTableEdited = true;          // part of the project to save
+    refreshAll();
+    applyFilter();
+}
+
+void UIDebugTextEditor::editGameFont(GameFont f)
+{
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr_("Game font"));
+    QFormLayout *form = new QFormLayout(&dlg);
+    QLabel *view = new QLabel(&dlg);
+    view->setStyleSheet("background: #202030;");        // fonts are often white
+    auto show = [&]() {
+        view->setPixmap(f.sheet.isNull() ? QPixmap() : QPixmap::fromImage(f.sheet).scaledToWidth(qMin(384, f.sheet.width() * 2)));
+    };
+    QPushButton *load = new QPushButton(tr_("Load a sheet (PNG)..."), &dlg);
+    connect(load, &QPushButton::clicked, &dlg, [&]() {
+        const QString file = QFileDialog::getOpenFileName(&dlg, tr_("Font sheet"), QString(), "Images (*.png *.bmp)");
+        QImage img(file);
+        if (img.isNull()) return;
+        f.sheet = img.convertToFormat(QImage::Format_ARGB32);
+        // without transparency, the color of the first dot is the background
+        if (!img.hasAlphaChannel()) {
+            const QRgb bg = f.sheet.pixel(0, 0);
+            for (int y = 0; y < f.sheet.height(); y++)
+                for (int x = 0; x < f.sheet.width(); x++)
+                    if (f.sheet.pixel(x, y) == bg) f.sheet.setPixel(x, y, 0);
+        }
+        show();
+    });
+    auto spin = [&](int lo, int hi, int v) { QSpinBox *s = new QSpinBox(&dlg); s->setRange(lo, hi); s->setValue(v); return s; };
+    QSpinBox *cw = spin(1, 64, f.cellW), *ch = spin(1, 64, f.cellH), *sp = spin(-8, 16, f.spacing),
+             *mw = spin(0, 2048, f.maxWidth), *ml = spin(0, 64, f.maxLines);
+    QLineEdit *first = new QLineEdit(QString::number(f.firstCode, 16).toUpper(), &dlg);
+    QCheckBox *prop = new QCheckBox(tr_("Proportional (each letter takes its inked width)"), &dlg);
+    prop->setChecked(f.proportional);
+    mw->setSpecialValueText(tr_("not checked"));
+    ml->setSpecialValueText(tr_("not checked"));
+    form->addRow(view);
+    form->addRow(load);
+    form->addRow(tr_("Glyph width"), cw);
+    form->addRow(tr_("Glyph height"), ch);
+    form->addRow(tr_("Code of the first glyph (hex)"), first);
+    form->addRow(prop);
+    form->addRow(tr_("Dots between letters"), sp);
+    form->addRow(tr_("Width of the text box (dots)"), mw);
+    form->addRow(tr_("Lines of the text box"), ml);
+    QDialogButtonBox *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    connect(bb, SIGNAL(accepted()), &dlg, SLOT(accept()));
+    connect(bb, SIGNAL(rejected()), &dlg, SLOT(reject()));
+    form->addRow(bb);
+    show();
+    if (dlg.exec() != QDialog::Accepted) return;
+    bool ok = false;
+    const int code = first->text().toInt(&ok, 16);
+    f.cellW = cw->value();
+    f.cellH = ch->value();
+    if (ok) f.firstCode = code;
+    f.proportional = prop->isChecked();
+    f.spacing = sp->value();
+    f.maxWidth = mw->value();
+    f.maxLines = ml->value();
+    setGameFont(f);
+}
+
+void UIDebugTextEditor::onGameFont() { editGameFont(mFont); }
+
+void UIDebugTextEditor::addTableCodes(const QList<QPair<QString, int> > &chars)
+{
+    for (int i = 0; i < chars.size(); i++) {
+        std::vector<uint8_t> b;
+        if (mTable.codeWidth() == 2 || chars[i].second > 0xFF) b.push_back((uint8_t)(chars[i].second >> 8));
+        b.push_back((uint8_t)chars[i].second);
+        mTable.set(b, toStd(chars[i].first), TextTools::Normal);
+    }
+    mTableEdited = true;
+    fillTableWidget();
+    refreshAll();
+}
+
+// ===========================================================================
+// Automatic copy of a project with unsaved work
+// ===========================================================================
+
+QString UIDebugTextEditor::autoSaveFile()
+{
+    return getDataDirPath() + "/text-autosave/autosave.ktext";
+}
+
+bool UIDebugTextEditor::autoSave()
+{
+    if (!isModified()) { dropAutoSave(); return false; }      // nothing left to protect
+    const QByteArray state = workState();
+    if (state == mAutoState) return false;
+    QDir().mkpath(QFileInfo(autoSaveFile()).absolutePath());
+    const QByteArray j = QJsonDocument(projectJson()).toJson();
+    QSaveFile f(autoSaveFile());
+    if (!f.open(QIODevice::WriteOnly) || f.write(j) != j.size() || !f.commit()) return false;
+    mAutoState = state;
+    return true;
+}
+
+void UIDebugTextEditor::dropAutoSave()
+{
+    if (!mAutoState.isEmpty()) QFile::remove(autoSaveFile());
+    mAutoState.clear();
+}
+
+// A copy left behind: Kronos stopped before the project was saved.
+void UIDebugTextEditor::offerAutoSave()
+{
+    const QFileInfo fi(autoSaveFile());
+    if (!fi.exists()) return;
+    const bool yes = QMessageBox::question(this, windowTitle(),
+        tr_("A translation project was not saved (automatic copy of %1). Open it?").arg(fi.lastModified().toString(Qt::DefaultLocaleShortDate)),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) == QMessageBox::Yes;
+    QString msg;
+    if (yes && loadProject(autoSaveFile(), &msg)) {
+        mSavedState.clear();       // still to be saved by the user
+        mTableEdited = true;
+        mAutoState = workState();
+        if (!msg.isEmpty()) QMessageBox::warning(this, windowTitle(), msg);
+        lStatus->setText(tr_("Automatic copy opened: save the project to keep it."));
+        return;
+    }
+    // not wanted (or unreadable): kept aside, not asked again
+    const QString aside = fi.absolutePath() + "/autosave-" + fi.lastModified().toString("yyyyMMdd-HHmmss") + ".ktext";
+    QFile::rename(autoSaveFile(), aside);
+}
+
+int UIDebugTextEditor::findCmpBlocks(int fileIndex, QString *msg)
+{
+    QByteArray d;
+    if (!fileData(fileIndex, d)) { if (msg) *msg = tr_("Choose a file first."); return -1; }
+    startProgress(tr_("Looking for CMP data..."));
+    const std::vector<TextTools::PackedBlock> found =
+        TextTools::findCmpBlocks((const uint8_t *)d.constData(), (size_t)d.size(), 64, 500, [this](double f) { return progress(f); });
+    endProgress();
+    const quint64 start = (quint64)mFiles[fileIndex].lba * 2048;
+    int added = 0, first = -1;
+    for (size_t k = 0; k < found.size(); k++) {
+        bool have = false;
+        for (int i = 0; i < mBlocks.size() && !have; i++) have = mBlocks[i].packOffset == start + found[k].offset;
+        if (have) continue;
+        const uint8_t *p = (const uint8_t *)d.constData() + found[k].offset;
+        const size_t left = (size_t)(d.size() - found[k].offset);
+        Block bl;
+        bl.codec = TextTools::cmpHeader(p, left, &bl.wide);
+        std::vector<uint8_t> out;
+        std::string err;
+        size_t used = 0;
+        if (!TextTools::decompress(bl.codec, p, left, out, &used, 16u << 20, err)) continue;
+        bl.file = fileIndex;
+        bl.path = fromStd(mFiles[fileIndex].path);
+        bl.packOffset = start + found[k].offset;
+        bl.packSize = (quint32)used;
+        bl.data = QByteArray((const char *)out.data(), (int)out.size());
+        bl.size = bl.data.size();
+        bl.room = blockRoom(bl);
+        if (first < 0) first = mBlocks.size();
+        mBlocks.push_back(bl);
+        added++;
+    }
+    fillFiles();
+    if (added) selectBlock(first);
+    if (msg) *msg = tr_("%1 CMP block(s) found in %2, %3 new.").arg(found.size()).arg(fromStd(mFiles[fileIndex].path)).arg(added);
+    return (int)found.size();
+}
+
+void UIDebugTextEditor::onFindCmp()
+{
+    QTreeWidgetItem *it = twFiles->currentItem();
+    int idx = it ? it->data(0, Qt::UserRole).toInt() : -1;
+    if (idx >= kBlockRole) idx = mBlocks[idx - kBlockRole].file;
+    QString msg;
+    findCmpBlocks(idx, &msg);
+    lStatus->setText(msg);
+}
+
 void UIDebugTextEditor::onLiveToggled(bool on)
 {
     if (on) { mLiveTimer->start(); onLiveTick(); }
@@ -2337,7 +2647,10 @@ QJsonObject UIDebugTextEditor::projectJson() const
     QJsonObject root;
     root["type"] = "kronos-text";
     root["version"] = 2;
-    root["image"] = leImage->text();
+    // While strings are missing from the open image, the project keeps naming its own.
+    bool missing = false;
+    for (int i = 0; i < mStrings.size() && !missing; i++) missing = mStrings[i].missing;
+    root["image"] = missing && !mProjectImage.isEmpty() ? mProjectImage : leImage->text();
     root["product"] = UIEditsExport::currentProduct();
     root["table"] = fromStd(mTable.toTbl());
     root["padding"] = lePadding->text();
@@ -2352,6 +2665,7 @@ QJsonObject UIDebugTextEditor::projectJson() const
         blocks.append(o);
     }
     root["blocks"] = blocks;
+    if (mFont.valid()) root["font"] = mFont.toJson();
     QJsonObject specs = mOrphanSpecs;
     for (QMap<QString, PtrSpec>::const_iterator it = mSpecs.begin(); it != mSpecs.end(); ++it) {
         QString key = it.key();
@@ -2411,14 +2725,14 @@ bool UIDebugTextEditor::isModified() const
 
 bool UIDebugTextEditor::maybeSave()
 {
-    if (!isModified()) return true;
+    if (!isModified()) { dropAutoSave(); return true; }
     show();
     raise();
     const QMessageBox::StandardButton b = QMessageBox::question(this, windowTitle(),
         tr_("The translation project has changes that were not saved. Save them?"),
         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
     if (b == QMessageBox::Cancel) return false;
-    if (b == QMessageBox::Discard) { mSavedState = workState(); return true; }
+    if (b == QMessageBox::Discard) { mSavedState = workState(); dropAutoSave(); return true; }
     onSaveProject();
     return !isModified();
 }
@@ -2437,6 +2751,7 @@ bool UIDebugTextEditor::saveProject(const QString &path) const
     QSaveFile f(path);      // the old project stays whole if the writing fails
     if (!f.open(QIODevice::WriteOnly) || f.write(j) != j.size() || !f.commit()) return false;
     mSavedState = workState();
+    QFile::remove(autoSaveFile());
     return true;
 }
 
@@ -2448,6 +2763,7 @@ bool UIDebugTextEditor::loadProject(const QString &path, QString *errOut)
     if (root["type"].toString() != "kronos-text") { if (errOut) *errOut = tr_("%1 is not a project of the text editor.").arg(path); return false; }
     QStringList notes;
     const QString img = root["image"].toString();
+    mProjectImage = img;
     if (!img.isEmpty() && QFileInfo(img).exists() && img != leImage->text()) openImageFile(img, 0);
     else if (!img.isEmpty() && !QFileInfo(img).exists())
         notes << tr_("The image of the project was not found (%1): open it with Browse, nothing is lost.").arg(img);
@@ -2507,6 +2823,7 @@ void UIDebugTextEditor::applyProject(const QJsonObject &root, QStringList &notes
         }
         mBlocks.push_back(bl);
     }
+    mFont = GameFont::fromJson(root["font"].toObject());
     mSpecs.clear();
     mOrphanSpecs = QJsonObject();
     const QJsonObject specs = root["pointers"].toObject();

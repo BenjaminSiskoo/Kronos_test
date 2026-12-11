@@ -26,6 +26,9 @@
     - compressed data: LZSS (Okumura), PRS and SBL CMP (run length) blocks
       are unpacked, searched like files, and packed again when the image is
       written;
+    - font of the game (GameFont.h): preview of the translations and check of
+      the line widths; filter of the list; copy of a translation to identical
+      strings; automatic copy of the project while it has unsaved work;
     - pointers: the base of the pointers of a file / block is guessed from the
       strings found, then each string gets the words that point to it. A
       translation longer than its original is moved to free space (given or
@@ -52,6 +55,9 @@
 #include <vector>
 #include "../EditsPatcher.h"
 #include "../TextTools.h"
+#include "GameFont.h"
+#include <QList>
+#include <QPair>
 
 class QCheckBox;
 class QComboBox;
@@ -130,7 +136,19 @@ public:
     bool maybeSave();
     bool isModified() const;
 
+    // Codes of new letters (accents drawn in the font) added to the table.
+    void addTableCodes(const QList<QPair<QString, int> > &chars);
+    // Settings of the preview font ('f' = the sheet proposed).
+    void editGameFont(GameFont f);
+
     // ---- used by the tests too ----
+    void setGameFont(const GameFont &f);
+    const GameFont &gameFont() const { return mFont; }
+    void setFilter(const QString &text, int state);   // state: 0 all, 1 not translated, 2 translated, 3 problems
+    int copyToIdentical(int i);
+    bool autoSave();                                  // true if the copy was written
+    static QString autoSaveFile();
+    int findCmpBlocks(int fileIndex, QString *msg = 0);
     // The strings and blocks of the project are read again from the new image;
     // *err gets the error, or the notes when it returns true.
     bool openImage(const QString &path, QString *err = 0);
@@ -214,9 +232,17 @@ private slots:
     void onWriteBps();
     void onWriteIps();
     void onGfxText();
+    void onFindCmp();
+    void onGameFont();
+    void onFilterEdited();
+    void onCopyIdentical();
 
 private:
     void buildUi();
+    void applyFilter();
+    void updatePreview();
+    void offerAutoSave();
+    void dropAutoSave();
     bool openImageFile(const QString &path, QString *err);
     QJsonObject projectJson() const;
     void applyProject(const QJsonObject &root, QStringList &notes);
@@ -260,6 +286,13 @@ private:
     QJsonObject mOrphanSpecs;          // pointer settings of files not on the open image
     mutable QByteArray mSavedState;    // workState() at the last save / load
     bool mTableEdited;
+    QString mProjectImage;             // image named by the project opened
+    GameFont mFont;
+    QByteArray mAutoState;             // workState() of the last automatic copy
+    QTimer *mAutoTimer;
+    QLineEdit *leListFilter;
+    QComboBox *cbListFilter;
+    QLabel *lPreview, *lPreviewInfo;
     // What "Live in game" wrote, to follow a translation changed afterwards.
     struct LiveWrite {
         QString id;

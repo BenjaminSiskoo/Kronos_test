@@ -31,6 +31,9 @@
 #define UIDEBUGGFXEDITOR_H
 
 #include <QDialog>
+#include <QList>
+#include <QPair>
+#include "../TextTools.h"
 #include <QImage>
 #include <QVector>
 #include <QByteArray>
@@ -78,7 +81,7 @@ class GfxCanvas : public QWidget
 {
     Q_OBJECT
 public:
-    enum Tool { Pencil, Line, Rect, FillRect, Fill, Picker, Eraser };
+    enum Tool { Pencil, Line, Rect, FillRect, Fill, Picker, Eraser, Select };
 
     explicit GfxCanvas(QWidget *parent = 0);
 
@@ -94,7 +97,21 @@ public:
     void rerender();
     QImage image() const { return mImage; }
 
-    void setTool(Tool t) { mTool = t; }
+    void setTool(Tool t) { mTool = t; update(); }
+
+    // Selection: the tools below work on it, or on the whole picture without one.
+    struct Clip {
+        int w = 0, h = 0;
+        std::vector<u32> codes;
+        bool rgb = false;              // set by the editor: kind of codes
+    };
+    bool hasSelection() const { return !mSel.isEmpty(); }
+    QRect selection() const { return mSel; }
+    void select(const QRect &r);
+    Clip copy() const;
+    void paste(const Clip &c, const QPoint &at);
+    void erase();
+    void mirror(bool horizontal);
     void setCodes(u32 primary, u32 secondary) { mPrimary = primary; mSecondary = secondary; }
     void setTransparentCode(u32 c) { mTransparent = c; }
     void setBrush(int n) { mBrush = n < 1 ? 1 : n; }
@@ -135,6 +152,9 @@ private:
     void flood(QPoint p, u32 c);
     void beginStroke();
     void endStroke();
+    QRect area() const { return mSel.isEmpty() ? QRect(0, 0, mW, mH) : mSel; }
+    void blit(const Clip &c, const QPoint &at);
+    void commit(const std::vector<u32> &before);
 
     int mW = 0, mH = 0;
     std::vector<u32> mCodes, mStrokeStart;
@@ -148,6 +168,10 @@ private:
     Qt::MouseButton mStrokeButton = Qt::NoButton;   // button of the stroke in progress
     QPoint mAnchor, mLast = QPoint(-1, -1), mHover = QPoint(-1, -1);
     QRect mHighlight;
+    QRect mSel;
+    bool mMoving = false;
+    QPoint mSelAt;                     // selection position when the move started
+    Clip mMoved;
 };
 
 // ---------------------------------------------------------------------------
@@ -229,6 +253,17 @@ public:
     // index.csv, atlases, tile sheets). Used by the folder watch.
     QString importChangedInFolder(const QString &dir);
 
+    // Font stored as consecutive 8x8 characters of the VDP2 VRAM, with the
+    // color format of a layer: glyphs of gw x gh dots (8 or 16), the characters
+    // of a glyph left to right then top to bottom. False if it does not fit.
+    bool openVramFont(int vdpeditLayer, u32 addr, int glyphs, int gw, int gh, int perRow, u32 palBase);
+    // The accented letters of 'chars' (UTF-8) built from the glyphs of the open
+    // picture into the glyph codes given. Returns the number made.
+    int addAccents(const TextTools::CharTable &table, int gw, int gh, int firstCode,
+                   const QList<QPair<QString, int> > &chars, QStringList *problems);
+    const std::vector<u32> &canvasCodes() const { return mCanvas->codes(); }
+    GfxCanvas *canvas() const { return mCanvas; }
+
     // Picture of the bytes of an edit, from its descriptor (vdpedit.h), with
     // the current palettes. Null image if the descriptor is unknown.
     static QImage editPreview(int space, const char *meta, u32 addr, const u8 *bytes, u32 len);
@@ -272,6 +307,9 @@ private slots:
     void onRegionChanged(int);
     void onRecolor();
     void onTextTool();
+    void onFontOpen();
+    void onAccents();
+    void onUseAsFont();
     void onPickToggled(bool on);
     void onWatchToggled(bool on);
     void onWatchEvent();
@@ -283,6 +321,9 @@ private slots:
     void onImportTiles();
 
 private:
+    GfxCanvas::Clip mClip;
+    QToolButton *tbFont = nullptr;
+
     // ---- item being edited ----
     struct Block {
         int space = VDPEDIT_VDP1;
@@ -290,7 +331,7 @@ private:
         QByteArray orig;      // bytes when the item was opened (true original if unedited)
         QByteArray applied;   // bytes last written / read
         std::vector<u32> codes;
-        int kind = 0;         // 0 sprite, 1 character, 2 bitmap row
+        int kind = 0;         // 0 sprite, 1 character, 2 bitmap row, 3 run of 8x8 characters (font)
         int w = 0, h = 0;     // dots of the block (row: w x 1)
         u32 palBase = 0;      // character: palette of its first place in the area
     };
@@ -311,6 +352,8 @@ private:
         std::vector<Block> blocks;
         std::vector<int> pixBlock, pixOff;  // canvas dot -> block / code index
         int activeCell = 0;                 // cell whose palette is shown
+        bool font = false;                  // VRAM font: not a part of the map
+        int glyphW = 8, glyphH = 8;
     };
 
     // ---- VDP1 sprite list (this frame or library) ----
@@ -323,6 +366,11 @@ private:
         int frameBox[4] = { 0, -1, 0, -1 };
     };
 
+    void copySelection(bool cut);
+    void pasteClipboard();
+    u32 charBytes() const;
+    void decodeRun(const Block &b, const u8 *bytes, std::vector<u32> &codes) const;
+    u32 emptyCode(const std::vector<u32> &codes) const;
     void buildUi();
     void applyStyle();
     QWidget *makePanel(const QString &name);

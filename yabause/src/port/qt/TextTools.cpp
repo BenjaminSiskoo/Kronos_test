@@ -1098,6 +1098,47 @@ std::vector<uint8_t> compress(int codec, const std::vector<uint8_t> &data, bool 
     }
 }
 
+std::vector<PackedBlock> findCmpBlocks(const uint8_t *data, size_t n, size_t minSize, size_t maxBlocks,
+                                       Progress prog)
+{
+    std::vector<PackedBlock> found;
+    for (size_t at = 0; at + 4 <= n && found.size() < maxBlocks; at += 4) {
+        if (prog && (at & 0xFFFF) == 0 && !prog((double)at / (double)n)) break;
+        bool wide = false;
+        const int codec = cmpHeader(data + at, n - at, &wide);
+        if (codec < 0 || (wide && (n - at < 8 || data[at + 2] || data[at + 3]))) continue;
+        const uint8_t *p = data + at;
+        const size_t size = wide ? ((size_t)p[4] << 24 | (size_t)p[5] << 16 | (size_t)p[6] << 8 | p[7])
+                                 : ((size_t)p[2] << 8 | p[3]);
+        if (size < minSize || size > (4u << 20)) continue;
+        const size_t m = cmpUnit(codec), left = n - at;
+        const uint64_t units = (size + m - 1) / m;
+        const uint64_t maxLit = codec == CodecCmp8 ? 128 : codec == CodecCmp16 ? 32768 : 0x80000000ull;
+        const uint32_t sign = 1u << (8 * m - 1);
+        size_t pos = wide ? 8 : 4;
+        uint64_t done = 0, previousLit = 0;
+        bool good = true;
+        while (good && done < units) {
+            if (left - pos < m || pos * 10 > size * 9 + 80) { good = false; break; }
+            uint32_t v = 0;
+            for (size_t k = 0; k < m; k++) v = v << 8 | p[pos + k];
+            pos += m;
+            const bool literal = (v & sign) != 0;
+            const uint64_t count = literal ? ((uint64_t)sign << 1) - v : (uint64_t)v + 2;
+            const uint64_t take = (literal ? count : 1) * m;
+            if (count > units - done || take > left - pos || (literal && previousLit && previousLit < maxLit)) { good = false; break; }
+            previousLit = literal ? count : 0;
+            pos += (size_t)take;
+            done += count;
+        }
+        if (!good || (uint64_t)pos * 10 > (uint64_t)size * 9) continue;
+        PackedBlock b = { at, (uint32_t)pos, (uint32_t)size };
+        found.push_back(b);
+        at += (pos + 3) / 4 * 4 - 4;
+    }
+    return found;
+}
+
 std::vector<PackedBlock> findPrsBlocks(const uint8_t *data, size_t n, size_t minSize, size_t maxBlocks,
                                        Progress prog)
 {

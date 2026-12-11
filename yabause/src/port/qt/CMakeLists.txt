@@ -254,6 +254,7 @@ set( kronos_qt_MOC_HEADERS
     ui/UIOnseiWords.h
     ui/UIGameLibrary.h
 	TextTools.h
+	ui/GameFont.h
     ui/UIDebugVDP2.h
     ui/UIDebugVDP2Viewer.h
     ui/UIDisasm.h
@@ -277,6 +278,7 @@ set( kronos_qt_SOURCES
 	CommonDialogs.cpp
 	EditsPatcher.cpp
 	TextTools.cpp
+	ui/GameFont.cpp
 	PerQt.c
 	KeyboardQt.cpp
 	ui/UIYabause.cpp

@@ -53,6 +53,12 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QShortcut>
+#include <QMenu>
+#include <QFormLayout>
+#include <QDialogButtonBox>
+#include <QFile>
+#include "GameFont.h"
+#include "UIDebugTextEditor.h"
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QSplitter>
@@ -484,6 +490,8 @@ void GfxCanvas::setPicture(int w, int h, const std::vector<u32> &codes)
     mCodes.resize((size_t)w * h, 0);
     mUndo.clear(); mRedo.clear();
     mDrawing = false;
+    mMoving = false;
+    mSel = QRect();
     mLast = QPoint(-1, -1);
     rerender();
     setFixedSize(sizeHint());
@@ -493,6 +501,7 @@ void GfxCanvas::setPicture(int w, int h, const std::vector<u32> &codes)
 void GfxCanvas::clearPicture()
 {
     mW = mH = 0;
+    mSel = QRect();
     mCodes.clear();
     mImage = QImage();
     mUndo.clear(); mRedo.clear();
@@ -613,6 +622,74 @@ void GfxCanvas::flood(QPoint p, u32 c)
     }
 }
 
+void GfxCanvas::select(const QRect &r)
+{
+    mSel = r.intersected(QRect(0, 0, mW, mH));
+    update();
+}
+
+GfxCanvas::Clip GfxCanvas::copy() const
+{
+    Clip c;
+    const QRect a = area();
+    c.w = a.width();
+    c.h = a.height();
+    for (int y = a.top(); y <= a.bottom(); y++)
+        for (int x = a.left(); x <= a.right(); x++) c.codes.push_back(mCodes[(size_t)y * mW + x]);
+    return c;
+}
+
+void GfxCanvas::blit(const Clip &c, const QPoint &at)
+{
+    for (int y = 0; y < c.h; y++)
+        for (int x = 0; x < c.w; x++) {
+            const int px = at.x() + x, py = at.y() + y;
+            if (px >= 0 && py >= 0 && px < mW && py < mH) mCodes[(size_t)py * mW + px] = c.codes[(size_t)y * c.w + x];
+        }
+}
+
+// One undo step for a change made at once.
+void GfxCanvas::commit(const std::vector<u32> &before)
+{
+    if (before == mCodes) { update(); return; }
+    mUndo.push_back(before);
+    if (mUndo.size() > 200) mUndo.erase(mUndo.begin());
+    mRedo.clear();
+    rerender();
+    emit historyChanged();
+    emit edited();
+}
+
+void GfxCanvas::paste(const Clip &c, const QPoint &at)
+{
+    if (!hasPicture() || c.w <= 0 || c.h <= 0 || mDrawing) return;
+    const std::vector<u32> before = mCodes;
+    blit(c, at);
+    select(QRect(at, QSize(c.w, c.h)));
+    commit(before);
+}
+
+void GfxCanvas::erase()
+{
+    if (!hasPicture() || mSel.isEmpty() || mDrawing) return;
+    const std::vector<u32> before = mCodes;
+    rect(mSel.topLeft(), mSel.bottomRight(), mTransparent, true);
+    commit(before);
+}
+
+void GfxCanvas::mirror(bool horizontal)
+{
+    if (!hasPicture() || mDrawing) return;
+    const std::vector<u32> before = mCodes;
+    const QRect a = area();
+    const Clip c = copy();
+    for (int y = 0; y < c.h; y++)
+        for (int x = 0; x < c.w; x++)
+            mCodes[(size_t)(a.top() + y) * mW + a.left() + x] =
+                c.codes[(size_t)(horizontal ? y : c.h - 1 - y) * c.w + (horizontal ? c.w - 1 - x : x)];
+    commit(before);
+}
+
 void GfxCanvas::beginStroke()
 {
     mStrokeStart = mCodes;
@@ -655,6 +732,17 @@ void GfxCanvas::mousePressEvent(QMouseEvent *e)
 
     beginStroke();
     mAnchor = p;
+    if (mTool == Select) {
+        // inside the selection: move its dots, elsewhere: new selection
+        mMoving = !mSel.isEmpty() && mSel.contains(p);
+        if (mMoving) {
+            mSelAt = mSel.topLeft();
+            mMoved = copy();
+        } else {
+            select(QRect(p, p));
+        }
+        return;
+    }
     switch (mTool) {
     case Pencil:
     case Eraser:
@@ -688,6 +776,19 @@ void GfxCanvas::mouseMoveEvent(QMouseEvent *e)
     }
     if (!mDrawing) { update(); return; }
     switch (mTool) {
+    case Select:
+        if (mMoving) {
+            const QPoint to = mSelAt + (p - mAnchor);
+            mCodes = mStrokeStart;
+            rect(mSelAt, mSelAt + QPoint(mMoved.w - 1, mMoved.h - 1), mTransparent, true);
+            blit(mMoved, to);
+            mSel = QRect(to, QSize(mMoved.w, mMoved.h));
+            rerender();
+        } else {
+            select(QRect(QPoint(qMin(mAnchor.x(), p.x()), qMin(mAnchor.y(), p.y())),
+                         QPoint(qMax(mAnchor.x(), p.x()), qMax(mAnchor.y(), p.y()))));
+        }
+        break;
     case Pencil:
     case Eraser:
         line(mLast, p, mStrokeCode);
@@ -712,7 +813,13 @@ void GfxCanvas::mouseMoveEvent(QMouseEvent *e)
 
 void GfxCanvas::mouseReleaseEvent(QMouseEvent *e)
 {
-    if (mDrawing && e->button() == mStrokeButton) endStroke();
+    if (mDrawing && e->button() == mStrokeButton) {
+        endStroke();
+        if (mTool == Select) {
+            mMoving = false;
+            select(mSel);              // keep it inside the picture
+        }
+    }
 }
 
 void GfxCanvas::leaveEvent(QEvent *)
@@ -762,7 +869,15 @@ void GfxCanvas::paintEvent(QPaintEvent *ev)
         p.drawRect(QRect(mHighlight.x() * mZoom, mHighlight.y() * mZoom,
                          mHighlight.width() * mZoom, mHighlight.height() * mZoom));
     }
-    if (mHover.x() >= 0 && mHover.y() >= 0 && mHover.x() < mW && mHover.y() < mH) {
+    if (!mSel.isEmpty()) {
+        const QRect r(mSel.x() * mZoom, mSel.y() * mZoom, mSel.width() * mZoom - 1, mSel.height() * mZoom - 1);
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(Qt::white, 1));
+        p.drawRect(r);
+        p.setPen(QPen(Qt::black, 1, Qt::DashLine));
+        p.drawRect(r);
+    }
+    if (mTool != Select && mHover.x() >= 0 && mHover.y() >= 0 && mHover.x() < mW && mHover.y() < mH) {
         const int r0 = -(mBrush - 1) / 2;
         QPen pen(palette().color(QPalette::Highlight));
         pen.setWidth(1);
@@ -1135,6 +1250,8 @@ void UIDebugGfxEditor::buildUi()
     tb->addWidget(makeTool(tr_("Fill"), tr_("Flood fill of the touching dots of the same code (F)"), GfxCanvas::Fill));
     tb->addWidget(makeTool(tr_("Pick"), tr_("Color picker (I, or Alt+click with any tool)"), GfxCanvas::Picker));
     tb->addWidget(makeTool(tr_("Erase"), tr_("Paints the transparent code (E)"), GfxCanvas::Eraser));
+    tb->addWidget(makeTool(tr_("Select"), tr_("Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, "
+                                              "H and V mirror, Esc deselects."), GfxCanvas::Select));
     mTools->button(GfxCanvas::Pencil)->setChecked(true);
     tbText = new QToolButton(center);
     tbText->setText(tr_("Text..."));
@@ -1142,6 +1259,17 @@ void UIDebugGfxEditor::buildUi()
     tbText->setToolTip(tr_("Writes a text with a font of the computer, in the primary color (outline: secondary color), "
                            "with a live preview: for the texts drawn as graphics (title screens, PRESS START...)"));
     tb->addWidget(tbText);
+    tbFont = new QToolButton(center);
+    tbFont->setText(tr_("Font..."));
+    tbFont->setProperty("toolbtn", true);
+    tbFont->setPopupMode(QToolButton::InstantPopup);
+    tbFont->setToolTip(tr_("Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor"));
+    QMenu *fm = new QMenu(tbFont);
+    connect(fm->addAction(tr_("Open a font in the VDP2 VRAM...")), &QAction::triggered, this, &UIDebugGfxEditor::onFontOpen);
+    connect(fm->addAction(tr_("Add accented letters...")), &QAction::triggered, this, &UIDebugGfxEditor::onAccents);
+    connect(fm->addAction(tr_("Use as preview font of the text editor...")), &QAction::triggered, this, &UIDebugGfxEditor::onUseAsFont);
+    tbFont->setMenu(fm);
+    tb->addWidget(tbFont);
     tb->addSpacing(8);
     QLabel *lb = new QLabel(tr_("Size"), center);
     tb->addWidget(lb);
@@ -1155,7 +1283,7 @@ void UIDebugGfxEditor::buildUi()
     tbUndo->setProperty("toolbtn", true); tbRedo->setProperty("toolbtn", true);
     // tools keep their full width (no "Pe...il" when the window is narrow);
     // Undo / Redo live on the second row
-    for (int id = GfxCanvas::Pencil; id <= GfxCanvas::Eraser; id++)
+    for (int id = GfxCanvas::Pencil; id <= GfxCanvas::Select; id++)
         if (QAbstractButton *b = mTools->button(id)) b->setSizePolicy(QSizePolicy::Minimum, b->sizePolicy().verticalPolicy());
     vc->addLayout(tb);
 
@@ -1369,7 +1497,7 @@ void UIDebugGfxEditor::buildUi()
     connect(zin, &QToolButton::clicked, this, [this]() { onZoom(1); });
     connect(cbGrid, &QCheckBox::toggled, mCanvas, &GfxCanvas::setGrid);
     connect(cbCellGrid, &QCheckBox::toggled, this, [this](bool on) {
-        mCanvas->setCellGrid(on ? (mItem.kind == Item::Cells ? mItem.bg.csize : 8) : 0);
+        mCanvas->setCellGrid(on ? (mItem.font ? mItem.glyphW : mItem.kind == Item::Cells ? mItem.bg.csize : 8) : 0);
     });
     connect(mCanvas, SIGNAL(edited()), this, SLOT(onCanvasEdited()));
     connect(mCanvas, SIGNAL(hovered(int, int)), this, SLOT(onCanvasHover(int, int)));
@@ -1417,7 +1545,7 @@ void UIDebugGfxEditor::buildUi()
     struct { const char *key; int tool; } tk[] = {
         { "B", GfxCanvas::Pencil }, { "L", GfxCanvas::Line }, { "R", GfxCanvas::Rect },
         { "Shift+R", GfxCanvas::FillRect }, { "F", GfxCanvas::Fill }, { "I", GfxCanvas::Picker },
-        { "E", GfxCanvas::Eraser }
+        { "E", GfxCanvas::Eraser }, { "S", GfxCanvas::Select }
     };
     for (size_t i = 0; i < sizeof(tk) / sizeof(tk[0]); i++) {
         const int tool = tk[i].tool;
@@ -1427,6 +1555,12 @@ void UIDebugGfxEditor::buildUi()
             mCanvas->setTool((GfxCanvas::Tool)tool);
         });
     }
+    connect(new QShortcut(QKeySequence::Copy, this), &QShortcut::activated, this, [this]() { copySelection(false); });
+    connect(new QShortcut(QKeySequence::Cut, this), &QShortcut::activated, this, [this]() { copySelection(true); });
+    connect(new QShortcut(QKeySequence::Paste, this), &QShortcut::activated, this, &UIDebugGfxEditor::pasteClipboard);
+    connect(new QShortcut(QKeySequence(Qt::Key_Delete), this), &QShortcut::activated, mCanvas, &GfxCanvas::erase);
+    connect(new QShortcut(QKeySequence(QString::fromLatin1("H")), this), &QShortcut::activated, this, [this]() { mCanvas->mirror(true); });
+    connect(new QShortcut(QKeySequence(QString::fromLatin1("V")), this), &QShortcut::activated, this, [this]() { mCanvas->mirror(false); });
     connect(new QShortcut(QKeySequence::Undo, this), &QShortcut::activated, mCanvas, &GfxCanvas::undo);
     connect(new QShortcut(QKeySequence::Redo, this), &QShortcut::activated, mCanvas, &GfxCanvas::redo);
     connect(new QShortcut(QKeySequence(QString::fromLatin1("Ctrl+Y")), this), &QShortcut::activated, mCanvas, &GfxCanvas::redo);
@@ -1529,6 +1663,7 @@ void UIDebugGfxEditor::updateActionState()
     pbRevertAll->setEnabled(VdpEditCount(-1) > 0);
     tbUndo->setEnabled(mCanvas->canUndo());
     tbRedo->setEnabled(mCanvas->canRedo());
+    tbText->setEnabled(!mItem.font);
 }
 
 void UIDebugGfxEditor::onRunClicked()
@@ -1636,6 +1771,8 @@ void UIDebugGfxEditor::keyPressEvent(QKeyEvent *e)
 {
     // Enter must not close the dialog (default button behaviour).
     if (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter) { e->accept(); return; }
+    // Esc first removes the selection.
+    if (e->key() == Qt::Key_Escape && mCanvas->hasSelection()) { mCanvas->select(QRect()); e->accept(); return; }
     QDialog::keyPressEvent(e);
 }
 
@@ -1950,6 +2087,10 @@ void UIDebugGfxEditor::fitOverview()
 
 void UIDebugGfxEditor::updateOverviewSelection()
 {
+    if (mItem.font) {
+        if (mOverviewSel) mOverviewSel->setVisible(false);
+        return;
+    }
     if (!mOverviewSel) return;
     const int src = cbSource->currentIndex();
     if (src >= SrcNBG0 && (mItem.kind == Item::Cells || mItem.kind == Item::Bitmap) &&
@@ -1978,7 +2119,7 @@ void UIDebugGfxEditor::onRegionChanged(int idx)
 {
     if (cbRegion->count() > 0 && cbRegion->itemData(0).toInt() == 16) mRegionBitmap = idx;
     else if (cbRegion->count() > 1) mRegionCells = idx;
-    if ((mItem.kind == Item::Cells || mItem.kind == Item::Bitmap) && cbSource->currentIndex() >= SrcNBG0) {
+    if (!mItem.font && (mItem.kind == Item::Cells || mItem.kind == Item::Bitmap) && cbSource->currentIndex() >= SrcNBG0) {
         const int x = mItem.originX, y = mItem.originY;
         if (mItem.kind == Item::Cells) openCells(mItem.bg, x, y);
         else openBitmap(mItem.bg, x, y);
@@ -2346,6 +2487,12 @@ void UIDebugGfxEditor::encodeBlock(const Block &b, QByteArray &out) const
     case 1:
         VdpEditCharEncode(&mItem.bg, b.codes.data(), (u8 *)out.data());
         break;
+    case 3: {
+        const u32 n = charBytes();
+        for (u32 c = 0; (c + 1) * n <= (u32)out.size(); c++)
+            VdpEditCharEncode(&mItem.bg, b.codes.data() + c * 64, (u8 *)out.data() + c * n);
+        break;
+    }
     default:
         VdpEditBitmapEncode(&mItem.bg, b.codes.data(), b.w, (u8 *)out.data());
         break;
@@ -2448,6 +2595,8 @@ void UIDebugGfxEditor::reloadItemFromMemory()
             VdpEditSpriteDecode(mItem.mode, (const u8 *)full.constData(), b.w, b.h, b.codes.data());
         } else if (b.kind == 1) {
             VdpEditCharDecode(&mItem.bg, (const u8 *)now.constData(), b.codes.data());
+        } else if (b.kind == 3) {
+            decodeRun(b, (const u8 *)now.constData(), b.codes);
         } else {
             VdpEditBitmapDecode(&mItem.bg, (const u8 *)now.constData(), b.w, b.codes.data());
         }
@@ -2881,14 +3030,17 @@ void UIDebugGfxEditor::refreshItemInfo()
     } else {
         static const char *names[VDPEDIT_LAYERS] = { "NBG0", "NBG1", "NBG2", "NBG3", "RBG0", "RBG0 (B)", "RBG1" };
         makeRow(g, tr_("Layer"), QString::fromLatin1(names[mItem.bg.layer]));
-        makeRow(g, tr_("Area"), QString("(%1, %2) %3 x %4").arg(mItem.originX).arg(mItem.originY).arg(mItem.w).arg(mItem.h));
+        if (mItem.font && !mItem.blocks.empty())
+            makeRow(g, tr_("Font"), tr_("%1 bytes at %2").arg(mItem.blocks[0].applied.size()).arg(hex(mItem.blocks[0].addr, 5)));
+        else
+            makeRow(g, tr_("Area"), QString("(%1, %2) %3 x %4").arg(mItem.originX).arg(mItem.originY).arg(mItem.w).arg(mItem.h));
         makeRow(g, tr_("Color format"), QString::fromLatin1(bgFormatName(mItem.bg.cn)));
         makeRow(g, tr_("Transparent code"), mItem.bg.tpon ? tr_("off (TPON)") : tr_("0"));
-        if (mItem.kind == Item::Cells) {
+        if (mItem.kind == Item::Cells && !mItem.font) {
             makeRow(g, tr_("Character size"), QString("%1 x %1").arg(mItem.bg.csize));
             makeRow(g, tr_("Characters"), QString::number(mItem.blocks.size()));
             makeRow(g, tr_("Pattern name"), tr_("%1 word(s)").arg(mItem.bg.pdsize));
-        } else {
+        } else if (mItem.kind == Item::Bitmap) {
             makeRow(g, tr_("Bitmap"), QString("%1 x %2 at %3").arg(mItem.bg.bmW).arg(mItem.bg.bmH).arg(hex(mItem.bg.bmBase, 5)));
         }
         makeRow(g, tr_("Color RAM offset"), hex(mItem.bg.coff, 3));
@@ -3264,7 +3416,8 @@ QByteArray UIDebugGfxEditor::blockMeta(const Block &b) const
     meta[0] = 0;
     switch (b.kind) {
     case 0: VdpEditSpriteMeta(&mItem.spr, meta); break;
-    case 1: VdpEditCharMeta(&mItem.bg, b.palBase, meta); break;
+    case 1:
+    case 3: VdpEditCharMeta(&mItem.bg, b.palBase, meta); break;
     default: VdpEditBitmapMeta(&mItem.bg, b.w, meta); break;
     }
     return QByteArray(meta);
@@ -3317,13 +3470,19 @@ QImage UIDebugGfxEditor::editPreview(int space, const char *meta, u32 addr, cons
     const int kind = VdpEditBgFromMeta(meta, &b, &pal, &w);
     if (kind == 1) {
         const int cs = b.csize;
-        if (len < (u32)(b.pw * b.pw) * ((b.cn == 0) ? 0x20u : (b.cn == 1) ? 0x40u : (b.cn == 4) ? 0x100u : 0x80u)) return QImage();
-        u32 codes[256];
-        VdpEditCharDecode(&b, bytes, codes);
-        QImage img(cs, cs, QImage::Format_ARGB32);
-        for (int y = 0; y < cs; y++)
-            for (int x = 0; x < cs; x++)
-                img.setPixel(x, y, VdpEditBgCodeArgb(&b, pal, codes[y * cs + x]));
+        const u32 one = (u32)(b.pw * b.pw) * ((b.cn == 0) ? 0x20u : (b.cn == 1) ? 0x40u : (b.cn == 4) ? 0x100u : 0x80u);
+        if (len < one) return QImage();
+        // a run of characters (font): 16 per row
+        const int count = (int)qMin(len / one, 1024u), cols = qMin(count, 16);
+        QImage img(cols * cs, (count + cols - 1) / cols * cs, QImage::Format_ARGB32);
+        img.fill(0);
+        for (int c = 0; c < count; c++) {
+            u32 codes[256];
+            VdpEditCharDecode(&b, bytes + (u32)c * one, codes);
+            for (int y = 0; y < cs; y++)
+                for (int x = 0; x < cs; x++)
+                    img.setPixel((c % cols) * cs + x, (c / cols) * cs + y, VdpEditBgCodeArgb(&b, pal, codes[y * cs + x]));
+        }
         return img;
     }
     if (kind == 2 && w > 0) {
@@ -3937,6 +4096,359 @@ void UIDebugGfxEditor::onTextTool()
 // ===========================================================================
 // Selection in the game screen
 // ===========================================================================
+
+// ===========================================================================
+// Selection and clipboard
+// ===========================================================================
+
+void UIDebugGfxEditor::copySelection(bool cut)
+{
+    if (mItem.kind == Item::None || (cut && !mCanvas->hasSelection())) return;
+    mClip = mCanvas->copy();
+    mClip.rgb = itemIsRgb();
+    if (cut) mCanvas->erase();
+    lApplyStatus->setText(tr_("%1 x %2 dots copied.").arg(mClip.w).arg(mClip.h));
+}
+
+void UIDebugGfxEditor::pasteClipboard()
+{
+    if (mItem.kind == Item::None || mClip.w <= 0) return;
+    bool fits = mClip.rgb == itemIsRgb();
+    for (size_t i = 0; i < mClip.codes.size() && fits && !itemIsRgb(); i++) fits = mClip.codes[i] < (u32)paletteSize();
+    if (!fits) {
+        lApplyStatus->setText(tr_("The copied dots use codes this picture cannot hold (other color format)."));
+        return;
+    }
+    if (mTools->button(GfxCanvas::Select)) mTools->button(GfxCanvas::Select)->setChecked(true);
+    mCanvas->setTool(GfxCanvas::Select);
+    mCanvas->paste(mClip, mCanvas->hasSelection() ? mCanvas->selection().topLeft() : QPoint(0, 0));
+}
+
+// ===========================================================================
+// Font of the game
+// ===========================================================================
+
+u32 UIDebugGfxEditor::charBytes() const
+{
+    // one 8x8 character: 16 colors 32 bytes, 256: 64, 2048 and RGB555: 128, RGB888: 256
+    return mItem.bg.cn == 0 ? 0x20u : mItem.bg.cn == 1 ? 0x40u : mItem.bg.cn == 4 ? 0x100u : 0x80u;
+}
+
+void UIDebugGfxEditor::decodeRun(const Block &b, const u8 *bytes, std::vector<u32> &codes) const
+{
+    const u32 n = charBytes();
+    const u32 chars = (u32)b.applied.size() / n;
+    codes.assign((size_t)chars * 64 + 1, 0);    // + 1: dots after the last glyph
+    for (u32 c = 0; c < chars; c++) VdpEditCharDecode(&mItem.bg, bytes + c * n, codes.data() + c * 64);
+}
+
+bool UIDebugGfxEditor::openVramFont(int layer, u32 addr, int glyphs, int gw, int gh, int perRow, u32 palBase)
+{
+    VdpEditBg bg;
+    const int rc = VdpEditBgGet(layer, &bg);
+    if ((rc != 0 && rc != -3) || glyphs < 1 || glyphs > 1024 || (gw != 8 && gw != 16) || (gh != 8 && gh != 16)) return false;
+    if (!confirmDiscard(this, mDirty, cbAutoApply->isChecked())) return false;
+    bg.bitmap = 0;
+    bg.pw = 1;
+    bg.csize = 8;
+    perRow = qBound(1, perRow, glyphs);
+    const int cw = gw / 8, ch = gh / 8, per = cw * ch;
+
+    Item it;
+    it.kind = Item::Cells;
+    it.font = true;
+    it.glyphW = gw;
+    it.glyphH = gh;
+    it.bg = bg;
+    memset(&it.spr, 0, sizeof(it.spr));
+    it.w = perRow * gw;
+    it.h = (glyphs + perRow - 1) / perRow * gh;
+    it.cellsX = it.w / 8;
+    it.cellPal.assign((size_t)(it.w / 8) * (it.h / 8), palBase);
+    mItem = it;                                  // charBytes() reads the format
+
+    const u32 bytes = (u32)glyphs * per * charBytes();
+    const u32 vram = (Vdp2Regs && (Vdp2Regs->VRSIZE & 0x8000)) ? 0x100000 : 0x80000;
+    if (addr >= vram || bytes > vram - addr) { closeItem(); return false; }
+    Block b;
+    b.space = VDPEDIT_VDP2;
+    b.addr = addr;
+    b.kind = 3;
+    b.w = b.h = 8;
+    b.palBase = palBase;
+    b.applied = QByteArray((int)bytes, 0);
+    VdpEditReadVdp2(addr, (u8 *)b.applied.data(), bytes);
+    b.orig = b.applied;
+    decodeRun(b, (const u8 *)b.applied.constData(), b.codes);
+    const int spare = (int)b.codes.size() - 1;
+    mItem.blocks.push_back(b);
+    mItem.pixBlock.assign((size_t)mItem.w * mItem.h, 0);
+    mItem.pixOff.assign((size_t)mItem.w * mItem.h, spare);
+    for (int g = 0; g < glyphs; g++)
+        for (int y = 0; y < gh; y++)
+            for (int x = 0; x < gw; x++) {
+                const int c = g * per + (y / 8) * cw + x / 8;
+                mItem.pixOff[(size_t)((g / perRow) * gh + y) * mItem.w + (g % perRow) * gw + x] = c * 64 + (y & 7) * 8 + (x & 7);
+            }
+    mItem.title = tr_("Font at VRAM %1 - %2 glyph(s) of %3 x %4").arg(hex(addr, 5)).arg(glyphs).arg(gw).arg(gh);
+    finishOpen();
+    mCanvas->setCellGrid(cbCellGrid->isChecked() ? gw : 0);
+    return true;
+}
+
+void UIDebugGfxEditor::onFontOpen()
+{
+    if (!emuReady()) { lApplyStatus->setText(tr_("Start a game first.")); return; }
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr_("Open a font in the VDP2 VRAM"));
+    QFormLayout *f = new QFormLayout(&dlg);
+    QComboBox *layer = new QComboBox(&dlg);
+    static const char *names[4] = { "NBG0", "NBG1", "NBG2", "NBG3" };
+    for (int i = 0; i < 4; i++) layer->addItem(names[i], i);
+    const bool cells = mItem.kind == Item::Cells && !mItem.blocks.empty();
+    if (cells && mItem.bg.layer >= 0 && mItem.bg.layer < 4) layer->setCurrentIndex(mItem.bg.layer);
+    QLineEdit *addr = new QLineEdit(cells ? QString::number(mItem.blocks[0].addr, 16).toUpper() : QString("0"), &dlg);
+    addr->setToolTip(tr_("VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in."));
+    QSpinBox *count = new QSpinBox(&dlg);
+    count->setRange(1, 1024);
+    count->setValue(128);
+    QComboBox *size = new QComboBox(&dlg);
+    size->addItem("8 x 8", QSize(8, 8));
+    size->addItem("8 x 16", QSize(8, 16));
+    size->addItem("16 x 16", QSize(16, 16));
+    QSpinBox *perRow = new QSpinBox(&dlg);
+    perRow->setRange(1, 64);
+    perRow->setValue(16);
+    QSpinBox *pal = new QSpinBox(&dlg);
+    pal->setRange(0, 127);
+    pal->setValue(cells && !mItem.cellPal.empty() ? (int)(mItem.cellPal[0] / 16) : 0);
+    f->addRow(tr_("Colors of the layer"), layer);
+    f->addRow(tr_("Address (hex)"), addr);
+    f->addRow(tr_("Glyphs"), count);
+    f->addRow(tr_("Glyph size"), size);
+    f->addRow(tr_("Glyphs per row"), perRow);
+    f->addRow(tr_("Palette (x 16 colors)"), pal);
+    QDialogButtonBox *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    connect(bb, SIGNAL(accepted()), &dlg, SLOT(accept()));
+    connect(bb, SIGNAL(rejected()), &dlg, SLOT(reject()));
+    f->addRow(bb);
+    if (dlg.exec() != QDialog::Accepted) return;
+    bool ok = false;
+    const u32 a = addr->text().trimmed().remove("0x", Qt::CaseInsensitive).toUInt(&ok, 16);
+    const QSize s = size->currentData().toSize();
+    if (!ok || !openVramFont(layer->currentData().toInt(), a, count->value(), s.width(), s.height(), perRow->value(), (u32)pal->value() * 16))
+        lApplyStatus->setText(tr_("This font does not fit in the VRAM, or the address is not hex."));
+}
+
+// Most frequent code of the picture: the background of a font sheet.
+u32 UIDebugGfxEditor::emptyCode(const std::vector<u32> &codes) const
+{
+    std::map<u32, int> use;
+    for (size_t i = 0; i < codes.size(); i++) use[codes[i]]++;
+    u32 best = 0;
+    int n = 0;
+    for (std::map<u32, int>::const_iterator it = use.begin(); it != use.end(); ++it)
+        if (it->second > n) { n = it->second; best = it->first; }
+    return best;
+}
+
+int UIDebugGfxEditor::addAccents(const TextTools::CharTable &table, int gw, int gh, int firstCode,
+                                 const QList<QPair<QString, int> > &chars, QStringList *problems)
+{
+    if (mItem.kind == Item::None || gw <= 0 || gh <= 0 || mItem.w < gw || mItem.h < gh) return 0;
+    const int perRow = mItem.w / gw, total = perRow * (mItem.h / gh);
+    std::vector<u32> codes = mCanvas->codes();
+    const u32 bg = emptyCode(codes);
+    int made = 0;
+    for (int i = 0; i < chars.size(); i++) {
+        const QByteArray want = chars[i].first.toUtf8();
+        const AccentedChar *ac = 0;
+        for (size_t k = 0; k < accentedChars().size() && !ac; k++)
+            if (want == accentedChars()[k].text) ac = &accentedChars()[k];
+        QString why;
+        std::vector<uint8_t> enc;
+        std::string err;
+        int base = -1;
+        if (ac && table.encode(ac->base, enc, err) && !enc.empty()) {
+            int code = 0;
+            for (size_t k = 0; k < enc.size(); k++) code = code << 8 | enc[k];
+            base = code - firstCode;
+        }
+        const int target = chars[i].second - firstCode;
+        if (!ac) why = tr_("unknown letter");
+        else if (base < 0 || base >= total) why = tr_("its base letter is not in this picture");
+        else if (target < 0 || target >= total) why = tr_("its glyph is outside this picture");
+        std::vector<uint32_t> glyph((size_t)gw * gh), out;
+        if (why.isEmpty()) {
+            for (int y = 0; y < gh; y++)
+                for (int x = 0; x < gw; x++)
+                    glyph[(size_t)y * gw + x] = codes[(size_t)((base / perRow) * gh + y) * mItem.w + (base % perRow) * gw + x];
+            makeAccentedGlyph(glyph, gw, gh, bg, ac->accent, out, &why);
+        }
+        if (!why.isEmpty()) {
+            if (problems) *problems << chars[i].first + ": " + why;
+            continue;
+        }
+        for (int y = 0; y < gh; y++)
+            for (int x = 0; x < gw; x++)
+                codes[(size_t)((target / perRow) * gh + y) * mItem.w + (target % perRow) * gw + x] = out[(size_t)y * gw + x];
+        made++;
+    }
+    if (made && codes != mCanvas->codes()) {
+        mCanvas->replaceCodes(codes, true);
+        onCanvasEdited();
+    }
+    return made;
+}
+
+static UIDebugTextEditor *textEditorOf(QWidget *from, bool open)
+{
+    QWidget *main = from->parentWidget();
+    while (main && main->parentWidget()) main = main->parentWidget();
+    if (!main) return 0;
+    if (open) {
+        if (QAction *a = main->findChild<QAction *>(QStringLiteral("aViewDebugTextEditor"))) a->trigger();
+    }
+    return main->findChild<UIDebugTextEditor *>();
+}
+
+void UIDebugGfxEditor::onAccents()
+{
+    if (mItem.kind == Item::None) { lApplyStatus->setText(tr_("Open the font first.")); return; }
+    UIDebugTextEditor *te = textEditorOf(this, false);
+    const TextTools::CharTable table = te ? te->table() : TextTools::asciiTable();
+
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr_("Add accented letters"));
+    dlg.resize(420, 560);
+    QVBoxLayout *v = new QVBoxLayout(&dlg);
+    QLabel *info = new QLabel(te ? tr_("The letters are found with the character table of the text editor, which gets the new codes.")
+                                 : tr_("The text editor is not open: ASCII table; the new codes can be saved as a .tbl file."), &dlg);
+    info->setWordWrap(true);
+    v->addWidget(info);
+    QFormLayout *f = new QFormLayout();
+    QSpinBox *gw = new QSpinBox(&dlg), *gh = new QSpinBox(&dlg);
+    gw->setRange(4, 64);
+    gh->setRange(5, 64);
+    gw->setValue(mItem.font ? mItem.glyphW : 8);
+    gh->setValue(mItem.font ? mItem.glyphH : 8);
+    QLineEdit *first = new QLineEdit("20", &dlg);
+    first->setToolTip(tr_("Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space"));
+    f->addRow(tr_("Glyph width"), gw);
+    f->addRow(tr_("Glyph height"), gh);
+    f->addRow(tr_("Code of the first glyph (hex)"), first);
+    v->addLayout(f);
+    QTreeWidget *list = new QTreeWidget(&dlg);
+    list->setHeaderLabels(QStringList() << tr_("Letter") << tr_("Code (hex)"));
+    list->setRootIsDecorated(false);
+    v->addWidget(list, 1);
+
+    // free glyphs: empty in the picture and without a code in the table
+    auto propose = [&]() {
+        list->clear();
+        bool ok = false;
+        const int start = first->text().toInt(&ok, 16);
+        const std::vector<u32> &codes = mCanvas->codes();
+        const u32 bg = emptyCode(codes);
+        const int w = gw->value(), h = gh->value();
+        const int perRow = mItem.w / w, total = perRow * (mItem.h / h);
+        std::vector<int> free, used;      // codes without a letter first
+        for (int g = 0; ok && g < total; g++) {
+            const int code = start + g;
+            std::vector<uint8_t> b;
+            if (table.codeWidth() == 2 || code > 0xFF) b.push_back((uint8_t)(code >> 8));
+            b.push_back((uint8_t)code);
+            const TextTools::TblEntry *e = table.match(b.data(), b.size());
+            if (code == 0x20 || (e && e->bytes == b && (e->kind != TextTools::Normal || e->text.size() > 1))) continue;
+            bool empty = true;
+            for (int y = 0; y < h && empty; y++)
+                for (int x = 0; x < w && empty; x++)
+                    empty = codes[(size_t)((g / perRow) * h + y) * mItem.w + (g % perRow) * w + x] == bg;
+            if (empty) (e && e->bytes == b ? used : free).push_back(code);
+        }
+        free.insert(free.end(), used.begin(), used.end());
+        size_t next = 0;
+        for (size_t k = 0; k < accentedChars().size(); k++) {
+            QTreeWidgetItem *it = new QTreeWidgetItem(list);
+            const QString ch = QString::fromUtf8(accentedChars()[k].text);
+            it->setText(0, ch);
+            it->setFlags(it->flags() | Qt::ItemIsEditable | Qt::ItemIsUserCheckable);
+            std::vector<uint8_t> have;
+            std::string err;
+            const bool there = table.encode(accentedChars()[k].text, have, err);
+            if (!there && next < free.size()) {
+                it->setText(1, QString::number(free[next++], 16).toUpper());
+                it->setCheckState(0, Qt::Checked);
+            } else {
+                it->setCheckState(0, Qt::Unchecked);
+                if (there) it->setToolTip(0, tr_("Already in the table"));
+            }
+        }
+    };
+    connect(gw, static_cast<void (QSpinBox::*)(int)>(&QSpinBox::valueChanged), &dlg, [&](int) { propose(); });
+    connect(gh, static_cast<void (QSpinBox::*)(int)>(&QSpinBox::valueChanged), &dlg, [&](int) { propose(); });
+    connect(first, &QLineEdit::textChanged, &dlg, [&](const QString &) { propose(); });
+    propose();
+    QDialogButtonBox *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    connect(bb, SIGNAL(accepted()), &dlg, SLOT(accept()));
+    connect(bb, SIGNAL(rejected()), &dlg, SLOT(reject()));
+    v->addWidget(bb);
+    if (dlg.exec() != QDialog::Accepted) return;
+
+    QList<QPair<QString, int> > chars;
+    for (int i = 0; i < list->topLevelItemCount(); i++) {
+        QTreeWidgetItem *it = list->topLevelItem(i);
+        bool ok = false;
+        const int code = it->text(1).toInt(&ok, 16);
+        if (it->checkState(0) == Qt::Checked && ok) chars << qMakePair(it->text(0), code);
+    }
+    QStringList problems;
+    const int start = first->text().toInt(0, 16);
+    const int made = addAccents(table, gw->value(), gh->value(), start, chars, &problems);
+    QList<QPair<QString, int> > done;
+    for (int i = 0; i < chars.size(); i++) {
+        bool failed = false;
+        for (int k = 0; k < problems.size(); k++) failed |= problems[k].startsWith(chars[i].first + ":");
+        if (!failed) done << chars[i];
+    }
+    QString msg = tr_("%1 letter(s) drawn. Check them: Ctrl+Z removes them.").arg(made);
+    if (!problems.isEmpty()) msg += "\n" + problems.join("\n");
+    if (made && te) {
+        te->addTableCodes(done);
+        msg += "\n" + tr_("Their codes were added to the table of the text editor.");
+        QMessageBox::information(this, windowTitle(), msg);
+    } else if (made) {
+        const QString file = CommonDialogs::getSaveFileName(QString("accents.tbl"), tr_("Save the new codes"), "Table (*.tbl)");
+        QFile out(file);
+        if (!file.isEmpty() && out.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            for (int i = 0; i < done.size(); i++)
+                out.write(QString("%1=%2\n").arg(done[i].second, done[i].second > 0xFF ? 4 : 2, 16, QChar('0')).toUpper().arg(done[i].first).toUtf8());
+        QMessageBox::information(this, windowTitle(), msg);
+    } else {
+        QMessageBox::warning(this, windowTitle(), msg);
+    }
+}
+
+void UIDebugGfxEditor::onUseAsFont()
+{
+    if (mItem.kind == Item::None) { lApplyStatus->setText(tr_("Open the font first.")); return; }
+    GameFont font;
+    // background of the sheet made transparent
+    const std::vector<u32> &codes = mCanvas->codes();
+    const u32 bg = emptyCode(codes);
+    font.sheet = mCanvas->image().convertToFormat(QImage::Format_ARGB32);
+    for (int y = 0; y < mItem.h && y < font.sheet.height(); y++)
+        for (int x = 0; x < mItem.w && x < font.sheet.width(); x++)
+            if (codes[(size_t)y * mItem.w + x] == bg) font.sheet.setPixel(x, y, 0);
+    font.cellW = mItem.font ? mItem.glyphW : 8;
+    font.cellH = mItem.font ? mItem.glyphH : 8;
+    UIDebugTextEditor *te = textEditorOf(this, true);
+    if (!te) {
+        lApplyStatus->setText(tr_("Open the graphics editor from the main window to send the font to the text editor."));
+        return;
+    }
+    te->editGameFont(font);
+}
 
 void UIDebugGfxEditor::onPickToggled(bool on)
 {

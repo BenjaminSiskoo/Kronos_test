@@ -477,7 +477,7 @@ UIEditsExport::UIEditsExport(QWidget *parent)
     browse->setProperty("flat2", true);
     imgRow->addWidget(browse);
     vd->addLayout(imgRow);
-    cbPacked = new QCheckBox(tr_("Also look inside compressed data (PRS blocks of the files)"), tDisc);
+    cbPacked = new QCheckBox(tr_("Also look inside compressed data (PRS and CMP blocks of the files)"), tDisc);
     cbPacked->setChecked(true);
     cbPacked->setToolTip(tr_("The edits not found as such are looked for in the PRS blocks (Sega's compression) of every file "
                              "up to 16 MB. A block that holds some is packed again; it must fit in its old room "
@@ -1023,16 +1023,29 @@ int UIEditsExport::findInPacked(const EditsPatcher::Image &img, const std::vecto
         if (file.size == 0 || file.size > maxFile) continue;
         std::vector<uint8_t> data;
         if (!EditsPatcher::readUserData(img, 0, (uint64_t)file.lba * 2048, file.size, data, err)) continue;
-        const std::string what = "PRS blocks of " + file.path;
+        const std::string what = "compressed blocks of " + file.path;
         const uint64_t base = done;
-        const std::vector<TextTools::PackedBlock> blocks = TextTools::findPrsBlocks(data.data(), data.size(), 64, 4000,
-            [&](double fr) { return !prog || prog(what.c_str(), total ? (double)(base + (uint64_t)(fr * file.size)) / (double)total : 0.0); });
+        const TextTools::Progress inFile =
+            [&](double fr) { return !prog || prog(what.c_str(), total ? (double)(base + (uint64_t)(fr * file.size)) / (double)total : 0.0); };
+        std::vector<TextTools::PackedBlock> blocks = TextTools::findPrsBlocks(data.data(), data.size(), 64, 4000, inFile);
+        const size_t prsCount = blocks.size();
+        const std::vector<TextTools::PackedBlock> cmp = TextTools::findCmpBlocks(data.data(), data.size(), 64, 4000, inFile);
+        blocks.insert(blocks.end(), cmp.begin(), cmp.end());
+        std::vector<std::pair<uint64_t, uint64_t> > taken;    // blocks already rewritten
         done += file.size;
         if (prog && !prog(what.c_str(), total ? (double)done / (double)total : 1.0)) return -1;
         for (size_t b = 0; b < blocks.size(); b++) {
             std::vector<uint8_t> plain, mod;
             size_t used = 0;
-            if (!TextTools::decompress(TextTools::CodecPrs, data.data() + blocks[b].offset, data.size() - blocks[b].offset,
+            bool wide = false;
+            const int codec = b < prsCount ? (int)TextTools::CodecPrs
+                            : TextTools::cmpHeader(data.data() + blocks[b].offset, data.size() - blocks[b].offset, &wide);
+            const QString kind = codec == TextTools::CodecPrs ? QString("PRS") : QString("CMP");
+            bool overlap = false;
+            for (size_t t = 0; t < taken.size() && !overlap; t++)
+                overlap = blocks[b].offset < taken[t].second && blocks[b].offset + blocks[b].packedSize > taken[t].first;
+            if (overlap ||
+                !TextTools::decompress(codec, data.data() + blocks[b].offset, data.size() - blocks[b].offset,
                                        plain, &used, 16u << 20, err))
                 continue;
             mod = plain;
@@ -1060,9 +1073,9 @@ int UIEditsExport::findInPacked(const EditsPatcher::Image &img, const std::vecto
             const uint64_t at = blocks[b].offset;
             uint64_t room = blocks[b].packedSize;
             while (at + room < data.size() && data[at + room] == 0 && room < blocks[b].packedSize + 65536u) room++;
-            std::vector<uint8_t> packed = TextTools::compress(TextTools::CodecPrs, mod), back;
-            const QString where = tr_("PRS block at %1 of %2").arg(QString::number(at, 16).toUpper()).arg(QString::fromStdString(file.path));
-            TextTools::decompress(TextTools::CodecPrs, packed.data(), packed.size(), back, 0, mod.size() + 16, err);
+            std::vector<uint8_t> packed = TextTools::compress(codec, mod, wide), back;
+            const QString where = tr_("%1 block at %2 of %3").arg(kind).arg(QString::number(at, 16).toUpper()).arg(QString::fromStdString(file.path));
+            TextTools::decompress(codec, packed.data(), packed.size(), back, 0, mod.size() + 16, err);
             if (packed.size() > room || back != mod) {
                 for (size_t h = 0; h < hitsHere.size(); h++)
                     if (notes[hitsHere[h].first].isEmpty())
@@ -1080,6 +1093,7 @@ int UIEditsExport::findInPacked(const EditsPatcher::Image &img, const std::vecto
             e.repl.resize(len, 0);
             e.label = where.toStdString();
             extra.push_back(e);
+            taken.push_back(std::make_pair(at, at + len));
             for (size_t h = 0; h < hitsHere.size(); h++) {
                 foundIn[hitsHere[h].first] += hitsHere[h].second;
                 notes[hitsHere[h].first] = tr_("patched %1 occurrence(s) inside the %2 (packed again: %3 bytes, room %4)")
