@@ -191,7 +191,8 @@ add_definitions(-DIMPROVED_SAVESTATES)
 # add_definitions(-DBUP_DEBUG)
 
 add_subdirectory(tools/libchdr)
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/tools/libchdr/src)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/tools/libchdr/include
+                    ${CMAKE_CURRENT_SOURCE_DIR}/tools/libchdr/include/libchdr)
 set(KRONOS_LIBRARIES ${KRONOS_LIBRARIES} chdr-static)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/tools/libchdr/deps/zlib-1.2.11)
