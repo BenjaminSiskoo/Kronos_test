@@ -1119,20 +1119,11 @@ void Vdp2VBlankIN(void) {
 
 
 void Vdp2HBlankIN_It(void) {
-  if (yabsys.LineCount < yabsys.VBlankLineCount) {
-    Vdp2Regs->TVSTAT |= 0x0004;
-    ScuSendHBlankIN();
-  }
-  else {
-    /* The SCU keeps receiving H-Blank IN in the V-Blank (interrupt, DMA,
-       timers, see ScuHBlankInVBlank() in scu.c). Timer 0 is only counted up
-       to the V-Blank OUT line (MaxLineCount - 2, see YabauseEmulate()): the
-       lines after it would advance the counter before line 0 and shift the
-       Timer 0 of every game by one line compared with Kronos so far (ST-210
-       and Mednafen put T0C = 1 on the H-Blank IN before the first displayed
-       line: to be checked separately). */
-    ScuHBlankInVBlank();
-  }
+  /* The H-Blank exists on every line, V-Blank included: TVSTAT.HBLANK and the
+     SCU H-Blank IN (interrupt, DMA, timers) do not stop there (as in Mednafen,
+     ss/vdp2.c, and ST-210 n. 30 for the SCU side). */
+  Vdp2Regs->TVSTAT |= 0x0004;
+  ScuSendHBlankIN();
   SH2UpdateABusAccess(MSH2, 0);
   SH2UpdateABusAccess(SSH2, 0);
   SH2ClearCPUConcurrency(MSH2, VDP2_RAM_LOCK);
@@ -1383,10 +1374,7 @@ void Vdp2StartVisibleLine(void) {
   }
   #endif
 
-  if (yabsys.LineCount < yabsys.VBlankLineCount)
-  {
-    Vdp2Regs->TVSTAT &= ~0x0004;
-  }
+  Vdp2Regs->TVSTAT &= ~0x0004; /* end of H-Blank, on every line */
   if (yabsys.LineCount == 1) {
     updateCyclePattern();
   }
