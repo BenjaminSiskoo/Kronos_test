@@ -1123,14 +1123,14 @@ void Vdp2HBlankIN_It(void) {
     Vdp2Regs->TVSTAT |= 0x0004;
     ScuSendHBlankIN();
   }
-  else if (yabsys.LineCount < yabsys.MaxLineCount - 2) {
-    /* Le Timer 0 du SCU compte aussi les H-Blank IN du V-Blank (ST-210 n. 30,
-       voir ScuHBlankInVBlank() dans scu.c). Seulement jusqu'a la ligne du
-       V-Blank OUT (MaxLineCount - 2, voir YabauseEmulate()) : les lignes qui
-       le suivent feraient avancer le compteur avant la ligne 0 et decaleraient
-       d'une ligne le Timer 0 de tous les jeux par rapport a Kronos jusqu'ici
-       (ST-210 et Mednafen placent pourtant T0C = 1 sur le H-Blank IN qui
-       precede la premiere ligne affichee : a verifier separement). */
+  else {
+    /* The SCU keeps receiving H-Blank IN in the V-Blank (interrupt, DMA,
+       timers, see ScuHBlankInVBlank() in scu.c). Timer 0 is only counted up
+       to the V-Blank OUT line (MaxLineCount - 2, see YabauseEmulate()): the
+       lines after it would advance the counter before line 0 and shift the
+       Timer 0 of every game by one line compared with Kronos so far (ST-210
+       and Mednafen put T0C = 1 on the H-Blank IN before the first displayed
+       line: to be checked separately). */
     ScuHBlankInVBlank();
   }
   SH2UpdateABusAccess(MSH2, 0);
