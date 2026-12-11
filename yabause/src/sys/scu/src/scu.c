@@ -3907,14 +3907,26 @@ static void ScuTimer0Count(void) {
 
 
 
-/* Debut de H-Blank IN pendant le V-Blank : seul le Timer 0 avance (pas
-
-   d'interruption H-Blank IN ici, comme avant). */
-
+/* H-Blank IN during the V-Blank. The H-Blank does not stop in the V-Blank:
+   ST-210 (SCU Final Specs: Precautions) n. 30 has Timer 0 interrupts "at the
+   start of H-Blank-IN" on lines 225 to 263, and n. 31 reloads Timer 1 at each
+   H-Blank-IN. So the H-Blank IN interrupt, the DMA with start factor 2 and
+   Timer 1 work on these lines too, as in Mednafen (ss/scu.inc, SCU_SetHBVB).
+   Before, only Timer 0 advanced here: a H-Blank IN DMA ran 225 times a field
+   instead of 263.
+   Timer 0 is still not counted on the last two lines, which follow the
+   V-Blank OUT of YabauseEmulate() (see Vdp2HBlankIN_It()). The Timer 1 mode
+   tied to Timer 0 (T1MD bit 8) is not restarted there either, since
+   timer0_set then still describes an earlier line. */
 void ScuHBlankInVBlank(void) {
+   const int count_timer0 = (yabsys.LineCount < yabsys.MaxLineCount - 2);
 
-   ScuTimer0Count();
-
+   SetInterrupt(HBLANK_IN);
+   if (count_timer0)
+      ScuTimer0Count();
+   if ((ScuRegs->T1MD & 0x1) && (count_timer0 || !(ScuRegs->T1MD & 0x100)))
+      ScuRegs->timer1_counter = ScuRegs->timer1_preset<<2;
+   ScuChekIntrruptDMA(2);
 }
 
 
