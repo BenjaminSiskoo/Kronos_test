@@ -1200,21 +1200,31 @@ bool UICheatSearch::watchWrites(u32 addr, QString *why)
         return fail(tr_("Start a game first."));
     if (SH2Core->id != SH2CORE_KRONOS_DEBUG_INTERPRETER)
         return fail(tr_("Memory breakpoints only work with the SH-2 core \"%1\". Choose it in the settings, "
-                        "restart the game and try again.").arg(QString::fromLatin1(SH2KronosDebugInterpreter.Name)));
+                        "restart the game and try again.").arg(QtYabause::translate(SH2KronosDebugInterpreter.Name)));
 
     const u32 a = addr & 0x0FFFFFFF;
     SH2_struct *cpus[2] = { MSH2, SSH2 };
-    // two breakpoints of different kinds in the same 64 KB would break the core
+    const int bytes = 1 << dataSize();
+    QVector<u32> where;
+    for (int i = 0; i < bytes; i++)
+    {
+        const u32 candidates3[3] = { a + i, (a + i) & ~1u, (a + i) & ~3u };
+        for (int k = 0; k < 3; k++)
+            if (!where.contains(candidates3[k]))
+                where.append(candidates3[k]);
+    }
+    // a breakpoint of the user on one of these addresses must stay as it is
     for (int c = 0; c < 2; c++)
     {
         const memorybreakpoint_struct *list = SH2GetMemoryBreakpointList(cpus[c]);
         for (int i = 0; i < cpus[c]->bp.nummemorybreakpoints; i++)
-            if ((list[i].addr >> 16) == (a >> 16))
-                return fail(tr_("There is already a memory breakpoint near this address: remove it in the SH-2 debugger first."));
+            if (where.contains(list[i].addr))
+                return fail(tr_("There is already a memory breakpoint on this address: remove it in the SH-2 debugger first."));
+        if (cpus[c]->bp.nummemorybreakpoints + where.size() > SH2_MAX_BREAKPOINTS)
+            return fail(tr_("Too many memory breakpoints: remove some in the SH-2 debugger first."));
     }
 
     // cheats writing there would hide what the game does: switched off
-    const int bytes = 1 << dataSize();
     std::vector<CheatStore::Code> codes = CheatStore::read(), kept;
     int off = 0;
     for (size_t i = 0; i < codes.size(); i++)
@@ -1231,15 +1241,6 @@ bool UICheatSearch::watchWrites(u32 addr, QString *why)
     CheatStore::write(kept);
     CheatStore::save();
 
-    QVector<u32> where;
-    for (int i = 0; i < bytes; i++)
-    {
-        const u32 candidates3[3] = { a + i, (a + i) & ~1u, (a + i) & ~3u };
-        for (int k = 0; k < 3; k++)
-            if (!where.contains(candidates3[k]))
-                where.append(candidates3[k]);
-    }
-    // the same kinds on every address: see SH2AddMemoryBreakpoint()
     for (int c = 0; c < 2; c++)
         for (int i = 0; i < where.size(); i++)
             SH2AddMemoryBreakpoint(cpus[c], where[i], BREAK_BYTEWRITE | BREAK_WORDWRITE | BREAK_LONGWRITE);

@@ -2670,6 +2670,10 @@ void InvalidateCache(SH2_struct *ctx) {
   ctx->cycles += 1;
 }
 
+#ifdef USE_CACHE
+static void SH2MemoryBreakpointsRehook(void);
+#endif
+
 void enableCache(SH2_struct *context) {
 #ifdef USE_CACHE
   int i;
@@ -2697,6 +2701,7 @@ void enableCache(SH2_struct *context) {
        CacheWriteWordList[i] = CacheWriteWord;
        CacheWriteLongList[i] = CacheWriteLong;
     }
+    SH2MemoryBreakpointsRehook();
   }
 #else
   return;
@@ -4032,7 +4037,8 @@ static u8 FASTCALL SH2MemoryBreakpointReadByte(SH2_struct *sh, u8* mem, u32 addr
    {
       if (bpctx->bp.memorybreakpoint[i].addr == (addr & 0x0FFFFFFF))
       {
-         if (sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
+         if ((bpctx->bp.memorybreakpoint[i].flags & BREAK_BYTEREAD) &&
+             sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
          {
             bpctx->bp.inbreakpoint = 1;
             bpctx->bp.BreakpointUserData.PCAddress = (sh->isDelayed != 0)?sh->isDelayed:sh->regs.PC;
@@ -4071,7 +4077,8 @@ static u16 FASTCALL SH2MemoryBreakpointReadWord(SH2_struct *sh, u8* mem, u32 add
    {
       if (bpctx->bp.memorybreakpoint[i].addr == (addr & 0x0FFFFFFF))
       {
-         if (sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
+         if ((bpctx->bp.memorybreakpoint[i].flags & BREAK_WORDREAD) &&
+             sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
          {
             bpctx->bp.inbreakpoint = 1;
             bpctx->bp.BreakpointUserData.PCAddress = (sh->isDelayed != 0)?sh->isDelayed:sh->regs.PC;
@@ -4109,7 +4116,8 @@ static u32 FASTCALL SH2MemoryBreakpointReadLong(SH2_struct *sh, u8* mem, u32 add
    {
       if (bpctx->bp.memorybreakpoint[i].addr == (addr & 0x0FFFFFFF))
       {
-         if (sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
+         if ((bpctx->bp.memorybreakpoint[i].flags & BREAK_LONGREAD) &&
+             sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
          {
             bpctx->bp.inbreakpoint = 1;
             bpctx->bp.BreakpointUserData.PCAddress = (sh->isDelayed != 0)?sh->isDelayed:sh->regs.PC;
@@ -4149,7 +4157,8 @@ static void FASTCALL SH2MemoryBreakpointWriteByte(SH2_struct *sh, u8* mem, u32 a
    {
       if (bpctx->bp.memorybreakpoint[i].addr == (addr & 0x0FFFFFFF))
       {
-         if (sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
+         if ((bpctx->bp.memorybreakpoint[i].flags & BREAK_BYTEWRITE) &&
+             sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
          {
             bpctx->bp.inbreakpoint = 1;
             bpctx->bp.BreakpointUserData.PCAddress = (sh->isDelayed != 0)?sh->isDelayed:sh->regs.PC;
@@ -4196,7 +4205,8 @@ static void FASTCALL SH2MemoryBreakpointWriteWord(SH2_struct *sh, u8* mem, u32 a
    {
       if (bpctx->bp.memorybreakpoint[i].addr == (addr & 0x0FFFFFFF))
       {
-         if (sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
+         if ((bpctx->bp.memorybreakpoint[i].flags & BREAK_WORDWRITE) &&
+             sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
          {
             bpctx->bp.inbreakpoint = 1;
             bpctx->bp.BreakpointUserData.PCAddress = (sh->isDelayed != 0)?sh->isDelayed:sh->regs.PC;
@@ -4243,7 +4253,8 @@ static void FASTCALL SH2MemoryBreakpointWriteLong(SH2_struct *sh, u8* mem, u32 a
    {
       if (bpctx->bp.memorybreakpoint[i].addr == (addr & 0x0FFFFFFF))
       {
-         if (sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
+         if ((bpctx->bp.memorybreakpoint[i].flags & BREAK_LONGWRITE) &&
+             sh != NULL && bpctx->bp.BreakpointCallBack && bpctx->bp.inbreakpoint == 0)
          {
             bpctx->bp.inbreakpoint = 1;
             bpctx->bp.BreakpointUserData.PCAddress = (sh->isDelayed != 0)?sh->isDelayed:sh->regs.PC;
@@ -4278,75 +4289,176 @@ static void FASTCALL SH2MemoryBreakpointWriteLong(SH2_struct *sh, u8* mem, u32 a
 
 //////////////////////////////////////////////////////////////////////////////
 
-/* The memory access tables swapped in when a memory breakpoint is installed
-   (ReadByteList, WriteLongList and friends) are GLOBAL: one set shared by
-   both SH2s. This duplicate check, however, only ever looked at the list
-   belonging to `context`.
+/* The access tables hooked by the memory breakpoints (ReadByteList,
+   WriteLongList and friends) are GLOBAL, shared by both SH2s, and one 64 KB
+   page can hold several breakpoints, of different kinds and of both CPUs.
 
-   Installing a breakpoint on the same 64 KB page for the second CPU, or
-   re-installing one after a delete restored the tables, therefore found no
-   duplicate in its own empty list, reinstalled the handler, and saved as
-   `oldwritelong` whatever was already in the global table: the breakpoint
-   handler itself. The first write to that page then called the handler,
-   which called `oldwritelong`, which was the handler, for as long as the
-   stack lasted. The emulator hung with no message, typically on the first
-   screen that touched the page -- which for a breakpoint anywhere near GBR
-   means it never got past the BIOS.
+   Rule: every record keeps the ORIGINAL handlers of its page (never a
+   breakpoint handler), and the tables are derived from all the records of the
+   page each time one of them is added or removed.
 
-   Scanning both cores closes it. `owner` reports which core holds the
-   duplicate so the caller copies the saved pointer from the right list. */
-static int CheckForMemoryBreakpointDupesIn(SH2_struct *context, u32 addr, u32 flag, int *which)
+   Saving "whatever is in the table" gave a record its own handler as the
+   original when another kind was already hooked on the page (endless
+   recursion), and restoring from one CPU's list alone unhooked the page while
+   the other CPU still had a breakpoint on it. */
+#define SH2MBP_PAGE(a) (((a) >> 16) & 0xFFF)
+
+static SH2_struct *SH2MemoryBreakpointCpu(int n)
 {
-   int i;
-
-   if (context == NULL) return 0;
-
-   for (i = 0; i < context->bp.nummemorybreakpoints; i++)
-   {
-      if (((context->bp.memorybreakpoint[i].addr >> 16) & 0xFFF) ==
-          ((addr >> 16) & 0xFFF))
-      {
-         // See it actually was using the same operation flag
-         if (context->bp.memorybreakpoint[i].flags & flag)
-         {
-            *which = i;
-            return 1;
-         }
-      }
-   }
-
-   return 0;
+   return n ? SSH2 : MSH2;
 }
 
-static int CheckForMemoryBreakpointDupesBoth(SH2_struct *context, u32 addr, u32 flag,
-                                             int *which, SH2_struct **owner)
+/* Kinds wanted on a page by every breakpoint of both CPUs. */
+static u32 SH2MemoryBreakpointPageFlags(u32 page)
 {
-   SH2_struct *other = (context == MSH2) ? SSH2 : MSH2;
+   u32 flags = 0;
+   int n, i;
 
-   if (CheckForMemoryBreakpointDupesIn(context, addr, flag, which))
+   for (n = 0; n < 2; n++)
    {
-      *owner = context;
-      return 1;
+      SH2_struct *sh = SH2MemoryBreakpointCpu(n);
+      if (sh == NULL) continue;
+      for (i = 0; i < sh->bp.nummemorybreakpoints; i++)
+         if (SH2MBP_PAGE(sh->bp.memorybreakpoint[i].addr) == page)
+            flags |= sh->bp.memorybreakpoint[i].flags;
    }
-   if (CheckForMemoryBreakpointDupesIn(other, addr, flag, which))
+   return flags;
+}
+
+#ifdef USE_CACHE
+/* Does the cached view of this page go through the cache emulation
+   (enableCache())? */
+static int SH2MemoryBreakpointPageCached(u32 page)
+{
+   if (yabsys.usecache == 0) return 0;
+   if (!((page >= 0x20 && page < 0x30) || (page >= 0x600 && page < 0x800))) return 0;
+   return (MSH2 != NULL && MSH2->cacheOn) || (SSH2 != NULL && SSH2->cacheOn);
+}
+#define SH2MBP_THROUGH_CACHE(op) (Cache##op##List[page] == Cache##op)
+#define SH2MBP_UNHOOKED(op, field) (cached ? Cache##op : orig->field)
+#else
+#define SH2MBP_THROUGH_CACHE(op) 0
+#define SH2MBP_UNHOOKED(op, field) (orig->field)
+#endif
+
+/* A cached write is write-through: it reaches Write*List, so the cache write
+   handler stays in place (replacing it left stale data in the cache lines).
+   A cache hit never reaches Read*List: a read breakpoint takes the cached
+   view too. */
+#define SH2MBP_SYNC(kind, op, field, isWrite)                          \
+   do {                                                                \
+      if (flags & (kind))                                              \
+      {                                                                \
+         op##List[page] = &SH2MemoryBreakpoint##op;                    \
+         if (!(isWrite) || !SH2MBP_THROUGH_CACHE(op))                  \
+            Cache##op##List[page] = &SH2MemoryBreakpoint##op;          \
+      }                                                                \
+      else                                                             \
+      {                                                                \
+         if (op##List[page] == &SH2MemoryBreakpoint##op)               \
+            op##List[page] = orig->field;                              \
+         if (Cache##op##List[page] == &SH2MemoryBreakpoint##op)        \
+            Cache##op##List[page] = SH2MBP_UNHOOKED(op, field);        \
+      }                                                                \
+   } while (0)
+
+/* orig: any record of the page (it holds the original handlers). */
+static void SH2MemoryBreakpointSync(u32 page, const memorybreakpoint_struct *orig)
+{
+   const u32 flags = SH2MemoryBreakpointPageFlags(page);
+#ifdef USE_CACHE
+   const int cached = SH2MemoryBreakpointPageCached(page);
+#endif
+
+   SH2MBP_SYNC(BREAK_BYTEREAD,  ReadByte,  oldreadbyte,  0);
+   SH2MBP_SYNC(BREAK_WORDREAD,  ReadWord,  oldreadword,  0);
+   SH2MBP_SYNC(BREAK_LONGREAD,  ReadLong,  oldreadlong,  0);
+   SH2MBP_SYNC(BREAK_BYTEWRITE, WriteByte, oldwritebyte, 1);
+   SH2MBP_SYNC(BREAK_WORDWRITE, WriteWord, oldwriteword, 1);
+   SH2MBP_SYNC(BREAK_LONGWRITE, WriteLong, oldwritelong, 1);
+}
+
+#ifdef USE_CACHE
+/* enableCache() rewrote the cache tables: put the read breakpoints back. */
+static void SH2MemoryBreakpointsRehook(void)
+{
+   int n, i;
+
+   for (n = 0; n < 2; n++)
    {
-      *owner = other;
-      return 1;
+      SH2_struct *sh = SH2MemoryBreakpointCpu(n);
+      if (sh == NULL) continue;
+      for (i = 0; i < sh->bp.nummemorybreakpoints; i++)
+         SH2MemoryBreakpointSync(SH2MBP_PAGE(sh->bp.memorybreakpoint[i].addr),
+                                 &sh->bp.memorybreakpoint[i]);
    }
-   return 0;
+}
+#endif
+
+/* Original handlers of the page for a new record: those of the table, or, if
+   the page is already hooked, those kept by another record of the page. */
+#define SH2MBP_CAPTURE(op, field)                                      \
+   do {                                                                \
+      if (op##List[page] != &SH2MemoryBreakpoint##op)                  \
+         record->field = op##List[page];                               \
+      else if (other != NULL)                                          \
+         record->field = other->field;                                 \
+   } while (0)
+
+static void SH2MemoryBreakpointCapture(u32 page, memorybreakpoint_struct *record)
+{
+   memorybreakpoint_struct *other = NULL;
+   int n, i;
+
+   for (n = 0; n < 2 && other == NULL; n++)
+   {
+      SH2_struct *sh = SH2MemoryBreakpointCpu(n);
+      if (sh == NULL) continue;
+      for (i = 0; i < sh->bp.nummemorybreakpoints; i++)
+         if (SH2MBP_PAGE(sh->bp.memorybreakpoint[i].addr) == page)
+         {
+            other = &sh->bp.memorybreakpoint[i];
+            break;
+         }
+   }
+
+   SH2MBP_CAPTURE(ReadByte,  oldreadbyte);
+   SH2MBP_CAPTURE(ReadWord,  oldreadword);
+   SH2MBP_CAPTURE(ReadLong,  oldreadlong);
+   SH2MBP_CAPTURE(WriteByte, oldwritebyte);
+   SH2MBP_CAPTURE(WriteWord, oldwriteword);
+   SH2MBP_CAPTURE(WriteLong, oldwritelong);
+
+   /* the page may have been mapped again since the other records were set */
+   for (n = 0; n < 2; n++)
+   {
+      SH2_struct *sh = SH2MemoryBreakpointCpu(n);
+      if (sh == NULL) continue;
+      for (i = 0; i < sh->bp.nummemorybreakpoints; i++)
+      {
+         memorybreakpoint_struct *r = &sh->bp.memorybreakpoint[i];
+         if (SH2MBP_PAGE(r->addr) != page) continue;
+         r->oldreadbyte = record->oldreadbyte;
+         r->oldreadword = record->oldreadword;
+         r->oldreadlong = record->oldreadlong;
+         r->oldwritebyte = record->oldwritebyte;
+         r->oldwriteword = record->oldwriteword;
+         r->oldwritelong = record->oldwritelong;
+      }
+   }
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
 int SH2AddMemoryBreakpoint(SH2_struct *context, u32 addr, u32 flags) {
-   int which;
    int i;
-   SH2_struct *owner = context;
 
    if (flags == 0)
       return -1;
 
    if (context->bp.nummemorybreakpoints < SH2_MAX_BREAKPOINTS) {
+      memorybreakpoint_struct *record;
+
       // Only regular addresses are supported at this point(Sorry, no onchip!)
       switch (addr >> 29) {
          case 0x0:
@@ -4366,77 +4478,13 @@ int SH2AddMemoryBreakpoint(SH2_struct *context, u32 addr, u32 flags) {
             return -1;
       }
 
-      context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].addr = addr;
-      context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].flags = flags;
-
-      context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldreadbyte = ReadByteList[(addr >> 16) & 0xFFF];
-      context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldreadword = ReadWordList[(addr >> 16) & 0xFFF];
-      context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldreadlong = ReadLongList[(addr >> 16) & 0xFFF];
-      context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldwritebyte = WriteByteList[(addr >> 16) & 0xFFF];
-      context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldwriteword = WriteWordList[(addr >> 16) & 0xFFF];
-      context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldwritelong = WriteLongList[(addr >> 16) & 0xFFF];
-
-      if (flags & BREAK_BYTEREAD)
-      {
-         // Make sure function isn't already being breakpointed by another breakpoint
-         if (!CheckForMemoryBreakpointDupesBoth(context, addr, BREAK_BYTEREAD, &which, &owner))
-            ReadByteList[(addr >> 16) & 0xFFF] = CacheReadByteList[(addr >> 16) & 0xFFF] = &SH2MemoryBreakpointReadByte;
-         else
-            // fix old memory access function, taken from whichever core owns it
-            context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldreadbyte = owner->bp.memorybreakpoint[which].oldreadbyte;
-      }
-
-      if (flags & BREAK_WORDREAD)
-      {
-         // Make sure function isn't already being breakpointed by another breakpoint
-         if (!CheckForMemoryBreakpointDupesBoth(context, addr, BREAK_WORDREAD, &which, &owner))
-            ReadWordList[(addr >> 16) & 0xFFF] = CacheReadWordList[(addr >> 16) & 0xFFF] = &SH2MemoryBreakpointReadWord;
-         else
-            // fix old memory access function, taken from whichever core owns it
-            context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldreadword = owner->bp.memorybreakpoint[which].oldreadword;
-      }
-
-      if (flags & BREAK_LONGREAD)
-      {
-         // Make sure function isn't already being breakpointed by another breakpoint
-         if (!CheckForMemoryBreakpointDupesBoth(context, addr, BREAK_LONGREAD, &which, &owner))
-            ReadLongList[(addr >> 16) & 0xFFF] = CacheReadLongList[(addr >> 16) & 0xFFF] = &SH2MemoryBreakpointReadLong;
-         else
-            // fix old memory access function, taken from whichever core owns it
-            context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldreadlong = owner->bp.memorybreakpoint[which].oldreadlong;
-      }
-
-      if (flags & BREAK_BYTEWRITE)
-      {
-         // Make sure function isn't already being breakpointed by another breakpoint
-         if (!CheckForMemoryBreakpointDupesBoth(context, addr, BREAK_BYTEWRITE, &which, &owner))
-            WriteByteList[(addr >> 16) & 0xFFF] = CacheWriteByteList[(addr >> 16) & 0xFFF] = &SH2MemoryBreakpointWriteByte;
-         else
-            // fix old memory access function, taken from whichever core owns it
-            context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldwritebyte = owner->bp.memorybreakpoint[which].oldwritebyte;
-      }
-
-      if (flags & BREAK_WORDWRITE)
-      {
-         // Make sure function isn't already being breakpointed by another breakpoint
-         if (!CheckForMemoryBreakpointDupesBoth(context, addr, BREAK_WORDWRITE, &which, &owner))
-            WriteWordList[(addr >> 16) & 0xFFF] = CacheWriteWordList[(addr >> 16) & 0xFFF] = &SH2MemoryBreakpointWriteWord;
-         else
-            // fix old memory access function, taken from whichever core owns it
-            context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldwriteword = owner->bp.memorybreakpoint[which].oldwriteword;
-      }
-
-      if (flags & BREAK_LONGWRITE)
-      {
-         // Make sure function isn't already being breakpointed by another breakpoint
-         if (!CheckForMemoryBreakpointDupesBoth(context, addr, BREAK_LONGWRITE, &which, &owner))
-           WriteLongList[(addr >> 16) & 0xFFF] = CacheWriteLongList[(addr >> 16) & 0xFFF] = &SH2MemoryBreakpointWriteLong;
-        else
-           // fix old memory access function, taken from whichever core owns it
-           context->bp.memorybreakpoint[context->bp.nummemorybreakpoints].oldwritelong = owner->bp.memorybreakpoint[which].oldwritelong;
-      }
-
+      record = &context->bp.memorybreakpoint[context->bp.nummemorybreakpoints];
+      SH2MemoryBreakpointCapture(SH2MBP_PAGE(addr), record);
+      record->addr = addr;
+      record->flags = flags;
       context->bp.nummemorybreakpoints++;
+
+      SH2MemoryBreakpointSync(SH2MBP_PAGE(addr), record);
 
       return 0;
    }
@@ -4468,51 +4516,21 @@ static void SH2SortMemoryBreakpoints(SH2_struct *context) {
 //////////////////////////////////////////////////////////////////////////////
 
 int SH2DelMemoryBreakpoint(SH2_struct *context, u32 addr) {
-   int i, i2;
+   int i;
 
-   if (context->bp.nummemorybreakpoints > 0) {
-      for (i = 0; i < context->bp.nummemorybreakpoints; i++) {
-         if (context->bp.memorybreakpoint[i].addr == addr)
-         {
-            // Remove memory access piggyback function to memory access function table
+   addr &= 0x0FFFFFFF;   // as stored by SH2AddMemoryBreakpoint()
 
-            // Make sure no other breakpoints need the breakpoint functions first
-            for (i2 = 0; i2 < context->bp.nummemorybreakpoints; i2++)
-            {
-               if (((context->bp.memorybreakpoint[i].addr >> 16) & 0xFFF) ==
-                   ((context->bp.memorybreakpoint[i2].addr >> 16) & 0xFFF) &&
-                   i != i2)
-               {
-                  // Clear the flags
-                  context->bp.memorybreakpoint[i].flags &= ~context->bp.memorybreakpoint[i2].flags;
-               }
-            }
+   for (i = 0; i < context->bp.nummemorybreakpoints; i++) {
+      if (context->bp.memorybreakpoint[i].addr == addr)
+      {
+         const memorybreakpoint_struct removed = context->bp.memorybreakpoint[i];
 
-            if (context->bp.memorybreakpoint[i].flags & BREAK_BYTEREAD)
-               ReadByteList[(addr >> 16) & 0xFFF] = CacheReadByteList[(addr >> 16) & 0xFFF] = context->bp.memorybreakpoint[i].oldreadbyte;
-
-            if (context->bp.memorybreakpoint[i].flags & BREAK_WORDREAD)
-               ReadWordList[(addr >> 16) & 0xFFF] = CacheReadWordList[(addr >> 16) & 0xFFF] = context->bp.memorybreakpoint[i].oldreadword;
-
-            if (context->bp.memorybreakpoint[i].flags & BREAK_LONGREAD)
-               ReadLongList[(addr >> 16) & 0xFFF] = CacheReadLongList[(addr >> 16) & 0xFFF] = context->bp.memorybreakpoint[i].oldreadlong;
-
-            if (context->bp.memorybreakpoint[i].flags & BREAK_BYTEWRITE)
-               WriteByteList[(addr >> 16) & 0xFFF] = CacheWriteByteList[(addr >> 16) & 0xFFF] = context->bp.memorybreakpoint[i].oldwritebyte;
-
-            if (context->bp.memorybreakpoint[i].flags & BREAK_WORDWRITE)
-               WriteWordList[(addr >> 16) & 0xFFF] = CacheWriteWordList[(addr >> 16) & 0xFFF] = context->bp.memorybreakpoint[i].oldwriteword;
-
-            if (context->bp.memorybreakpoint[i].flags & BREAK_LONGWRITE) {
-              WriteLongList[(addr >> 16) & 0xFFF] = CacheWriteLongList[(addr >> 16) & 0xFFF] = context->bp.memorybreakpoint[i].oldwritelong;
-
-            }
-
-            context->bp.memorybreakpoint[i].addr = 0xFFFFFFFF;
-            SH2SortMemoryBreakpoints(context);
-            context->bp.nummemorybreakpoints--;
-            return 0;
-         }
+         context->bp.memorybreakpoint[i].addr = 0xFFFFFFFF;
+         SH2SortMemoryBreakpoints(context);
+         context->bp.nummemorybreakpoints--;
+         // the page keeps what its other breakpoints need, on both CPUs
+         SH2MemoryBreakpointSync(SH2MBP_PAGE(addr), &removed);
+         return 0;
       }
    }
 
@@ -4529,6 +4547,13 @@ memorybreakpoint_struct *SH2GetMemoryBreakpointList(SH2_struct *context) {
 
 void SH2ClearMemoryBreakpoints(SH2_struct *context) {
    int i;
+
+   /* Unhook first: emptying the list alone left the handlers in the tables
+      with no record to forward to (writes lost, reads returning 0). */
+   while (context->bp.nummemorybreakpoints > 0)
+      if (SH2DelMemoryBreakpoint(context,
+             context->bp.memorybreakpoint[context->bp.nummemorybreakpoints - 1].addr) != 0)
+         break;
    for (i = 0; i < SH2_MAX_BREAKPOINTS; i++)
    {
       context->bp.memorybreakpoint[i].addr = 0xFFFFFFFF;

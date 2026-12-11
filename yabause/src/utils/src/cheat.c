@@ -478,7 +478,7 @@ void CheatDisableCode(int index)
 
 //////////////////////////////////////////////////////////////////////////////
 
-void CheatDoPatches(SH2_struct *sh)
+static void CheatApply(SH2_struct *sh)
 {
    int i;
 
@@ -531,6 +531,20 @@ void CheatDoPatches(SH2_struct *sh)
             break;
       }
    }
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+void CheatDoPatches(SH2_struct *sh)
+{
+   /* The cheats go through the SH-2 memory handlers outside its execution
+      loop: a memory breakpoint on an address they use would be armed there,
+      never reported, and would not fire any more. */
+   const int armed = sh->bp.inbreakpoint;
+
+   sh->bp.inbreakpoint = 1;
+   CheatApply(sh);
+   sh->bp.inbreakpoint = armed;
 }
 
 //////////////////////////////////////////////////////////////////////////////
