@@ -3857,26 +3857,13 @@ void ScuSendVBlankOUT(void) {
 //////////////////////////////////////////////////////////////////////////////
 
 
-/* Timer 0 : compte les debuts de H-Blank IN depuis le V-Blank OUT, sur TOUTES
-
- * les lignes de la trame, V-Blank compris. ST-210 (SCU Final Specs:
-
- * Precautions, n. 30) et TECH#10 : en NTSC non entrelace, T0C = 225 a 263
-
- * declenche l'interruption pendant le V-Blank, seules les valeurs 264 a 1023
-
- * n'en declenchent pas. Mednafen (ss/scu.inc, SCU_SetHBVB) incremente
-
- * Timer0_Counter a chaque debut de H-Blank.
-
- * Kronos ne comptait que pendant les lignes affichees (ScuSendHBlankIN()
-
- * n'est appele que la) : un T0C au-dela de 224/240/256 n'etait jamais atteint.
-
- * Finalist programme T0C = F6h (ligne 246) pour interroger la manette, et
-
- * affichait "Please insert a controller in control port 1". */
-
+/* Timer 0 counts the H-Blank IN since V-Blank OUT, on EVERY line, V-Blank
+ * included. ST-210 (SCU Final Specs: Precautions) n. 30, NTSC non-interlace:
+ * T0C = 1 is the H-Blank IN just before the first displayed line, T0C = 225
+ * the one just after the last of 224, T0C = 263 the one 1 line before the
+ * first, and 264 to 1023 never match. YabauseEmulate() raises V-Blank OUT after
+ * the H-Blank IN of line MaxLineCount - 2, so counting every line gives exactly
+ * this numbering. Finalist (T0C = F6h) needs the count in the V-Blank. */
 static void ScuTimer0Count(void) {
 
    ScuRegs->timer0++;
@@ -3903,30 +3890,6 @@ static void ScuTimer0Count(void) {
 
    }
 
-}
-
-
-
-/* H-Blank IN during the V-Blank. The H-Blank does not stop in the V-Blank:
-   ST-210 (SCU Final Specs: Precautions) n. 30 has Timer 0 interrupts "at the
-   start of H-Blank-IN" on lines 225 to 263, and n. 31 reloads Timer 1 at each
-   H-Blank-IN. So the H-Blank IN interrupt, the DMA with start factor 2 and
-   Timer 1 work on these lines too, as in Mednafen (ss/scu.inc, SCU_SetHBVB).
-   Before, only Timer 0 advanced here: a H-Blank IN DMA ran 225 times a field
-   instead of 263.
-   Timer 0 is still not counted on the last two lines, which follow the
-   V-Blank OUT of YabauseEmulate() (see Vdp2HBlankIN_It()). The Timer 1 mode
-   tied to Timer 0 (T1MD bit 8) is not restarted there either, since
-   timer0_set then still describes an earlier line. */
-void ScuHBlankInVBlank(void) {
-   const int count_timer0 = (yabsys.LineCount < yabsys.MaxLineCount - 2);
-
-   SetInterrupt(HBLANK_IN);
-   if (count_timer0)
-      ScuTimer0Count();
-   if ((ScuRegs->T1MD & 0x1) && (count_timer0 || !(ScuRegs->T1MD & 0x100)))
-      ScuRegs->timer1_counter = ScuRegs->timer1_preset<<2;
-   ScuChekIntrruptDMA(2);
 }
 
 
