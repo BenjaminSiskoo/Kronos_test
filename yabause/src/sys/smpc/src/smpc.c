@@ -76,6 +76,9 @@ static u8 intback_cont_bit = 0;
    SmpcRegsT[] garde, lui, la valeur calculee pour la relecture. */
 static u8 m_pdr_out[2] = { 0x7F, 0x7F };
 static const char *smpcfilename = NULL;
+/* Frame of the last host input poll made by a TH/TR direct mode access
+   (SmpcPollDirectInput). Host side only: not saved in states. */
+static u32 smpc_direct_poll_frame = 0xFFFFFFFF;
 
 // #define SMPCLOG printf
 
@@ -208,6 +211,7 @@ void SmpcReset(void) {
    memset((void *)SmpcRegs, 0, sizeof(Smpc));
    memset((void *)SmpcInternalVars->SMEM, 0, 4);
    m_pdr_out[0] = m_pdr_out[1] = 0x7F;
+   smpc_direct_poll_frame = 0xFFFFFFFF;
 
    SmpcRecheckRegion();
    SmpcLoadBiosSettings();
@@ -1477,6 +1481,24 @@ static INLINE u8 SmpcEmptyPortRead(u8 val, u8 ddr)
    return (u8)((val & 0x80) | (val & ddr) | (~ddr & 0x7F));
 }
 
+/* Reads the host controllers for a game that polls its pads itself in the
+   TH/TR direct mode (DDR 60h). Such a game may never send an INTBACK, and
+   the INTBACK, the TH mode (DDR 40h) and the gun were the only places that
+   called PERCore->HandleEvents(). With a host controller core that has to be
+   polled (SDL, DirectInput, Linux and Mac joystick), the buttons were then
+   never read: the controls did nothing. The keyboard of the Qt port was not
+   affected (PerKeyDown() is called from the window events).
+   Once per frame, at the first access: the four reads of a pad then see the
+   same state, and the host is not polled at every PDR write. */
+static void SmpcPollDirectInput(void)
+{
+   if (smpc_direct_poll_frame == yabsys.frame_count)
+      return;
+   smpc_direct_poll_frame = yabsys.frame_count;
+   if (PERCore)
+      PERCore->HandleEvents();
+}
+
 void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
    if(!(addr & 0x1)) return;
    addr &= 0x7F;
@@ -1576,6 +1598,7 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
             //th tr control mode
             case 0x60:
                LagFrameFlag = 0; /* pad polled in direct mode: not a lag frame */
+               SmpcPollDirectInput();
                switch (val & 0x60) {
                   case 0x60: // 1st Data
                      val = (val & 0x80) | 0x14 | (PORTDATA1.data[3] & 0x8);
@@ -1609,7 +1632,7 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
          /* Nothing plugged in: pulled-up lines (see SmpcEmptyPortRead). The
             3Fh method (ST-V EEPROM on port 1) is not a pad port. */
          if (SmpcPortIsEmpty(&PORTDATA1) && (SmpcRegs->DDR[0] & 0x7F) != 0x3F)
-            SmpcRegs->PDR[0] = SmpcEmptyPortRead(val, SmpcRegs->DDR[0]);
+            SmpcRegs->PDR[0] = SmpcEmptyPortRead(m_pdr_out[0], SmpcRegs->DDR[0]);
 	break;
 	  case 0x77: // PDR2
 		  m_pdr_out[1] = val;
@@ -1636,6 +1659,7 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
          break;
 		  case 0x60:
 			  LagFrameFlag = 0; /* pad polled in direct mode: not a lag frame */
+			  SmpcPollDirectInput();
 			  switch (val & 0x60) {
 			  case 0x60: // 1st Data
 				  val = (val & 0x80) | 0x14 | (PORTDATA2.data[3] & 0x8);
@@ -1667,7 +1691,7 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
 		  /* Nothing plugged in: pulled-up lines (see SmpcEmptyPortRead). The
 		     18h method on port 2 drives the sound CPU reset, not a pad. */
 		  if (SmpcPortIsEmpty(&PORTDATA2) && (SmpcRegs->DDR[1] & 0x7F) != 0x18)
-		     SmpcRegs->PDR[1] = SmpcEmptyPortRead(val, SmpcRegs->DDR[1]);
+		     SmpcRegs->PDR[1] = SmpcEmptyPortRead(m_pdr_out[1], SmpcRegs->DDR[1]);
 		  break;
 	  case 0x79: // DDR1
          switch (SmpcRegs->DDR[0] & 0x7F) { // Which Control Method do we use?
