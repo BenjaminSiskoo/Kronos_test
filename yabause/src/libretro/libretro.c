@@ -106,7 +106,15 @@ static unsigned reported_region = (unsigned)-1;
 static bool av_info_geometry_only = false;
 static bool resolution_need_update = false;
 static int16_t libretro_input_bitmask[12] = {-1,};
-static int pad_type[12] = {RETRO_DEVICE_NONE,};
+/* libretro.h, retro_set_controller_port_device(): RETRO_DEVICE_JOYPAD is
+   assumed to be plugged into all ports until the frontend says otherwise.
+   With RETRO_DEVICE_NONE (0), a frontend that never makes the call gave a
+   Saturn with no controller. */
+static int pad_type[12] = {
+   RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD,
+   RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD,
+   RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD
+};
 static int multitap[2] = {0,0};
 static unsigned players = 7;
 
