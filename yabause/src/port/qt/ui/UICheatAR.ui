@@ -21,9 +21,12 @@
     </widget>
    </item>
    <item row="1" column="1" >
-    <widget class="QLineEdit" name="leCode" >
-     <property name="maxLength" >
-      <number>13</number>
+    <widget class="QPlainTextEdit" name="leCode" >
+     <property name="toolTip" >
+      <string>One code per line, e.g. 16001234 0063. A condition (D...) goes on the line before the code it controls.</string>
+     </property>
+     <property name="tabChangesFocus" >
+      <bool>true</bool>
      </property>
     </widget>
    </item>

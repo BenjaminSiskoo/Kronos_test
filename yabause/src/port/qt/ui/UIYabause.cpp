@@ -124,8 +124,6 @@ UIYabause::UIYabause( QWidget* parent )
 	mStartupDone = false;
 	teLog = NULL; // compared in eventFilter(), which is installed before the log exists
 	mLogDock = NULL;
-   search.clear();
-	searchType = 0;
 	mNeedResize = false;
 	mLocker = NULL;
 
@@ -2515,12 +2513,13 @@ void UIYabause::on_aToolsCheatsList_triggered()
 
 void UIYabause::on_aToolsCheatSearch_triggered()
 {
-   YabauseLocker locker( mYabauseThread );
-   UICheatSearch cs(this, &search, searchType);
-
-   cs.exec();
-
-   search = *cs.getSearchVariables( &searchType);
+   /* Not modal: the game keeps running while the values are watched. The
+      window keeps its search while it is closed. */
+   if ( !mCheatSearch )
+      mCheatSearch = new UICheatSearch( this, mYabauseThread );
+   mCheatSearch->show();
+   mCheatSearch->raise();
+   mCheatSearch->activateWindow();
 }
 
 void UIYabause::on_aToolsTransfer_triggered()

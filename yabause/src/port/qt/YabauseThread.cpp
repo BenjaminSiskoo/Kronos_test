@@ -23,6 +23,7 @@
 #include "VolatileSettings.h"
 #include "ui/UIPortManager.h"
 #include "ui/UIEditsExport.h"
+#include "ui/CheatStore.h"
 #include "ui/UIYabause.h"
 #include "YabauseGL.h"
 #include "CameraCapture.h"
@@ -103,6 +104,9 @@ void YabauseThread::initEmulation()
 		if ( mInit >= 0 )
 			// the game is now identified (per game volume)
 			emit soundSettingsChanged();
+		if ( mInit >= 0 )
+			// cheats of this game, saved the last time
+			CheatStore::gameLoaded();
 		if ( mInit >= 0 )
 			emit gameLoaded();
 		if ( mInit >= 0 )
@@ -205,6 +209,7 @@ void YabauseThread::deInitEmulation()
 		const QString kept = UIEditsExport::saveRecoveryPack();
 		if ( !kept.isEmpty() )
 			YuiMsg( "Unsaved graphics edits kept in %s\n", QFile::encodeName( kept ).constData() );
+		CheatStore::gameClosing();
 		YabauseDeInit();
 	}
 	mInit = -1;

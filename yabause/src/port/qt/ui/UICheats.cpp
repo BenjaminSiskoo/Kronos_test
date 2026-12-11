@@ -16,11 +16,24 @@
 	along with Yabause; if not, write to the Free Software
 	Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 */
+#include <QApplication>
+#include <QBoxLayout>
+#include <QClipboard>
+#include <QDialogButtonBox>
 #include <QFile>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QSignalBlocker>
 #include "UICheats.h"
 #include "UICheatAR.h"
 #include "UICheatRaw.h"
 #include "../CommonDialogs.h"
+
+using CheatStore::Code;
+
+static QString tr_( const char* s ) { return QtYabause::translate( QString::fromUtf8( s ) ); }
 
 UICheats::UICheats( QWidget* p )
     : QDialog( p )
@@ -29,66 +42,219 @@ UICheats::UICheats( QWidget* p )
     if ( p && !p->isFullScreen() )
         setWindowFlags( Qt::Sheet );
 
-    int cheatsCount = 0;
-    mCheats = CheatGetList( &cheatsCount );
+    twCheats->setColumnCount( 2 );
+    twCheats->setHeaderLabels( QStringList() << tr_( "Cheat" ) << tr_( "Codes" ) );
+    twCheats->header()->setSectionResizeMode( 0, QHeaderView::ResizeToContents );
+    twCheats->setRootIsDecorated( false );
 
-    for ( int id = 0; id < cheatsCount; id++ )
-        addCode( id );
+    pbEdit = new QPushButton( tr_( "Edit..." ), this );
+    pbCopy = new QPushButton( tr_( "Copy codes" ), this );
+    QHBoxLayout* row = new QHBoxLayout();
+    row->addWidget( pbEdit );
+    row->addWidget( pbCopy );
+    row->addStretch();
+    QLabel* auto_ = new QLabel( tr_( "The list is saved and loaded again for each game." ), this );
+    row->addWidget( auto_ );
+    static_cast<QBoxLayout*>( layout() )->insertLayout( 1, row );
+    connect( pbEdit, SIGNAL( clicked() ), this, SLOT( editCheat() ) );
+    connect( pbCopy, SIGNAL( clicked() ), this, SLOT( copyCheat() ) );
 
-    pbSaveFile->setEnabled( cheatsCount > 0 );
-    
+    reload();
     QtYabause::retranslateWidget( this );
 }
 
-void UICheats::addCode( int id )
+void UICheats::reload( int select )
 {
-    QString s;
-    switch ( mCheats[id].type )
+    QSignalBlocker block( twCheats );
+    twCheats->clear();
+    mCodes = CheatStore::read();
+    mGroups = CheatStore::groups( mCodes );
+    for ( size_t g = 0; g < mGroups.size(); g++ )
     {
-        case CHEATTYPE_ENABLE:
-            s = QtYabause::translate( "Enable Code : %1 %2" ).arg( (int)mCheats[id].addr, 8, 16, QChar( '0' ) ).arg( (int)mCheats[id].val, 8, 16, QChar( '0' ) );
-            break;
-        case CHEATTYPE_BYTEWRITE:
-            s = QtYabause::translate( "Byte Write : %1 %2" ).arg( (int)mCheats[id].addr, 8, 16, QChar( '0' ) ).arg( (int)mCheats[id].val, 2, 16, QChar( '0' ) );
-            break;
-        case CHEATTYPE_WORDWRITE:
-            s = QtYabause::translate( "Word Write : %1 %2" ).arg( (int)mCheats[id].addr, 8, 16, QChar( '0' ) ).arg( (int)mCheats[id].val, 4, 16, QChar( '0' ) );
-            break;
-        case CHEATTYPE_LONGWRITE:
-            s = QtYabause::translate( "Long Write : %1 %2" ).arg( (int)mCheats[id].addr, 8, 16, QChar( '0' ) ).arg( (int)mCheats[id].val, 8, 16, QChar( '0' ) );
-            break;
-        default: break;
+        const CheatStore::Group& gr = mGroups[g];
+        QStringList codes;
+        int on = 0;
+        for ( int i = gr.first; i < gr.first + gr.count; i++ )
+        {
+            codes << CheatStore::toText( mCodes[i] );
+            on += mCodes[i].enable ? 1 : 0;
+        }
+        QTreeWidgetItem* it = new QTreeWidgetItem( twCheats );
+        const QString d = mCodes[gr.first].desc;
+        it->setText( 0, d.isEmpty() ? tr_( "(no description)" ) : d );
+        it->setText( 1, codes.join( " ; " ) );
+        it->setToolTip( 1, codes.join( "\n" ) );
+        it->setCheckState( 0, on == gr.count ? Qt::Checked : on ? Qt::PartiallyChecked : Qt::Unchecked );
     }
-
-    QTreeWidgetItem* it = new QTreeWidgetItem( twCheats );
-    it->setText( 0, s );
-    it->setText( 1, mCheats[id].desc );
-    
-    // AMÉLIORATION : Coloration du statut
-    if ( mCheats[id].enable ) {
-        it->setText( 2, QtYabause::translate( "Enabled" ) );
-        it->setForeground( 2, Qt::darkGreen );
-    } else {
-        it->setText( 2, QtYabause::translate( "Disabled" ) );
-        it->setForeground( 2, Qt::gray );
-    }
-
-    pbClear->setEnabled( true );
-    pbSaveFile->setEnabled( true );
+    if ( select >= 0 && select < twCheats->topLevelItemCount() )
+        twCheats->setCurrentItem( twCheats->topLevelItem( select ) );
+    pbClear->setEnabled( !mCodes.empty() );
+    pbSaveFile->setEnabled( !mCodes.empty() );
+    on_twCheats_itemSelectionChanged();
 }
 
-void UICheats::addARCode( const QString& c, const QString& d )
+// mCodes changed: into the engine, the file of the game and the window.
+void UICheats::store( int select )
 {
-    if ( CheatAddARCode( c.toLatin1().constData() ) != 0 )
-    {
-        CommonDialogs::error( QtYabause::translate( "Unable to add code" ) );
-        return;
-    }
+    if ( !CheatStore::write( mCodes ) )
+        CommonDialogs::error( tr_( "Unable to add code" ) );
+    CheatStore::save();
+    reload( select );
+}
 
-    int cheatsCount;
-    mCheats = CheatGetList( &cheatsCount );
-    CheatChangeDescriptionByIndex( cheatsCount - 1, d.toLatin1().data() );
-    addCode( cheatsCount - 1 );
+int UICheats::currentRow() const
+{
+    QTreeWidgetItem* it = twCheats->currentItem();
+    return it && it->isSelected() ? twCheats->indexOfTopLevelItem( it ) : -1;
+}
+
+bool UICheats::addText( const QString& text, const QString& description, QString* why )
+{
+    std::vector<Code> add;
+    if ( !CheatStore::parse( text, add, why ) )
+        return false;
+    QString d = description.trimmed();
+    // several codes of one cheat are kept together by their description
+    if ( d.isEmpty() && add.size() > 1 )
+        d = tr_( "Cheat %1" ).arg( mGroups.size() + 1 );
+    for ( size_t i = 0; i < add.size(); i++ )
+    {
+        add[i].desc = d;
+        mCodes.push_back( add[i] );
+    }
+    store();
+    twCheats->setCurrentItem( twCheats->topLevelItem( twCheats->topLevelItemCount() - 1 ) );
+    return true;
+}
+
+bool UICheats::replaceCheat( int row, const QString& text, const QString& description, QString* why )
+{
+    if ( row < 0 || row >= (int)mGroups.size() )
+        return false;
+    std::vector<Code> add;
+    if ( !CheatStore::parse( text, add, why ) )
+        return false;
+    const CheatStore::Group gr = mGroups[row];
+    QString d = description.trimmed();
+    if ( d.isEmpty() && add.size() > 1 )
+        d = tr_( "Cheat %1" ).arg( row + 1 );
+    for ( size_t i = 0; i < add.size(); i++ )
+    {
+        add[i].desc = d;
+        add[i].enable = mCodes[gr.first].enable;
+    }
+    mCodes.erase( mCodes.begin() + gr.first, mCodes.begin() + gr.first + gr.count );
+    mCodes.insert( mCodes.begin() + gr.first, add.begin(), add.end() );
+    store( row );
+    return true;
+}
+
+void UICheats::removeCheat( int row )
+{
+    if ( row < 0 || row >= (int)mGroups.size() )
+        return;
+    const CheatStore::Group gr = mGroups[row];
+    mCodes.erase( mCodes.begin() + gr.first, mCodes.begin() + gr.first + gr.count );
+    store();
+}
+
+// A condition and the code it controls are always switched together.
+void UICheats::setCheatEnabled( int row, bool on )
+{
+    if ( row < 0 || row >= (int)mGroups.size() )
+        return;
+    const CheatStore::Group gr = mGroups[row];
+    for ( int i = gr.first; i < gr.first + gr.count; i++ )
+        mCodes[i].enable = on ? 1 : 0;
+    store( row );
+}
+
+QString UICheats::cheatText( int row ) const
+{
+    if ( row < 0 || row >= (int)mGroups.size() )
+        return QString();
+    QStringList codes;
+    for ( int i = mGroups[row].first; i < mGroups[row].first + mGroups[row].count; i++ )
+        codes << CheatStore::toText( mCodes[i] );
+    return codes.join( "\n" );
+}
+
+void UICheats::on_twCheats_itemSelectionChanged()
+{
+    const bool one = currentRow() >= 0;
+    pbDelete->setEnabled( one );
+    pbEdit->setEnabled( one );
+    pbCopy->setEnabled( one );
+}
+
+void UICheats::on_twCheats_itemChanged( QTreeWidgetItem* it, int column )
+{
+    if ( !it || column != 0 )
+        return;
+    const int row = twCheats->indexOfTopLevelItem( it );
+    const bool on = it->checkState( 0 ) != Qt::Unchecked;
+    // the list is rebuilt: not from inside the signal of one of its items
+    QMetaObject::invokeMethod( this, [this, row, on]() { setCheatEnabled( row, on ); }, Qt::QueuedConnection );
+}
+
+void UICheats::on_twCheats_itemDoubleClicked( QTreeWidgetItem*, int ) { editCheat(); }
+
+void UICheats::editCheat()
+{
+    const int row = currentRow();
+    if ( row < 0 )
+        return;
+    QDialog d( this );
+    d.setWindowTitle( tr_( "Edit cheat" ) );
+    QVBoxLayout* v = new QVBoxLayout( &d );
+    v->addWidget( new QLabel( tr_( "Description :" ), &d ) );
+    QLineEdit* name = new QLineEdit( mCodes[mGroups[row].first].desc, &d );
+    v->addWidget( name );
+    v->addWidget( new QLabel( tr_( "Codes, one per line (1: word, 3: byte, D: condition, or BYTE/WORD/LONG/IF address value)" ), &d ) );
+    QPlainTextEdit* codes = new QPlainTextEdit( cheatText( row ), &d );
+    v->addWidget( codes );
+    QLabel* err = new QLabel( &d );
+    err->setWordWrap( true );
+    v->addWidget( err );
+    QDialogButtonBox* bb = new QDialogButtonBox( QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d );
+    v->addWidget( bb );
+    connect( bb, &QDialogButtonBox::rejected, &d, &QDialog::reject );
+    connect( bb, &QDialogButtonBox::accepted, &d, [&]() {
+        QString why;
+        if ( replaceCheat( row, codes->toPlainText(), name->text(), &why ) )
+            d.accept();
+        else
+            err->setText( why );
+    } );
+    d.resize( 460, 300 );
+    d.exec();
+}
+
+void UICheats::copyCheat()
+{
+    const int row = currentRow();
+    if ( row >= 0 )
+        QApplication::clipboard()->setText( cheatText( row ) );
+}
+
+void UICheats::on_pbDelete_clicked() { removeCheat( currentRow() ); }
+
+void UICheats::on_pbClear_clicked()
+{
+    mCodes.clear();
+    store();
+}
+
+void UICheats::on_pbAR_clicked()
+{
+    UICheatAR d( this );
+    while ( d.exec() )
+    {
+        QString why;
+        if ( addText( d.leCode->toPlainText(), d.teDescription->toPlainText(), &why ) )
+            return;
+        CommonDialogs::error( tr_( "Unable to add code" ) + "\n" + why );
+    }
 }
 
 void UICheats::addRawCode( int t, const QString& a, const QString& v, const QString& d )
@@ -99,72 +265,13 @@ void UICheats::addRawCode( int t, const QString& a, const QString& v, const QStr
 
     if ( !bAddr || !bVal )
     {
-        CommonDialogs::error( QtYabause::translate( "Invalid Address or Value" ) );
+        CommonDialogs::error( tr_( "Invalid Address or Value" ) );
         return;
     }
 
-    if ( CheatAddCode( t, addr, val ) != 0 )
-    {
-        CommonDialogs::error( QtYabause::translate( "Unable to add code" ) );
-        return;
-    }
-
-    int cheatsCount;
-    mCheats = CheatGetList( &cheatsCount );
-    CheatChangeDescriptionByIndex( cheatsCount - 1, d.toLatin1().data() );
-    addCode( cheatsCount - 1 );
-}
-
-void UICheats::on_twCheats_itemSelectionChanged()
-{ 
-    pbDelete->setEnabled( twCheats->selectedItems().count() > 0 ); 
-}
-
-void UICheats::on_twCheats_itemDoubleClicked( QTreeWidgetItem* it, int )
-{
-    if ( !it ) return;
-    int id = twCheats->indexOfTopLevelItem( it );
-    if ( id == -1 ) return;
-
-    if ( mCheats[id].enable )
-        CheatDisableCode( id );
-    else
-        CheatEnableCode( id );
-
-    // Mise à jour visuelle immédiate
-    it->setText( 2, mCheats[id].enable ? QtYabause::translate( "Enabled" ) : QtYabause::translate( "Disabled" ) );
-    it->setForeground( 2, mCheats[id].enable ? Qt::darkGreen : Qt::gray );
-}
-
-void UICheats::on_pbDelete_clicked()
-{
-    QTreeWidgetItem* it = twCheats->currentItem();
-    if ( it )
-    {
-        int id = twCheats->indexOfTopLevelItem( it );
-        if ( CheatRemoveCodeByIndex( id ) == 0 )
-        {
-            delete it;
-            pbClear->setEnabled( twCheats->topLevelItemCount() > 0 );
-            pbSaveFile->setEnabled( twCheats->topLevelItemCount() > 0 );
-        }
-    }
-}
-
-void UICheats::on_pbClear_clicked()
-{
-    CheatClearCodes();
-    twCheats->clear();
-    pbDelete->setEnabled( false );
-    pbClear->setEnabled( false );
-    pbSaveFile->setEnabled( false );
-}
-
-void UICheats::on_pbAR_clicked()
-{
-    UICheatAR d( this );
-    if ( d.exec() )
-        addARCode( d.leCode->text(), d.teDescription->toPlainText() );
+    const Code c = { t, addr, val, 1, d.trimmed() };
+    mCodes.push_back( c );
+    store();
 }
 
 void UICheats::on_pbRaw_clicked()
@@ -176,45 +283,34 @@ void UICheats::on_pbRaw_clicked()
 
 void UICheats::on_pbSaveFile_clicked()
 {
-    const QString s = CommonDialogs::getSaveFileName( ".", QtYabause::translate( "Choose a cheat file to save to" ), QtYabause::translate( "Kronos Cheat Files (*.yct);;All Files (*)" ) );
+    const QString s = CommonDialogs::getSaveFileName( ".", tr_( "Choose a cheat file to save to" ), tr_( "Kronos Cheat Files (*.yct);;All Files (*)" ) );
     if ( !s.isEmpty() )
         if ( CheatSave( QFile::encodeName( s ).constData() ) != 0 )
-            CommonDialogs::error( QtYabause::translate( "Unable to save file" ) );
+            CommonDialogs::error( tr_( "Unable to save file" ) );
 }
 
 void UICheats::on_pbLoadFile_clicked()
 {
-    const QString s = CommonDialogs::getOpenFileName( ".", QtYabause::translate( "Choose a cheat file to open" ), QtYabause::translate( "Kronos Cheat Files (*.yct);;All Files (*)" ) );
+    const QString s = CommonDialogs::getOpenFileName( ".", tr_( "Choose a cheat file to open" ), tr_( "Kronos Cheat Files (*.yct);;All Files (*)" ) );
     if ( s.isEmpty() )
         return;
 
     // CheatLoad() returns -1 when the file cannot be opened (or memory runs
     // out), -2 when it is not a cheat file and -3 when it is truncated or
-    // corrupted. On failure the codes already loaded are kept, so the list
-    // shown here is still right; only the error used to be silent.
+    // corrupted. On failure the codes already loaded are kept.
     const int ret = CheatLoad( QFile::encodeName( s ).constData() );
     if ( ret != 0 )
     {
         QString msg;
         switch ( ret )
         {
-            case -2: msg = QtYabause::translate( "This is not a Kronos cheat file" ); break;
-            case -3: msg = QtYabause::translate( "The cheat file is truncated or corrupted" ); break;
-            default: msg = QtYabause::translate( "Unable to load file" ); break;
+            case -2: msg = tr_( "This is not a Kronos cheat file" ); break;
+            case -3: msg = tr_( "The cheat file is truncated or corrupted" ); break;
+            default: msg = tr_( "Unable to load file" ); break;
         }
         CommonDialogs::error( msg );
         return;
     }
-
-    twCheats->clear();
-    int cheatsCount;
-    mCheats = CheatGetList( &cheatsCount );
-    for ( int i = 0; i < cheatsCount; i++ )
-        addCode( i );
-
-    // addCode() only ever enables these buttons: an empty file must turn
-    // them off, and the selection that enabled Delete is gone.
-    pbDelete->setEnabled( false );
-    pbClear->setEnabled( cheatsCount > 0 );
-    pbSaveFile->setEnabled( cheatsCount > 0 );
+    CheatStore::save();
+    reload();
 }

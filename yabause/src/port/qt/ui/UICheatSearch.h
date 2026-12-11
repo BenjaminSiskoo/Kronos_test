@@ -23,6 +23,13 @@
 #include "../QtYabause.h"
 #include <QList>
 #include <QVector>
+#include <QMap>
+
+class QCheckBox;
+class QLineEdit;
+class QPushButton;
+class QTimer;
+class YabauseThread;
 
 // One searchable memory region. "results" holds every remaining candidate
 // together with the value it had at the last pass (used as the reference for
@@ -40,21 +47,11 @@ struct cheatsearch_struct
    u32 endAddr;   // exclusive
 };
 
-// Layout of the "searchType" integer kept by UIYabause between two openings:
-//   bits 0-1  data size (SEARCHBYTE / SEARCHWORD / SEARCHLONG)
-//   bits 4-6  SEARCHUNSIGNED / SEARCHSIGNED
-//   bits 8-11 comparison mode (UICheatSearch::CompareMode)
-//   bit  12   set once the dialog has stored a choice
-#define CHEATSEARCH_MODE_SHIFT  8
-#define CHEATSEARCH_MODE_MASK   (0xF << CHEATSEARCH_MODE_SHIFT)
-#define CHEATSEARCH_INITIALIZED (1 << 12)
-
 class UICheatSearch : public QDialog, public Ui::UICheatSearch
 {
     Q_OBJECT
 
 public:
-   // Order must match the items of cbCompare in UICheatSearch.ui
    enum CompareMode
    {
       CmpExact = 0,
@@ -65,21 +62,52 @@ public:
       CmpChanged,
       CmpUnchanged,
       CmpDecreasedByPercent,
-      CmpIncreasedByPercent
+      CmpIncreasedByPercent,
+      CmpNotEqual,
+      CmpBetween,
+      CmpDecreasedBy,
+      CmpIncreasedBy
    };
 
-   UICheatSearch(QWidget* p, QList<cheatsearch_struct> *search, int searchType);
+   // Not modal: it lives as long as the main window and keeps its search.
+   // 'thread' may be null (tests): the emulation is then taken as running.
+   UICheatSearch(QWidget* p, YabauseThread *thread);
    virtual ~UICheatSearch();
 
-   QList<cheatsearch_struct> *getSearchVariables(int *searchType);
+   // ---- used by the tests too ----
+   qint64 candidates() const;
+   QVector<u32> addresses(int max = 1000) const;
+   void undoPass();
+   bool setValue(u32 addr, const QString &text);
+   bool toggleFreeze(u32 addr);
+   bool isFrozen(u32 addr) const;
+   bool saveSearch(const QString &path) const;
+   bool loadSearch(const QString &path, QString *why = 0);
+   bool watchWrites(u32 addr, QString *why);          // memory breakpoints on both SH-2
+   void stopWatching();
+   void refreshValues();
 
 protected:
    QList<cheatsearch_struct> search;
-   int searchType;
+   QList<QList<cheatsearch_struct> > mUndo;
+   YabauseThread *mThread;
+   QString mGame;                  // game the candidates belong to
+   QTimer *mLive;
+   QVector<u32> mWatched;          // addresses of the memory breakpoints set
 
-   void getSearchTypes();
-   void setSearchTypes();
+   QPushButton *pbNot, *pbBetween, *pbUndo, *pbSet, *pbFreeze, *pbWho, *pbPause, *pbSaveSearch, *pbLoadSearch;
+   QLineEdit *leSearchValue2, *leDelta;
+   QCheckBox *cbBcd, *cbExtRam;
+
+   void showEvent(QShowEvent *e) override;
+   bool emulationReady() const;
+   void checkGame();
+   void buildExtras();
+   void resetSearch();
+   int  dataSize() const;
+   u32  selectedAddress(bool *ok) const;
    void listResults();
+   void fillRow(QTreeWidgetItem *it);
    void adjustSearchValueQValidator();
    void updateUiState();
    void updateSteps(int step);
@@ -87,7 +115,6 @@ protected:
    void applyStyle();
    bool hasScannedRegions() const;
    int  compareMode() const;
-   void setCompareMode(int mode);
    void loadPercentSettings();
    void savePercentSettings() const;
 
@@ -105,6 +132,13 @@ protected slots:
    void on_rb32Bit_toggled(bool checked);
    void on_tbAdvanced_toggled(bool checked);
    void onCompareChanged();
+   void onSetValue();
+   void onFreeze();
+   void onWatch();
+   void onPause();
+   void onSaveSearch();
+   void onLoadSearch();
+   void onTick();
 };
 
 #endif

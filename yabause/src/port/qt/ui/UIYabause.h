@@ -26,6 +26,7 @@
 #include "UICheatSearch.h"
 #include "UIGameLibrary.h"
 #include <QTimer>
+#include <QPointer>
 
 class YabauseGL;
 class QPlainTextEdit;
@@ -173,8 +174,7 @@ protected:
 	void saveLogDockState();
 	bool mInit;
 	bool mNeedResize;
-	QList <cheatsearch_struct> search;
-	int searchType;
+	QPointer<UICheatSearch> mCheatSearch;
 	int oldMouseX, oldMouseY;
 	bool mouseCaptured;
 	bool cursorShown;
