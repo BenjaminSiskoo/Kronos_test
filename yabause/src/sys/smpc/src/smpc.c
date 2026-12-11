@@ -1596,21 +1596,25 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
                SMPCLOG("PDR 0 %x %x %x => %x\n", val, PORTDATA1.data[2], PORTDATA1.data[3], SmpcRegs->PDR[0]);
                break;
             //th tr control mode
+            /* ST-169-R1 Table 3.36 (p.97): TH and TR are outputs, TL = 1, R L D U
+               are the data. p.7: "for ports set to output, the value written in
+               to the PDR1 is read out", so bits 6-5 read back what was written
+               (they were read as 0). Same for port 2. */
             case 0x60:
                LagFrameFlag = 0; /* pad polled in direct mode: not a lag frame */
                SmpcPollDirectInput();
                switch (val & 0x60) {
                   case 0x60: // 1st Data
-                     val = (val & 0x80) | 0x14 | (PORTDATA1.data[3] & 0x8);
+                     val = (val & 0xE0) | 0x14 | (PORTDATA1.data[3] & 0x8);
                      break;
                   case 0x20: // 2nd Data
-                     val = (val & 0x80) | 0x10 | ((PORTDATA1.data[2] >> 4) & 0xF);
+                     val = (val & 0xE0) | 0x10 | ((PORTDATA1.data[2] >> 4) & 0xF);
                      break;
                   case 0x40: // 3rd Data
-                     val = (val & 0x80) | 0x10 | (PORTDATA1.data[2] & 0xF);
+                     val = (val & 0xE0) | 0x10 | (PORTDATA1.data[2] & 0xF);
                      break;
                   case 0x00: // 4th Data
-                     val = (val & 0x80) | 0x10 | ((PORTDATA1.data[3] >> 4) & 0xF);
+                     val = (val & 0xE0) | 0x10 | ((PORTDATA1.data[3] >> 4) & 0xF);
                      break;
                   default: break;
                }
@@ -1662,16 +1666,16 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
 			  SmpcPollDirectInput();
 			  switch (val & 0x60) {
 			  case 0x60: // 1st Data
-				  val = (val & 0x80) | 0x14 | (PORTDATA2.data[3] & 0x8);
+				  val = (val & 0xE0) | 0x14 | (PORTDATA2.data[3] & 0x8);
 				  break;
 			  case 0x20: // 2nd Data
-				  val = (val & 0x80) | 0x10 | ((PORTDATA2.data[2] >> 4) & 0xF);
+				  val = (val & 0xE0) | 0x10 | ((PORTDATA2.data[2] >> 4) & 0xF);
 				  break;
 			  case 0x40: // 3rd Data
-				  val = (val & 0x80) | 0x10 | (PORTDATA2.data[2] & 0xF);
+				  val = (val & 0xE0) | 0x10 | (PORTDATA2.data[2] & 0xF);
 				  break;
 			  case 0x00: // 4th Data
-				  val = (val & 0x80) | 0x10 | ((PORTDATA2.data[3] >> 4) & 0xF);
+				  val = (val & 0xE0) | 0x10 | ((PORTDATA2.data[3] >> 4) & 0xF);
 				  break;
 			  default: break;
 			  }
