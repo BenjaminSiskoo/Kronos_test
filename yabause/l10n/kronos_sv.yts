@@ -1531,3 +1531,60 @@ transparent|transparent
 transparent (color 0)|transparent (färg 0)
 transparent dot (word 0)|transparent punkt (ord 0)
 unreadable image|oläslig bild
+Different from|Skild från
+Between|Mellan
+and...|och...
+by exactly... (optional)|med exakt... (valfritt)
+BCD digits|BCD-siffror
+One decimal digit per 4 bits: 0x1250 is 1250|En decimalsiffra per 4 bitar: 0x1250 är 1250
+Cart RAM|Kassett-RAM
+Work RAM of the 1 MB or 4 MB cartridge|Arbetsminnet på kassetten med 1 MB eller 4 MB
+Undo|Ångra
+Back to the results before the last search|Tillbaka till resultaten före senaste sökningen
+Frozen|Fryst
+Set value...|Ange värde...
+Freeze|Frys
+Keeps the current value, every frame, until it is released (not saved with the cheats)|Behåller det aktuella värdet varje bildruta tills det släpps (sparas inte med fusken)
+Who writes here?|Vem skriver hit?
+Memory breakpoint on both SH-2: shows the code that writes to this address|Minnesbrytpunkt på båda SH-2: visar koden som skriver till adressen
+The game can keep running: the values are live.|Spelet kan fortsätta: värdena visas direkt.
+Pause the game|Pausa spelet
+Save search...|Spara sökning...
+Load search...|Läs in sökning...
+Another game was loaded: the previous search was cleared.|Ett annat spel lästes in: den tidigare sökningen rensades.
+yes|ja
+Each address is compared with its value at the previous search.|Varje adress jämförs med sitt värde vid förra sökningen.
+Take a snapshot now, play until the value changes, then search.|Ta en ögonblicksbild nu, spela tills värdet ändras och sök sedan.
+Stop watching|Sluta bevaka
+Select a code type (Enable, Byte, Word or Long).|Välj en kodtyp (Enable, Byte, Word eller Long).
+New value at %1 (decimal, or 0x...)|Nytt värde på %1 (decimalt eller 0x...)
+Value out of range for this data type.|Värdet ligger utanför datatypens område.
+Memory breakpoints only work with the SH-2 core "%1". Choose it in the settings, restart the game and try again.|Minnesbrytpunkter fungerar bara med SH-2-kärnan "%1". Välj den i inställningarna, starta om spelet och försök igen.
+There is already a memory breakpoint on this address: remove it in the SH-2 debugger first.|Det finns redan en minnesbrytpunkt på adressen: ta bort den i SH-2-felsökaren först.
+Too many memory breakpoints: remove some in the SH-2 debugger first.|För många minnesbrytpunkter: ta bort några i SH-2-felsökaren först.
+Watching %1: run the game, the debugger offers to open at the next write.|Bevakar %1: kör spelet, felsökaren erbjuds vid nästa skrivning.
+%1 cheat code(s) writing there were switched off.|%1 fuskkod(er) som skrev dit har stängts av.
+Not watching any more.|Bevakningen har avslutats.
+Resume the game|Återuppta spelet
+This is not a saved cheat search.|Det här är ingen sparad fusksökning.
+This search belongs to another game (%1).|Sökningen tillhör ett annat spel (%1).
+Save the search|Spara sökningen
+Cheat search (*.kcs)|Fusksökning (*.kcs)
+Load a search|Läs in en sökning
+Cheat|Fusk
+Codes|Koder
+Copy codes|Kopiera koder
+The list is saved and loaded again for each game.|Listan sparas och läses in igen för varje spel.
+(no description)|(ingen beskrivning)
+Cheat %1|Fusk %1
+Edit cheat|Redigera fusk
+Codes, one per line (1: word, 3: byte, D: condition, or BYTE/WORD/LONG/IF address value)|Koder, en per rad (1: word, 3: byte, D: villkor, eller BYTE/WORD/LONG/IF adress värde)
+Incomplete or invalid line after "%1".|Ofullständig eller ogiltig rad efter "%1".
+"%1" is not a code: 8 digits, then 4.|"%1" är ingen kod: 8 siffror och sedan 4.
+"%1 %2" is not a code.|"%1 %2" är ingen kod.
+Code type %1 is not supported.|Kodtypen %1 stöds inte.
+No code to add (master codes are not needed).|Ingen kod att lägga till (masterkoder behövs inte).
+The last line is a condition: add the code it controls after it.|Sista raden är ett villkor: lägg till koden den styr efter den.
+One code per line, e.g. 16001234 0063. A condition (D...) goes on the line before the code it controls.|En kod per rad, t.ex. 16001234 0063. Ett villkor (D...) står på raden före koden det styr.
+<h3>Find where a game stores a value</h3><p>1. Pick what you know on the left, then press <b>Search</b> or <b>Take snapshot</b>.<br>2. Play until the value changes: this window can stay open.<br>3. Search again until only a few addresses remain.<br>4. Double-click an address to turn it into a cheat.</p>|<h3>Hitta var ett spel lagrar ett värde</h3><p>1. Välj till vänster vad du vet och tryck sedan på <b>Sök</b> eller <b>Ta ögonblicksbild</b>.<br>2. Spela tills värdet ändras: det här fönstret kan vara öppet.<br>3. Sök igen tills bara några få adresser återstår.<br>4. Dubbelklicka på en adress för att göra om den till ett fusk.</p>
+<h3>No address matches</h3><p>Press <b>Undo</b> to go back one step, try a larger tolerance, check the data size in <i>Advanced options</i>, or press <b>New search</b> to start over.</p>|<h3>Ingen adress matchar</h3><p>Tryck på <b>Ångra</b> för att backa ett steg. Prova en större tolerans, kontrollera datastorleken under <i>Avancerade alternativ</i> eller tryck på <b>Ny sökning</b> för att börja om.</p>

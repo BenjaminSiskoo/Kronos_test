@@ -20,17 +20,22 @@
 #include "mini18n.h"
 #include "mini18n_pv_file_yts.h"
 
-int file_yts_load(mini18n_hash_t * hash, FILE * f) {
-	char buffer[1024];
-	char key[1024];
-	char value[1024];
+/* Longest line of a .yts file (source text, "|", translation). A longer line
+ * is not loaded; the help texts need more than 1024 bytes once translated. */
+#define YTS_LINE_SIZE 4096
 
-	while (fgets(buffer, 1024, f)) {
+int file_yts_load(mini18n_hash_t * hash, FILE * f) {
+	char buffer[YTS_LINE_SIZE];
+	char key[YTS_LINE_SIZE];
+	char value[YTS_LINE_SIZE];
+
+	while (fgets(buffer, YTS_LINE_SIZE, f)) {
 		int i = 0, j = 0, done = 0, state = 0, empty = 1;
 		char c;
 
-		while(!done && (i < 1024)) {
+		while(!done && (i < YTS_LINE_SIZE)) {
 			c = buffer[i];
+			if (c == '\0') break;
 			switch(state) {
 				case 0:
 					switch(c) {

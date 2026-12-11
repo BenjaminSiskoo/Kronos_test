@@ -1531,3 +1531,60 @@ transparent|透明
 transparent (color 0)|透明（色 0）
 transparent dot (word 0)|透明ドット（ワード 0）
 unreadable image|読み込めない画像
+Different from|異なる
+Between|範囲内
+and...|～...
+by exactly... (optional)|差分を指定... (任意)
+BCD digits|BCD (10進数)
+One decimal digit per 4 bits: 0x1250 is 1250|4ビットごとに10進数1桁：0x1250 は 1250
+Cart RAM|拡張RAM
+Work RAM of the 1 MB or 4 MB cartridge|1MB または 4MB 拡張カートリッジのワークRAM
+Undo|元に戻す
+Back to the results before the last search|直前の検索前の結果に戻る
+Frozen|固定
+Set value...|値を設定...
+Freeze|固定する
+Keeps the current value, every frame, until it is released (not saved with the cheats)|解除するまで毎フレーム現在の値を保持します（チートと一緒には保存されません）
+Who writes here?|書き込み元を調べる
+Memory breakpoint on both SH-2: shows the code that writes to this address|両方の SH-2 にメモリブレークポイントを設定し、このアドレスに書き込むコードを表示します
+The game can keep running: the values are live.|ゲームは動かしたままで構いません。値はリアルタイムです。
+Pause the game|ゲームを一時停止
+Save search...|検索を保存...
+Load search...|検索を読み込む...
+Another game was loaded: the previous search was cleared.|別のゲームを読み込んだため、前の検索は消去されました。
+yes|はい
+Each address is compared with its value at the previous search.|各アドレスを前回の検索時の値と比較します。
+Take a snapshot now, play until the value changes, then search.|今スナップショットを取り、値が変わるまでプレイしてから検索します。
+Stop watching|監視を停止
+Select a code type (Enable, Byte, Word or Long).|コードの種類（Enable、Byte、Word、Long）を選択してください。
+New value at %1 (decimal, or 0x...)|%1 の新しい値（10進数または 0x...）
+Value out of range for this data type.|このデータ型の範囲外の値です。
+Memory breakpoints only work with the SH-2 core "%1". Choose it in the settings, restart the game and try again.|メモリブレークポイントは SH-2 コア「%1」でのみ動作します。設定で選択し、ゲームを再起動してやり直してください。
+There is already a memory breakpoint on this address: remove it in the SH-2 debugger first.|このアドレスには既にメモリブレークポイントがあります。先に SH-2 デバッガで削除してください。
+Too many memory breakpoints: remove some in the SH-2 debugger first.|メモリブレークポイントが多すぎます。先に SH-2 デバッガでいくつか削除してください。
+Watching %1: run the game, the debugger offers to open at the next write.|%1 を監視中：ゲームを実行すると、次の書き込みでデバッガを開くか確認します。
+%1 cheat code(s) writing there were switched off.|そこに書き込むチートコード %1 件を無効にしました。
+Not watching any more.|監視を終了しました。
+Resume the game|ゲームを再開
+This is not a saved cheat search.|保存されたチート検索ではありません。
+This search belongs to another game (%1).|この検索は別のゲーム（%1）のものです。
+Save the search|検索の保存
+Cheat search (*.kcs)|チート検索 (*.kcs)
+Load a search|検索の読み込み
+Cheat|チート
+Codes|コード
+Copy codes|コードをコピー
+The list is saved and loaded again for each game.|リストはゲームごとに保存され、再読み込みされます。
+(no description)|（説明なし）
+Cheat %1|チート %1
+Edit cheat|チートを編集
+Codes, one per line (1: word, 3: byte, D: condition, or BYTE/WORD/LONG/IF address value)|コードは1行に1つ（1：ワード、3：バイト、D：条件、または BYTE/WORD/LONG/IF アドレス 値）
+Incomplete or invalid line after "%1".|「%1」の後の行が不完全か無効です。
+"%1" is not a code: 8 digits, then 4.|「%1」はコードではありません（8桁の後に4桁）。
+"%1 %2" is not a code.|「%1 %2」はコードではありません。
+Code type %1 is not supported.|コードタイプ %1 には対応していません。
+No code to add (master codes are not needed).|追加するコードがありません（マスターコードは不要です）。
+The last line is a condition: add the code it controls after it.|最後の行は条件です。続けて、条件で制御するコードを追加してください。
+One code per line, e.g. 16001234 0063. A condition (D...) goes on the line before the code it controls.|1行に1コード（例：16001234 0063）。条件（D...）は制御するコードの前の行に置きます。
+<h3>Find where a game stores a value</h3><p>1. Pick what you know on the left, then press <b>Search</b> or <b>Take snapshot</b>.<br>2. Play until the value changes: this window can stay open.<br>3. Search again until only a few addresses remain.<br>4. Double-click an address to turn it into a cheat.</p>|<h3>ゲームが値を保存している場所を探す</h3><p>1. 左側で分かっていることを選び、<b>検索</b>または<b>スナップショットを撮る</b>を押します。<br>2. 値が変わるまでプレイします。このウィンドウは開いたままで構いません。<br>3. アドレスが数個に絞られるまで検索を繰り返します。<br>4. アドレスをダブルクリックするとチートになります。</p>
+<h3>No address matches</h3><p>Press <b>Undo</b> to go back one step, try a larger tolerance, check the data size in <i>Advanced options</i>, or press <b>New search</b> to start over.</p>|<h3>一致するアドレスがありません</h3><p><b>元に戻す</b>で1つ前の状態に戻れます。許容誤差を大きくするか、<i>詳細オプション</i>でデータサイズを確認するか、<b>新規検索</b>を押してやり直してください。</p>

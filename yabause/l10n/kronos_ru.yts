@@ -1531,3 +1531,60 @@ transparent|прозрачный
 transparent (color 0)|прозрачный (цвет 0)
 transparent dot (word 0)|прозрачная точка (слово 0)
 unreadable image|нечитаемое изображение
+Different from|Не равно
+Between|Между
+and...|и...
+by exactly... (optional)|ровно на... (необязательно)
+BCD digits|Цифры BCD
+One decimal digit per 4 bits: 0x1250 is 1250|Одна десятичная цифра на 4 бита: 0x1250 — это 1250
+Cart RAM|ОЗУ картриджа
+Work RAM of the 1 MB or 4 MB cartridge|Рабочее ОЗУ картриджа на 1 МБ или 4 МБ
+Undo|Отменить
+Back to the results before the last search|Вернуть результаты до последнего поиска
+Frozen|Заморожено
+Set value...|Задать значение...
+Freeze|Заморозить
+Keeps the current value, every frame, until it is released (not saved with the cheats)|Удерживает текущее значение в каждом кадре, пока не будет снято (не сохраняется вместе с читами)
+Who writes here?|Кто сюда пишет?
+Memory breakpoint on both SH-2: shows the code that writes to this address|Точка останова по памяти на обоих SH-2: показывает код, который пишет по этому адресу
+The game can keep running: the values are live.|Игра может продолжаться: значения обновляются на лету.
+Pause the game|Приостановить игру
+Save search...|Сохранить поиск...
+Load search...|Загрузить поиск...
+Another game was loaded: the previous search was cleared.|Загружена другая игра: предыдущий поиск очищен.
+yes|да
+Each address is compared with its value at the previous search.|Каждый адрес сравнивается с его значением при предыдущем поиске.
+Take a snapshot now, play until the value changes, then search.|Сделайте снимок сейчас, играйте, пока значение не изменится, затем выполните поиск.
+Stop watching|Прекратить слежение
+Select a code type (Enable, Byte, Word or Long).|Выберите тип кода (Enable, Byte, Word или Long).
+New value at %1 (decimal, or 0x...)|Новое значение по адресу %1 (десятичное или 0x...)
+Value out of range for this data type.|Значение вне диапазона для этого типа данных.
+Memory breakpoints only work with the SH-2 core "%1". Choose it in the settings, restart the game and try again.|Точки останова по памяти работают только с ядром SH-2 «%1». Выберите его в настройках, перезапустите игру и повторите.
+There is already a memory breakpoint on this address: remove it in the SH-2 debugger first.|По этому адресу уже есть точка останова: сначала удалите её в отладчике SH-2.
+Too many memory breakpoints: remove some in the SH-2 debugger first.|Точек останова слишком много: сначала удалите часть в отладчике SH-2.
+Watching %1: run the game, the debugger offers to open at the next write.|Слежение за %1: запустите игру, при следующей записи будет предложено открыть отладчик.
+%1 cheat code(s) writing there were switched off.|Отключено чит-кодов, писавших по этому адресу: %1.
+Not watching any more.|Слежение прекращено.
+Resume the game|Продолжить игру
+This is not a saved cheat search.|Это не сохранённый поиск читов.
+This search belongs to another game (%1).|Этот поиск относится к другой игре (%1).
+Save the search|Сохранение поиска
+Cheat search (*.kcs)|Поиск читов (*.kcs)
+Load a search|Загрузка поиска
+Cheat|Чит
+Codes|Коды
+Copy codes|Копировать коды
+The list is saved and loaded again for each game.|Список сохраняется и загружается для каждой игры.
+(no description)|(без описания)
+Cheat %1|Чит %1
+Edit cheat|Изменить чит
+Codes, one per line (1: word, 3: byte, D: condition, or BYTE/WORD/LONG/IF address value)|Коды, по одному в строке (1: слово, 3: байт, D: условие, или BYTE/WORD/LONG/IF адрес значение)
+Incomplete or invalid line after "%1".|Неполная или неверная строка после «%1».
+"%1" is not a code: 8 digits, then 4.|«%1» не является кодом: 8 цифр, затем 4.
+"%1 %2" is not a code.|«%1 %2» не является кодом.
+Code type %1 is not supported.|Тип кода %1 не поддерживается.
+No code to add (master codes are not needed).|Нет кода для добавления (мастер-коды не нужны).
+The last line is a condition: add the code it controls after it.|Последняя строка — условие: добавьте после неё код, которым оно управляет.
+One code per line, e.g. 16001234 0063. A condition (D...) goes on the line before the code it controls.|По одному коду в строке, например 16001234 0063. Условие (D...) пишется в строке перед кодом, которым оно управляет.
+<h3>Find where a game stores a value</h3><p>1. Pick what you know on the left, then press <b>Search</b> or <b>Take snapshot</b>.<br>2. Play until the value changes: this window can stay open.<br>3. Search again until only a few addresses remain.<br>4. Double-click an address to turn it into a cheat.</p>|<h3>Как найти, где игра хранит значение</h3><p>1. Выберите слева, что вам известно, затем нажмите <b>Поиск</b> или <b>Сделать снимок</b>.<br>2. Играйте, пока значение не изменится: это окно можно не закрывать.<br>3. Повторяйте поиск, пока не останется всего несколько адресов.<br>4. Дважды щёлкните по адресу, чтобы превратить его в чит.</p>
+<h3>No address matches</h3><p>Press <b>Undo</b> to go back one step, try a larger tolerance, check the data size in <i>Advanced options</i>, or press <b>New search</b> to start over.</p>|<h3>Нет подходящих адресов</h3><p>Нажмите <b>Отменить</b>, чтобы вернуться на шаг назад. Попробуйте увеличить допуск, проверьте размер данных в <i>Дополнительных параметрах</i> или нажмите <b>Новый поиск</b>, чтобы начать заново.</p>

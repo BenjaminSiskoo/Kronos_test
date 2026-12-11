@@ -311,6 +311,7 @@ const Choice filters[] = {
 	{ "deinterlace-smooth-bob", 14, false }, { "deinterlace-blend", 13, false }, { "deinterlace-adaptive-field", 15, false },
 	{ "scanline", 6, false }, { "lanczos3", 7, false }, { "sharp-bilinear", 8, false },
 	{ "fxaa", 9, false }, { "crt", 10, false }, { "crt-cgwg", 11, false }, { "toon", 12, false }, { "user-shader", 16, false },
+	{ "pixel-aa", 17, false }, { "crt-geom", 18, false }, { "crt-lottes", 19, false },
 	{ NULL, 0, false } };
 
 const Choice upscalers[] = {

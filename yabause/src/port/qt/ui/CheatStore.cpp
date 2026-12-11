@@ -146,7 +146,7 @@ bool parse(const QString &text, std::vector<Code> &out, QString *why)
             case 0xD: c.type = CHEATTYPE_ENABLE; break;
             case 0xB:
             case 0xF: continue;                   // master code: nothing to do here
-            default:  return fail(tr_("Code type %1 is not supported.").arg(full >> 28, 0, 16).toUpper());
+            default:  return fail(tr_("Code type %1 is not supported.").arg(QString::number(full >> 28, 16).toUpper()));
             }
         }
         out.push_back(c);

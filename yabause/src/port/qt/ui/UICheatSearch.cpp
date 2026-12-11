@@ -1408,14 +1408,14 @@ bool UICheatSearch::loadSearch(const QString &path, QString *why)
 
 void UICheatSearch::onSaveSearch()
 {
-    const QString file = CommonDialogs::getSaveFileName(mGame + ".kcs", tr_("Save the search"), "Cheat search (*.kcs)");
+    const QString file = CommonDialogs::getSaveFileName(mGame + ".kcs", tr_("Save the search"), tr_("Cheat search (*.kcs)"));
     if (!file.isEmpty() && !saveSearch(file))
         CommonDialogs::error(tr_("Unable to save file"));
 }
 
 void UICheatSearch::onLoadSearch()
 {
-    const QString file = CommonDialogs::getOpenFileName(".", tr_("Load a search"), "Cheat search (*.kcs)");
+    const QString file = CommonDialogs::getOpenFileName(".", tr_("Load a search"), tr_("Cheat search (*.kcs)"));
     QString why;
     if (!file.isEmpty() && !loadSearch(file, &why))
         CommonDialogs::error(why);

@@ -1531,3 +1531,60 @@ transparent|شفاف
 transparent (color 0)|شفاف (اللون 0)
 transparent dot (word 0)|نقطة شفافة (الكلمة 0)
 unreadable image|صورة غير مقروءة
+Different from|مختلف عن
+Between|بين
+and...|و...
+by exactly... (optional)|بمقدار... بالضبط (اختياري)
+BCD digits|أرقام BCD
+One decimal digit per 4 bits: 0x1250 is 1250|رقم عشري واحد لكل 4 بتات: 0x1250 تعني 1250
+Cart RAM|ذاكرة الخرطوشة
+Work RAM of the 1 MB or 4 MB cartridge|ذاكرة العمل في خرطوشة 1 أو 4 ميجابايت
+Undo|تراجع
+Back to the results before the last search|العودة إلى نتائج ما قبل البحث الأخير
+Frozen|مجمّد
+Set value...|تعيين القيمة...
+Freeze|تجميد
+Keeps the current value, every frame, until it is released (not saved with the cheats)|يحافظ على القيمة الحالية في كل إطار حتى يتم تحريرها (لا تُحفظ مع رموز الغش)
+Who writes here?|من يكتب هنا؟
+Memory breakpoint on both SH-2: shows the code that writes to this address|نقطة توقف للذاكرة على معالجي SH-2: تعرض الشيفرة التي تكتب في هذا العنوان
+The game can keep running: the values are live.|يمكن للعبة أن تستمر: القيم محدّثة مباشرة.
+Pause the game|إيقاف اللعبة مؤقتًا
+Save search...|حفظ البحث...
+Load search...|تحميل البحث...
+Another game was loaded: the previous search was cleared.|تم تحميل لعبة أخرى: مُسح البحث السابق.
+yes|نعم
+Each address is compared with its value at the previous search.|يُقارن كل عنوان بقيمته عند البحث السابق.
+Take a snapshot now, play until the value changes, then search.|التقط لقطة الآن، العب حتى تتغير القيمة، ثم ابحث.
+Stop watching|إيقاف المراقبة
+Select a code type (Enable, Byte, Word or Long).|اختر نوع الرمز (Enable أو Byte أو Word أو Long).
+New value at %1 (decimal, or 0x...)|القيمة الجديدة في %1 (عشرية أو 0x...)
+Value out of range for this data type.|القيمة خارج نطاق نوع البيانات هذا.
+Memory breakpoints only work with the SH-2 core "%1". Choose it in the settings, restart the game and try again.|نقاط توقف الذاكرة تعمل فقط مع نواة SH-2 "%1". اخترها في الإعدادات ثم أعد تشغيل اللعبة وحاول مجددًا.
+There is already a memory breakpoint on this address: remove it in the SH-2 debugger first.|توجد بالفعل نقطة توقف على هذا العنوان: احذفها أولًا من مصحح SH-2.
+Too many memory breakpoints: remove some in the SH-2 debugger first.|نقاط توقف كثيرة جدًا: احذف بعضها أولًا من مصحح SH-2.
+Watching %1: run the game, the debugger offers to open at the next write.|تتم مراقبة %1: شغّل اللعبة وسيُعرض فتح المصحح عند الكتابة التالية.
+%1 cheat code(s) writing there were switched off.|تم إيقاف %1 من رموز الغش التي تكتب هناك.
+Not watching any more.|انتهت المراقبة.
+Resume the game|استئناف اللعبة
+This is not a saved cheat search.|هذا ليس بحث غش محفوظًا.
+This search belongs to another game (%1).|هذا البحث يخص لعبة أخرى (%1).
+Save the search|حفظ البحث
+Cheat search (*.kcs)|بحث الغش (*.kcs)
+Load a search|تحميل بحث
+Cheat|الغش
+Codes|الرموز
+Copy codes|نسخ الرموز
+The list is saved and loaded again for each game.|تُحفظ القائمة وتُحمّل من جديد لكل لعبة.
+(no description)|(بلا وصف)
+Cheat %1|غش %1
+Edit cheat|تعديل الغش
+Codes, one per line (1: word, 3: byte, D: condition, or BYTE/WORD/LONG/IF address value)|الرموز، واحد في كل سطر (1: كلمة، 3: بايت، D: شرط، أو BYTE/WORD/LONG/IF العنوان القيمة)
+Incomplete or invalid line after "%1".|سطر ناقص أو غير صالح بعد "%1".
+"%1" is not a code: 8 digits, then 4.|"%1" ليس رمزًا: 8 خانات ثم 4.
+"%1 %2" is not a code.|"%1 %2" ليس رمزًا.
+Code type %1 is not supported.|نوع الرمز %1 غير مدعوم.
+No code to add (master codes are not needed).|لا يوجد رمز لإضافته (الرموز الرئيسية غير لازمة).
+The last line is a condition: add the code it controls after it.|السطر الأخير شرط: أضف بعده الرمز الذي يتحكم فيه.
+One code per line, e.g. 16001234 0063. A condition (D...) goes on the line before the code it controls.|رمز واحد في كل سطر، مثل 16001234 0063. يوضع الشرط (D...) في السطر الذي يسبق الرمز الذي يتحكم فيه.
+<h3>Find where a game stores a value</h3><p>1. Pick what you know on the left, then press <b>Search</b> or <b>Take snapshot</b>.<br>2. Play until the value changes: this window can stay open.<br>3. Search again until only a few addresses remain.<br>4. Double-click an address to turn it into a cheat.</p>|<h3>اعثر على مكان تخزين اللعبة لقيمة ما</h3><p>1. اختر من اليسار ما تعرفه، ثم اضغط <b>بحث</b> أو <b>التقاط لقطة</b>.<br>2. العب حتى تتغير القيمة: يمكن أن تبقى هذه النافذة مفتوحة.<br>3. ابحث مجددًا حتى لا يتبقى سوى بضعة عناوين.<br>4. انقر نقرًا مزدوجًا على عنوان لتحويله إلى غش.</p>
+<h3>No address matches</h3><p>Press <b>Undo</b> to go back one step, try a larger tolerance, check the data size in <i>Advanced options</i>, or press <b>New search</b> to start over.</p>|<h3>لا يوجد عنوان مطابق</h3><p>اضغط <b>تراجع</b> للعودة خطوة واحدة. جرّب تفاوتًا أكبر، أو تحقق من حجم البيانات في <i>الخيارات المتقدمة</i>، أو اضغط <b>بحث جديد</b> للبدء من جديد.</p>

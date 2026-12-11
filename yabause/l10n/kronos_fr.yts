@@ -1482,3 +1482,60 @@ transparent|transparent
 transparent (color 0)|transparent (couleur 0)
 transparent dot (word 0)|point transparent (mot 0)
 unreadable image|image illisible
+Different from|Différent de
+Between|Entre
+and...|et...
+by exactly... (optional)|d'exactement... (facultatif)
+BCD digits|Chiffres BCD
+One decimal digit per 4 bits: 0x1250 is 1250|Un chiffre décimal par groupe de 4 bits : 0x1250 vaut 1250
+Cart RAM|RAM cartouche
+Work RAM of the 1 MB or 4 MB cartridge|RAM de travail de la cartouche 1 Mo ou 4 Mo
+Undo|Annuler
+Back to the results before the last search|Revenir aux résultats d'avant la dernière recherche
+Frozen|Gelé
+Set value...|Fixer la valeur...
+Freeze|Geler
+Keeps the current value, every frame, until it is released (not saved with the cheats)|Maintient la valeur actuelle à chaque image, jusqu'à ce qu'on la libère (non enregistré avec les cheats)
+Who writes here?|Qui écrit ici ?
+Memory breakpoint on both SH-2: shows the code that writes to this address|Point d'arrêt mémoire sur les deux SH-2 : montre le code qui écrit à cette adresse
+The game can keep running: the values are live.|Le jeu peut continuer de tourner : les valeurs sont en direct.
+Pause the game|Mettre le jeu en pause
+Save search...|Enregistrer la recherche...
+Load search...|Charger une recherche...
+Another game was loaded: the previous search was cleared.|Un autre jeu a été chargé : la recherche précédente a été effacée.
+yes|oui
+Each address is compared with its value at the previous search.|Chaque adresse est comparée à sa valeur lors de la recherche précédente.
+Take a snapshot now, play until the value changes, then search.|Prenez un instantané maintenant, jouez jusqu'à ce que la valeur change, puis recherchez.
+Stop watching|Arrêter la surveillance
+Select a code type (Enable, Byte, Word or Long).|Choisissez un type de code (Enable, Byte, Word ou Long).
+New value at %1 (decimal, or 0x...)|Nouvelle valeur à %1 (décimal, ou 0x...)
+Value out of range for this data type.|Valeur hors limites pour ce type de données.
+Memory breakpoints only work with the SH-2 core "%1". Choose it in the settings, restart the game and try again.|Les points d'arrêt mémoire ne fonctionnent qu'avec le cœur SH-2 « %1 ». Choisissez-le dans les réglages, relancez le jeu et réessayez.
+There is already a memory breakpoint on this address: remove it in the SH-2 debugger first.|Il y a déjà un point d'arrêt mémoire sur cette adresse : supprimez-le d'abord dans le débogueur SH-2.
+Too many memory breakpoints: remove some in the SH-2 debugger first.|Trop de points d'arrêt mémoire : supprimez-en d'abord dans le débogueur SH-2.
+Watching %1: run the game, the debugger offers to open at the next write.|Surveillance de %1 : lancez le jeu, le débogueur proposera de s'ouvrir à la prochaine écriture.
+%1 cheat code(s) writing there were switched off.|%1 code(s) de triche écrivant à cet endroit ont été désactivés.
+Not watching any more.|Surveillance terminée.
+Resume the game|Reprendre le jeu
+This is not a saved cheat search.|Ce n'est pas une recherche de cheats enregistrée.
+This search belongs to another game (%1).|Cette recherche appartient à un autre jeu (%1).
+Save the search|Enregistrer la recherche
+Cheat search (*.kcs)|Recherche de cheats (*.kcs)
+Load a search|Charger une recherche
+Cheat|Cheat
+Codes|Codes
+Copy codes|Copier les codes
+The list is saved and loaded again for each game.|La liste est enregistrée et rechargée pour chaque jeu.
+(no description)|(sans description)
+Cheat %1|Cheat %1
+Edit cheat|Modifier le cheat
+Codes, one per line (1: word, 3: byte, D: condition, or BYTE/WORD/LONG/IF address value)|Codes, un par ligne (1 : mot, 3 : octet, D : condition, ou BYTE/WORD/LONG/IF adresse valeur)
+Incomplete or invalid line after "%1".|Ligne incomplète ou non valide après « %1 ».
+"%1" is not a code: 8 digits, then 4.|« %1 » n'est pas un code : 8 chiffres, puis 4.
+"%1 %2" is not a code.|« %1 %2 » n'est pas un code.
+Code type %1 is not supported.|Le type de code %1 n'est pas géré.
+No code to add (master codes are not needed).|Aucun code à ajouter (les codes maîtres sont inutiles).
+The last line is a condition: add the code it controls after it.|La dernière ligne est une condition : ajoutez après elle le code qu'elle contrôle.
+One code per line, e.g. 16001234 0063. A condition (D...) goes on the line before the code it controls.|Un code par ligne, par exemple 16001234 0063. Une condition (D...) se place sur la ligne précédant le code qu'elle contrôle.
+<h3>Find where a game stores a value</h3><p>1. Pick what you know on the left, then press <b>Search</b> or <b>Take snapshot</b>.<br>2. Play until the value changes: this window can stay open.<br>3. Search again until only a few addresses remain.<br>4. Double-click an address to turn it into a cheat.</p>|<h3>Trouver où un jeu stocke une valeur</h3><p>1. Choisissez à gauche ce que vous savez, puis appuyez sur <b>Rechercher</b> ou <b>Prendre un instantané</b>.<br>2. Jouez jusqu'à ce que la valeur change : cette fenêtre peut rester ouverte.<br>3. Recherchez à nouveau jusqu'à ce qu'il ne reste que quelques adresses.<br>4. Double-cliquez sur une adresse pour en faire un cheat.</p>
+<h3>No address matches</h3><p>Press <b>Undo</b> to go back one step, try a larger tolerance, check the data size in <i>Advanced options</i>, or press <b>New search</b> to start over.</p>|<h3>Aucune adresse ne correspond</h3><p>Appuyez sur <b>Annuler</b> pour revenir d'une étape. Essayez une tolérance plus grande, vérifiez la taille des données dans <i>Options avancées</i>, ou appuyez sur <b>Nouvelle recherche</b> pour recommencer.</p>
