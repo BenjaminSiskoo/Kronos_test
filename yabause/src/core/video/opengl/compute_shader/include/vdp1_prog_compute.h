@@ -457,18 +457,41 @@ static const char vdp1_get_pixel_half_transparent_f[] =
 "  return VDP1COLOR(color);\n"
 "}\n";
 
+/* Gouraud correction of the pixel at u along the line of pixcmd, in integers.
+ * The ST-013 manual does not give the rounding: this is the closed form of the
+ * error accumulator of Mednafen (ss/vdp1_common.h, GourauderTheTerrible). The
+ * ends of the line already come stepped along the edges of the part (see
+ * vdp1GouraudEdge() in vdp1_compute.c). The former float interpolation,
+ * truncated to 5 bits, gave values one step low that depended on the GPU. */
+#define VDP1_GOURAUD_INT_FUNC \
+"int gouraudStep(int g0, int g1, int i, int len) {\n" \
+"  int d = g1 - g0;\n" \
+"  int a = abs(d);\n" \
+"  int n = (d < 0) ? 1 : 0;\n" \
+"  int k = 0;\n" \
+"  if (len <= a) k = max(((2*i+1)*(a+1) - n) / (2*len), 0);\n" \
+"  else if (len > 1) k = (2*a*i + len - 2 + n) / (2*len - 2);\n" \
+"  return (d < 0) ? g0 - k : g0 + k;\n" \
+"}\n" \
+"uint gouraudColor(cmdparameter_struct pixcmd, uint color, float u) {\n" \
+"  int len = max(abs(pixcmd.CMDXB - pixcmd.CMDXA), abs(pixcmd.CMDYB - pixcmd.CMDYA)) + 1;\n" \
+"  int i = clamp(int(floor(u*float(len))), 0, len - 1);\n" \
+"  uint ret = color & 0x8000u;\n" \
+"  for (int c = 0; c < 3; c++) {\n" \
+"    int g0 = int(floor(pixcmd.G[c]*31.0 + 16.5));\n" \
+"    int g1 = int(floor(pixcmd.G[c+3]*31.0 + 16.5));\n" \
+"    int v = int((color >> uint(5*c)) & 0x1Fu) + gouraudStep(g0, g1, i, len) - 16;\n" \
+"    ret |= uint(clamp(v, 0, 31)) << uint(5*c);\n" \
+"  }\n" \
+"  return ret;\n" \
+"}\n"
+
 static const char vdp1_get_pixel_gouraud_f[] =
+VDP1_GOURAUD_INT_FUNC
 "vec4 getColoredPixel(cmdparameter_struct pixcmd, vec2 uv, ivec2 P, out bool valid)\n""{\n"
 "  uint color = getColor(pixcmd, uv, valid);\n"
 "  //Gouraud\n"
-"  float Rg = float((color >> 00) & 0x1Fu)/31.0;\n"
-"  float Gg = float((color >> 05) & 0x1Fu)/31.0;\n"
-"  float Bg = float((color >> 10) & 0x1Fu)/31.0;\n"
-"  uint MSBg = color & 0x8000u;\n"
-"  Rg = clamp(Rg + mix(pixcmd.G[0], pixcmd.G[3], uv.x), 0.0, 1.0);\n"
-"  Gg = clamp(Gg + mix(pixcmd.G[1], pixcmd.G[4], uv.x), 0.0, 1.0);\n"
-"  Bg = clamp(Bg + mix(pixcmd.G[2], pixcmd.G[5], uv.x), 0.0, 1.0);\n"
-"  color = MSBg | (uint(int(Rg*31.0))&0x1Fu) | ((uint(int(Gg*31.0))&0x1Fu)<<05) | ((uint(int(Bg*31.0))&0x1Fu)<<10);\n"
+"  color = gouraudColor(pixcmd, color, uv.x);\n"
 "  vec4 ret = VDP1COLOR(color);\n"
 "  return ret;\n"
 "}\n";
@@ -492,17 +515,11 @@ static const char vdp1_get_pixel_gouraud_extended_f[] =
 "}\n";
 
 static const char vdp1_get_pixel_gouraud_half_luminance_f[] =
+VDP1_GOURAUD_INT_FUNC
 "vec4 getColoredPixel(cmdparameter_struct pixcmd, vec2 uv, ivec2 P, out bool valid)\n""{\n"
 "  uint color = getColor(pixcmd, uv, valid);\n"
 "  //Gouraud Half-luminance\n"
-"  float Rg = float((color >> 00) & 0x1Fu)/31.0;\n"
-"  float Gg = float((color >> 05) & 0x1Fu)/31.0;\n"
-"  float Bg = float((color >> 10) & 0x1Fu)/31.0;\n"
-"  uint MSBg = color & 0x8000u;\n"
-"  Rg = clamp(Rg + mix(pixcmd.G[0], pixcmd.G[3], uv.x), 0.0, 1.0);\n"
-"  Gg = clamp(Gg + mix(pixcmd.G[1], pixcmd.G[4], uv.x), 0.0, 1.0);\n"
-"  Bg = clamp(Bg + mix(pixcmd.G[2], pixcmd.G[5], uv.x), 0.0, 1.0);\n"
-"  color = MSBg | (uint(int(Rg*31.0))&0x1Fu) | ((uint(int(Gg*31.0))&0x1Fu)<<05) | ((uint(int(Bg*31.0))&0x1Fu)<<10);\n"
+"  color = gouraudColor(pixcmd, color, uv.x);\n"
 "  uint Rht = ((color >> 00) & 0x1Fu)>>1;\n"
 "  uint Ght = ((color >> 05) & 0x1Fu)>>1;\n"
 "  uint Bht = ((color >> 10) & 0x1Fu)>>1;\n"
@@ -539,18 +556,12 @@ static const char vdp1_get_pixel_gouraud_extended_half_luminance_f[] =
 "}\n";
 
 static const char vdp1_get_pixel_gouraud_half_transparent_f[] =
+VDP1_GOURAUD_INT_FUNC
 "vec4 getColoredPixel(cmdparameter_struct pixcmd, vec2 uv, ivec2 P, out bool valid)\n"
 "{\n"
 "  uint color = getColor(pixcmd, uv, valid);\n"
 "  //Gouraud half transparent\n"
-"  float Rg = float((color >> 00) & 0x1Fu)/31.0;\n"
-"  float Gg = float((color >> 05) & 0x1Fu)/31.0;\n"
-"  float Bg = float((color >> 10) & 0x1Fu)/31.0;\n"
-"  uint MSBg = color & 0x8000u;\n"
-"  Rg = clamp(Rg + mix(pixcmd.G[0], pixcmd.G[3], uv.x), 0.0, 1.0);\n"
-"  Gg = clamp(Gg + mix(pixcmd.G[1], pixcmd.G[4], uv.x), 0.0, 1.0);\n"
-"  Bg = clamp(Bg + mix(pixcmd.G[2], pixcmd.G[5], uv.x), 0.0, 1.0);\n"
-"  color = MSBg | (uint(int(Rg*31.0))&0x1Fu) | ((uint(int(Gg*31.0))&0x1Fu)<<05) | ((uint(int(Bg*31.0))&0x1Fu)<<10);\n"
+"  color = gouraudColor(pixcmd, color, uv.x);\n"
 "  vec4 oldcol = imageLoad(outSurface, P);\n"
 "  uint oldcolor = uint(oldcol.r*255.0) + (uint(oldcol.g*255.0)<<8u);\n"
 "  if ((oldcolor & 0x8000u) != 0u) {\n"
