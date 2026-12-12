@@ -488,7 +488,10 @@ void UIDebugVDP2Viewer::updateVdp2Registers()
     if ((r.BGON & 0x10) != 0) {
         static const char* bkn[4] = {"VRAM-A0","VRAM-A1","VRAM-B0","VRAM-B1"};
         for (int b = 0; b < 4; b++)
-            if (((r.RAMCTL >> (b*2)) & 0x3) != 0)
+            // VRAM non partitionnee : les bits A1/B1 ne sont pas utilises
+            // (ST-058-R2 p.149), ceux de A0/B0 valent pour toute la VRAM.
+            if (((b & 1) == 0 || ((r.RAMCTL >> (8 + (b >> 1))) & 1) != 0)
+                && ((r.RAMCTL >> (b*2)) & 0x3) != 0)
                 d<<"  (RBG0 : "<<bkn[b]<<" lui est reservee (RAMCTL), "
                    "son cycle pattern est ignore)\n";
     }
