@@ -1021,6 +1021,8 @@ int YglDrawBackScreen() {
     glAttachShader(clear_prg, vshader);
     glAttachShader(clear_prg, fshader);
     glLinkProgram(clear_prg);
+    glDeleteShader(vshader);
+    glDeleteShader(fshader);
     glGetProgramiv(clear_prg, GL_LINK_STATUS, &linked);
     if (linked == GL_FALSE) {
       YGLLOG("Link error..\n");
@@ -1141,6 +1143,8 @@ int YglFillWithBackScreen() {
     glAttachShader(fill_prg, vshader);
     glAttachShader(fill_prg, fshader);
     glLinkProgram(fill_prg);
+    glDeleteShader(vshader);
+    glDeleteShader(fshader);
     glGetProgramiv(fill_prg, GL_LINK_STATUS, &linked);
     if (linked == GL_FALSE) {
       YGLLOG("Link error..\n");
@@ -1338,7 +1342,9 @@ int YglBlitTexture(int* prioscreens, int* modescreens, int* isRGB, int * isBlur,
   glUniform1iv(glGetUniformLocation(vdp2blit_prg, "is_perline"), 8, isPerline);
   glUniform1iv(glGetUniformLocation(vdp2blit_prg, "mode"), 7, modescreens);
   glUniform1iv(glGetUniformLocation(vdp2blit_prg, "is_lncl_off"), 6, use_lncl_off);
-  glUniform1i(glGetUniformLocation(vdp2blit_prg, "use_sp_win"), ((varVdp2Regs->SPCTL>>4)&0x1));
+  /* ST-058-R2 : la sprite window n'agit qu'en mode couleur sprite 0
+   * (SPCTL : SPWINEN bit 4, SPCLMD bit 5). */
+  glUniform1i(glGetUniformLocation(vdp2blit_prg, "use_sp_win"), ((varVdp2Regs->SPCTL & 0x30) == 0x10));
   glUniform1i(glGetUniformLocation(vdp2blit_prg, "use_trans_shadow"), ((varVdp2Regs->SDCTL>>8)&0x1));
   glUniform2i(glGetUniformLocation(vdp2blit_prg, "tvSize"), (int)(_Ygl->rwidth*_Ygl->vdp1wdensity/_Ygl->vdp2wdensity), (int)(_Ygl->rheight*_Ygl->vdp1hdensity/_Ygl->vdp2hdensity));
 
@@ -1666,6 +1672,8 @@ int YglBlitSimple(int texture, int blend) {
     glAttachShader(winprio_prg, vshader);
     glAttachShader(winprio_prg, fshader);
     glLinkProgram(winprio_prg);
+    glDeleteShader(vshader);
+    glDeleteShader(fshader);
     glGetProgramiv(winprio_prg, GL_LINK_STATUS, &linked);
     if (linked == GL_FALSE) {
       YGLLOG("Link error..\n");
@@ -1836,6 +1844,8 @@ int YglBlitVDP1(u32 srcTexture, float w, float h, int write) {
     glAttachShader(vdp1_write_prg, vshader);
     glAttachShader(vdp1_write_prg, fshader);
     glLinkProgram(vdp1_write_prg);
+    glDeleteShader(vshader);
+    glDeleteShader(fshader);
     glGetProgramiv(vdp1_write_prg, GL_LINK_STATUS, &linked);
     if (linked == GL_FALSE) {
       YGLLOG("Link error..\n");
@@ -1884,6 +1894,8 @@ int YglBlitVDP1(u32 srcTexture, float w, float h, int write) {
     glAttachShader(vdp1_read_prg, vshader);
     glAttachShader(vdp1_read_prg, fshader);
     glLinkProgram(vdp1_read_prg);
+    glDeleteShader(vshader);
+    glDeleteShader(fshader);
     glGetProgramiv(vdp1_read_prg, GL_LINK_STATUS, &linked);
     if (linked == GL_FALSE) {
       YGLLOG("Link error..\n");
@@ -2776,6 +2788,8 @@ int YglBlitMosaic(u32 srcTexture, float w, float h, GLfloat* matrix, int * mosai
     glAttachShader(mosaic_prg, vshader);
     glAttachShader(mosaic_prg, fshader);
     glLinkProgram(mosaic_prg);
+    glDeleteShader(vshader);
+    glDeleteShader(fshader);
     glGetProgramiv(mosaic_prg, GL_LINK_STATUS, &linked);
     if (linked == GL_FALSE) {
       YGLLOG("Link error..\n");
@@ -2825,6 +2839,7 @@ int YglBlitMosaic(u32 srcTexture, float w, float h, GLfloat* matrix, int * mosai
 void Ygl_prog_Destroy(void) {
   if (clear_prg != -1)      glDeleteProgram(clear_prg);       clear_prg = -1;
   if (winprio_prg != -1)    glDeleteProgram(winprio_prg);     winprio_prg = -1;
+  if (fill_prg != -1)       glDeleteProgram(fill_prg);        fill_prg = -1;
   if (vdp1_write_prg != -1) glDeleteProgram(vdp1_write_prg);  vdp1_write_prg = -1;
   if (vdp1_read_prg != -1)  glDeleteProgram(vdp1_read_prg);   vdp1_read_prg = -1;
   if (blit_prg != -1)       glDeleteProgram(blit_prg);        blit_prg = -1;

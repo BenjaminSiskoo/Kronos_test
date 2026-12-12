@@ -153,13 +153,11 @@ YabEventQueue * YabThreadCreateQueue(int qsize){
 
 void YabThreadDestoryQueue(YabEventQueue * queue_t){
   YabEventQueue_win32 * queue = (YabEventQueue_win32*)queue_t;
-  AcquireSRWLockExclusive(&queue->mutex);
-  while (queue->size == queue->capacity) {
-    SleepConditionVariableSRW(&(queue->cond_full), &(queue->mutex),INFINITE, 0);
-  }
+  /* the caller has stopped every user; SRW locks and condition variables
+     need no destruction */
+  if (queue == NULL) return;
   free(queue->buffer);
   free(queue);
-  ReleaseSRWLockExclusive(&queue->mutex);
 }
 
 

@@ -370,6 +370,8 @@ static vdp2Lineinfo lineNBG1[512];
 #define WA_OUTSIDE (1)
 
 extern void YglGenReset();
+extern void RBGGenerator_deinit(void);
+extern void VIDCSMpegLayerDeInit(void);
 
 int VIDCSInit(void);
 void VIDCSDeInit(void);
@@ -479,6 +481,8 @@ YabMutex * Vdp2CtrlLock = NULL;
 
 YabEventQueue *VDP2CtrlStack = NULL;
 YabEventQueue *RBGStack = NULL;
+static Vdp2Ctrl *ctrlPool[NB_MSG];
+static RBGDrawInfo *rbgPool[NB_MSG];
 
 Vdp2Ctrl* popCtrl() {
   return (Vdp2Ctrl *)YabWaitEventQueue(VDP2CtrlStack);
@@ -1012,10 +1016,16 @@ int VIDCSInit(void)
   YglChangeResolution(320, 224);
 
   VDP2CtrlStack = YabThreadCreateQueue(NB_MSG);
-  for (int i=0; i<NB_MSG; i++) pushCtrl((Vdp2Ctrl*)calloc(sizeof(Vdp2Ctrl),1));
+  for (int i=0; i<NB_MSG; i++) {
+    ctrlPool[i] = (Vdp2Ctrl*)calloc(sizeof(Vdp2Ctrl),1);
+    pushCtrl(ctrlPool[i]);
+  }
 
   RBGStack = YabThreadCreateQueue(NB_MSG);
-  for (int i=0; i<NB_MSG; i++) pushRBG((RBGDrawInfo*)calloc(sizeof(RBGDrawInfo),1));
+  for (int i=0; i<NB_MSG; i++) {
+    rbgPool[i] = (RBGDrawInfo*)calloc(sizeof(RBGDrawInfo),1);
+    pushRBG(rbgPool[i]);
+  }
 
   renderer_started = 1;
   return 0;
@@ -1040,8 +1050,27 @@ void VIDCSDeInit(void)
     YabThreadWait(YAB_THREAD_VDP2_NBG3);
   }
 #endif
+  VIDCSMpegLayerDeInit();
   YglGenReset();
   YglDeInit();
+  RBGGenerator_deinit();
+
+  /* The draw thread is stopped: the queues and their items can go. Items are
+     freed from the pools because some may still sit in a work queue. */
+#ifdef CELL_ASYNC
+  YabThreadDestoryQueue(cellq);
+  YabThreadDestoryQueue(cellq_end);
+  cellq = cellq_end = NULL;
+#endif
+  YabThreadDestoryQueue(VDP2CtrlStack);
+  YabThreadDestoryQueue(RBGStack);
+  VDP2CtrlStack = RBGStack = NULL;
+  for (int i=0; i<NB_MSG; i++) {
+    free(ctrlPool[i]);
+    ctrlPool[i] = NULL;
+    free(rbgPool[i]);
+    rbgPool[i] = NULL;
+  }
 
   renderer_started = 0;
 }

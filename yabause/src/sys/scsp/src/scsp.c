@@ -5063,6 +5063,19 @@ ScspDeInit (void)
 
   scsp_shutdown();
 
+  /* the SCSP thread has been joined above */
+  YabThreadFreeSem(g_scsp_ready);
+  YabThreadFreeSem(g_cpu_ready);
+  YabThreadFreeMutex(g_scsp_set_cyc_mtx);
+  YabThreadFreeMutex(g_scsp_set_cond_mtx);
+  YabThreadFreeCond(g_scsp_set_cyc_cond);
+  g_scsp_ready = g_cpu_ready = NULL;
+  g_scsp_set_cyc_mtx = g_scsp_set_cond_mtx = NULL;
+  g_scsp_set_cyc_cond = NULL;
+
+  free(ScspInternalVars);
+  ScspInternalVars = NULL;
+
   if (SoundRam)
     T2MemoryDeInit (SoundRam);
   SoundRam = NULL;

@@ -103,8 +103,8 @@ static u32 wireframe_read_texel(const vdp1cmd_struct* cmd, u32 x, u32 y) {
             return 0;
     }
 
-    /* SPD (CMDPMOD bit 7) = 0: texel 0 is transparent */
-    if (((cmd->CMDPMOD & 0x80u) == 0) && (texel == 0)) return 0;
+    /* SPD (CMDPMOD bit 6) = 0: texel 0 is transparent (bit 7 is ECD) */
+    if (((cmd->CMDPMOD & 0x40u) == 0) && (texel == 0)) return 0;
 
     switch (mode) {
         case 0:  color = (cmd->CMDCOLR & 0xFFF0u) | texel; break;
@@ -194,7 +194,7 @@ static void apply_wireframe_type(vdp1cmd_struct* cmd) {
 
     if (isSprite || (mode == WIREFRAME_MODE_WHITE)) {
         cmd->CMDCOLR = color;
-        cmd->CMDPMOD = (cmd->CMDPMOD & 0x0600u) | 0x0080u; /* replace, SPD, keep clip bits */
+        cmd->CMDPMOD = (cmd->CMDPMOD & 0x0600u) | 0x00C0u; /* replace, SPD, ECD, keep clip bits */
     } else {
         cmd->CMDCOLR = color;
     }
@@ -952,6 +952,26 @@ static int computeBresenhamLinePoints(int x1, int y1, int x2, int y2, point **da
 	return i;
 }
 
+/* Gouraud value of point i of a len-point edge, from vertex value G0 to vertex
+ * value G1, both stored as (g - 16) / 31. Same integer stepping as along the
+ * lines (gouraudStep() in vdp1_prog_compute.h, after Mednafen's
+ * GourauderTheTerrible). */
+static float vdp1GouraudEdge(float G0, float G1, int i, int len) {
+	int g0 = (int)floorf(G0 * 31.0f + 16.5f);
+	int g1 = (int)floorf(G1 * 31.0f + 16.5f);
+	int d = g1 - g0;
+	int a = abs(d);
+	int n = (d < 0) ? 1 : 0;
+	int k = 0;
+	if (len <= a) {
+		k = ((2 * i + 1) * (a + 1) - n) / (2 * len);
+		if (k < 0) k = 0;
+	} else if (len > 1) {
+		k = (2 * a * i + len - 2 + n) / (2 * len - 2);
+	}
+	return (float)(((d < 0) ? g0 - k : g0 + k) - 16) / 31.0f;
+}
+
 static void drawQuad(vdp1cmd_struct* cmd) {
 	point *dataL, *dataR;
 	// printf("Quad\n");
@@ -979,11 +999,6 @@ static void drawQuad(vdp1cmd_struct* cmd) {
              && ((dataL[idl].x >= 0) || (dataR[idr].x >= 0))
              && ((dataL[idl].y >= 0) || (dataR[idr].y >= 0)))
 			{
-            /* VDP1 §5.3: Gouraud correction is interpolated linearly along
-             * each edge.  Use the true edge-point index divided by edge length
-             * for a correct parametric factor, not the scan-line counter. */
-            float dl = (li > 1) ? ((float)(idl) + 0.5f) / (float)(li) : 0.5f;
-            float dr = (ri > 1) ? ((float)(idr) + 0.5f) / (float)(ri) : 0.5f;
             /* VDP1 §4.2 FBCR bit 4 = EOS. Placed at bit 10 in misc (consistent
              * with drawLine) so the shader reads it from the same position. */
             u32 eos_bit = ((Vdp1Regs->FBCR >> 4) & 0x1) << 10;
@@ -1008,12 +1023,12 @@ static void drawQuad(vdp1cmd_struct* cmd) {
 				// 	cmd_pol[i].CMDXA,cmd_pol[i].CMDYA,
 				// 	cmd_pol[i].CMDXB,cmd_pol[i].CMDYB
 				// );
-				cmd_pol[add].G[0] = MIX(cmd->G[0], cmd->G[9], dl);
-				cmd_pol[add].G[1] = MIX(cmd->G[1], cmd->G[10], dl);
-				cmd_pol[add].G[2] = MIX(cmd->G[2], cmd->G[11], dl);
-				cmd_pol[add].G[3] = MIX(cmd->G[3], cmd->G[6], dr);
-				cmd_pol[add].G[4] = MIX(cmd->G[4], cmd->G[7], dr);
-				cmd_pol[add].G[5] = MIX(cmd->G[5], cmd->G[8], dr);
+				cmd_pol[add].G[0] = vdp1GouraudEdge(cmd->G[0], cmd->G[9], idl, li);
+				cmd_pol[add].G[1] = vdp1GouraudEdge(cmd->G[1], cmd->G[10], idl, li);
+				cmd_pol[add].G[2] = vdp1GouraudEdge(cmd->G[2], cmd->G[11], idl, li);
+				cmd_pol[add].G[3] = vdp1GouraudEdge(cmd->G[3], cmd->G[6], idr, ri);
+				cmd_pol[add].G[4] = vdp1GouraudEdge(cmd->G[4], cmd->G[7], idr, ri);
+				cmd_pol[add].G[5] = vdp1GouraudEdge(cmd->G[5], cmd->G[8], idr, ri);
 				add++;
 			}
 			if (abs(a) >= abs(li)) {
@@ -1035,10 +1050,6 @@ static void drawQuad(vdp1cmd_struct* cmd) {
 			 &&((dataL[idl].y >= 0)
 			 || (dataR[idr].y >= 0)))
 			{
-				/* Match the guarded, float-explicit form used in the
-				 * li>ri branch for symmetry and future-proofing. */
-				float dl = (li > 1) ? ((float)(idl) + 0.5f) / (float)(li) : 0.5f;
-				float dr = (ri > 1) ? ((float)(idr) + 0.5f) / (float)(ri) : 0.5f;
 				/* VDP1 §4.2 FBCR bit 4 = EOS. Must match shift used in
 				 * drawLine() and the li>ri branch above: bit 10. */
 				u32 eos_bit = ((Vdp1Regs->FBCR >> 4) & 0x1) << 10;
@@ -1061,12 +1072,12 @@ static void drawQuad(vdp1cmd_struct* cmd) {
 				// 	cmd_pol[i].CMDXA,cmd_pol[i].CMDYA,
 				// 	cmd_pol[i].CMDXB,cmd_pol[i].CMDYB
 				// );
-				cmd_pol[add].G[0] = MIX(cmd->G[0], cmd->G[9], dl);
-				cmd_pol[add].G[1] = MIX(cmd->G[1], cmd->G[10], dl);
-				cmd_pol[add].G[2] = MIX(cmd->G[2], cmd->G[11], dl);
-				cmd_pol[add].G[3] = MIX(cmd->G[3], cmd->G[6], dr);
-				cmd_pol[add].G[4] = MIX(cmd->G[4], cmd->G[7], dr);
-				cmd_pol[add].G[5] = MIX(cmd->G[5], cmd->G[8], dr);
+				cmd_pol[add].G[0] = vdp1GouraudEdge(cmd->G[0], cmd->G[9], idl, li);
+				cmd_pol[add].G[1] = vdp1GouraudEdge(cmd->G[1], cmd->G[10], idl, li);
+				cmd_pol[add].G[2] = vdp1GouraudEdge(cmd->G[2], cmd->G[11], idl, li);
+				cmd_pol[add].G[3] = vdp1GouraudEdge(cmd->G[3], cmd->G[6], idr, ri);
+				cmd_pol[add].G[4] = vdp1GouraudEdge(cmd->G[4], cmd->G[7], idr, ri);
+				cmd_pol[add].G[5] = vdp1GouraudEdge(cmd->G[5], cmd->G[8], idr, ri);
 				add++;
 			}
 			if (abs(a) >= abs(ri)) {
@@ -1086,13 +1097,16 @@ static void drawQuad(vdp1cmd_struct* cmd) {
 	drawPolygonLine(cmd_pol, i, add,cmd->type, li!=ri, A, B);
 }
 
-void drawLine(vdp1cmd_struct* cmd, point A, point B) {
+/* ga, gb: index of the vertex (0 = A ... 3 = D) whose Gouraud value starts and
+ * ends the line. A LINE or one side of a POLYLINE is shaded from the value of
+ * its first vertex to the one of its last (VDP1 manual, Gouraud shading of
+ * lines); it used to mix A with D and B with C, which are the left and right
+ * sides of a quad. */
+void drawLine(vdp1cmd_struct* cmd, point A, point B, int ga, int gb) {
 	int dx = abs(B.x - A.x);
 	int dy = abs(B.y - A.y);
 	cmd_poly *cmd_pol = cmdPolyReserve(1);
-	float dl = 0.5;
 	if (cmd_pol == NULL) return;
-	float dr = 0.5;
 	int rx = (dx < dy)?0:(((B.x<A.x)?1:-1) + 2)&0x3;
 	int ry = (dx < dy)?0:(((B.y<A.y)?1:-1) + 2)&0x3;
 	int s = (ry<<2)|rx;
@@ -1122,12 +1136,10 @@ void drawLine(vdp1cmd_struct* cmd, point A, point B) {
  		.idx = 0
 
 	};
-	cmd_pol[0].G[0] = MIX(cmd->G[0], cmd->G[9], dl);
-	cmd_pol[0].G[1] = MIX(cmd->G[1], cmd->G[10], dl);
-	cmd_pol[0].G[2] = MIX(cmd->G[2], cmd->G[11], dl);
-	cmd_pol[0].G[3] = MIX(cmd->G[3], cmd->G[6], dr);
-	cmd_pol[0].G[4] = MIX(cmd->G[4], cmd->G[7], dr);
-	cmd_pol[0].G[5] = MIX(cmd->G[5], cmd->G[8], dr);
+	for (int c = 0; c < 3; c++) {
+		cmd_pol[0].G[c]     = cmd->G[ga * 3 + c];
+		cmd_pol[0].G[c + 3] = cmd->G[gb * 3 + c];
+	}
 	drawPolygonLine(cmd_pol, 1, 1,cmd->type,0,A,B);
 }
 
@@ -1299,11 +1311,12 @@ void startVdp1Render(void) {
         glBindImageTexture(0, get_vdp1_tex(_Ygl->drawframe), 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA8);
     else
         glBindImageTexture(0, get_vdp1_tex(_Ygl->drawframe), 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
-    /* Bind mesh texture only for MESH programs (those that read/write the mesh buffer).
-     * VDP1 §6.3 Mesh: mesh programs draw only (X+Y)-even pixels and store the
-     * alpha accumulation in the mesh texture for IMPROVED_MESH blending. */
-    int isMeshProg = (oldProg >= DRAW_POLY_MSB_SHADOW_MESH);
-    if (_Ygl->meshmode == IMPROVED_MESH && isMeshProg)
+    /* IMPROVED_MESH: every program uses the mesh layer. Mesh programs write
+     * the meshed pixels into it; the others write 0 (vdp1_draw_no_mesh_improved_f)
+     * so that an opaque part drawn later removes the mesh under it. The layer
+     * used to be bound for mesh programs only: that clear was lost and an old
+     * mesh stayed visible over sprites drawn after it. */
+    if (_Ygl->meshmode == IMPROVED_MESH)
         glBindImageTexture(1, get_vdp1_mesh(_Ygl->drawframe), 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA8);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, ssbo_cmd_line_list_);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, ssbo_vdp1ram_);
@@ -1311,11 +1324,6 @@ void startVdp1Render(void) {
     glUniform2i(8, Vdp1Regs->systemclipX2, Vdp1Regs->systemclipY2);
     glUniform4i(9, Vdp1Regs->userclipX1, Vdp1Regs->userclipY1,
                    Vdp1Regs->userclipX2, Vdp1Regs->userclipY2);
-    // VDP1 Manual §6.3 Cmod (CMDPMOD bit 9):
-    // 0 = inside drawing mode, 1 = outside drawing mode.
-    // Stored per-draw in Vdp1Regs->userclipMode set by VIDCSVdp1UserClipping.
-    // Uniform 15: 0=inside clip, 1=outside clip
-    glUniform1i(15, Vdp1Regs->userclipMode);
     glUniform1i(11, 0);
     glUniform1i(12, 0);
 }
@@ -1440,6 +1448,13 @@ int vdp1_add(vdp1cmd_struct* cmd, int clipcmd) {
     }
 
 	if (_Ygl->wireframe_mode != 0) apply_wireframe_type(cmd);
+	/* IMPROVED_MESH: MON with mixed palette/RGB sprite data (SPCLMD = 1) is
+	 * drawn meshed, as in vdp1_add_upscale() (J.League Go Go Goal, Sailor
+	 * Moon SS: see the comment there). */
+	if ((clipcmd == 0) && (_Ygl->meshmode != ORIGINAL_MESH) &&
+	    ((cmd->CMDPMOD & 0x8000) != 0) && ((Vdp2Regs->SPCTL & 0x20) != 0)) {
+		cmd->CMDPMOD |= 0x0100U;   /* Mesh */
+	}
 	//POLYLINE
 	// if (clipcmd == 0) {
 	// 	cmd->type = POLYLINE;
@@ -1815,14 +1830,14 @@ int vdp1_add(vdp1cmd_struct* cmd, int clipcmd) {
 	}
 
 	if (cmd->type == POLYLINE) {
-		drawLine(cmd, (point){.x=cmd->CMDXA, .y=cmd->CMDYA}, (point){.x=cmd->CMDXB, .y=cmd->CMDYB});
-		drawLine(cmd, (point){.x=cmd->CMDXB, .y=cmd->CMDYB}, (point){.x=cmd->CMDXC, .y=cmd->CMDYC});
-		drawLine(cmd, (point){.x=cmd->CMDXC, .y=cmd->CMDYC}, (point){.x=cmd->CMDXD, .y=cmd->CMDYD});
-		drawLine(cmd, (point){.x=cmd->CMDXD, .y=cmd->CMDYD}, (point){.x=cmd->CMDXA, .y=cmd->CMDYA});
+		drawLine(cmd, (point){.x=cmd->CMDXA, .y=cmd->CMDYA}, (point){.x=cmd->CMDXB, .y=cmd->CMDYB}, 0, 1);
+		drawLine(cmd, (point){.x=cmd->CMDXB, .y=cmd->CMDYB}, (point){.x=cmd->CMDXC, .y=cmd->CMDYC}, 1, 2);
+		drawLine(cmd, (point){.x=cmd->CMDXC, .y=cmd->CMDYC}, (point){.x=cmd->CMDXD, .y=cmd->CMDYD}, 2, 3);
+		drawLine(cmd, (point){.x=cmd->CMDXD, .y=cmd->CMDYD}, (point){.x=cmd->CMDXA, .y=cmd->CMDYA}, 3, 0);
 	}
 
 	if (cmd->type == LINE) {
-	  drawLine(cmd, (point){.x=cmd->CMDXA, .y=cmd->CMDYA}, (point){.x=cmd->CMDXB, .y=cmd->CMDYB});
+	  drawLine(cmd, (point){.x=cmd->CMDXA, .y=cmd->CMDYA}, (point){.x=cmd->CMDXB, .y=cmd->CMDYB}, 0, 1);
 	}
 
   return 0;
@@ -2009,8 +2024,6 @@ void startVdp1RenderUpscale() {
     glUniform2i(8, Vdp1Regs->systemclipX2, Vdp1Regs->systemclipY2);
     glUniform4i(9, Vdp1Regs->userclipX1, Vdp1Regs->userclipY1,
                    Vdp1Regs->userclipX2, Vdp1Regs->userclipY2);
-    // VDP1 Manual §6.3 Cmod bit 9: outside drawing mode when =1
-    glUniform1i(15, Vdp1Regs->userclipMode);
     glUniform2i(10, 0, 0);
 }
 
@@ -2047,6 +2060,11 @@ void vdp1_clear(int id, float *col, float *colOdd, int xdiv, int* lim) {
 	glDispatchCompute(work_groups_x, work_groups_y, 1); //might be better to launch only the right number of workgroup
 	glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
 	glBindImageTexture(1, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
+	/* This function changed the current program and the image bindings:
+	 * the next draw command has to bind its program again. A command list
+	 * suspended for lack of cycles resumes without startVdp1Render(), and
+	 * its remaining commands were dispatched on this program (lost). */
+	oldProg = -1;
 }
 
 /* Reporte dans le frame buffer VDP1 `frame` (texture du compute shader) les
@@ -2069,6 +2087,7 @@ void vdp1_write_frame(int frame) {
 	glDispatchCompute(work_groups_x, work_groups_y, 1); //might be better to launch only the right number of workgroup
 	glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
 	glBindImageTexture(1, 0, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA8);
+	oldProg = -1; /* see vdp1_clear() */
 }
 
 void vdp1_write() {
@@ -2100,6 +2119,7 @@ u32* vdp1_read(int frame) {
 #endif
 
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+	oldProg = -1; /* see vdp1_clear() */
 	return &write_fb[frame][0];
 }
 
@@ -2192,6 +2212,24 @@ void vdp1_compute(vdp1cmd_struct* cmd, point tl, point br) {
   ErrorHandle("glDispatchCompute");
 
   return;
+}
+
+/* Full release, called from YglDeInit while the GL context is current. The
+   names must be forgotten: they belong to this context, and generateComputeBuffer
+   would otherwise delete whatever reuses them in the next one. */
+void vdp1_compute_reset(void);
+void vdp1_compute_deinit(void) {
+	GLuint *buffers[] = { &ssbo_cmd_list_, &ssbo_vdp1ram_, &ssbo_vdp1access_, &ssbo_cmd_line_list_ };
+
+	vdp1_compute_reset();
+	glDeleteTextures(2, compute_tex);
+	glDeleteTextures(2, mesh_tex);
+	compute_tex[0] = compute_tex[1] = 0;
+	mesh_tex[0] = mesh_tex[1] = 0;
+	for (int i = 0; i < (int)(sizeof(buffers)/sizeof(buffers[0])); i++) {
+		glDeleteBuffers(1, buffers[i]);
+		*buffers[i] = 0;
+	}
 }
 
 void vdp1_compute_reset(void) {

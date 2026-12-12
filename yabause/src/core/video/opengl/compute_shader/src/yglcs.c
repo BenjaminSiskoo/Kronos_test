@@ -137,6 +137,16 @@ static void VIDCSMpegLayerLog(GLuint obj, int isprogram)
   YuiMsg("%s\n", log);
 }
 
+/* Forget the MPEG card layer objects with their GL context. */
+void VIDCSMpegLayerDeInit(void)
+{
+  if (mpegLayerPrg > 0) glDeleteProgram((GLuint)mpegLayerPrg);
+  mpegLayerPrg = -1;
+  if (mpegLayerTex != 0) glDeleteTextures(1, &mpegLayerTex);
+  mpegLayerTex = 0;
+  mpegLayerTexW = mpegLayerTexH = 0;
+}
+
 static int VIDCSMpegLayerProgram(void)
 {
   const GLchar *vsrc[] = { mpegLayer_v, NULL };
@@ -165,6 +175,8 @@ static int VIDCSMpegLayerProgram(void)
   glAttachShader(prg, vs);
   glAttachShader(prg, fs);
   glLinkProgram(prg);
+  glDeleteShader(vs);
+  glDeleteShader(fs);
   glGetProgramiv(prg, GL_LINK_STATUS, &ok);
   if (ok == GL_FALSE) { YuiMsg("MPEG card: layer shader failed to link\n"); VIDCSMpegLayerLog(prg, 1); return 0; }
 

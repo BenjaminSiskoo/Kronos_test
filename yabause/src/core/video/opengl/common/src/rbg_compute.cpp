@@ -1292,6 +1292,7 @@ public:
 	  glAttachShader(program, result);
 	  glLinkProgram(program);
 	  glDetachShader(program, result);
+	  glDeleteShader(result);
 	  glGetProgramiv(program, GL_LINK_STATUS, &status);
 	  if (status == GL_FALSE) {
 		  GLint length;
@@ -2445,6 +2446,48 @@ DEBUGWIP("Init\n");
 		return tex_lncl_[0];
 	}
 
+  /* Deletes every GL object of the generator. The GL context that created them
+   * must still be current. */
+  void destroy() {
+    const GLuint programs[] = {
+      prg_rbg_0_2w_bitmap_4bpp_, prg_rbg_0_2w_bitmap_8bpp_, prg_rbg_0_2w_bitmap_16bpp_p_, prg_rbg_0_2w_bitmap_16bpp_,
+      prg_rbg_0_2w_bitmap_32bpp_, prg_rbg_0_2w_p1_4bpp_, prg_rbg_0_2w_p2_4bpp_, prg_rbg_0_2w_p1_8bpp_,
+      prg_rbg_0_2w_p2_8bpp_, prg_rbg_0_2w_p1_16bpp_p_, prg_rbg_0_2w_p2_16bpp_p_, prg_rbg_0_2w_p1_16bpp_,
+      prg_rbg_0_2w_p2_16bpp_, prg_rbg_0_2w_p1_32bpp_, prg_rbg_0_2w_p2_32bpp_, prg_rbg_1_2w_bitmap_4bpp_,
+      prg_rbg_1_2w_bitmap_8bpp_, prg_rbg_1_2w_bitmap_16bpp_p_, prg_rbg_1_2w_bitmap_16bpp_, prg_rbg_1_2w_bitmap_32bpp_,
+      prg_rbg_1_2w_p1_4bpp_, prg_rbg_1_2w_p2_4bpp_, prg_rbg_1_2w_p1_8bpp_, prg_rbg_1_2w_p2_8bpp_,
+      prg_rbg1_1_2w_p1_4bpp_, prg_rbg1_1_2w_p2_4bpp_, prg_rbg1_1_2w_p1_8bpp_, prg_rbg1_1_2w_p2_8bpp_,
+      prg_rbg_1_2w_p1_16bpp_p_, prg_rbg_1_2w_p2_16bpp_p_, prg_rbg_1_2w_p1_16bpp_, prg_rbg_1_2w_p2_16bpp_,
+      prg_rbg_1_2w_p1_32bpp_, prg_rbg_1_2w_p2_32bpp_, prg_rbg_2_2w_bitmap_4bpp_, prg_rbg_2_2w_bitmap_8bpp_,
+      prg_rbg_2_2w_bitmap_16bpp_p_, prg_rbg_2_2w_bitmap_16bpp_, prg_rbg_2_2w_bitmap_32bpp_, prg_rbg_2_2w_p1_4bpp_,
+      prg_rbg_2_2w_p2_4bpp_, prg_rbg_2_2w_p1_8bpp_, prg_rbg_2_2w_p2_8bpp_, prg_rbg_2_2w_p1_16bpp_p_,
+      prg_rbg_2_2w_p2_16bpp_p_, prg_rbg_2_2w_p1_16bpp_, prg_rbg_2_2w_p2_16bpp_, prg_rbg_2_2w_p1_32bpp_,
+      prg_rbg_2_2w_p2_32bpp_, prg_rbg_3_2w_bitmap_4bpp_, prg_rbg_3_2w_bitmap_8bpp_, prg_rbg_3_2w_bitmap_16bpp_p_,
+      prg_rbg_3_2w_bitmap_16bpp_, prg_rbg_3_2w_bitmap_32bpp_, prg_rbg_3_2w_p1_4bpp_, prg_rbg_3_2w_p2_4bpp_,
+      prg_rbg_3_2w_p1_8bpp_, prg_rbg_3_2w_p2_8bpp_, prg_rbg_3_2w_p1_16bpp_p_, prg_rbg_3_2w_p2_16bpp_p_,
+      prg_rbg_3_2w_p1_16bpp_, prg_rbg_3_2w_p2_16bpp_, prg_rbg_3_2w_p1_32bpp_, prg_rbg_3_2w_p2_32bpp_,
+    };
+    for (size_t i = 0; i < sizeof(programs)/sizeof(programs[0]); i++) {
+      bool seen = false;
+      for (size_t j = 0; j < i; j++) if (programs[j] == programs[i]) seen = true;
+      if (programs[i] != 0 && !seen) glDeleteProgram(programs[i]);
+    }
+    const GLuint textures[] = { tex_surface_, tex_surface_1, tex_lncl_[0], tex_lncl_[1] };
+    glDeleteTextures(4, textures);
+    const GLuint buffers[] = { scene_uniform, ssbo_vram_, ssbo_cram_, ssbo_rotwin_,
+                               ssbo_window_, ssbo_paraA_, ssbo_alpha_ };
+    glDeleteBuffers(7, buffers);
+    mapped_vram = nullptr;
+  }
+
+  static void release() {
+    if (instance_ != nullptr) {
+      instance_->destroy();
+      delete instance_;
+      instance_ = nullptr;
+    }
+  }
+
   //-----------------------------------------------
   void onFinish() {
     if ( ssbo_vram_ != 0 && mapped_vram == nullptr) {
@@ -2482,6 +2525,10 @@ extern "C" {
 		RBGGenerator * instance = RBGGenerator::getInstance();
 		return instance->getLnclTexture( id );
 	}
+
+  void RBGGenerator_deinit() {
+    RBGGenerator::release();
+  }
 
   void RBGGenerator_onFinish() {
     RBGGenerator * instance = RBGGenerator::getInstance();

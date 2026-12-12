@@ -147,17 +147,16 @@ YabEventQueue * YabThreadCreateQueue( int qsize ){
     return (YabEventQueue *)p;
 }
 
+/* The caller must have stopped every user of the queue. A full queue is a
+   normal state (free lists), so there is nothing to wait for. */
 void YabThreadDestoryQueue( YabEventQueue * queue_t ){
-
-    pthread_mutex_t mutex;
     YabEventQueue_pthread * queue = (YabEventQueue_pthread*)queue_t;
-    mutex = queue->mutex;
-    pthread_mutex_lock(&mutex);
-    while (queue->size == queue->capacity)
-            pthread_cond_wait(&(queue->cond_full), &(queue->mutex));
+    if (queue == NULL) return;
+    pthread_cond_destroy(&queue->cond_full);
+    pthread_cond_destroy(&queue->cond_empty);
+    pthread_mutex_destroy(&queue->mutex);
     free(queue->buffer);
     free(queue);
-    pthread_mutex_unlock(&mutex);
 }
 
 

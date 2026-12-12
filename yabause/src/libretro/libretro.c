@@ -106,7 +106,15 @@ static unsigned reported_region = (unsigned)-1;
 static bool av_info_geometry_only = false;
 static bool resolution_need_update = false;
 static int16_t libretro_input_bitmask[12] = {-1,};
-static int pad_type[12] = {RETRO_DEVICE_NONE,};
+/* libretro.h, retro_set_controller_port_device(): RETRO_DEVICE_JOYPAD is
+   assumed to be plugged into all ports until the frontend says otherwise.
+   With RETRO_DEVICE_NONE (0), a frontend that never makes the call gave a
+   Saturn with no controller. */
+static int pad_type[12] = {
+   RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD,
+   RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD,
+   RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD, RETRO_DEVICE_JOYPAD
+};
 static int multitap[2] = {0,0};
 static unsigned players = 7;
 
@@ -2019,6 +2027,18 @@ void retro_unload_game(void)
    YabFlushBackups();
    YabauseDeInit();
    snd_ring_clear();
+
+   /* The library may stay loaded between two games (static cores, or a
+      frontend that does not reload it): these must restart from scratch.
+      first_ctx_reset left at 0 skipped YabauseInit() at the next load and
+      context_reset() read the freed _Ygl. disk_total only grew: the next
+      game reopened the first disc, and the 6th one wrote past disk_paths. */
+   first_ctx_reset         = 1;
+   rendering_started       = false;
+   stv_mode                = false;
+   disk_index              = 0;
+   disk_total              = 0;
+   initial_resolution_mode = 0;
 }
 
 unsigned retro_get_region(void)

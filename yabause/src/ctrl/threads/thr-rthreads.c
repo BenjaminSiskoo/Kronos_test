@@ -203,15 +203,14 @@ YabEventQueue * YabThreadCreateQueue( int qsize )
 
 void YabThreadDestoryQueue( YabEventQueue * queue_t )
 {
-	slock_t *mutex;
+	/* the caller has stopped every user of the queue */
 	YabEventQueue_rthreads * queue = (YabEventQueue_rthreads*)queue_t;
-	mutex = queue->mutex;
-	slock_lock(mutex);
-	while (queue->size == queue->capacity)
-		scond_wait(queue->cond_full, queue->mutex);
+	if (queue == NULL) return;
+	scond_free(queue->cond_full);
+	scond_free(queue->cond_empty);
+	slock_free(queue->mutex);
 	free(queue->buffer);
 	free(queue);
-	slock_unlock(mutex);
 }
 
 void YabThreadLock( YabMutex * mtx )

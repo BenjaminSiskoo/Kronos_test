@@ -691,6 +691,9 @@ static const GLchar Yglprg_vdp2_common_draw[] =
 "  FBCol mesh = zeroFBCol();\n"
 "  int u_color_ram_offset = getVDP2Reg(23, line)<<8;\n"
 "  if (ram_mode != 1) u_color_ram_offset = u_color_ram_offset & 0x300;\n"
+/* ST-058-R2 10.1 p.217 : offset CRAM + code couleur reste une adresse CRAM
+ * (11 bits en mode 0/1, 10 bits en mode 2), comme Vdp2CramIndexWrap(). */
+"  int cramMask = (ram_mode == 2) ? 0x3FF : 0x7FF;\n"
 "  fbmode = 1;\n"
 "  vdp1mode = 1;\n"
 "  ivec2 fbCoord = getFBCoord() + ivec2(x*vdp1Ratio.x, 0);\n"
@@ -708,7 +711,7 @@ static const GLchar Yglprg_vdp2_common_draw[] =
 "    } else {\n"
 "      if( mesh.isRGB == 0 ){ \n"// index color?
 "        if( mesh.code != 0 || meshdepth != 0){\n"
-"          mesh.code = mesh.code + u_color_ram_offset; \n"
+"          mesh.code = (mesh.code + u_color_ram_offset) & cramMask; \n"
 "          meshcol = getColoredPixel(mesh.code, line); \n"
 "        } else { \n"
 "          meshcol = vec4(0.0);\n"
@@ -731,7 +734,7 @@ static const GLchar Yglprg_vdp2_common_draw[] =
 "  vec4 txcol=vec4(0.0,0.0,0.0,1.0);\n"
 "  if( ret.isRGB == 0 ){  // index color? \n"
 "    if( ret.code != 0 || depth != 0){\n"
-"      ret.code = ret.code + u_color_ram_offset; \n"
+"      ret.code = (ret.code + u_color_ram_offset) & cramMask; \n"
 "      txcol = getColoredPixel(ret.code, line); \n"
 "      tmpColor = txcol;\n"
 "      if (txcol.a != 0.0) msb = 1;\n"
@@ -2112,6 +2115,9 @@ int YglInitShader(int id, const GLchar * vertex[], int vcount, const GLchar * fr
     glAttachShader(_prgid[id], fshader);
 
     glLinkProgram(_prgid[id]);
+    /* only flagged here: freed with the program */
+    glDeleteShader(vshader);
+    glDeleteShader(fshader);
     glGetProgramiv(_prgid[id], GL_LINK_STATUS, &linked);
     if (linked == GL_FALSE) {
        YGLLOG("Link error..\n");
@@ -2206,6 +2212,7 @@ GLuint createCSProgram(int id, int count, const GLchar * cs[]) {
   glAttachShader(_prgid[id], result);
   glLinkProgram(_prgid[id]);
   glDetachShader(_prgid[id], result);
+  glDeleteShader(result);
   glGetProgramiv(_prgid[id], GL_LINK_STATUS, &status);
   if (status == GL_FALSE) {
     YGLLOG("Link error..\n");
