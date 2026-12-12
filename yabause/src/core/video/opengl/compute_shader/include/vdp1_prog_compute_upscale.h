@@ -82,6 +82,18 @@ SHADER_VERSION_COMPUTE
  * la taille reelle de s_texture pour la limite ET pour le stride,
  * afin que Vdp1FB[] garde une disposition ligne-major coherente avec
  * la texture source quelle que soit sa largeur. */
+/* One frame buffer pixel covers s x s texels and all their invocations
+ * stored to the same word: the value read back depended on which one ran
+ * last. Only one texel per pixel stores now: the first one, moved one texel
+ * to the right when needed so that its parity is that of X + Y. The mesh
+ * pattern of the upscaled frame buffer is per texel: this way the CPU reads
+ * a meshed part as the same checkerboard as at 1x. */
+"  int s = int(1.0 / upscale.x + 0.5);\n"
+"  int px = 0;\n"
+"  if (s > 1) px = (int(texel.x) / s + int(texel.y) / s + (int(texel.x) / s + int(texel.y) / s) * s) & 1;\n"
+"  if ((int(texel.x) %% s) != px || (int(texel.y) %% s) != 0) return;\n"
+"  x = int(texel.x) / s;\n"
+"  y = int(texel.y) / s;\n"
 /* Pas de ligne = largeur du frame buffer VDP1 en pixels VDP1, et non
  * largeur de la texture : celle-ci vaut 512*scale (1024*scale en Hi-Res)
  * alors que x/y sont deja ramenes en coordonnees VDP1 par upscale
@@ -169,9 +181,9 @@ int MSBhl = (col"Stringify(A)" & 0x8000) >> 8;\n \
 
 #define HALF_TRANPARENT_MIX(A, B) \
 "if ((col"Stringify(B)" & 0x8000) != 0) { \n\
-  int Rht = int(clamp(((float((col"Stringify(A)" >> 00) & 0x1F)/31.0) + (float((col"Stringify(B)" >> 00) & 0x1F)/31.0))*0.5, 0.0, 1.0)*31.0);\n \
-  int Ght = int(clamp(((float((col"Stringify(A)" >> 05) & 0x1F)/31.0) + (float((col"Stringify(B)" >> 05) & 0x1F)/31.0))*0.5, 0.0, 1.0)*31.0);\n \
-  int Bht = int(clamp(((float((col"Stringify(A)" >> 10) & 0x1F)/31.0) + (float((col"Stringify(B)" >> 10) & 0x1F)/31.0))*0.5, 0.0, 1.0)*31.0);\n \
+  int Rht = (((col"Stringify(A)" >> 00) & 0x1F) + ((col"Stringify(B)" >> 00) & 0x1F))>>1;\n \
+  int Ght = (((col"Stringify(A)" >> 05) & 0x1F) + ((col"Stringify(B)" >> 05) & 0x1F))>>1;\n \
+  int Bht = (((col"Stringify(A)" >> 10) & 0x1F) + ((col"Stringify(B)" >> 10) & 0x1F))>>1;\n \
   int MSBht = (col"Stringify(A)" & 0x8000) >> 8;\n \
   "Stringify(A)".r = float(Rht | ((Ght & 0x7)<<5))/255.0;\n \
   "Stringify(A)".g = float((Ght>>3) | (Bht<<2) | MSBht)/255.0;\n \
@@ -264,6 +276,9 @@ SHADER_VERSION_COMPUTE
 "shared uint stLo[32];\n"
 "shared uint stHiP1[32];\n"
 "bool useStepHull = false;\n"
+/* Side of the LINE / POLYLINE hit by pixIsInside(): 0 = AB, 1 = BC,
+ * 2 = CD, 3 = DA (Gouraud shading of that side, see main()). */
+"int lineSide = 0;\n"
 
 //===================================================================
 "vec3 antiAliasedPoint( vec2 P,  vec2 P0, vec2 P1 )\n"
@@ -353,7 +368,7 @@ SHADER_VERSION_COMPUTE
  * additions successives que A += sA / B += sB ci-dessous, faites une fois
  * par groupe dans main()) et seuls les pas de l'intervalle de la rangee sont
  * parcourus, dans le meme ordre croissant. Un pas hors de l'intervalle ne
- * peut satisfaire aucun des deux tests de la boucle : le premier pas
+ * peut satisfaire le test de la boucle : le premier pas
  * retenu, donc uv, est le meme. */
 "uint isOnAQuadLineHull( vec2 P, vec2 V0, vec2 V1, vec2 V2, vec2 V3, uint step, out vec2 uv){\n"
 "  uint r = gl_LocalInvocationID.y;\n"
@@ -361,12 +376,6 @@ SHADER_VERSION_COMPUTE
 "  for (uint i=stLo[r]; i<iEnd; i++) {\n"
 "    vec2 A = stAB[i].xy;\n"
 "    vec2 B = stAB[i].zw;\n"
-"    if ((floor(P.x/upscale.x) == 0.0) && (A.x == 0)) {\n"
-"      uv.x = 0.0;\n"
-"      if (any(notEqual(upscale, vec2(1.0)))) uv.y = length(P - V0)/(length(V3 - V0) + length(floor(upscale/2.0)*2.0));\n"
-"      else uv.y = (float(i)+0.5)/float(step+1);\n"
-"      return 1u;\n"
-"    }\n"
 "    vec4 t = lineStepTest(P, A, B);\n"
 "    if (t.x != 0.0) {\n"
 "      vec2 PTop = V0 + t.z*(V1 - V0);\n"
@@ -388,14 +397,6 @@ SHADER_VERSION_COMPUTE
 "  for (uint i=0; i<=step; i++) {\n"
 //A pixel shall be considered as part of an anti-aliased line if the distance of the pixel center to the line is shorter than (sqrt(0.5), which is the diagonal of the pixel
 //This represent the behavior of antialiasing as displayed in vdp1 spec.
-"    if ((floor(P.x/upscale.x) == 0.0) && (A.x == 0)) {\n"
-//There is an issue with polygon on the line x=0 with upscale
-//Workaround here
-"      uv.x = 0.0;\n"
-"      if (any(notEqual(upscale, vec2(1.0)))) uv.y = length(P - V0)/(length(V3 - V0) + length(floor(upscale/2.0)*2.0));\n" //uy is the ratio between P postion and the length of the line at this ux postion.
-"      else uv.y = (float(i)+0.5)/float(step+1);\n"
-"      return 1u;\n"
-"    }\n"
 "    vec4 t = lineStepTest(P, A, B);\n" //Projection of P on the step's line, extended to the outer pixel edges
 "    if (t.x != 0.0) {\n" //Distance to the line and projection inside the segment
 "      vec2 PTop = V0 + t.z*(V1 - V0);\n"
@@ -455,10 +456,10 @@ SHADER_VERSION_COMPUTE
 "    if ((cmd[0].type == "Stringify(QUAD)")  || (cmd[0].type == "Stringify(QUAD_POLY)")) {\n"
 "     return isOnAQuad(Pin, Quad[0], Quad[2], uv);\n"
 "    } else if (cmd[0].type == "Stringify(POLYLINE)") {\n"
-"      if (isOnALine(Pin, Quad[0], Quad[1], uv) != 0u) return 1u;\n"
-"      if (isOnALine(Pin, Quad[1], Quad[2], uv) != 0u) return 1u;\n"
-"      if (isOnALine(Pin, Quad[2], Quad[3], uv) != 0u) return 1u;\n"
-"      if (isOnALine(Pin, Quad[3], Quad[0], uv) != 0u) return 1u;\n"
+"      if (isOnALine(Pin, Quad[0], Quad[1], uv) != 0u) { lineSide = 0; return 1u; }\n"
+"      if (isOnALine(Pin, Quad[1], Quad[2], uv) != 0u) { lineSide = 1; return 1u; }\n"
+"      if (isOnALine(Pin, Quad[2], Quad[3], uv) != 0u) { lineSide = 2; return 1u; }\n"
+"      if (isOnALine(Pin, Quad[3], Quad[0], uv) != 0u) { lineSide = 3; return 1u; }\n"
 "      return 0u;\n"
 "    } else if (cmd[0].type == "Stringify(LINE)") {\n"
 "      if (isOnALine(Pin, Quad[0], Quad[1], uv) != 0u) return 1u;\n"
@@ -487,6 +488,27 @@ SHADER_VERSION_COMPUTE
 "  return vec4(float((CMDCOLR>>0)&0xFFu)/255.0,float((CMDCOLR>>8)&0xFFu)/255.0,0.0,0.0);\n"
 "}\n"
 
+/* ST-013-R3 6.3: HSS = 1 disables the end codes when the sprite is REDUCED
+ * horizontally only; the dot holding the code is then drawn with its colour.
+ * Displayed width: the larger of AB and DC, as Vdp1DistortedSpriteDraw() and
+ * the 1x path (cmd->hss) take it. */
+"bool hssReduce(cmdparameter_struct pixcmd){\n"
+"  uint dispw = uint(max(abs(pixcmd.CMDXB - pixcmd.CMDXA), abs(pixcmd.CMDXC - pixcmd.CMDXD))) + 1u;\n"
+"  return ((pixcmd.CMDPMOD & 0x1000u) != 0u) && (dispw < pixcmd.w);\n"
+"}\n"
+
+/* Texture row and column of uv. The flips mirror the integer index: the
+ * former 1.0 - uv.y - 1.0/h was negative on the whole last row of a flipped
+ * sprite, and the conversion of a negative float to uint is undefined. */
+"uint texRow(cmdparameter_struct pixcmd, float v){\n"
+"  uint y = min(uint(floor(float(pixcmd.h)*v)), pixcmd.h-1u);\n"
+"  return ((pixcmd.flip & 0x2u) != 0u) ? (pixcmd.h-1u - y) : y;\n"
+"}\n"
+"uint texColumn(cmdparameter_struct pixcmd, float u){\n"
+"  uint x = min(uint(u*float(pixcmd.w)), pixcmd.w-1u);\n"
+"  return ((pixcmd.flip & 0x1u) != 0u) ? (pixcmd.w-1u - x) : x;\n"
+"}\n"
+
 "vec4 ReadSpriteColor(cmdparameter_struct pixcmd, vec2 uv, vec2 texel, out bool discarded){\n"
 "  vec4 color = vec4(0.0);\n"
 /* Meme borne que dans getColor() du chemin non-upscale : isOnAQuadLine()
@@ -494,8 +516,8 @@ SHADER_VERSION_COMPUTE
  * distorted sprites et les polygones. Sans min(), x == w et
  * pos = y*w + w lit le premier texel de la ligne suivante, ce qui fait
  * apparaitre le bord gauche de la texture a droite du quad. */
-"  uint y = min(uint(floor((pixcmd.h)*uv.y)), pixcmd.h-1u);\n"
-"  uint x = min(uint(uv.x*(pixcmd.w)), pixcmd.w-1u);\n"
+"  uint y = texRow(pixcmd, uv.y);\n"
+"  uint x = texColumn(pixcmd, uv.x);\n"
 "  uint pos = y*pixcmd.w+x;\n"
 
 "  uint charAddr = ((pixcmd.CMDSRCA * 8)& 0x7FFFFu) + pos;\n"
@@ -507,6 +529,7 @@ SHADER_VERSION_COMPUTE
 "  bool hflipEC = ((pixcmd.flip & 0x1u) == 0x1u);\n"
 "  if ((!END) && (hflipEC ? (x < endIndex[y]) : (x > endIndex[y]))) {discarded = true; return vec4(0.0);}\n"
 "  discarded = false;\n"
+"  bool endCode = (!END) && !hssReduce(pixcmd);\n"
 "  switch ((pixcmd.CMDPMOD >> 3) & 0x7u)\n"
 "  {\n"
 "    case 0:\n"
@@ -518,7 +541,7 @@ SHADER_VERSION_COMPUTE
 "      dot = Vdp1RamReadByte(charAddr);\n"
 "       if ((x & 0x1u) == 0u) dot = (dot>>4)&0xFu;\n"
 "       else dot = (dot)&0xFu;\n"
-"      if ((dot == 0x0Fu) && (!END)) {\n"
+"      if ((dot == 0x0Fu) && endCode) {\n"
 "        discarded = true;\n"
 "      }\n"
 "      else if ((dot == 0) && (!SPD)) {\n"
@@ -542,7 +565,7 @@ SHADER_VERSION_COMPUTE
 "       dot = Vdp1RamReadByte(charAddr);\n"
 "       if ((x & 0x1u) == 0u) dot = (dot>>4)&0xFu;\n"
 "       else dot = (dot)&0xFu;\n"
-"       if ((dot == 0x0Fu) && (!END)) {\n"
+"       if ((dot == 0x0Fu) && endCode) {\n"
 "        discarded = true;\n"
 "      }\n"
 "      else if ((dot == 0) && (!SPD)) {\n"
@@ -559,7 +582,7 @@ SHADER_VERSION_COMPUTE
 "      // 8 bpp(64 color) Bank mode\n"
 "      uint colorBank = pixcmd.CMDCOLR & 0xFFC0u;\n"
 "      dot = Vdp1RamReadByte(charAddr);\n"
-"      if ((dot == 0xFFu) && (!END)) {\n"
+"      if ((dot == 0xFFu) && endCode) {\n"
 "        discarded = true;\n"
 "      }\n"
 "      else if ((dot == 0) && (!SPD)) {\n"
@@ -575,7 +598,7 @@ SHADER_VERSION_COMPUTE
 "      // 8 bpp(128 color) Bank mode\n"
 "      uint colorBank = pixcmd.CMDCOLR & 0xFF80u;\n"
 "      dot = Vdp1RamReadByte(charAddr);\n"
-"      if ((dot == 0xFFu) && (!END)) {\n"
+"      if ((dot == 0xFFu) && endCode) {\n"
 "        discarded = true;\n"
 "      }\n"
 "      else if ((dot == 0) && (!SPD)) {\n"
@@ -591,7 +614,7 @@ SHADER_VERSION_COMPUTE
 "      // 8 bpp(256 color) Bank mode\n"
 "      uint colorBank = pixcmd.CMDCOLR & 0xFF00u;\n"
 "      dot = Vdp1RamReadByte(charAddr);\n"
-"      if ((dot == 0xFFu) && (!END)) {\n"
+"      if ((dot == 0xFFu) && endCode) {\n"
 "        discarded = true;\n"
 "      }\n"
 "      else if ((dot == 0) && (!SPD)) {\n"
@@ -608,7 +631,7 @@ SHADER_VERSION_COMPUTE
 "      uint temp;\n"
 "      charAddr += pos;\n"
 "      temp = Vdp1RamReadWord(charAddr);\n"
-"      if ((temp == 0x7FFFu) && (!END)) {\n"
+"      if ((temp == 0x7FFFu) && endCode) {\n"
 "        discarded = true;\n"
 "      }\n"
 "      else if (((temp & 0x8000u) == 0) && (!SPD)) {\n"
@@ -641,8 +664,7 @@ SHADER_VERSION_COMPUTE
  *    restent actifs. Ce test manquait completement ici alors qu'il
  *    existait dans vdp1_prog_compute.h. */
 "  bool hflip = ((pixcmd.flip & 0x1u) == 0x1u);\n"
-"  uint dispw = uint(abs(pixcmd.CMDXB - pixcmd.CMDXA)) + 1u;\n"
-"  bool hss = (((pixcmd.CMDPMOD >> 12) & 0x1u) != 0u) && (dispw < pixcmd.w);\n"
+"  bool hss = hssReduce(pixcmd);\n"
 "  for (uint i=0; i<uint(texSize.x); i++) {\n"
 "   uint x = hflip ? (uint(texSize.x)-1u) - i : i;\n"
 "   uint pos = y*uint(texSize.x)+x;\n"
@@ -752,14 +774,12 @@ SHADER_VERSION_COMPUTE
 " bool needEC = ((cmd[0].CMDPMOD & 0x80u) == 0) && ((cmd[0].type == "Stringify(DISTORTED)") || (cmd[0].type == "Stringify(QUAD)"));\n"
 " if (lid == 0u) { ecRowMin = 0xFFFFFFFFu; ecRowMax = 0u; }\n"
 /* Pas candidats de isOnAQuadLine() (DISTORTED, POLYGON).
- * Un pas i est retenu par un pixel P si (a) P est dans la colonne de
- * pixels 0 et A.x == 0, ou (b) la projection de P + 0.5 sur le segment
+ * Un pas i est retenu par un pixel P si la projection de P + 0.5 sur le segment
  * [A + upscale/2, B + upscale/2] tombe dans le segment (0 <= d.z <= 1) a
  * une distance < length(upscale/2) + 0.25 de P + 0.5 : P + 0.5 est alors
  * dans le rectangle du segment elargi de ce rayon. On garde, par rangee du
  * groupe, l'intervalle des pas dont ce rectangle (elargi d'un pixel de plus
- * par securite) touche la rangee et les colonnes du groupe, plus ceux du
- * cas (a). Au-dela de UPS_STEP_MAX pas, la boucle d'origine est utilisee.
+ * par securite) touche la rangee et les colonnes du groupe. Au-dela de UPS_STEP_MAX pas, la boucle d'origine est utilisee.
  * lineStepTest() prolonge le segment de upscale/2 - 0.5 a chaque bout
  * (norme max) : le rayon recoit 0.5 * max(upscale) de plus pour rester un
  * majorant. */
@@ -782,7 +802,6 @@ SHADER_VERSION_COMPUTE
 "  float rad = length(upscale/2.0) + 0.25 + 1.0 + 0.5*max(upscale.x, upscale.y);\n"
 "  float gx0 = float(wgOrigin.x) + 0.5;\n"
 "  float gx1 = float(wgOrigin.x + wgW - 1) + 0.5;\n"
-"  bool col0 = (float(wgOrigin.x) < upscale.x + 1.0) && (wgOrigin.x + wgW > -1);\n"
 "  for (uint i = lid; i <= step; i += nThreads) {\n"
 "   vec2 A2 = stAB[i].xy + upscale/2.0;\n"
 "   vec2 B2 = stAB[i].zw + upscale/2.0;\n"
@@ -790,9 +809,7 @@ SHADER_VERSION_COMPUTE
 "   vec2 hi = max(A2, B2) + vec2(rad);\n"
 "   int r0 = 0;\n"
 "   int r1 = -1;\n"
-"   if (col0 && (stAB[i].x == 0.0)) {\n"
-"    r1 = wgH - 1;\n"
-"   } else if ((hi.x >= gx0) && (lo.x <= gx1)) {\n"
+"   if ((hi.x >= gx0) && (lo.x <= gx1)) {\n"
 "    r0 = max(int(floor(lo.y - 0.5)) - wgOrigin.y, 0);\n"
 "    r1 = min(int(ceil(hi.y - 0.5)) - wgOrigin.y, wgH - 1);\n"
 "   }\n"
@@ -829,6 +846,20 @@ SHADER_VERSION_COMPUTE
 "  texel = OriginTexel;\n"
 "  if (alive) alive = (pixIsInside(texel, uv, pixFB) != 0);\n"
 "  pixcmd = cmd[0];\n"
+/* Gouraud of a LINE or of a POLYLINE side: from the value of its first
+ * vertex to the one of its last (ST-013-R3: a line uses the entries A and B
+ * of the table only). GOURAUD_PROCESS interpolates G[0..2] -> G[3..5] on one
+ * edge and G[9..11] -> G[6..8] on the other: both get the side's two values. */
+"  if ((pixcmd.type == "Stringify(POLYLINE)") || (pixcmd.type == "Stringify(LINE)")) {\n"
+"    int va = (pixcmd.type == "Stringify(LINE)") ? 0 : lineSide;\n"
+"    int vb = (pixcmd.type == "Stringify(LINE)") ? 1 : ((lineSide + 1) & 3);\n"
+"    for (int c = 0; c < 3; c++) {\n"
+"      float ga = cmd[0].G[va*3+c];\n"
+"      float gb = cmd[0].G[vb*3+c];\n"
+"      pixcmd.G[c] = ga; pixcmd.G[9+c] = ga;\n"
+"      pixcmd.G[3+c] = gb; pixcmd.G[6+c] = gb;\n"
+"    }\n"
+"  }\n"
 "  if (alive && any(greaterThanEqual(vec2(pos),vec2(sysClip+ivec2(1))*upscale))) { \n"
 "    alive = false;\n"
 "  }"
@@ -842,11 +873,9 @@ SHADER_VERSION_COMPUTE
 "  }\n"
 "  texcoord = uv;\n"
 "  gouraudcoord = texcoord;\n"
-"  if ((pixcmd.flip & 0x1u) == 0x1u) texcoord.x = 1.0 - texcoord.x;\n" //invert horizontally
-"  if ((pixcmd.flip & 0x2u) == 0x2u) texcoord.y = 1.0 - texcoord.y - 1.0f/float(pixcmd.h);\n" //invert vertically
 "  if (needEC) {\n"
 "   if (alive) {\n"
-"    uint ty = min(uint(floor((pixcmd.h)*texcoord.y)), pixcmd.h-1u);\n"
+"    uint ty = texRow(pixcmd, texcoord.y);\n"
 "    atomicMin(ecRowMin, ty);\n"
 "    atomicMax(ecRowMax, ty);\n"
 "   }\n"
@@ -1001,15 +1030,8 @@ static const char vdp1_standard_mesh_f[] =
 "//Normal mesh\n"
 "  tag = vec3(0.0);\n"
 "  if ((pixcmd.CMDPMOD & 0x100u)==0x100u){\n"//IS_MESH
-"    if( (int(texel.y) & 0x01) == 0 ){ \n"
-"      if( (int(texel.x) & 0x01) == 0 ){ \n"
-"        return;\n"
-"      }\n"
-"    }else{ \n"
-"      if( (int(texel.x) & 0x01) == 1 ){ \n"
-"        return;\n"
-"      } \n"
-"    } \n"
+/* X + Y even only, as at 1x (vdp1_draw_mesh_f). */
+"    if (((int(texel.x) ^ int(texel.y)) & 1) != 0) return;\n"
 "  }\n";
 
 static const char vdp1_improved_mesh_f[] =
