@@ -3484,8 +3484,14 @@ void Cs2PutSectorData(void) {
 static int Cs2BlockPassesFilter(block_struct *blk, filter_struct *f, int isaudio)
 {
    int cond = 1;
+   /* A stored block has no raw header any more (its data starts at byte 0,
+      see Cs2FilterData()), so data[0xF] is user data, except for 2352-byte
+      blocks. Otherwise a Mode 2 sector is the one that carries a subheader:
+      Form 2 (2324 bytes), or a non-null subheader (reset at read time). */
+   int mode2 = (blk->size == 2352) ? (blk->data[0xF] == 0x02) :
+               (blk->size == 2324 || blk->fn || blk->cn || blk->sm || blk->ci);
 
-   if (blk->data[0xF] == 0x02 && !isaudio)
+   if (mode2 && !isaudio)
    {
       if (f->mode & 0x01) { if (blk->fn != f->fid)  cond = 0; }                 // File Number
       if (f->mode & 0x02) { if (blk->cn != f->chan) cond = 0; }                 // Channel Number
@@ -6028,6 +6034,11 @@ int Cs2ReadFilteredSector(u32 rfsFAD, partition_struct **partition) {
 
      Cs2Area->workblock.size = Cs2Area->getsectsize;
      Cs2Area->workblock.FAD = rfsFAD;
+     /* The subheader is only valid for a Mode 2 sector (set below). Without
+        this reset a Mode 1 sector kept the one of the previous sector, and
+        Cs2BlockPassesFilter() cannot tell them apart afterwards. */
+     Cs2Area->workblock.fn = Cs2Area->workblock.cn = 0;
+     Cs2Area->workblock.sm = Cs2Area->workblock.ci = 0;
 
      if (memcmp(syncheader, Cs2Area->workblock.data, 12) != 0) isaudio = 1;
 
