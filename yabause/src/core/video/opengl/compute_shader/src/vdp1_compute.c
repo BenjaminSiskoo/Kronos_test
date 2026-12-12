@@ -103,8 +103,8 @@ static u32 wireframe_read_texel(const vdp1cmd_struct* cmd, u32 x, u32 y) {
             return 0;
     }
 
-    /* SPD (CMDPMOD bit 7) = 0: texel 0 is transparent */
-    if (((cmd->CMDPMOD & 0x80u) == 0) && (texel == 0)) return 0;
+    /* SPD (CMDPMOD bit 6) = 0: texel 0 is transparent (bit 7 is ECD) */
+    if (((cmd->CMDPMOD & 0x40u) == 0) && (texel == 0)) return 0;
 
     switch (mode) {
         case 0:  color = (cmd->CMDCOLR & 0xFFF0u) | texel; break;
@@ -194,7 +194,7 @@ static void apply_wireframe_type(vdp1cmd_struct* cmd) {
 
     if (isSprite || (mode == WIREFRAME_MODE_WHITE)) {
         cmd->CMDCOLR = color;
-        cmd->CMDPMOD = (cmd->CMDPMOD & 0x0600u) | 0x0080u; /* replace, SPD, keep clip bits */
+        cmd->CMDPMOD = (cmd->CMDPMOD & 0x0600u) | 0x00C0u; /* replace, SPD, ECD, keep clip bits */
     } else {
         cmd->CMDCOLR = color;
     }
@@ -1186,6 +1186,17 @@ int vdp1_add_upscale(vdp1cmd_struct* cmd, int clipcmd) {
 
 	if (_Ygl->wireframe_mode != 0) apply_wireframe_type(cmd);
 
+	/* A flat polygon that is an upright rectangle with AB horizontal (screen
+	 * clears, backgrounds) is drawn with the rectangle test instead of being
+	 * walked line by line: several times cheaper above 1x, and it stays inside
+	 * the rectangle, where the line walk spilled outside it. Gouraud (CMDPMOD
+	 * bit 2) keeps the line walk, whose interpolation coordinates differ. */
+	if ((clipcmd == 0) && (cmd->type == POLYGON) && ((cmd->CMDPMOD & 0x4) == 0) &&
+	    (cmd->CMDYA == cmd->CMDYB) && (cmd->CMDYC == cmd->CMDYD) &&
+	    (cmd->CMDXA == cmd->CMDXD) && (cmd->CMDXB == cmd->CMDXC)) {
+		cmd->type = QUAD_POLY;
+	}
+
 		if (clipcmd == 0) {
 			/* IMPROVED_MESH only: MON (CMDPMOD bit 15) with the VDP2 sprite data in
 			 * mixed palette/RGB format (SPCTL bit 5 SPCLMD = 1).
@@ -1311,11 +1322,12 @@ void startVdp1Render(void) {
         glBindImageTexture(0, get_vdp1_tex(_Ygl->drawframe), 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA8);
     else
         glBindImageTexture(0, get_vdp1_tex(_Ygl->drawframe), 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
-    /* Bind mesh texture only for MESH programs (those that read/write the mesh buffer).
-     * VDP1 §6.3 Mesh: mesh programs draw only (X+Y)-even pixels and store the
-     * alpha accumulation in the mesh texture for IMPROVED_MESH blending. */
-    int isMeshProg = (oldProg >= DRAW_POLY_MSB_SHADOW_MESH);
-    if (_Ygl->meshmode == IMPROVED_MESH && isMeshProg)
+    /* IMPROVED_MESH: every program uses the mesh layer. Mesh programs write
+     * the meshed pixels into it; the others write 0 (vdp1_draw_no_mesh_improved_f)
+     * so that an opaque part drawn later removes the mesh under it. The layer
+     * used to be bound for mesh programs only: that clear was lost and an old
+     * mesh stayed visible over sprites drawn after it. */
+    if (_Ygl->meshmode == IMPROVED_MESH)
         glBindImageTexture(1, get_vdp1_mesh(_Ygl->drawframe), 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA8);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, ssbo_cmd_line_list_);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, ssbo_vdp1ram_);
@@ -1323,11 +1335,6 @@ void startVdp1Render(void) {
     glUniform2i(8, Vdp1Regs->systemclipX2, Vdp1Regs->systemclipY2);
     glUniform4i(9, Vdp1Regs->userclipX1, Vdp1Regs->userclipY1,
                    Vdp1Regs->userclipX2, Vdp1Regs->userclipY2);
-    // VDP1 Manual §6.3 Cmod (CMDPMOD bit 9):
-    // 0 = inside drawing mode, 1 = outside drawing mode.
-    // Stored per-draw in Vdp1Regs->userclipMode set by VIDCSVdp1UserClipping.
-    // Uniform 15: 0=inside clip, 1=outside clip
-    glUniform1i(15, Vdp1Regs->userclipMode);
     glUniform1i(11, 0);
     glUniform1i(12, 0);
 }
@@ -1452,6 +1459,13 @@ int vdp1_add(vdp1cmd_struct* cmd, int clipcmd) {
     }
 
 	if (_Ygl->wireframe_mode != 0) apply_wireframe_type(cmd);
+	/* IMPROVED_MESH: MON with mixed palette/RGB sprite data (SPCLMD = 1) is
+	 * drawn meshed, as in vdp1_add_upscale() (J.League Go Go Goal, Sailor
+	 * Moon SS: see the comment there). */
+	if ((clipcmd == 0) && (_Ygl->meshmode != ORIGINAL_MESH) &&
+	    ((cmd->CMDPMOD & 0x8000) != 0) && ((Vdp2Regs->SPCTL & 0x20) != 0)) {
+		cmd->CMDPMOD |= 0x0100U;   /* Mesh */
+	}
 	//POLYLINE
 	// if (clipcmd == 0) {
 	// 	cmd->type = POLYLINE;
@@ -2021,8 +2035,6 @@ void startVdp1RenderUpscale() {
     glUniform2i(8, Vdp1Regs->systemclipX2, Vdp1Regs->systemclipY2);
     glUniform4i(9, Vdp1Regs->userclipX1, Vdp1Regs->userclipY1,
                    Vdp1Regs->userclipX2, Vdp1Regs->userclipY2);
-    // VDP1 Manual §6.3 Cmod bit 9: outside drawing mode when =1
-    glUniform1i(15, Vdp1Regs->userclipMode);
     glUniform2i(10, 0, 0);
 }
 
@@ -2059,6 +2071,11 @@ void vdp1_clear(int id, float *col, float *colOdd, int xdiv, int* lim) {
 	glDispatchCompute(work_groups_x, work_groups_y, 1); //might be better to launch only the right number of workgroup
 	glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
 	glBindImageTexture(1, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
+	/* This function changed the current program and the image bindings:
+	 * the next draw command has to bind its program again. A command list
+	 * suspended for lack of cycles resumes without startVdp1Render(), and
+	 * its remaining commands were dispatched on this program (lost). */
+	oldProg = -1;
 }
 
 /* Reporte dans le frame buffer VDP1 `frame` (texture du compute shader) les
@@ -2081,6 +2098,7 @@ void vdp1_write_frame(int frame) {
 	glDispatchCompute(work_groups_x, work_groups_y, 1); //might be better to launch only the right number of workgroup
 	glBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA8);
 	glBindImageTexture(1, 0, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA8);
+	oldProg = -1; /* see vdp1_clear() */
 }
 
 void vdp1_write() {
@@ -2112,6 +2130,7 @@ u32* vdp1_read(int frame) {
 #endif
 
 	glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+	oldProg = -1; /* see vdp1_clear() */
 	return &write_fb[frame][0];
 }
 
@@ -2204,6 +2223,24 @@ void vdp1_compute(vdp1cmd_struct* cmd, point tl, point br) {
   ErrorHandle("glDispatchCompute");
 
   return;
+}
+
+/* Full release, called from YglDeInit while the GL context is current. The
+   names must be forgotten: they belong to this context, and generateComputeBuffer
+   would otherwise delete whatever reuses them in the next one. */
+void vdp1_compute_reset(void);
+void vdp1_compute_deinit(void) {
+	GLuint *buffers[] = { &ssbo_cmd_list_, &ssbo_vdp1ram_, &ssbo_vdp1access_, &ssbo_cmd_line_list_ };
+
+	vdp1_compute_reset();
+	glDeleteTextures(2, compute_tex);
+	glDeleteTextures(2, mesh_tex);
+	compute_tex[0] = compute_tex[1] = 0;
+	mesh_tex[0] = mesh_tex[1] = 0;
+	for (int i = 0; i < (int)(sizeof(buffers)/sizeof(buffers[0])); i++) {
+		glDeleteBuffers(1, buffers[i]);
+		*buffers[i] = 0;
+	}
 }
 
 void vdp1_compute_reset(void) {
