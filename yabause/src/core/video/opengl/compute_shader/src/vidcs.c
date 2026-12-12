@@ -168,6 +168,27 @@ static INLINE u8 Vdp2ZoneAccessCommand(const Vdp2 *regs, int b, int t)
   return (t < 4) ? ((lo >> (12 - 4 * t)) & 0xF) : ((hi >> (12 - 4 * (t - 4))) & 0xF);
 }
 
+/* Banks owned by a rotation screen do not follow their cycle pattern
+ * registers (SOA-6: "The rotating backgrounds do not use the cycle pattern
+ * registers", and they cannot share a bank with a normal background), so
+ * whatever is left in those registers must not count as an NBG access.
+ * RBG0 takes the banks selected by the RDBS bits of RAMCTL, RBG1 takes
+ * VRAM-B0 (character) and VRAM-B1 (pattern name).
+ *
+ * 3D Baseball (USA), team presentation: B0 holds the RBG0 coefficients while
+ * CYCB0 still lists NBG1 reads on T0-T1. Counting them moved NBG1 (bitmap in
+ * B1) 8 dots to the left and showed the next line's data on the right edge. */
+static int Vdp2BankUsedByRotation(const Vdp2 *regs, int bank)
+{
+  int zone = bank;
+  if ((regs->BGON & 0x20) && (bank >= 2)) return 1;
+  if ((regs->BGON & 0x10) == 0) return 0;
+  /* Unpartitioned VRAM: the A1/B1 halves follow the A0/B0 setting. */
+  if ((bank == 1) && ((regs->RAMCTL & 0x100) == 0)) zone = 0;
+  if ((bank == 3) && ((regs->RAMCTL & 0x200) == 0)) zone = 2;
+  return ((regs->RAMCTL >> (zone * 2)) & 0x3) != 0;
+}
+
 /* ---------------------------------------------------------------------------
  * Bitmap NBG fetch map: which data the VDP2 really stores for each 8-dot
  * group of a bitmap, given how the game scheduled its bitmap reads.
@@ -248,6 +269,7 @@ static void Vdp2SetupBitmapFetchMap(Vdp2Ctrl *ctrl, int nbg)
   for (t = 0; t < nslots; t++) {
     int any = 0;
     for (b = 0; b < 4; b++) {
+      if (Vdp2BankUsedByRotation(regs, b)) continue;
       if (Vdp2ZoneAccessCommand(regs, b, t) != cpCmd) continue;
       any = 1;
       if (ctrl->bmp_chunk_n[b] < 8)
@@ -370,6 +392,8 @@ static vdp2Lineinfo lineNBG1[512];
 #define WA_OUTSIDE (1)
 
 extern void YglGenReset();
+extern void RBGGenerator_deinit(void);
+extern void VIDCSMpegLayerDeInit(void);
 
 int VIDCSInit(void);
 void VIDCSDeInit(void);
@@ -479,6 +503,8 @@ YabMutex * Vdp2CtrlLock = NULL;
 
 YabEventQueue *VDP2CtrlStack = NULL;
 YabEventQueue *RBGStack = NULL;
+static Vdp2Ctrl *ctrlPool[NB_MSG];
+static RBGDrawInfo *rbgPool[NB_MSG];
 
 Vdp2Ctrl* popCtrl() {
   return (Vdp2Ctrl *)YabWaitEventQueue(VDP2CtrlStack);
@@ -1012,10 +1038,16 @@ int VIDCSInit(void)
   YglChangeResolution(320, 224);
 
   VDP2CtrlStack = YabThreadCreateQueue(NB_MSG);
-  for (int i=0; i<NB_MSG; i++) pushCtrl((Vdp2Ctrl*)calloc(sizeof(Vdp2Ctrl),1));
+  for (int i=0; i<NB_MSG; i++) {
+    ctrlPool[i] = (Vdp2Ctrl*)calloc(sizeof(Vdp2Ctrl),1);
+    pushCtrl(ctrlPool[i]);
+  }
 
   RBGStack = YabThreadCreateQueue(NB_MSG);
-  for (int i=0; i<NB_MSG; i++) pushRBG((RBGDrawInfo*)calloc(sizeof(RBGDrawInfo),1));
+  for (int i=0; i<NB_MSG; i++) {
+    rbgPool[i] = (RBGDrawInfo*)calloc(sizeof(RBGDrawInfo),1);
+    pushRBG(rbgPool[i]);
+  }
 
   renderer_started = 1;
   return 0;
@@ -1040,8 +1072,27 @@ void VIDCSDeInit(void)
     YabThreadWait(YAB_THREAD_VDP2_NBG3);
   }
 #endif
+  VIDCSMpegLayerDeInit();
   YglGenReset();
   YglDeInit();
+  RBGGenerator_deinit();
+
+  /* The draw thread is stopped: the queues and their items can go. Items are
+     freed from the pools because some may still sit in a work queue. */
+#ifdef CELL_ASYNC
+  YabThreadDestoryQueue(cellq);
+  YabThreadDestoryQueue(cellq_end);
+  cellq = cellq_end = NULL;
+#endif
+  YabThreadDestoryQueue(VDP2CtrlStack);
+  YabThreadDestoryQueue(RBGStack);
+  VDP2CtrlStack = RBGStack = NULL;
+  for (int i=0; i<NB_MSG; i++) {
+    free(ctrlPool[i]);
+    ctrlPool[i] = NULL;
+    free(rbgPool[i]);
+    rbgPool[i] = NULL;
+  }
 
   renderer_started = 0;
 }
