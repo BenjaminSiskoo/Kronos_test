@@ -4986,8 +4986,9 @@ static void Vdp1DbgPlot(Vdp1DbgCtx *d, int x, int y, u32 c, const float *gc)
    } else if (d->clipMode == 3) {
       if ((x >= d->ux0) && (x <= d->ux1) && (y >= d->uy0) && (y <= d->uy1)) return;
    }
-   /* Mesh : un pixel sur deux en damier (meme parite x/y = non trace). */
-   if (d->mesh && !((x ^ y) & 1)) return;
+   /* Mesh : un pixel sur deux en damier, seuls ceux ou X + Y est pair sont
+    * traces (ST-013-R3, comme les shaders). */
+   if (d->mesh && ((x ^ y) & 1)) return;
 
    if (gc && (VDP1DBG_ALPHA(c) == VDP1DBG_RGB)) {
       int r, g, b;
