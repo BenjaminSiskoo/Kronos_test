@@ -1097,13 +1097,16 @@ static void drawQuad(vdp1cmd_struct* cmd) {
 	drawPolygonLine(cmd_pol, i, add,cmd->type, li!=ri, A, B);
 }
 
-void drawLine(vdp1cmd_struct* cmd, point A, point B) {
+/* ga, gb: index of the vertex (0 = A ... 3 = D) whose Gouraud value starts and
+ * ends the line. A LINE or one side of a POLYLINE is shaded from the value of
+ * its first vertex to the one of its last (VDP1 manual, Gouraud shading of
+ * lines); it used to mix A with D and B with C, which are the left and right
+ * sides of a quad. */
+void drawLine(vdp1cmd_struct* cmd, point A, point B, int ga, int gb) {
 	int dx = abs(B.x - A.x);
 	int dy = abs(B.y - A.y);
 	cmd_poly *cmd_pol = cmdPolyReserve(1);
-	float dl = 0.5;
 	if (cmd_pol == NULL) return;
-	float dr = 0.5;
 	int rx = (dx < dy)?0:(((B.x<A.x)?1:-1) + 2)&0x3;
 	int ry = (dx < dy)?0:(((B.y<A.y)?1:-1) + 2)&0x3;
 	int s = (ry<<2)|rx;
@@ -1133,12 +1136,10 @@ void drawLine(vdp1cmd_struct* cmd, point A, point B) {
  		.idx = 0
 
 	};
-	cmd_pol[0].G[0] = MIX(cmd->G[0], cmd->G[9], dl);
-	cmd_pol[0].G[1] = MIX(cmd->G[1], cmd->G[10], dl);
-	cmd_pol[0].G[2] = MIX(cmd->G[2], cmd->G[11], dl);
-	cmd_pol[0].G[3] = MIX(cmd->G[3], cmd->G[6], dr);
-	cmd_pol[0].G[4] = MIX(cmd->G[4], cmd->G[7], dr);
-	cmd_pol[0].G[5] = MIX(cmd->G[5], cmd->G[8], dr);
+	for (int c = 0; c < 3; c++) {
+		cmd_pol[0].G[c]     = cmd->G[ga * 3 + c];
+		cmd_pol[0].G[c + 3] = cmd->G[gb * 3 + c];
+	}
 	drawPolygonLine(cmd_pol, 1, 1,cmd->type,0,A,B);
 }
 
@@ -1826,14 +1827,14 @@ int vdp1_add(vdp1cmd_struct* cmd, int clipcmd) {
 	}
 
 	if (cmd->type == POLYLINE) {
-		drawLine(cmd, (point){.x=cmd->CMDXA, .y=cmd->CMDYA}, (point){.x=cmd->CMDXB, .y=cmd->CMDYB});
-		drawLine(cmd, (point){.x=cmd->CMDXB, .y=cmd->CMDYB}, (point){.x=cmd->CMDXC, .y=cmd->CMDYC});
-		drawLine(cmd, (point){.x=cmd->CMDXC, .y=cmd->CMDYC}, (point){.x=cmd->CMDXD, .y=cmd->CMDYD});
-		drawLine(cmd, (point){.x=cmd->CMDXD, .y=cmd->CMDYD}, (point){.x=cmd->CMDXA, .y=cmd->CMDYA});
+		drawLine(cmd, (point){.x=cmd->CMDXA, .y=cmd->CMDYA}, (point){.x=cmd->CMDXB, .y=cmd->CMDYB}, 0, 1);
+		drawLine(cmd, (point){.x=cmd->CMDXB, .y=cmd->CMDYB}, (point){.x=cmd->CMDXC, .y=cmd->CMDYC}, 1, 2);
+		drawLine(cmd, (point){.x=cmd->CMDXC, .y=cmd->CMDYC}, (point){.x=cmd->CMDXD, .y=cmd->CMDYD}, 2, 3);
+		drawLine(cmd, (point){.x=cmd->CMDXD, .y=cmd->CMDYD}, (point){.x=cmd->CMDXA, .y=cmd->CMDYA}, 3, 0);
 	}
 
 	if (cmd->type == LINE) {
-	  drawLine(cmd, (point){.x=cmd->CMDXA, .y=cmd->CMDYA}, (point){.x=cmd->CMDXB, .y=cmd->CMDYB});
+	  drawLine(cmd, (point){.x=cmd->CMDXA, .y=cmd->CMDYA}, (point){.x=cmd->CMDXB, .y=cmd->CMDYB}, 0, 1);
 	}
 
   return 0;
