@@ -1,2444 +1,1543 @@
-/*  Copyright 2003-2005 Guillaume Duhamel
-    Copyright 2004-2006 Theo Berkau
-    Copyright 2006      Anders Montonen
-
-    This file is part of Yabause.
-
-    Yabause is free software; you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation; either version 2 of the License, or
-    (at your option) any later version.
-
-    Yabause is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with Yabause; if not, write to the Free Software
-    Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
-*/
-
-/*! \file yabause.c
-    \brief Yabause main emulation functions and interface for the ports
-*/
-
-
-#include <sys/types.h>
-#ifdef WIN32
-#include <windows.h>
-#endif
-#include <string.h>
-#include "yabause.h"
-#include "cheat.h"
-#include "cs0.h"
-#include "cs2.h"
-#include "debug.h"
-#include "error.h"
-#include "memory.h"
-#include "m68kcore.h"
-#include "peripheral.h"
-#include "pclub.h"
-#include "scsp.h"
-#include "scspdsp.h"
-#include "scu.h"
-#include "sh2core.h"
-#include "smpc.h"
-#include "ygl.h"
-#include "vdp2.h"
-#include "yui.h"
-#include "vdp1.h"
-
-#include "bios.h"
-#include "movie.h"
-#include "osdcore.h"
-#include "stv.h"
-#include "db.h"
-#include "netlink.h"
-
-#ifdef HAVE_LIBSDL
-#if defined(__APPLE__) || defined(GEKKO)
- #ifdef HAVE_LIBSDL2
-  #include <SDL2/SDL.h>
- #else
-  #include <SDL/SDL.h>
- #endif
-#else
- #include "SDL.h"
-#endif
-#endif
-#if defined(_MSC_VER) || !defined(HAVE_SYS_TIME_H)
-#include <time.h>
-#else
-#include <sys/time.h>
-#endif
-#ifdef _arch_dreamcast
-#include <arch/timer.h>
-#endif
-#ifdef GEKKO
-#include <ogc/lwp_watchdog.h>
-#endif
-#ifdef PSP
-#include "psp/common.h"
-#endif
-
-
-#ifdef SYS_PROFILE_H
- #include SYS_PROFILE_H
-#else
- #define DONT_PROFILE
- #include "profile.h"
-#endif
-
-#if defined(HAVE_GDBSTUB) && HAVE_GDBSTUB
-    #include "gdb/stub.h"
-#endif
-#if defined(HAVE_SH2TRACE) && HAVE_SH2TRACE
-    #include "trace/trace.h"
-#endif
-#if defined(HAVE_REWIND) && HAVE_REWIND
-    #include "rewind.h"
-#endif
-
-/* The GDB stub (breakpoints) and the SH-2 tracer both need the SH-2 debug
-   interpreter: it is forced when one of them is requested. */
-#if defined(HAVE_GDBSTUB) && HAVE_GDBSTUB && defined(HAVE_SH2TRACE) && HAVE_SH2TRACE
-    #define YAB_SH2_CORE(t) TraceSelectSH2Core(GdbStubSelectSH2Core(t))
-#elif defined(HAVE_GDBSTUB) && HAVE_GDBSTUB
-    #define YAB_SH2_CORE(t) GdbStubSelectSH2Core(t)
-#elif defined(HAVE_SH2TRACE) && HAVE_SH2TRACE
-    #define YAB_SH2_CORE(t) TraceSelectSH2Core(t)
-#else
-    #define YAB_SH2_CORE(t) (t)
-#endif
-
-#include "perfetto_trace.h"
-
-#ifdef _USE_PERFETTO_TRACE_
-
-#include <fstream>
-PERFETTO_TRACK_EVENT_STATIC_STORAGE();
-#endif
-
-//#define DEBUG_ACCURACY
-
-// Enable the master SH-2's instruction cache (CCR bit 0, CE) right before
-// jumping to the game's entry point, matching real Saturn boot ROM
-// behavior. The call to do this was present but broken (wrong signature:
-// missing the SH2_struct* context argument that OnchipWriteByte actually
-// takes, see sh2core.c) and left commented out, so the cache has always
-// started disabled here.
-//
-// CORRECTION vs. this define's original changelog wording: this is NOT
-// a cosmetic no-op. sh2core.c's CacheRead/WriteByte/Word/Long implement a
-// real 4-way tagged cache with LRU replacement over LowWRAM/HiWRAM,
-// including an A-Bus contention cycle penalty (SH2UpdateABusAccess) --
-// but ALL of it is gated by the separate yabsys.usecache flag (exposed
-// as the 'kronos_usecache' frontend option, default OFF). So:
-//   - usecache=0 (default): enableCache() early-returns, this change is
-//     a genuine no-op, exactly like before.
-//   - usecache=1 (user opted in): this now correctly starts the game
-//     with the cache active, like real hardware, instead of leaving it
-//     off until/unless the game's own code happens to touch CCR again.
-// Set to 0 to revert to the previous (cache-disabled-at-boot) behavior
-// if this regresses anything for usecache=1 users.
-#define YAB_ENABLE_MSH2_CACHE_AT_BOOT 1
-
-// Note : l'ancien reglage YAB_QUICKLOAD_CORRECT_IP_SIZE a ete retire.
-// Il remplacait l'ecriture de 16 secteurs par max(taille_IP_lue, 8000H),
-// alors que la specification (ST-040-R4-051795 / TECH#11, champ IP SIZE en
-// E0H) borne l'IP a 8000H = les 16 secteurs de la zone systeme. La valeur
-// lue ne pouvait donc jamais depasser ce que l'on chargeait deja, et sur un
-// disque non conforme elle faisait lire hors de la zone systeme. Voir le
-// commentaire dans YabauseQuickLoadGame().
-
-#define THREAD_LOG //printf
-
-//////////////////////////////////////////////////////////////////////////////
-yabsys_struct yabsys;
-u64 tickfreq;
-//todo this ought to be in scspdsp.c
-ScspDsp scsp_dsp = { 0 };
-
-//////////////////////////////////////////////////////////////////////////////
-
-#ifndef NO_CLI
-void print_usage(const char *program_name) {
-   YuiMsg("Yabause v" VERSION "\n");
-   YuiMsg("\n"
-          "Purpose:\n"
-          "  This program is intended to be a Sega Saturn emulator\n"
-          "\n"
-          "Usage: %s [OPTIONS]...\n", program_name);
-   YuiMsg("   -h         --help                 Print help and exit\n");
-   YuiMsg("   -b STRING  --bios=STRING          bios file\n");
-   YuiMsg("   -l STRING  --language=STRING      english, deutsch, french, spanish,\n                                     italian, japanese\n");
-   YuiMsg("   -i STRING  --iso=STRING           iso/cue file\n");
-   YuiMsg("   -c STRING  --cdrom=STRING         cdrom path\n");
-   YuiMsg("   -ns        --nosound              turn sound off\n");
-   YuiMsg("   -a         --autostart            autostart emulation\n");
-   YuiMsg("   -f         --fullscreen           start in fullscreen mode\n");
-}
-#endif
-
-//////////////////////////////////////////////////////////////////////////////
-
-
-static int64_t nextFrameTime = 0;
-static int autoframeskipenab=0;
-
-#ifdef TIMING_SWAP
-void YuiTimedSwapBuffers(){
-  /* "unsigned u64" n'est pas un type (ne compilait pas avec TIMING_SWAP) ;
-     %ld ne correspond pas a un u64 */
-  u64 now = YabauseGetTicks();
-  YuiSwapBuffers();
-  YuiMsg("delay %lld\n", (long long)(YabauseGetTicks() - now));
-}
-#endif
-
-static int fpsframecount = 0;
-static int vdp1fpsframecount = 0;
-static int emuframecount = 0;   /* emulated frames, drawn or skipped */
-static double fps = 0.0;
-static double vdp1fps = 0.0;
-static double emufps = 0.0;
-static u64 fpsticks = 0;
-
-/* Frame pacing
-   The frame rate is the exact fraction frameRateNum / frameRateDen Hz
-   (NTSC 60000/1001 = 59.94 Hz, PAL 50/1 = 50 Hz, see YabauseSetVideoFormat).
-   One frame lasts tickfreq * frameRateDen / frameRateNum ticks:
-   yabsys.OneFrameTime holds the integer part and frameTimeRem the remainder,
-   which frameTimeFrac carries from one frame to the next so that the long
-   term rate stays exact whatever the resolution of the tick counter.
-
-   nextFrameTime is an absolute deadline. It is only moved forward by one
-   frame period per frame, so a frame that ends late (host hiccup, oversleep)
-   is paid back by the following ones instead of being lost. It is only
-   re-based on "now" when the emulation is really behind (more than
-   SYNC_MAX_LAG_DIV-th of a second), or after a reset/resume. */
-static u64 frameRateNum = 60000;
-static u64 frameRateDen = 1001;
-static u64 frameTimeRem = 0;
-static u64 frameTimeFrac = 0;
-
-/* Sound samples per frame. The SCSP runs at 44100 Hz (22.5792 MHz / 512)
-   whatever the video standard, so a frame lasts 44100 * frameRateDen /
-   frameRateNum samples: 882 in PAL, 735.735 in NTSC. scspSampleFrac carries
-   the fractional part from frame to frame, so NTSC frames get 735 or 736
-   samples and a second of emulation gives exactly 44100 samples, in step with
-   the frame pacing (59.94 Hz) and with the audio output. It used to be
-   44100 / 60 = 735 samples per frame, i.e. 44056 samples per second at
-   59.94 Hz: the output buffer slowly ran dry. */
-static u64 scspSampleFrac = 0;
-
-/* Microseconds handed to the SMPC and the CD block, see SubSystemUs(). */
-static u64 subUsFrac = 0;
-
-/* Fraction of SH-2 cycle carried between decilines, see
-   SH2CyclesForDeciline(). */
-static u64 sh2CycleFrac = 0;
-
-/* The OS sleep is only precise to about a millisecond (Windows timer
-   granularity, scheduler latency elsewhere): sleep until SYNC_SPIN_US before
-   the deadline, then yield until the deadline itself. */
-#ifdef WIN32
-#define SYNC_SPIN_US (2000)
-#else
-#define SYNC_SPIN_US (500)
-#endif
-#define SYNC_MAX_LAG_DIV (10)
-
-/* Emulation speed in percent of the real speed (tool-assisted speedruns:
-   slow motion and fast forward). It only changes the host deadline of the
-   frames: the emulated machine runs exactly the same frames whatever the
-   speed, so it has no effect on an input movie. 100 = exact frame rate. */
-#define SPEED_PERCENT_MIN (1)
-#define SPEED_PERCENT_MAX (1000)
-static int speedPercent = 100;
-/* Fast forward: no host deadline at all (seeking in a movie). */
-static int turboOn = 0;
-
-void YabauseSetTurbo(int on) {
-  on = on ? 1 : 0;
-  if (on == turboOn) return;
-  turboOn = on;
-  nextFrameTime = 0;
-  frameTimeFrac = 0;
-  fpsticks = 0;
-}
-
-int YabauseGetTurbo(void) {
-  return turboOn;
-}
-
-void YabauseSetSpeedPercent(int percent) {
-  if (percent < SPEED_PERCENT_MIN) percent = SPEED_PERCENT_MIN;
-  if (percent > SPEED_PERCENT_MAX) percent = SPEED_PERCENT_MAX;
-  if (percent == speedPercent) return;
-  speedPercent = percent;
-  /* new period: start again from "now" */
-  nextFrameTime = 0;
-  frameTimeFrac = 0;
-  fpsticks = 0;
-}
-
-int YabauseGetSpeedPercent(void) {
-  return speedPercent;
-}
-
-static void advanceFrameDeadline(void) {
-  if (speedPercent != 100) {
-    /* tickfreq * frameRateDen * 100 / (frameRateNum * speed): the fraction
-       of a tick lost per frame does not matter outside the real speed */
-    nextFrameTime += (int64_t)((yabsys.tickfreq * frameRateDen * 100) /
-                               (frameRateNum * (u64)speedPercent));
-    return;
-  }
-  nextFrameTime += (int64_t)yabsys.OneFrameTime;
-  frameTimeFrac += frameTimeRem;
-  if (frameTimeFrac >= frameRateNum) {
-    frameTimeFrac -= frameRateNum;
-    nextFrameTime++;
-  }
-}
-
-/* Timing state that the save states (memory.c) do not hold: the fractions
-   carried from one frame / deciline to the next, and the frame counter.
-   Without them, a machine restored from a save state does not hand out
-   exactly the same cycles as the machine that reached the same frame from
-   power-on (the cycles each SH-2 overran its last slice are in the same
-   case): the two drift apart after a few frames, and a movie re-recorded
-   from a save state does not replay. movie.c stores them in its block of
-   the save state (SaveMovieInState / MovieReadState). */
-void YabauseSyncStateGet(u64 *v) {
-  int i;
-  for (i = 0; i < YAB_SYNC_STATE_WORDS; i++) v[i] = 0;
-  v[0] = scspSampleFrac;
-  v[1] = subUsFrac;
-  v[2] = sh2CycleFrac;
-  /* cycles overrun by each SH-2 (sh2ExecuteSync), signed */
-  v[3] = (MSH2 != NULL) ? (u32)MSH2->cdiff : 0;
-  v[4] = (SSH2 != NULL) ? (u32)SSH2->cdiff : 0;
-  v[5] = yabsys.frame_count;
-  v[6] = (MSH2 != NULL) ? MSH2->cycleLost : 0;
-  v[7] = (SSH2 != NULL) ? SSH2->cycleLost : 0;
-}
-
-void YabauseSyncStateSet(const u64 *v) {
-  scspSampleFrac = v[0];
-  subUsFrac = v[1];
-  sh2CycleFrac = v[2];
-  if (MSH2 != NULL) {
-    MSH2->cdiff = (int)(u32)v[3];
-    MSH2->cycleLost = (u32)v[6];
-  }
-  if (SSH2 != NULL) {
-    SSH2->cdiff = (int)(u32)v[4];
-    SSH2->cycleLost = (u32)v[7];
-  }
-  yabsys.frame_count = (u32)v[5];
-}
-
-static void syncVideoMode(void) {
-  int64_t now;
-  YuiEndOfFrame();
-  now = (int64_t)YabauseGetTicks();
-  if (nextFrameTime == 0) {
-    nextFrameTime = now;
-    frameTimeFrac = 0;
-  }
-  if ((isAutoFrameSkip() == 0) && !turboOn) {
-    const int64_t spin = (int64_t)((yabsys.tickfreq * SYNC_SPIN_US) / 1000000);
-    if (nextFrameTime - now > spin) {
-      u64 us = ((u64)(nextFrameTime - now - spin) * 1000000) / yabsys.tickfreq;
-      /* The value returned by YabThreadUSleep (the part of the request
-         shorter than the sleep granularity) is not added to the deadline
-         any more: it was pushing every following frame late. */
-      YabThreadUSleep((u32)us);
-      now = (int64_t)YabauseGetTicks();
-    }
-    while (now < nextFrameTime) {
-      YabThreadYield();
-      now = (int64_t)YabauseGetTicks();
-    }
-  }
-  /* Too far behind: forget the lost time instead of running flat out to
-     catch it up. */
-  if (now - nextFrameTime > (int64_t)(yabsys.tickfreq / SYNC_MAX_LAG_DIV)) {
-    nextFrameTime = now;
-    frameTimeFrac = 0;
-  }
-  advanceFrameDeadline();
-  /* The deadline used to be re-based on "now" each time the FPS counter
-     started a new second (fpsframecount == 0): the time slept past the
-     deadline was lost once per second, hence the 59/60 and 49/50 readings.
-     Pacing and FPS measurement are now independent. */
-}
-
-void resetSyncVideo(void) {
-  nextFrameTime = 0;
-  frameTimeFrac = 0;
-  fpsticks = 0; /* restart the FPS measurement window too */
-  resetFrameSkip();
-}
-
-/* SH-2 clock (SMPC User's Manual ST-169-R1, "DOT SEL OFF Status"): the PLL
- * runs the SH-2, VDP1 and VDP2 at 26.8741 MHz (NTSC) / 26.6875 MHz (PAL) in
- * 320 mode, and at 28.6364 MHz (NTSC) / 28.4375 MHz (PAL) after CKCHG352.
- * Per frame (NTSC 60/1.001 Hz, PAL 50 Hz):
- *   NTSC 320: 448350 cycles (1704.8 per line of 263)
- *   NTSC 352: 477750 cycles (1816.5 per line)
- *   PAL  320: 533750 cycles (1705.3 per line of 313)
- *   PAL  352: 568750 cycles (1817.1 per line)
- * See SH2CyclesForDeciline(). */
-#define SH2_CLOCK_NTSC_320 26874100
-#define SH2_CLOCK_NTSC_352 28636400
-#define SH2_CLOCK_PAL_320  26687500
-#define SH2_CLOCK_PAL_352  28437500
-#define MIN_STEP_RUN (32)
-
-#define DECILINE_STEP     (18)
-#define HBLANKOUT_STEP    (1)
-#define HBLANKIN_IT_STEP  (10)
-#define HBLANKIN_STEP     (11)
-#define VBLANKIN_IT_STEP  (13)
-#define VBLANKIN_STEP     (14)
-#define VBLANKOUT_IT_STEP (15)
-#define VBLANKOUT_STEP    (16)
-/* Vrai debut du H-Blank (bord droit) pour l'IRL2 de l'esclave : HCNT 320
-   sur 427 en 320 points (ST-210, precaution 31 : Timer 1 = 1AAH comptes par
-   ligne), 352 sur 455 en 352 points, soit 75 a 77 % de la ligne (position
-   du bord droit : Ymir vdp.cpp hTimings, faute de documentation VDP2).
-   NTSC : la deciligne 14 commence au cycle 1367 sur 1817 ; PAL : la
-   deciligne 12 commence au cycle 1292 sur 1702. */
-#define SLAVE_HBLANKIN_STEP_NTSC (14)
-#define SLAVE_HBLANKIN_STEP_PAL  (12)
-
-static const u32 cycles[DECILINE_STEP][2][2] = {
-  {{12,12},{1,1}}, //HBlankout //Start of displayed line
-  {{128,128},{4,5}},
-  {{128,128},{5,4}},
-  {{128,128},{5,5}},
-  {{128,128},{4,4}},
-  {{128,128},{5,4}},
-  {{128,128},{5,5}},
-  {{128,128},{5,4}},
-  {{128,128},{5,5}},
-  {{128,128},{5,4}},
-  {{25,25},{4,4}},  //HBLANKIN_IT_STEP
-  {{103,103},{5,5}}, //HBLANKIN_STEP
-  {{50,50},{1,2}}, //1292 cycles //End of displayed line
-  {{25,25},{1,1}}, // Vblankin on Vblankline
-  {{125,125},{5,4}}, // Vblankin on Vblankline
-  {{40,40},{2,1}}, // Vblankout on MaxLine
-  {{15,25},{1,1}}, // Vblankout on MaxLine
-  {{155,260},{5,9}}
-};
-
-/* SH-2 time of a deciline (first column of cycles[]).
- *
- * The column adds up to 1702 per line in PAL and 1817 in NTSC, whatever the
- * clock: CurSH2FreqType, set by CKCHG320/CKCHG352, was stored and never used.
- * An NTSC game in 320 mode -- the default after the BIOS, and most games --
- * ran its SH-2s 6.6 % too fast (1817 x 263 = 477871 cycles per frame instead
- * of 448350), a PAL game in 352 mode 6.4 % too slow (1702 x 313 = 532726
- * instead of 568750).
- *
- * The column is now only the share of the line given to each deciline, as
- * the second column is for SubSystemUs(): SH2CyclesForDeciline() converts it
- * into SH-2 cycles so that a frame gets exactly clock * frameRateDen /
- * frameRateNum cycles, carrying the fraction from one deciline to the next.
- * The fraction is cleared on a clock change (YabauseChangeTiming) and on a
- * video format change. */
-/* declared with the frame pacing variables, see YabauseSyncStateGet() */
-
-static u32 SH2WeightPerLine(int ntsc) {
-  u32 sum = 0;
-  int i;
-  for (i = 0; i < DECILINE_STEP; i++)
-    sum += cycles[i][0][ntsc];
-  return sum;
-}
-
-static u64 SH2ClockHz(void) {
-  const int is352 = (yabsys.CurSH2FreqType == CLKTYPE_28MHZ);
-  if (yabsys.IsPal)
-    return is352 ? SH2_CLOCK_PAL_352 : SH2_CLOCK_PAL_320;
-  return is352 ? SH2_CLOCK_NTSC_352 : SH2_CLOCK_NTSC_320;
-}
-
-static int SH2CyclesForDeciline(u32 weight) {
-  const int ntsc = !yabsys.IsPal;
-  const u64 den = (u64)SH2WeightPerLine(ntsc) * (u64)yabsys.MaxLineCount * frameRateNum;
-  u32 c;
-  if (den == 0)
-    return (int)weight;
-  sh2CycleFrac += (u64)weight * SH2ClockHz() * frameRateDen;
-  c = (u32)(sh2CycleFrac / den);
-  sh2CycleFrac -= (u64)c * den;
-  return (int)c;
-}
-
-/* SMPC and CD block time (second column of cycles[], in microseconds).
- *
- * The column adds up to 68 per line, in PAL and in NTSC, and was handed out
- * as is: 68 x 313 = 21284 us per PAL frame instead of 20000 (+6.4 %),
- * 68 x 263 = 17884 us per NTSC frame instead of 16683 (+7.2 %). The SMPC
- * commands and the CD block (sector rate, periodic reports, seeks) therefore
- * ran 6 to 7 % faster than the SH-2, the VDPs and the SCSP; CD-DA sectors
- * arrived faster than the SCSP played them (see CDDA_PERIOD_NOMINAL in
- * scsp.c). A line lasts 20000 / 313 = 63.9 us in PAL and 16683 / 263 =
- * 63.4 us in NTSC, which integers per deciline cannot give.
- *
- * The column is now only the share of the line given to each deciline:
- * SubSystemUs() converts it into microseconds so that a frame gets exactly
- * 1000000 * frameRateDen / frameRateNum us (20000 in PAL, 16683.3 in NTSC),
- * carrying the fraction from one deciline to the next like scspSampleFrac. */
-static u32 SubSystemWeightPerLine(int ntsc) {
-  u32 sum = 0;
-  int i;
-  for (i = 0; i < DECILINE_STEP; i++)
-    sum += cycles[i][1][ntsc];
-  return sum;
-}
-
-static u32 SubSystemUs(u32 weight) {
-  const int ntsc = !yabsys.IsPal;
-  const u64 den = (u64)SubSystemWeightPerLine(ntsc) * (u64)yabsys.MaxLineCount * frameRateNum;
-  u32 us;
-  if (den == 0)
-    return weight;
-  subUsFrac += (u64)weight * 1000000 * frameRateDen;
-  us = (u32)(subUsFrac / den);
-  subUsFrac -= (u64)us * den;
-  return us;
-}
-
-void YabauseChangeTiming(int freqtype) {
-
-   yabsys.DecilineCount = 0;
-   yabsys.LineCount = 0;
-   yabsys.CurSH2FreqType = freqtype;
-   sh2CycleFrac = 0;   /* SH2CyclesForDeciline(): new clock */
-
-   MSH2->cycleFrac = 0;
-   SSH2->cycleFrac = 0;
-}
-
-//////////////////////////////////////////////////////////////////////////////
-extern int tweak_backup_file_size;
-extern YabSem * g_scsp_ready;
-extern YabSem * g_cpu_ready;
-
-static void sh2ExecuteSync( SH2_struct* sh, int req ) {
-   int unbiasedReq = req + sh->cdiff;
-   if (unbiasedReq > 0) {
-     int sh2start = sh->cycles;
-     SH2Exec(sh, unbiasedReq);
-     sh->cdiff = unbiasedReq - (sh->cycles-sh2start);
-   } else {
-     sh->cdiff += req;
-   }
-}
-
-int YabauseSh2Init(yabauseinit_struct *init)
-{
-   // Need to set this first, so init routines see it
-   yabsys.usecache = init->usecache;
-   yabsys.vsyncon = init->vsyncon;
-   yabsys.wireframe_mode = init->wireframe_mode;
-   yabsys.isRotated = 0;
-   nextFrameTime = 0;
-
-   // Initialize both cpu's
-   if (SH2Init(YAB_SH2_CORE(init->sh2coretype)) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("SH2"));
-      return -1;
-   }
-
-   if ((BiosRom = T2MemoryInit(0x80000)) == NULL)
-      return -1;
-
-   if ((HighWram = T2MemoryInit(0x100000)) == NULL)
-      return -1;
-
-   if ((LowWram = T2MemoryInit(0x100000)) == NULL)
-      return -1;
-
-   BackupInit(init->buppath, init->extend_backup);
-
-   // NetLink modem: address/port to dial and TCP port to listen on
-   NetlinkSetConfig(init->modemip, init->modemport);
-   if (CartInit(init->cartpath, init->carttype) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("Cartridge"));
-      return -1;
-   }
-   if (STVSingleInit(init->stvgamepath, init->stvbiospath, init->eepromdir, init->stv_favorite_region) != 0) {
-     if (STVInit(init->stvgame, init->cartpath, init->eepromdir, init->stv_favorite_region) != 0)
-     {
-       YabSetError(YAB_ERR_CANNOTINIT, _("STV emulation"));
-       return -1;
-     }
-   }
-
-   MappedMemoryInit();
-
-   MSH2->cycleFrac = 0;
-   MSH2->cycleLost = 0;
-   MSH2->cdiff = 0;
-
-   SSH2->cycleFrac = 0;
-   SSH2->cycleLost = 0;
-   SSH2->cdiff = 0;
-   return 0;
-}
-
-#ifdef _USE_PERFETTO_TRACE_
-
-std::unique_ptr<perfetto::TracingSession> myTracingSession;
-
-void InitializePerfetto() {
-  perfetto::TracingInitArgs args;
-  args.backends = perfetto::kInProcessBackend;
-
-  perfetto::Tracing::Initialize(args);
-  perfetto::TrackEvent::Register();
-}
-
-std::unique_ptr<perfetto::TracingSession> StartTracing() {
-  perfetto::TraceConfig cfg;
-  cfg.add_buffers()->set_size_kb(1024);
-  auto* ds_cfg = cfg.add_data_sources()->mutable_config();
-  ds_cfg->set_name("track_event");
-
-  auto tracing_session = perfetto::Tracing::NewTrace();
-  tracing_session->Setup(cfg);
-  tracing_session->StartBlocking();
-  return tracing_session;
-}
-
-void StopTracing(std::unique_ptr<perfetto::TracingSession> tracing_session) {
-  perfetto::TrackEvent::Flush();
-
-  // Stop tracing and read the trace data.
-  tracing_session->StopBlocking();
-  std::vector<char> trace_data(tracing_session->ReadTraceBlocking());
-
-  // Write the result into a file.
-  // Note: To save memory with longer traces, you can tell Perfetto to write
-  // directly into a file by passing a file descriptor into Setup() above.
-  std::ofstream output;
-  output.open("kronos.pftrace", std::ios::out | std::ios::binary);
-  output.write(&trace_data[0], std::streamsize(trace_data.size()));
-  output.close();
-  PERFETTO_LOG(
-      "Trace written in kronos.pftrace file. To read this trace in "
-      "text form, run `./tools/traceconv text kronos.pftrace`");
-}
-#endif
-
-/* Emulation du cache SH-2 imposee par la base de jeux (utils/src/db.c,
-   SH2CacheDBList) : ces jeux dependent du cache reel des SH-2 et se bloquent
-   ou s'affichent mal sans son emulation (Tennis Arena : ecran noir apres le
-   BIOS). Le reglage de l'utilisateur est repris a chaque changement de jeu,
-   et seulement renforce pour les jeux de la liste. yabsys.usecache peut etre
-   modifie ici : les structures du cache sont initialisees par SH2Init()
-   quel que soit le reglage, et l'emulation ne demarre qu'a l'ecriture de CCR
-   par le jeu (enableCache()). */
-/* Reglages de temps propres a un jeu, d'apres le code produit 'game_code'
-   (NULL : aucun) : ancien cout du fetch SH-2 (SH2LegacyFetchDBList) et
-   ancienne fin de l'INTBACK (SmpcLegacyIntbackDBList), utils/src/db.c.
-   Le modele de temps du fetch repart de lignes vides. */
-static void YabauseApplyTimingDBForCode(const char *game_code)
-{
-   int legacy, legacyBus;
-   SH2FetchCachePurge(NULL);
-   legacy = DBLookupLegacySH2FetchTimingForCode(game_code);
-   legacyBus = DBLookupLegacySH2BusTimingForCode(game_code);
-   SH2SetLegacyFetchTiming(legacy);
-   SH2SetLegacyBusTiming(legacyBus);
-   if (legacy && legacyBus)
-      YuiMsg("SH2 legacy instruction fetch and bus access timing for this game (game database)\n");
-   else if (legacy)
-      YuiMsg("SH2 legacy instruction fetch timing for this game (game database)\n");
-   legacy = DBLookupLegacySmpcIntbackTimingForCode(game_code);
-   SmpcSetLegacyIntbackTiming(legacy);
-   if (legacy)
-      YuiMsg("SMPC legacy INTBACK end timing for this game (game database)\n");
-}
-
-/* Reglage "cache SH-2" de l'utilisateur (yabauseinit_struct.usecache), garde
-   pour le changement de disque : YabauseApplyDiscTimingDB() n'a pas la
-   structure d'initialisation. */
-static int userUseCache = 0;
-
-/* Emulation du cache SH-2 pour le jeu 'game_code' : reglage de l'utilisateur,
-   force a 1 pour les jeux de SH2CacheDBList.
-   Chaque CPU suit ensuite son CCR.CE (cacheOn n'est change que par une
-   ecriture de CCR, enableCache()/disableCache()) : apres un changement de
-   disque, le BIOS a deja ecrit CCR avec l'ancien reglage, et le nouveau jeu
-   ne le reecrit pas forcement. Les etiquettes sont invalidees au passage
-   a 1 (CCR.CP, SH7604 Hardware Manual 8.4.6) : le cache repart vide, sans
-   effet sur les donnees puisqu'il est en ecriture immediate. Les structures
-   du cache sont initialisees par SH2Init() quel que soit le reglage. */
-static void YabauseApplySH2CacheForCode(const char *game_code)
-{
-   const int previous = yabsys.usecache;
-   SH2_struct *cpu[2];
-   int i;
-
-   yabsys.usecache = userUseCache;
-   if ((yabsys.usecache == 0) && DBLookupForceSH2CacheForCode(game_code)) {
-      yabsys.usecache = 1;
-      YuiMsg("SH2 cache emulation enabled for this game (game database)\n");
-   }
-
-   cpu[0] = MSH2;
-   cpu[1] = SSH2;
-   for (i = 0; i < 2; i++) {
-      if (cpu[i] == NULL)
-         continue;
-      if ((yabsys.usecache != 0) && (cpu[i]->onchip.CCR & 0x01)) {
-         if ((previous == 0) || (cpu[i]->cacheOn == 0))
-            InvalidateCache(cpu[i]);
-         enableCache(cpu[i]);
-      } else {
-         /* Passage d'un jeu de la liste a un autre sans emulation du cache :
-            les CPU ne doivent pas garder le cache actif du jeu precedent (un
-            reset ne remet pas cacheOn a 0). */
-         cpu[i]->cacheOn = 0;
-      }
-   }
-}
-
-/* Appele par Cs2ForceCloseTray() (cs2.c) apres un changement de disque :
-   le jeu suivant demarre par le BIOS sans YabauseInit(), donc sans
-   YabauseApplySH2CacheDB(). Avant, les reglages du jeu precedent restaient
-   actifs : apres Space Jam, Batman Forever (Saturn) tournait avec
-   l'ancienne fin de l'INTBACK et affichait "NO PAD IN PORT 1".
-   C'est aussi le chemin de Qt quand un jeu est ouvert alors que
-   l'emulation tourne (Fichier > Ouvrir ISO apres un demarrage sur le BIOS,
-   ou par-dessus un autre jeu) : l'emulation du cache de SH2CacheDBList n'y
-   etait pas appliquee et le jeu tournait sans elle.
-   Le code est lu par Cs2ReadDiscGameCode(), qui ne touche pas a l'etat du
-   CD block (Cs2GetIP(), utilise au demarrage, change la connexion du
-   CD et prend un bloc du tampon). */
-void YabauseApplyDiscTimingDB(void)
-{
-   char code[16];
-   const char *game_code = Cs2ReadDiscGameCode(code, sizeof(code)) ? code : NULL;
-   YabauseApplyTimingDBForCode(game_code);
-   YabauseApplySH2CacheForCode(game_code);
-}
-
-static void YabauseApplySH2CacheDB(yabauseinit_struct *init)
-{
-   userUseCache = init->usecache;
-   Cs2GetIP(0);
-   YabauseApplySH2CacheForCode(Cs2GetCurrentGmaecode());
-   /* Reglages de temps du jeu (SH2LegacyFetchDBList, SH2LegacyFetchOnlyDBList,
-      SmpcLegacyIntbackDBList, utils/src/db.c), voir
-      YabauseApplyTimingDBForCode(). Apres un simple changement de disque,
-      c'est YabauseApplyDiscTimingDB() qui s'en charge. */
-   YabauseApplyTimingDBForCode(Cs2GetCurrentGmaecode());
-}
-
-static int YabauseFullInit(yabauseinit_struct *init)
-{
-#ifdef _USE_PERFETTO_TRACE_
-  InitializePerfetto();
-  myTracingSession = StartTracing();
-
-TRACE_EMULATOR("YabauseInit");
-
-#endif
-   // Need to set this first, so init routines see it
-   yabsys.usecache = init->usecache;
-   yabsys.vsyncon = init->vsyncon;
-   yabsys.wireframe_mode = init->wireframe_mode;
-   yabsys.skipframe = init->skipframe;
-   yabsys.isRotated = 0;
-   nextFrameTime = 0;
-
-   // Initialize both cpu's
-   if (SH2Init(YAB_SH2_CORE(init->sh2coretype)) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("SH2"));
-      return -1;
-   }
-
-   if ((BiosRom = T2MemoryInit(0x80000)) == NULL)
-      return -1;
-
-   if ((HighWram = T2MemoryInit(0x100000)) == NULL)
-      return -1;
-
-   if ((LowWram = T2MemoryInit(0x100000)) == NULL)
-      return -1;
-
-   if (BackupInit(init->buppath, init->extend_backup) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("Backup Ram"));
-      return -1;
-   }
-   // check if format is needed?
-
-   if (Cs2Init(init->cdcoretype, init->cdpath, init->mpegpath) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("CS2"));
-      return -1;
-   }
-
-   // Now that we have some informations on current game, trying to auto-detect required settings
-   if (init->auto_cart != 0)
-      DBLookup(&init->carttype, &init->cartpath, init->supportdir);
-
-   // Some games need the SH2 cache emulation whatever the user setting is
-   YabauseApplySH2CacheDB(init);
-
-   // NetLink modem: address/port to dial and TCP port to listen on
-   NetlinkSetConfig(init->modemip, init->modemport);
-   if (CartInit(init->cartpath, init->carttype) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("Cartridge"));
-      return -1;
-   }
-
-   if (STVSingleInit(init->stvgamepath, init->stvbiospath, init->eepromdir, init->stv_favorite_region) != 0) {
-     if (STVInit(init->stvgame, init->cartpath, init->eepromdir, init->stv_favorite_region) != 0)
-     {
-       YabSetError(YAB_ERR_CANNOTINIT, _("STV emulation"));
-       return -1;
-     }
-   }
-
-   MappedMemoryInit();
-
-   MSH2->cycleFrac = 0;
-   MSH2->cycleLost = 0;
-   MSH2->cdiff = 0;
-
-   SSH2->cycleFrac = 0;
-   SSH2->cycleLost = 0;
-   SSH2->cdiff = 0;
-
-   if (VideoInit(init->vidcoretype) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("Video"));
-      return -1;
-   }
-
-// Fix : Enum doesn't exist without those defines
-#if defined(HAVE_LIBGL) || defined(__ANDROID__) || defined(IOS)
-   // Settings
-   VideoSetSetting(VDP_SETTING_FILTERMODE,init->video_filter_type);
-   VideoSetSetting(VDP_SETTING_UPSCALMODE,init->video_upscale_type);
-   VideoSetSetting(VDP_SETTING_RESOLUTION_MODE, init->resolution_mode);
-   VideoSetSetting(VDP_SETTING_ASPECT_RATIO, init->stretch);
-   VideoSetSetting(VDP_SETTING_WIREFRAME, init->wireframe_mode);
-   VideoSetSetting(VDP_SETTING_MESH_MODE, init->meshmode);
-   VideoSetSetting(VDP_SETTING_BANDING_MODE, init->bandingmode);
-#endif
-
-   // Initialize input core
-   if (PerInit(init->percoretype) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("Peripheral"));
-      return -1;
-   }
-
-   if (ScuInit() != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("SCU"));
-      return -1;
-   }
-
-   if (M68KInit(init->m68kcoretype) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("M68K"));
-      return -1;
-   }
-
-   if (ScspInit(init->sndcoretype) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("SCSP/M68K"));
-      return -1;
-   }
-
-   if (Vdp1Init() != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("VDP1"));
-      return -1;
-   }
-
-   if (Vdp2Init() != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("VDP2"));
-      return -1;
-   }
-
-   if (SmpcInit(init->regionid, init->basetime, init->smpcpath, init->languageid) != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("SMPC"));
-      return -1;
-   }
-
-   if (CheatInit() != 0)
-   {
-      YabSetError(YAB_ERR_CANNOTINIT, _("Cheat System"));
-      return -1;
-   }
-
-   YabauseChangeTiming(CLKTYPE_26MHZ);
-
-   if (init->vsyncon == 0)
-      EnableAutoFrameSkip();
-
-#ifdef YAB_PORT_OSD
-   OSDChangeCore(init->osdcoretype);
-#else
-   OSDChangeCore(OSDCORE_DEFAULT);
-#endif
-   if (yabsys.isSTV == 0) {
-	   if (init->biospath != NULL && strlen(init->biospath))
-	   {
-		   if (LoadBios(init->biospath) != 0)
-		   {
-			   YabSetError(YAB_ERR_FILENOTFOUND, (void *)init->biospath);
-			   return -2;
-		   }
-		   yabsys.emulatebios = 0;
-	   }
-	   else {
-		   yabsys.emulatebios = 1;
-       T2WriteLong(BiosRom, 0x04, 0x06002000); // set base stack pointer
-       BiosInitRomVectors(BiosRom); // table des vecteurs de la ROM (lectures des jeux)
-     }
-   }
-   else yabsys.emulatebios = 0;
-
-   yabsys.usequickload = 0;
-
-   YabauseResetNoLoad();
-
-   if (init->skip_load)
-   {
-	   return 0;
-   }
-
-   if (yabsys.usequickload || yabsys.emulatebios)
-   {
-      if (YabauseQuickLoadGame() != 0)
-      {
-         if (yabsys.emulatebios)
-         {
-            YabSetError(YAB_ERR_CANNOTINIT, _("Game"));
-            return -2;
-         }
-         else
-            YabauseResetNoLoad();
-      }
-   }
-
-   /* ST-V with a CD-UNIT (Sport Fishing 2): the board is NTSC whatever the
-      region of the disc (a PAL disc used to switch the machine to PAL). */
-   if (!STVHasCdUnit() && Cs2GetRegionID() >= 0xA) YabauseSetVideoFormat(VIDEOFORMATTYPE_PAL);
-   else YabauseSetVideoFormat(VIDEOFORMATTYPE_NTSC);
-
-#if defined(HAVE_GDBSTUB) && HAVE_GDBSTUB
-   /* Off unless --gdb=PORT / KRONOS_GDB_PORT (see ctrl/include/gdb/stub.h). */
-   GdbStubInit(MSH2, 0);
-#endif
-
-#if defined(HAVE_SH2TRACE) && HAVE_SH2TRACE
-   /* Off unless --trace=FILE / KRONOS_TRACE_FILE (see ctrl/include/trace/trace.h). */
-   TraceInit();
-#endif
-
-   fpsticks = YabauseGetTicks();
-   return 0;
-}
-
-static int YabauseRefreshInit(yabauseinit_struct *init) {
-  Cs2DeInit();
-  if (Cs2Init(init->cdcoretype, init->cdpath, init->mpegpath) != 0)
-  {
-     YabSetError(YAB_ERR_CANNOTINIT, _("CS2"));
-     return -1;
-  }
-
-  // Release whatever cartridge/STV state is currently loaded *before*
-  // recreating it. Order matters: STVDeInit() still needs CartridgeArea
-  // (it reads CartridgeArea->carttype) so it must run before CartDeInit()
-  // frees/NULLs that struct. Without this, switching STV games leaked the
-  // previous ~48MB cart ROM buffer and left the previous game's eeprom
-  // file handle open, which is what caused the intermittent "stuck on the
-  // first game" behavior when picking a new STV game at runtime.
-  STVDeInit();
-  CartDeInit();
-
-  if (init->auto_cart != 0)
-     DBLookup(&init->carttype, &init->cartpath, init->supportdir);
-
-  YabauseApplySH2CacheDB(init);
-
-  // NetLink modem: address/port to dial and TCP port to listen on
-  NetlinkSetConfig(init->modemip, init->modemport);
-  if (CartInit(init->cartpath, init->carttype) != 0)
-  {
-     YabSetError(YAB_ERR_CANNOTINIT, _("Cartridge"));
-     return -1;
-  }
-
-  if (STVSingleInit(init->stvgamepath, init->stvbiospath, init->eepromdir, init->stv_favorite_region) != 0) {
-    if (STVInit(init->stvgame, init->cartpath, init->eepromdir, init->stv_favorite_region) != 0)
-    {
-      YabSetError(YAB_ERR_CANNOTINIT, _("STV emulation"));
-      return -1;
-    }
-  }
-
-  MappedMemoryInit();
-
-  if (yabsys.isSTV == 0) {
-    if (init->biospath != NULL && strlen(init->biospath))
-    {
-      if (LoadBios(init->biospath) != 0)
-      {
-        YabSetError(YAB_ERR_FILENOTFOUND, (void *)init->biospath);
-        return -2;
-      }
-      yabsys.emulatebios = 0;
-    }
-    else {
-      yabsys.emulatebios = 1;
-      T2WriteLong(BiosRom, 0x04, 0x06002000); // set base stack pointer
-      BiosInitRomVectors(BiosRom); // table des vecteurs de la ROM (lectures des jeux)
-    }
-  }
-  else {
-    yabsys.emulatebios = 0;
-  }
-
-  yabsys.usequickload = 0;
-
-  YabauseResetNoLoad();
-
-  /* The performance SH-2 core keeps, per address, the already decoded
-     instruction handler (cacheCode[] in sh2int.c). It is only emptied by
-     SH2KronosInterpreterInit() (SH2Init(), first start) and by
-     SH2WriteNotify() on a CPU write. The new BIOS (loadBios()), the new
-     cartridge ROM and the cleared Work RAM / VRAM / Sound RAM above are
-     written without notification, so after a game change the CPU kept
-     executing the handlers decoded from the previous game's BIOS: Baku Baku
-     (JP BIOS) then Batman Forever (EU BIOS) ended in an endless "SH2 address
-     error: W32 @ FFFFFE92" loop at 20004108 (BIOS), a long write where the new
-     BIOS does a byte write. Empty the decode cache of both CPUs, as for a
-     loaded state. */
-  SH2PostLoadState(MSH2);
-  SH2PostLoadState(SSH2);
-
-  if (init->skip_load)
-  {
-    return 0;
-  }
-
-  if (yabsys.usequickload || yabsys.emulatebios)
-  {
-     if (YabauseQuickLoadGame() != 0)
-     {
-        if (yabsys.emulatebios)
-        {
-           YabSetError(YAB_ERR_CANNOTINIT, _("Game"));
-           return -2;
-        }
-        else
-           YabauseResetNoLoad();
-     }
-  }
-
-  /* ST-V with a CD-UNIT: always NTSC (see YabauseInit). */
-  if (!STVHasCdUnit() && Cs2GetRegionID() >= 0xA) YabauseSetVideoFormat(VIDEOFORMATTYPE_PAL);
-  else YabauseSetVideoFormat(VIDEOFORMATTYPE_NTSC);
-
-  YabSemTryWait(g_cpu_ready);
-  YabSemPost(g_cpu_ready);
-  YabSemTryWait(g_scsp_ready);
-  YabSemPost(g_scsp_ready);
-  return 0;
-}
-
-int YabauseInit(yabauseinit_struct *init)
-{
-#if defined(HAVE_REWIND) && HAVE_REWIND
-  RewindClear();   /* another game / another start: the old states do not fit */
-#endif
-  if (BiosRom == NULL) return YabauseFullInit(init);
-  else return YabauseRefreshInit(init);
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-void YabFlushBackups(void)
-{
-  BackupFlush();
-  CartFlush();
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-void YabauseDeInit(void) {
-
-#if defined(HAVE_REWIND) && HAVE_REWIND
-   RewindDeInit();
-#endif
-#if defined(HAVE_GDBSTUB) && HAVE_GDBSTUB
-   GdbStubDeInit();
-#endif
-#if defined(HAVE_SH2TRACE) && HAVE_SH2TRACE
-   TraceDeInit();
-#endif
-   STVDeInit();
-   Vdp2DeInit();
-   Vdp1DeInit();
-
-   SH2DeInit();
-
-   if (BiosRom)
-      T2MemoryDeInit(BiosRom);
-   BiosRom = NULL;
-
-   if (HighWram)
-      T2MemoryDeInit(HighWram);
-   HighWram = NULL;
-
-   if (LowWram)
-      T2MemoryDeInit(LowWram);
-   LowWram = NULL;
-
-   BackupDeinit();
-
-   CartDeInit();
-   Cs2DeInit();
-   ScuDeInit();
-   ScspDeInit();
-   SmpcDeInit();
-   PerDeInit();
-   VideoDeInit();
-   CheatDeInit();
-
-#ifdef _USE_PERFETTO_TRACE_
-   StopTracing(std::move(myTracingSession));
-#endif
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-/* Etat de YabauseEmulateSlice (voir plus bas) : tranche d'image en cours. */
-static int sliceActive = 0;
-static u64 sliceScspFrameCycles = 0;
-static u64 sliceScspFedCycles = 0;
-
-void YabauseResetNoLoad(void) {
-   sliceActive = 0; /* une tranche en cours est abandonnee */
-   SH2Reset(MSH2);
-   YabauseStopSlave();
-   memset(HighWram, 0, 0x100000);
-   memset(LowWram, 0, 0x100000);
-
-   /* VRAM VDP1, VRAM/CRAM VDP2 et Sound RAM : remises a zero comme a la
-      mise sous tension (calloc dans les Init). Elles gardaient le contenu
-      du jeu precedent : un jeu lance apres un autre, ou apres un reset,
-      demarrait avec des donnees que le premier lancement n'avait pas
-      (et un film d'entrees pouvait diverger, movie.c). Fait avant les
-      Reset des puces : ScspReset() remet le 68000 a zero apres. */
-   if (Vdp1Ram != NULL) {
-      memset(Vdp1Ram, 0, 0x80000);
-      Vdp1External.updateVdp1Ram = 1;
-      vdp1Ram_update_start = 0x0;
-      vdp1Ram_update_end = 0x80000;
-   }
-   Vdp2ClearMemory();
-   if (SoundRam != NULL)
-      memset(SoundRam, 0, 0x80000);
-
-   // Reset CS0 area here
-   // Reset CS1 area here
-   Cs2Reset();
-   ScuReset(1);
-   ScspReset();
-   Vdp1Reset();
-   Vdp2Reset();
-   SmpcReset();
-   /* ST-V IOGA registers (PORT_DIRECTION, output latches, RS-422): reset
-      with the machine. They used to be cleared by PerPortReset(), which
-      also runs when the controllers are reconfigured during a game. */
-   PerIogaReset();
-   PClubReset(); /* ST-V Print Club board, when the game has one */
-
-   nextFrameTime = 0;
-   /* Phase du partage des echantillons SCSP entre les trames (735/736 en
-      NTSC). Elle n'etait jamais remise a zero : apres un reset, la
-      repartition des cycles du 68000 dependait de la duree de la session
-      precedente (et la relecture d'un film divergeait). */
-   scspSampleFrac = 0;
-   /* Same for the two other fractions carried from one deciline to the
-      next (microseconds of the SMPC / CD block, SH-2 cycles): they were
-      only cleared by a video format change, so after a reset the first
-      decilines got one microsecond or one cycle more or less depending on
-      what had run before, and an input movie replayed from the reset could
-      diverge from its recording. */
-   subUsFrac = 0;
-   sh2CycleFrac = 0;
-   /* And the cycles each SH-2 ran beyond its last slice, which
-      sh2ExecuteSync() takes back from the next one: they were only cleared
-      at YabauseInit(), so the first slice after a reset was shortened by
-      what the previous game had overrun (0 to a few cycles). */
-   if (MSH2 != NULL) {
-      MSH2->cdiff = 0;
-      MSH2->cycleLost = 0;
-   }
-   if (SSH2 != NULL) {
-      SSH2->cdiff = 0;
-      SSH2->cycleLost = 0;
-   }
-
-   SH2PowerOn(MSH2);
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-void YabauseReset(void) {
-
-   YabauseResetNoLoad();
-
-   /* Films d'entrees (movie.c) : memoire SMPC du film au demarrage d'une
-      lecture, arret du film sur un reset demande par l'utilisateur. */
-   MovieResetHook();
-
-   if (yabsys.usequickload || yabsys.emulatebios)
-   {
-      if (YabauseQuickLoadGame() != 0)
-      {
-         if (yabsys.emulatebios)
-            YabSetError(YAB_ERR_CANNOTINIT, _("Game"));
-         else
-            YabauseResetNoLoad();
-      }
-   }
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-void YabauseResetButton(void) {
-   // This basically emulates the reset button behaviour of the saturn. This
-   // is the better way of reseting the system since some operations (like
-   // backup ram access) shouldn't be interrupted and this allows for that.
-
-   SmpcResetButton();
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-int YabauseExec(void) {
-  TRACE_EMULATOR("YabauseExec");
-#if 0
-	//automatically advance lag frames, this should be optional later
-	if (FrameAdvanceVariable > 0 && LagFrameFlag == 1){
-		FrameAdvanceVariable = NeedAdvance; //advance a frame
-		YabauseEmulate();
-		FrameAdvanceVariable = Paused; //pause next time
-		return(0);
-	}
-
-	if (FrameAdvanceVariable == Paused){
-		ScspMuteAudio(SCSP_MUTE_SYSTEM);
-		return(0);
-	}
-
-	if (FrameAdvanceVariable == NeedAdvance){  //advance a frame
-		FrameAdvanceVariable = Paused; //pause next time
-		ScspUnMuteAudio(SCSP_MUTE_SYSTEM);
-		YabauseEmulate();
-	}
-
-	if (FrameAdvanceVariable == RunNormal ) { //run normally
-		ScspUnMuteAudio(SCSP_MUTE_SYSTEM);
-		YabauseEmulate();
-	}
-#else
-  // ScspUnMuteAudio(SCSP_MUTE_SYSTEM);
-  YabauseEmulate();
-#endif
-	return 0;
-}
-
-//////////////////////////////////////////////////////////////////////////////
-int saved_centicycles;
-
-u32 YabauseGetCpuTime(){
-
-  return MSH2->cycles;
-}
-
-//////////////////////////////////////////////////////////////////////////////
-static void FPSDisplay(void)
-{
-  const u64 now = YabauseGetTicks();
-  const double target = (double)frameRateNum / (double)frameRateDen;
-
-  fpsframecount++;
-  emuframecount++;
-  if ((fpsticks == 0) || (now < fpsticks))
-  {
-    /* start (or restart after a reset/resume) of a measurement window */
-    fpsticks = now;
-    fpsframecount = 0;
-    vdp1fpsframecount = 0;
-    emuframecount = 0;
-  }
-  else if ((now - fpsticks) >= yabsys.tickfreq)
-  {
-    /* Frames per second = frames shown / real elapsed time of the window.
-       Counting whole frames in a one second window could only give 59 or 60
-       for a 59.94 Hz output (and 49 or 51 around 50 Hz as soon as a frame
-       fell on the edge of the window). */
-    const double elapsed = (double)(now - fpsticks);
-    fps = (fpsframecount > 0) ? ((double)fpsframecount * (double)yabsys.tickfreq) / elapsed : 0.0;
-    vdp1fps = (vdp1fpsframecount > 0) ? ((double)vdp1fpsframecount * (double)yabsys.tickfreq) / elapsed : 0.0;
-    emufps = ((double)emuframecount * (double)yabsys.tickfreq) / elapsed;
-    fpsframecount = 0;
-    vdp1fpsframecount = 0;
-    emuframecount = 0;
-    fpsticks = now;
-  }
-  /* The measurement stays exact (fractional); only the display is rounded
-     to the nearest integer, so 59.94 Hz shows as 60 and 50 Hz as 50. */
-  if (isAutoFrameSkip() == 0) {
-    OSDPushMessage(OSDMSG_FPS, 1, "VDP2 %02.0f/%02.0f FPS", fps, target);
-    OSDPushMessage(OSDMSG_VDP1_FPS, 1, "VDP1 %02.0f FPS", vdp1fps);
-  } else if (YabauseAdaptiveSkipActive()) {
-    /* Frames are dropped on purpose: VDP2 = frames really drawn, EMU =
-       frames emulated per second (the speed of the emulation). */
-    OSDPushMessage(OSDMSG_FPS, 1, "VDP2 %02.0f FPS (EMU %02.0f)", fps, emufps);
-    OSDPushMessage(OSDMSG_VDP1_FPS, 1, "VDP1 %02.0f FPS", vdp1fps);
-  } else {
-    OSDPushMessage(OSDMSG_FPS, 1, "VDP2 %02.0f FPS", fps);
-    OSDPushMessage(OSDMSG_VDP1_FPS, 1, "VDP1 %02.0f FPS", vdp1fps);
-  }
-}
-
-void addVdp1Framecount (){
-  vdp1fpsframecount++;
-}
-
-void dropFrameDisplay() {
-  fpsframecount--;
-  if (fpsframecount < -1) fpsframecount = -1;
-}
-
-u32 YabauseGetFrameCount() {
-  return yabsys.frame_count;
-}
-
-//#define YAB_STATICS
-void SyncCPUtoSCSP();
-u64 g_m68K_dec_cycle = 0;
-
-
-/* ---- Emulation par tranches (debogueur : pas sous l'image) ---------------
- * YabauseEmulate() n'est plus qu'un appel de YabauseEmulateSlice(-1). Une
- * tranche execute au plus maxDecilines pas de 1/DECILINE_STEP de ligne, puis
- * rend la main au milieu de l'image. L'appel suivant reprend la ou on s'est
- * arrete, sans refaire le debut d'image (RAZ des compteurs de cycles, entree
- * des manettes, son). Tant que sliceActive vaut 0 la fonction se comporte
- * exactement comme avant. Le cycle son de l'image en cours (scsp_*_cycles)
- * est garde ici entre deux tranches. */
-int YabauseEmulate(void) {
-   return YabauseEmulateSlice(-1);
-}
-
-int YabauseSliceIsMidFrame(void) {
-   return sliceActive;
-}
-
-/* Position dans l'image : ligne * DECILINE_STEP + deciline. 0 entre deux
- * images (la trame suivante n'a pas commence). */
-int YabauseSliceGetPosition(void) {
-   return sliceActive ? (yabsys.LineCount * DECILINE_STEP + yabsys.DecilineCount) : 0;
-}
-
-int YabauseSliceGetLength(void) {
-   return yabsys.MaxLineCount * DECILINE_STEP;
-}
-
-int YabauseSliceDecilinesPerLine(void) {
-   return DECILINE_STEP;
-}
-
-/* Avance jusqu'a la position pos (voir YabauseSliceGetPosition) : le pas
- * numero pos n'est pas encore execute. pos = YabauseSliceGetLength() va
- * jusqu'a la fin de l'image. -1 si pos est derriere la position courante. */
-int YabauseSliceRunTo(int pos) {
-   const int cur = YabauseSliceGetPosition();
-   if (pos < cur) return -1;
-   if (pos == cur) return 0;
-   if (pos > YabauseSliceGetLength()) pos = YabauseSliceGetLength();
-   return YabauseEmulateSlice(pos - cur);
-}
-
-/* Position (apres le pas qui le declenche) du prochain evenement de ligne :
- * 0 debut de ligne visible (HBlank-OUT), 1 HBlank-IN, 2 VBlank-IN,
- * 3 VBlank-OUT. Strictement apres la position courante, ou -1 s'il n'y en a
- * plus dans cette image. */
-int YabauseSliceNextEvent(int ev) {
-   const int cur = YabauseSliceGetPosition();
-   const int len = YabauseSliceGetLength();
-   int step, line, pos;
-   switch (ev) {
-   case 0: step = HBLANKOUT_STEP; break;
-   case 1: step = HBLANKIN_STEP; break;
-   case 2: step = VBLANKIN_STEP; break;
-   case 3: step = VBLANKOUT_STEP; break;
-   default: return -1;
-   }
-   if (ev <= 1) {
-      for (line = 0; line < yabsys.MaxLineCount; line++) {
-         pos = line * DECILINE_STEP + step + 1;
-         if (pos > cur) return pos;
-      }
-      return -1;
-   }
-   line = (ev == 2) ? yabsys.VBlankLineCount : (yabsys.MaxLineCount - 2);
-   pos = line * DECILINE_STEP + step + 1;
-   return (pos > cur && pos <= len) ? pos : -1;
-}
-
-int YabauseEmulateSlice(int maxDecilines) {
-   int ret = 0;
-
-   unsigned int m68kcycles;       // Integral M68k cycles per call
-   unsigned int m68kcenticycles;  // 1/100 M68k cycles per call
-
-   u32 scsp_frame_samples;
-   u64 scsp_frame_cycles = sliceScspFrameCycles;
-   u64 scsp_fed_cycles = sliceScspFedCycles;
-   u64 cpu_emutime = 0;
-
-   if (!sliceActive) {
-   yabsys.frame_count++;
-
-   /* Outputs that depend on time (SBom Joycard turbo / SLOW switch), before
-      DoMovie() records the port data or replaces them with a movie's. */
-   PerInputFrameUpdate();
-
-   DoMovie();
-
-   /* Ecriture differee du fichier de RAM de sauvegarde apres une ecriture
-    * directe (hors fonctions BUP de haut niveau), voir memory.c. */
-   BackupAutoFlush();
-
-   /* ST-V : SMPC SYSRES (0Dh) emis par le programme (voir SmpcSYSRES) : remise a
-      zero de la machine comme le bouton Reset, au debut de la trame. */
-   if (SmpcTakeSysres())
-      YabauseReset();
-
-   MSH2->cycles = 0;
-   MSH2->divcycles = 0;
-   MSH2->frtcycles = 0;
-   /* wdtcycles / WDTExec() is the same "last cycles" scheme as FRT: it
-      must go back to 0 with cycles. It was left at last frame's value,
-      so the first WDTExec() of each frame computed cycles - wdtcycles <
-      0, i.e. about 2^32 cycles as an unsigned: an enabled watchdog /
-      interval timer jumped and overflowed once per frame. */
-   MSH2->wdtcycles = 0;
-   // MSH2->depth = 0;
-   // SSH2->depth = 0;
-   SSH2->cycles = 0;
-   SSH2->divcycles = 0;
-   SSH2->frtcycles = 0;
-   SSH2->wdtcycles = 0;
-//   SH2OnFrame(MSH2);
-//   SH2OnFrame(SSH2);
-   TRACE_EMULATOR("YabauseEmulate");
-   yabsys.LineCount = 0;
-   yabsys.DecilineCount = 0;
-
-   /* The sound thread gets its cycles line by line (see ScspSyncToLine in
-      scsp.c) and the frame handshake with it is done at the end of the
-      frame, once it has been given the whole frame. */
-   scspSampleFrac += (u64)44100 * frameRateDen;
-   scsp_frame_samples = (u32)(scspSampleFrac / frameRateNum);
-   scspSampleFrac -= (u64)scsp_frame_samples * frameRateNum;
-   /* the sound thread must know where this frame ends before it gets the
-      first cycles of it */
-   ScspSetFrameSamples(scsp_frame_samples);
-   /* 256 68000 cycles (11.2896 MHz) per sample */
-   scsp_frame_cycles = (u64)scsp_frame_samples * 256;
-   scsp_fed_cycles = 0;
-   sliceActive = 1;
-   }
-
-   while (yabsys.LineCount < yabsys.MaxLineCount && maxDecilines != 0)
-   {
-      if (maxDecilines > 0) maxDecilines--;
-      PROFILE_START("Total Emulation");
-      VIDCore->setupFrame();
-#ifdef YAB_STATICS
-		 u64 current_cpu_clock = YabauseGetTicks();
-#endif
-
-#ifdef YAB_STATICS
-		 cpu_emutime += (YabauseGetTicks() - current_cpu_clock) * 1000000 / yabsys.tickfreq;
-#endif
-    if (yabsys.DecilineCount == HBLANKOUT_STEP)
-    {
-      PROFILE_START("hblankout");
-      ScuSendHBlankOUT(); /* IRL2 de l'esclave retombe (voir scu.c) */
-      Vdp1StartVisibleLine();
-      Vdp2StartVisibleLine();
-      PROFILE_STOP("hblankout");
-    }
-    if(yabsys.DecilineCount == HBLANKIN_IT_STEP) //Hblankin
-    {
-      // HBlankIN
-      PROFILE_START("hblankin");
-      Vdp2HBlankIN_It();
-      PROFILE_STOP("hblankin");
-    }
-    if (yabsys.DecilineCount == (yabsys.IsPal ? SLAVE_HBLANKIN_STEP_PAL : SLAVE_HBLANKIN_STEP_NTSC))
-      ScuSendSlaveHBlankIN(); /* IRL2 de l'esclave au vrai debut du H-Blank (voir scu.c) */
-    if(yabsys.DecilineCount == HBLANKIN_STEP) //Hblankin
-    {
-      // HBlankIN
-      PROFILE_START("hblankin");
-      Vdp1HBlankIN();
-      Vdp2HBlankIN();
-      PROFILE_STOP("hblankin");
-    }
-    if ((yabsys.DecilineCount == VBLANKIN_IT_STEP) && (yabsys.LineCount == yabsys.VBlankLineCount))
-    {
-
-      PROFILE_START("vblankin");
-      // VBlankIN
-      SmpcINTBACKEnd();
-      /* Once per frame: medal/ticket hopper sensor pulses and digital
-         trackball nudge (no-op unless a PATOCAR/MICROMBC game is loaded). */
-      PerHopperExec();
-      PerTrackballExec();
-      PerSfishExec();
-      Vdp2VBlankIN_It();
-      Vdp1VBlankIN_It();
-      PROFILE_STOP("vblankin");
-    }
-    if ((yabsys.DecilineCount == VBLANKIN_STEP) && (yabsys.LineCount == yabsys.VBlankLineCount))
-    {
-      PROFILE_START("vblankin_out");
-      Vdp2VBlankIN();
-      Vdp1VBlankIN();
-      PROFILE_STOP("vblankin_out");
-      CheatDoPatches(MSH2);
-    }
-
-    if ((yabsys.DecilineCount == VBLANKOUT_IT_STEP) && (yabsys.LineCount == (yabsys.MaxLineCount-2))) {
-      // VBlankOUT
-      PROFILE_START("VDP2");
-      Vdp2VBlankOUT_It();
-      PROFILE_STOP("VDP2");
-    }
-
-    if ((yabsys.DecilineCount == VBLANKOUT_STEP) && (yabsys.LineCount == (yabsys.MaxLineCount-2))) {
-      // VBlankOUT
-      PROFILE_START("VDP2");
-      Vdp2VBlankOUT();
-      Vdp1VBlankOUT();
-      PROFILE_STOP("VDP2");
-    }
-
-    THREAD_LOG("Unlock MSH2\n");
-
-    /* SH-2 cycles of this deciline for the current clock (see
-       SH2CyclesForDeciline) */
-    int nb_cycles = SH2CyclesForDeciline(cycles[yabsys.DecilineCount][0][!yabsys.IsPal]);
-    while (nb_cycles > 0) {
-      /* Les deux SH-2 s'executent a tour de role, le maitre d'abord, par
-         tranches de step_run cycles : un CPU peut donc voir une ecriture de
-         l'autre jusqu'a une tranche "dans le futur". Les jeux dont la
-         synchronisation maitre/esclave ne tolere pas cet ecart demandent une
-         tranche plus courte (yabsys.sh2StepRun, voir stv.c). */
-      const int step_run = (yabsys.sh2StepRun > 0) ? yabsys.sh2StepRun : MIN_STEP_RUN;
-      int cycles_to_run = (nb_cycles >= step_run)?step_run:nb_cycles;
-      nb_cycles -= cycles_to_run;
-      sh2ExecuteSync(MSH2, cycles_to_run);
-      if (yabsys.IsSSH2Running) {
-        sh2ExecuteSync(SSH2, cycles_to_run);
-      }
-      PROFILE_START("SCU");
-      ScuExec(cycles_to_run);
-      PROFILE_STOP("SCU");
-    }
-
-    {
-      /* SMPC and CD block time of this deciline, in exact microseconds
-         (see SubSystemUs) */
-      const u32 sub_us = SubSystemUs(cycles[yabsys.DecilineCount][1][!yabsys.IsPal]);
-      PROFILE_START("SMPC");
-      SmpcExec(sub_us);
-      PROFILE_STOP("SMPC");
-      PROFILE_START("CDB");
-      Cs2Exec(sub_us);
-      PROFILE_STOP("CDB");
-      /* NetLink modem (UART timings, call progress); returns at once
-         when no NetLink cartridge is plugged in */
-      NetlinkExec(sub_us);
-    }
-    // }
-      // printf("Deciline %d line %d\n", yabsys.DecilineCount, yabsys.LineCount);
-      yabsys.DecilineCount  = (yabsys.DecilineCount+1)%DECILINE_STEP;
-      if (yabsys.DecilineCount == 0) {
-        yabsys.LineCount++;
-        {
-          /* sound cycles up to the end of this line; the sum over the frame
-             is exactly one frame of cycles */
-          /* ESSAI FPS (ne pas pousser) : tous les cycles son de l'image
-             donnes d'un coup et aucune attente en cours d'image, comme en
-             2.7.0. Les films gardent l'ancien chemin (mode strict). */
-          u64 target = ScspGetStrictSync()
-              ? scsp_frame_cycles * (u64)yabsys.LineCount / (u64)yabsys.MaxLineCount
-              : scsp_frame_cycles;
-          if (target > scsp_fed_cycles) {
-            ScspAddCycles(target - scsp_fed_cycles);
-            scsp_fed_cycles = target;
-          }
-          /* keep the 68000 within a few lines of the SH2; at every line
-             during an input movie, so that the 68000 and the SH-2 never run
-             at the same time (deterministic replay, see movie.c) */
-          if (ScspGetStrictSync() && yabsys.LineCount < yabsys.MaxLineCount)
-            ScspSyncToLine();
-        }
-      }
-      PROFILE_STOP("Total Emulation");
-   }
-
-   if (yabsys.LineCount < yabsys.MaxLineCount) {
-      /* tranche finie au milieu de l'image */
-      sliceScspFrameCycles = scsp_frame_cycles;
-      sliceScspFedCycles = scsp_fed_cycles;
-      return ret;
-   }
-   sliceActive = 0;
-
-   /* all of this frame's sound cycles have been handed out: wait for the
-      sound thread to run them and release it for the next frame (the
-      remainder covers a line count that changed during the frame) */
-   if (scsp_fed_cycles < scsp_frame_cycles)
-      ScspAddCycles(scsp_frame_cycles - scsp_fed_cycles);
-   /* The sound thread sleeps on g_scsp_set_cyc_cond when it has run all the
-      cycles it was given. The condition carries no state: a ScspAddCycles()
-      signal sent between its check of newCycles and its wait is lost, and it
-      then sleeps with the last cycles of the frame still queued -- while
-      SyncCPUtoSCSP() below waits for it to reach the end of the frame.
-      Deadlock (pthread builds: Linux, macOS, Android, libretro; seen in the
-      first frames of a game). ScspSyncToLine() wakes it again until those
-      cycles are run, as it already does every 8 lines during the frame. */
-   ScspSyncToLine();
-   SyncCPUtoSCSP();
-
-   /* End of the emulated frame, sound thread included: lag frame
-      accounting, snapshots and pause requests of the movie code. */
-   MovieFrameEnd();
-#if defined(HAVE_REWIND) && HAVE_REWIND
-   RewindFrameEnd();
-#endif
-
-#if defined(HAVE_GDBSTUB) && HAVE_GDBSTUB
-   /* Frame boundary: a GDB connection is accepted / Ctrl-C seen here. */
-   GdbStubFrame();
-#endif
-#if defined(HAVE_SH2TRACE) && HAVE_SH2TRACE
-   TraceFrame();
-#endif
-
-   syncVideoMode();
-   FPSDisplay();
-
-#ifdef SH2_HANG_WATCH
-   /* One sample per frame is enough: the detector works on the deltas of the
-      backward-branch counters, not on live PC sampling. */
-   SH2HangWatchFrame(MSH2);
-   if (yabsys.IsSSH2Running)
-      SH2HangWatchFrame(SSH2);
-#endif
-
-#ifdef YAB_STATICS
-   YuiMsg("CPUTIME = %" PRId64 " @ %d \n", cpu_emutime, yabsys.frame_count );
-#if 1
-   if (yabsys.frame_count >= 4000 ) {
-     static FILE * pfm = NULL;
-     if (pfm == NULL) {
-#ifdef ANDROID
-       pfm = fopen("/mnt/sdcard/cpu.txt", "w");
-#else
-       pfm = fopen("cpu.txt", "w");
-#endif
-     }
-     if (pfm) {
-       fprintf(pfm, "%d\t%" PRId64 "\n", yabsys.frame_count, cpu_emutime);
-       fflush(pfm);
-     }
-     if( yabsys.frame_count >= 6100) {
-       fclose(pfm);
-       exit(0);
-     }
-   }
-#endif
-#endif
-
-   return ret;
-}
-
-
-void SyncCPUtoSCSP() {
-  //LOG("[SH2] WAIT SCSP");
-    YabSemWait(g_scsp_ready);
-    // YabThreadWake(YAB_THREAD_SCSP);
-    YabSemPost(g_cpu_ready);
-  //LOG("[SH2] START SCSP");
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-void YabauseStartSlave(void) {
-   if (yabsys.IsSSH2Running == 1) return;
-   if (yabsys.emulatebios)
-   {
-      SH2MappedMemoryWriteLong(SSH2, 0xFFFFFFE0, 0xA55A03F1); // BCR1
-      SH2MappedMemoryWriteLong(SSH2, 0xFFFFFFE4, 0xA55A00FC); // BCR2
-      SH2MappedMemoryWriteLong(SSH2, 0xFFFFFFE8, 0xA55A5555); // WCR
-      SH2MappedMemoryWriteLong(SSH2, 0xFFFFFFEC, 0xA55A0070); // MCR
-
-      SH2MappedMemoryWriteWord(SSH2, 0xFFFFFEE0, 0x0000); // ICR
-      SH2MappedMemoryWriteWord(SSH2, 0xFFFFFEE2, 0x0000); // IPRA
-      SH2MappedMemoryWriteWord(SSH2, 0xFFFFFE60, 0x0F00); // IPRB : FRT niveau 15
-      SH2MappedMemoryWriteWord(SSH2, 0xFFFFFE62, 0x6061); // VCRA
-      SH2MappedMemoryWriteWord(SSH2, 0xFFFFFE64, 0x6263); // VCRB
-      SH2MappedMemoryWriteWord(SSH2, 0xFFFFFE66, 0x6465); // VCRC
-      SH2MappedMemoryWriteWord(SSH2, 0xFFFFFE68, 0x6600); // VCRD
-      SH2MappedMemoryWriteWord(SSH2, 0xFFFFFEE4, 0x6869); // VCRWDT
-      SH2MappedMemoryWriteLong(SSH2, 0xFFFFFFA8, 0x0000006C); // VCRDMA1
-      SH2MappedMemoryWriteLong(SSH2, 0xFFFFFFA0, 0x0000006D); // VCRDMA0
-      SH2MappedMemoryWriteLong(SSH2, 0xFFFFFF0C, 0x0000006E); // VCRDIV
-      /* TIER est un registre 8 bits (SH7604 Hardware Manual 11.2.4 et
-         annexe A) : ICIE = 1 (capture d'entree FRT, ST-202 4.4), bit 0
-         toujours a 1. Il etait ecrit en acces long en FFFFFE10, ce qui
-         touche aussi FTCSR, FRCH et FRCL sur la console. */
-      SH2MappedMemoryWriteByte(SSH2, 0xFFFFFE10, 0x81); // TIER
-
-      /* Cache de l'esclave purge puis active (CCR = 10H puis 01H, sequence
-         de ST-TECH-28 6.2 (1) et du SH7604 Hardware Manual, chapitre 8),
-         comme pour le maitre au lancement du jeu (YAB_ENABLE_MSH2_CACHE_AT_BOOT).
-         Apres le reset, CCR = 00H (SH7604 Hardware Manual 8.2) : sans cela l'esclave executait le code du
-         jeu cache inactif, chaque lecture d'instruction allant en Work RAM-H,
-         plusieurs fois plus lentement que sur la console.
-
-         Ishin no Arashi (T-7645G) et Yuukyuu Gensoukyoku Ensemble (T-27808G),
-         ecran noir au premier lancement : la commande 08H de l'esclave
-         (initialisation, 060583D2) construit trois tables de 400H octets a
-         partir de 060EF138 (0605833E) ; elles debordent sur la file
-         maitre->esclave qui commence en 060EF538. Le maitre y ecrit la trame
-         suivante (30H, 0, 4, puis 2CH en 260EF550) une ligne apres l'envoi de
-         la commande 08H. Cache inactif, l'esclave n'avait pas encore ecrit la
-         premiere ligne de ses tables : il ecrasait la file apres le maitre,
-         la commande 2CH devenait 08090A0BH, relue comme une nouvelle
-         commande 08H au premier retour au debut de la file ; la
-         reinitialisation ecrasait les commandes suivantes, la commande 4
-         (liste VDP1, pose 060FFCA8) n'etait plus jamais executee et le
-         maitre attendait l'image en 0604C394. Le jeu ne passait qu'en le
-         lancant apres un autre jeu du meme moteur, l'esclave ayant garde son
-         cache actif. ST-202 et ST-TECH-28 (4.4) ne donnent pas CCR pour
-         l'esclave ; la valeur se deduit du temps que le jeu suppose. */
-      OnchipWriteByte(SSH2, 0x092, 0x10); // CCR : CP = 1 (purge)
-      OnchipWriteByte(SSH2, 0x092, 0x01); // CCR : CE = 1 (cache actif, 4 voies)
-
-      SH2GetRegisters(SSH2, &SSH2->regs);
-      SSH2->regs.R[15] = Cs2GetSlaveStackAdress();
-      SSH2->regs.VBR = 0x06000400;
-      SSH2->regs.PC = SH2MappedMemoryReadLong(SSH2, 0x06000250);
-      /* Filet de securite : si le jeu a explicitement remis l'entree a 0,
-         on parque l'esclave sur la boucle installee par BiosInit() plutot
-         que de le lancer a l'adresse 0. */
-      if (SSH2->regs.PC == 0)
-         SSH2->regs.PC = 0x06000614;
-      if (SH2MappedMemoryReadLong(SSH2, 0x060002AC) != 0)
-         SSH2->regs.R[15] = SH2MappedMemoryReadLong(SSH2, 0x060002AC);
-
-      SSH2->regs.SR.part.I = 0;
-      SH2SetRegisters(SSH2, &SSH2->regs);
-   }
-   else {
-     SH2PowerOn(SSH2);
-     SH2GetRegisters(SSH2, &SSH2->regs);
-     SSH2->regs.PC = 0x20000200;
-     SH2SetRegisters(SSH2, &SSH2->regs);
-
-   }
-
-   yabsys.IsSSH2Running = 1;
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-void YabauseStopSlave(void) {
-   if (yabsys.IsSSH2Running == 0) return;
-   SH2Reset(SSH2);
-   yabsys.IsSSH2Running = 0;
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-u64 YabauseGetTicks(void) {
-#ifdef WIN32
-    LARGE_INTEGER ticks;
-    if (!QueryPerformanceCounter(&ticks))
-    {
-        YuiMsg("GetCounter failed!\n");
-    }
-    return ticks.QuadPart;
-#elif defined(_arch_dreamcast)
-   return (u64) timer_ms_gettime64();
-#elif defined(GEKKO)
-   return gettime();
-#elif defined(PSP)
-   return sceKernelGetSystemTimeWide();
-#elif defined(ANDROID)
-	struct timespec clock_time;
-	clock_gettime(CLOCK_REALTIME , &clock_time);
-	return (u64)clock_time.tv_sec * 1000000 + clock_time.tv_nsec/1000;
-#elif defined(HAVE_GETTIMEOFDAY)
-   struct timeval tv;
-   gettimeofday(&tv, NULL);
-   return (u64)tv.tv_sec * 1000000 + tv.tv_usec;
-#elif defined(HAVE_LIBSDL)
-   return (u64)SDL_GetTicks();
-#endif
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-void YabauseSetVideoFormat(int type) {
-   if (Vdp2Regs == NULL) return;
-   yabsys.IsPal = (type == VIDEOFORMATTYPE_PAL);
-   yabsys.MaxLineCount = type ? 313 : 263;
-#ifdef WIN32
-   QueryPerformanceFrequency((LARGE_INTEGER *)&yabsys.tickfreq);
-#elif defined(_arch_dreamcast)
-   yabsys.tickfreq = 1000;
-#elif defined(GEKKO)
-   yabsys.tickfreq = secs_to_ticks(1);
-#elif defined(PSP)
-   yabsys.tickfreq = 1000000;
-#elif defined(ANDROID)
-   yabsys.tickfreq = 1000000;
-#elif defined(HAVE_GETTIMEOFDAY)
-   yabsys.tickfreq = 1000000;
-#elif defined(HAVE_LIBSDL)
-   yabsys.tickfreq = 1000;
-#endif
-   /* NTSC: 60/1.001 Hz, PAL: 50 Hz, kept as an exact fraction. */
-   if (type) {
-      frameRateNum = 50;
-      frameRateDen = 1;
-   } else {
-      frameRateNum = 60000;
-      frameRateDen = 1001;
-   }
-   yabsys.OneFrameTime = (yabsys.tickfreq * frameRateDen) / frameRateNum;
-   frameTimeRem = (yabsys.tickfreq * frameRateDen) % frameRateNum;
-   frameTimeFrac = 0;
-   scspSampleFrac = 0;
-   subUsFrac = 0;
-   sh2CycleFrac = 0;
-   /* TVSTAT bit 0 (PAL) is how a game learns which video standard it is
-      running on. An OR can only ever set it: once the bit is 1 it stays 1,
-      and VIDEOFORMATTYPE_NTSC is 0, so the NTSC branch of every caller ORs
-      nothing and cannot undo it. Vdp2Reset() then preserves the bit
-      deliberately (TVSTAT &= 0x1), so a single PAL pass pins the flag for
-      the rest of the session and an NTSC disc keeps reporting PAL.
-      Assign the bit instead of OR-ing it. */
-   Vdp2Regs->TVSTAT = (Vdp2Regs->TVSTAT & ~0x1) | (type & 0x1);
-   ScspChangeVideoFormat(type);
-   YabauseChangeTiming(yabsys.CurSH2FreqType);
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-void YabauseSetSkipframe(int skipframe) {
-   yabsys.skipframe = skipframe;
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-void YabauseSpeedySetup(void)
-{
-   u32 data;
-   int i;
-
-   if (yabsys.emulatebios)
-      BiosInit(MSH2);
-   else
-   {
-      // Setup the vector table area, etc.(all bioses have it at 0x00000600-0x00000810)
-      for (i = 0; i < 0x210; i+=4)
-      {
-         data = SH2MappedMemoryReadLong(MSH2, 0x00000600+i);
-         SH2MappedMemoryWriteLong(MSH2, 0x06000000+i, data);
-      }
-
-      // Setup the bios function pointers, etc.(all bioses have it at 0x00000820-0x00001100)
-      for (i = 0; i < 0x8E0; i+=4)
-      {
-         data = SH2MappedMemoryReadLong(MSH2, 0x00000820+i);
-         SH2MappedMemoryWriteLong(MSH2, 0x06000220+i, data);
-      }
-
-      // I'm not sure this is really needed
-      for (i = 0; i < 0x700; i+=4)
-      {
-         data = SH2MappedMemoryReadLong(MSH2, 0x00001100+i);
-         SH2MappedMemoryWriteLong(MSH2, 0x06001100+i, data);
-      }
-
-      // Fix some spots in 0x06000210-0x0600032C area
-      SH2MappedMemoryWriteLong(MSH2, 0x06000234, 0x000002AC);
-      SH2MappedMemoryWriteLong(MSH2, 0x06000238, 0x000002BC);
-      SH2MappedMemoryWriteLong(MSH2, 0x0600023C, 0x00000350);
-      SH2MappedMemoryWriteLong(MSH2, 0x06000240, 0x32524459);
-      SH2MappedMemoryWriteLong(MSH2, 0x0600024C, 0x00000000);
-      SH2MappedMemoryWriteLong(MSH2, 0x06000268, SH2MappedMemoryReadLong(MSH2, 0x00001344));
-      SH2MappedMemoryWriteLong(MSH2, 0x0600026C, SH2MappedMemoryReadLong(MSH2, 0x00001348));
-      SH2MappedMemoryWriteLong(MSH2, 0x0600029C, SH2MappedMemoryReadLong(MSH2, 0x00001354));
-      SH2MappedMemoryWriteLong(MSH2, 0x060002C4, SH2MappedMemoryReadLong(MSH2, 0x00001104));
-      SH2MappedMemoryWriteLong(MSH2, 0x060002C8, SH2MappedMemoryReadLong(MSH2, 0x00001108));
-      SH2MappedMemoryWriteLong(MSH2, 0x060002CC, SH2MappedMemoryReadLong(MSH2, 0x0000110C));
-      SH2MappedMemoryWriteLong(MSH2, 0x060002D0, SH2MappedMemoryReadLong(MSH2, 0x00001110));
-      SH2MappedMemoryWriteLong(MSH2, 0x060002D4, SH2MappedMemoryReadLong(MSH2, 0x00001114));
-      SH2MappedMemoryWriteLong(MSH2, 0x060002D8, SH2MappedMemoryReadLong(MSH2, 0x00001118));
-      SH2MappedMemoryWriteLong(MSH2, 0x060002DC, SH2MappedMemoryReadLong(MSH2, 0x0000111C));
-      SH2MappedMemoryWriteLong(MSH2, 0x06000328, 0x000004C8);
-      SH2MappedMemoryWriteLong(MSH2, 0x0600032C, 0x00001800);
-
-      // Fix SCU interrupts
-      for (i = 0; i < 0x80; i+=4)
-         SH2MappedMemoryWriteLong(MSH2, 0x06000A00+i, 0x0600083C);
-   }
-
-   // Set the cpu's, etc. to sane states
-
-   // Set CD block to a sane state
-   Cs2Area->reg.HIRQ = 0xFC1;
-   Cs2Area->isdiskchanged = 0;
-   Cs2Area->reg.CR1 = (Cs2Area->status << 8) | ((Cs2Area->options & 0xF) << 4) | (Cs2Area->repcnt & 0xF);
-   Cs2Area->reg.CR2 = (Cs2Area->ctrladdr << 8) | Cs2Area->track;
-   Cs2Area->reg.CR3 = (Cs2Area->index << 8) | ((Cs2Area->FAD >> 16) & 0xFF);
-   Cs2Area->reg.CR4 = (u16) Cs2Area->FAD;
-   Cs2Area->satauth = 4;
-
-   // Set Master SH2 registers accordingly
-   SH2GetRegisters(MSH2, &MSH2->regs);
-   for (i = 0; i < 15; i++)
-      MSH2->regs.R[i] = 0x00000000;
-   MSH2->regs.R[15] = 0x06002000;
-   MSH2->regs.SR.all = 0x00000000;
-   MSH2->regs.GBR = 0x00000000;
-   MSH2->regs.VBR = 0x06000000;
-   MSH2->regs.MACH = 0x00000000;
-   MSH2->regs.MACL = 0x00000000;
-   MSH2->regs.PR = 0x00000000;
-   SH2SetRegisters(MSH2, &MSH2->regs);
-
-   // Set SCU registers to sane states
-   ScuRegs->D1AD = ScuRegs->D2AD = 0;
-   ScuRegs->D0EN = 0x101;
-   ScuRegs->IST = 0x2006;
-   ScuRegs->AIACK = 0x1;
-   ScuRegs->ASR0 = ScuRegs->ASR1 = 0x1FF01FF0;
-   ScuRegs->AREF = 0x1F;
-   ScuRegs->RSEL = 0x1;
-
-   // Set SMPC registers to sane states
-   SmpcRegs->COMREG = 0x10;
-   SmpcInternalVars->resd = 0;
-
-   // Set VDP1 registers to sane states
-   Vdp1Regs->EDSR = 3;
-   Vdp1Regs->localX = 160;
-   Vdp1Regs->localY = 112;
-   Vdp1Regs->systemclipX2 = 319;
-   Vdp1Regs->systemclipY2 = 223;
-
-   // Set VDP2 registers to sane states
-   memset(Vdp2Regs, 0, sizeof(Vdp2));
-   Vdp2Regs->TVMD = 0x8000;
-   /* TVSTAT bit 0 (PAL) : le memset ci-dessus l'effacait. Le demarrage par
-      YabauseInit() le retablit ensuite avec YabauseSetVideoFormat(), mais pas
-      YabauseReset() ni Cs2ForceCloseTray() (image ouverte en cours
-      d'emulation) : un disque PAL demarrait alors sur une machine cadencee a
-      50 Hz qui se declarait NTSC. On garde le bit du standard courant. */
-   Vdp2Regs->TVSTAT = 0x020A | (yabsys.IsPal ? 0x0001 : 0x0000);
-   Vdp2Regs->CYCA0L = 0x0F44;
-   Vdp2Regs->CYCA0U = 0xFFFF;
-   Vdp2Regs->CYCA1L = 0xFFFF;
-   Vdp2Regs->CYCA1U = 0xFFFF;
-   Vdp2Regs->CYCB0L = 0xFFFF;
-   Vdp2Regs->CYCB0U = 0xFFFF;
-   Vdp2Regs->CYCB1L = 0xFFFF;
-   Vdp2Regs->CYCB1U = 0xFFFF;
-   Vdp2Regs->BGON = 0x0001;
-   Vdp2Regs->PNCN0 = 0x8000;
-   Vdp2Regs->MPABN0 = 0x0303;
-   Vdp2Regs->MPCDN0 = 0x0303;
-   Vdp2Regs->ZMXN0.all = 0x00010000;
-   Vdp2Regs->ZMYN0.all = 0x00010000;
-   Vdp2Regs->ZMXN1.all = 0x00010000;
-   Vdp2Regs->ZMYN1.all = 0x00010000;
-   Vdp2Regs->BKTAL = 0x4000;
-   Vdp2Regs->SPCTL = 0x0020;
-   Vdp2Regs->PRINA = 0x0007;
-   Vdp2Regs->CLOFEN = 0x0001;
-   Vdp2Regs->COAR = 0x0200;
-   Vdp2Regs->COAG = 0x0200;
-   Vdp2Regs->COAB = 0x0200;
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-int YabauseQuickLoadGame(void)
-{
-   partition_struct * lgpartition;
-   u8 *buffer;
-   u32 addr;
-   u32 size;
-   u32 blocks;
-   unsigned int i, i2;
-   dirrec_struct dirrec;
-   char ipproduct[11];
-
-   Cs2Area->outconcddev = Cs2Area->filter + 0;
-   Cs2Area->outconcddevnum = 0;
-   Cs2Area->cdi->ReadTOC(Cs2Area->TOC);
-
-
-   /* cdip -- le SYSTEM ID du disque : 1st read address (F0H), STACK-M (E8H),
-      STACK-S (ECH) -- n'est renseigne QUE par Cs2GetIP().
-
-      Or les trois appelants de cette fonction font, dans cet ordre :
-          YabauseQuickLoadGame();
-          if (Cs2GetRegionID() >= 0xA) ...
-      c'est-a-dire le chargement AVANT la lecture du SYSTEM ID. Au demarrage a
-      froid, cdip sort tout juste du calloc() de Cs2Init() et vaut encore
-      entierement zero quand on arrive ici : l'appel a Cs2ChangeCDCore() fait
-      depuis Cs2Init() ne remplit rien, car il precede Cs2Reset(), donc tous les
-      blocs CD ont encore size == 0 au lieu de -1, Cs2AllocateBlock() echoue et
-      Cs2GetIP() ressort sans avoir rien lu.
-
-      Consequence en BIOS emule : plus bas,
-          MSH2->regs.PC    = Cs2GetMasterExecutionAdress();  -> 0
-          MSH2->regs.R[15] = Cs2GetMasterStackAdress();      -> 0
-      car cdip n'est pas NULL et ces accesseurs renvoyaient donc le champ, pas
-      leur valeur de repli. Le maitre part a l'adresse 0 avec une pile nulle :
-      rien ne s'execute, VDP1 ne dessine jamais, l'ecran reste noir pendant que
-      VDP2 continue a compter ses trames.
-
-      Cela ne se voyait pas toujours : Cs2ForceCloseTray() appelle
-      Cs2ChangeCDCore(), donc Cs2GetRegionID(), AVANT YabauseQuickLoadGame() --
-      une fermeture de tiroir remplissait cdip a temps. D'ou un BIOS emule qui
-      "marche parfois". */
-   Cs2GetIP(1);
-
-   // read in lba 0/FAD 150
-   if ((lgpartition = Cs2ReadUnFilteredSector(150)) == NULL)
-      return -1;
-
-   // Make sure we're dealing with a saturn game
-   buffer = lgpartition->block[lgpartition->numblocks - 1]->data;
-
-   YabauseSpeedySetup();
-
-   if (memcmp(buffer, "SEGA SEGASATURN", 15) == 0)
-   {
-      /* Numero de produit, SYSTEM ID offset 20H (ST-040-R4, table 4.1).
-         Il faut le copier MAINTENANT : plus bas, "buffer" est reaffecte a
-         chaque secteur lu puis le bloc CD est rendu par Cs2FreeBlock(), si
-         bien qu'au moment des tests par jeu il ne designe plus l'IP mais le
-         dernier secteur du 1st read file dans un bloc deja libere. */
-      memcpy(ipproduct, buffer + 0x20, 10);
-      ipproduct[10] = '\0';
-
-      // figure out how many more sectors we need to read
-      size = (buffer[0xE0] << 24) |
-             (buffer[0xE1] << 16) |
-             (buffer[0xE2] << 8) |
-              buffer[0xE3];
-      blocks = size >> 11;
-      if ((size % 2048) != 0)
-         blocks++;
-
-      /* IP SIZE (ST-040-R4-051795 / TECH#11, offset E0H) : "Range 1000H to
-         8000H". La zone systeme du disque fait exactement 16 secteurs de
-         2048 octets = 8000H, et l'IP y est contenu en entier.
-
-         Charger les 16 secteurs est donc toujours un sur-ensemble de l'IP
-         legal : on ne peut ni tronquer un jeu, ni sortir de la zone
-         systeme. C'est ce que faisait le code d'origine ; l'etiquette
-         "Lastbronx" etait trompeuse, ce n'est pas un contournement propre
-         a un jeu.
-
-         Prendre max(taille_lue, 8000H) etait en revanche dangereux : le
-         champ E0H n'est pas fiable sur les disques non conformes
-         (homebrew, compilations, images reconstruites), et une valeur
-         aberrante faisait lire des secteurs au-dela de LBA 15 -- le
-         descripteur ISO9660 et les tables de chemins -- puis les recopier
-         en 6002000H et suivants, voire echouer la lecture et faire
-         remonter YAB_ERR_CANNOTINIT. */
-      if (size > 16 * 2048)
-         LOG("IP size %08X hors specification (1000H-8000H), borne a 8000H\n", size);
-      size = 16 * 2048;
-      blocks = 16;
-
-      // Figure out where to load the first program
-      addr = (buffer[0xF0] << 24) |
-             (buffer[0xF1] << 16) |
-             (buffer[0xF2] << 8) |
-              buffer[0xF3];
-
-      // Free Block
-      lgpartition->size = 0;
-      Cs2FreeBlock(lgpartition->block[lgpartition->numblocks - 1]);
-      lgpartition->blocknum[lgpartition->numblocks - 1] = 0xFF;
-      lgpartition->numblocks = 0;
-
-      // Copy over ip to 0x06002000
-      for (i = 0; i < blocks; i++)
-      {
-         if ((lgpartition = Cs2ReadUnFilteredSector(150+i)) == NULL)
-            return -1;
-
-         buffer = lgpartition->block[lgpartition->numblocks - 1]->data;
-
-         if (size >= 2048)
-         {
-            for (i2 = 0; i2 < 2048; i2++)
-               SH2MappedMemoryWriteByte(MSH2, 0x06002000 + (i * 0x800) + i2, buffer[i2]);
-         }
-         else
-         {
-            for (i2 = 0; i2 < size; i2++)
-               SH2MappedMemoryWriteByte(MSH2, 0x06002000 + (i * 0x800) + i2, buffer[i2]);
-         }
-
-         size -= 2048;
-
-         // Free Block
-         lgpartition->size = 0;
-         Cs2FreeBlock(lgpartition->block[lgpartition->numblocks - 1]);
-         lgpartition->blocknum[lgpartition->numblocks - 1] = 0xFF;
-         lgpartition->numblocks = 0;
-      }
-
-      SH2WriteNotify(MSH2, 0x6002000, blocks<<11);
-
-      // Ok, now that we've loaded the ip, now it's time to load the
-      // First Program
-
-      // Figure out where the first program is located
-      if ((lgpartition = Cs2ReadUnFilteredSector(166)) == NULL)
-         return -1;
-
-      // Figure out root directory's location
-
-      // Retrieve directory record's lba
-      Cs2CopyDirRecord(lgpartition->block[lgpartition->numblocks - 1]->data + 0x9C, &dirrec);
-
-      // Free Block
-      lgpartition->size = 0;
-      Cs2FreeBlock(lgpartition->block[lgpartition->numblocks - 1]);
-      lgpartition->blocknum[lgpartition->numblocks - 1] = 0xFF;
-      lgpartition->numblocks = 0;
-
-      // Now then, fetch the root directory's records
-      if ((lgpartition = Cs2ReadUnFilteredSector(dirrec.lba+150)) == NULL)
-         return -1;
-
-      buffer = lgpartition->block[lgpartition->numblocks - 1]->data;
-
-      // Skip the first two records, read in the last one
-      for (i = 0; i < 3; i++)
-      {
-         Cs2CopyDirRecord(buffer, &dirrec);
-         buffer += dirrec.recordsize;
-      }
-
-      size = dirrec.size;
-      blocks = size >> 11;
-      if ((dirrec.size % 2048) != 0)
-         blocks++;
-
-      // Free Block
-      lgpartition->size = 0;
-      Cs2FreeBlock(lgpartition->block[lgpartition->numblocks - 1]);
-      lgpartition->blocknum[lgpartition->numblocks - 1] = 0xFF;
-      lgpartition->numblocks = 0;
-
-      /* 1st READ ADDRESS a 0 : "Transfer is not performed when 0H"
-         (ST-040-R4, 4.3). On le chargeait quand meme, en 00000000H. */
-      if (addr == 0)
-         blocks = 0;
-
-      // Copy over First Program to addr
-      for (i = 0; i < blocks; i++)
-      {
-         if ((lgpartition = Cs2ReadUnFilteredSector(150+dirrec.lba+i)) == NULL)
-            return -1;
-
-         buffer = lgpartition->block[lgpartition->numblocks - 1]->data;
-
-         if (size >= 2048)
-         {
-            for (i2 = 0; i2 < 2048; i2++)
-               SH2MappedMemoryWriteByte(MSH2, addr + (i * 0x800) + i2, buffer[i2]);
-         }
-         else
-         {
-            for (i2 = 0; i2 < size; i2++)
-               SH2MappedMemoryWriteByte(MSH2, addr + (i * 0x800) + i2, buffer[i2]);
-         }
-
-         size -= 2048;
-
-         // Free Block
-         lgpartition->size = 0;
-         Cs2FreeBlock(lgpartition->block[lgpartition->numblocks - 1]);
-         lgpartition->blocknum[lgpartition->numblocks - 1] = 0xFF;
-         lgpartition->numblocks = 0;
-      }
-
-      if (blocks != 0)
-         SH2WriteNotify(MSH2, addr, blocks<<11);
-
-      // Now setup SH2 registers to start executing at ip code
-      SH2GetRegisters(MSH2, &MSH2->regs);
-      /* Numeros de vecteur des modules integres du SH-2 maitre, tels que
-         le boot ROM les laisse : Saturn System Library User's Guide
-         (ST-162-R1, "Master SH2 Vector Initial Settings") :
-            60H-63H SCI, 64H FRT capture d'entree, 65H FRT comparaison,
-            66H FRT debordement, 68H WDT, 69H BSC, 6CH DMAC voie 1,
-            6DH DMAC voie 0, 6EH DIVU.
-         Seuls VCRC (capture 64H, mais comparaison a 0) et VCRWDT etaient
-         poses : un jeu qui utilise la comparaison du FRT, la DMAC ou le DIVU
-         par interruption recevait le vecteur 0 (entree 6000000H de la table,
-         le rte par defaut de BiosInit) au lieu de son gestionnaire.
-         Double Switch (T-16207H) installe son gestionnaire en 65H
-         (SYS_SETSINT) ; il n'etait jamais appele, le compteur qu'il
-         incremente (06047D50) restait a 0 et le maitre l'attendait sans fin
-         en 06011792 (ecran noir). L'esclave recoit deja ces valeurs dans
-         YabauseStartSlave(). */
-      MSH2->onchip.VCRA = 0x6061;
-      MSH2->onchip.VCRB = 0x6263;
-      MSH2->onchip.VCRC = 0x6465;
-      MSH2->onchip.VCRD = 0x6600;
-      MSH2->onchip.VCRWDT = 0x6869;
-      MSH2->onchip.VCRDMA0 = 0x6D;
-      MSH2->onchip.VCRDMA1 = 0x6C;
-      MSH2->onchip.VCRDIV = 0x6E;
-      MSH2->onchip.IPRB = 0x0F00;
-      /* ICR.VECMD (bit 0) : 0 = auto-vecteur, 1 = vecteur fourni par le
-         peripherique externe. Sur Saturn c'est le SCU qui presente le numero
-         de vecteur sur le bus, et le boot ROM met donc VECMD a 1 -- ce que le
-         demarrage rapide court-circuite, puisqu'il n'execute jamais le boot
-         ROM.
-
-         Avec VECMD a 0, SH2EvaluateInterrupt() prend la branche auto-vecteur :
-             intVector = 0x40 + (irl >> 1)
-         Le VBlank OUT, presente par le SCU au niveau 14 avec le vecteur 41H,
-         partait donc sur le vecteur 47H (System Manager). Le BIOS emule
-         construit une table 1 pour 1 en 6000A00H, si bien que le jeu tombait
-         sur le rts par defaut au lieu de son propre gestionnaire.
-
-         Pire : ScuAcceptInterrupt() n'est appele QUE dans la branche vecteur
-         externe. Le verrou currentInterrupt du SCU n'etait donc jamais relache,
-         et ScuTestInterruptMask() ressortait aussitot ("if (currentInterrupt <=
-         i) return;") pour toutes les interruptions suivantes. Une seule
-         interruption etait delivree sur toute la partie.
-
-         Le vrai BIOS n'etait pas touche : ses vecteurs 40H a 5FH pointent tous
-         sur un repartiteur commun qui relit l'etat du SCU, donc arriver par le
-         mauvais vecteur ne se voyait pas. */
-      MSH2->onchip.ICR |= 0x0001;
-      /* Point d'entree : le groupe des codes de zone, en 6002E00H, et NON
-         l'adresse du 1st read.
-
-         ST-040-R4 (Disc Format Standards Specification Sheet) :
-         - table 4.1 : l'IP est SYSTEM ID (100H), code de securite (D00H),
-           groupe des codes de zone (20H a 100H), puis l'AIP. Le groupe des
-           codes de zone commence donc en 6002000H + 100H + D00H = 6002E00H ;
-         - 4.6 : l'AIP "is executed immediately after the area code is
-           executed", les codes de zone se terminant chacun par un saut vers
-           le suivant puis vers l'AIP ;
-         - 4.7 : "When the 1st Read Address is set, the 1st Read File is read
-           but not executed." C'est l'AIP qui decide ou continuer.
-
-         Le BIOS emule sautait directement au 1st read et sautait l'AIP.
-         Virtua Cop (MK-81015) : son AIP saute en 6004000H, au milieu du 1st
-         read file charge en 6003C00H. Le debut de ce fichier (6003C00H) est
-         un chargeur qui n'est jamais execute sur console : il recopie par le
-         DMAC du SH-2 des donnees de la WORK RAM-L (00278000H, 002F4000H) en
-         6004000H et 60C0000H. En BIOS emule ces zones sont vides : le
-         programme etait ecrase par des zeros, puis le saut en 6004000H
-         tombait sur une instruction invalide et le maitre restait dans la
-         boucle d'exception en 600060AH (VDP1 a 0 image/s, ecran noir).
-
-         Le code de securite (100H-DFFH) n'est pas execute : c'est le boot
-         ROM qui l'utilise pour afficher le logo. */
-      MSH2->regs.PC = Cs2GetMasterExecutionAdress();
-      MSH2->regs.R[15] = Cs2GetMasterStackAdress();
-      SH2SetRegisters(MSH2, &MSH2->regs);
-#if YAB_ENABLE_MSH2_CACHE_AT_BOOT
-      OnchipWriteByte(MSH2, 0x092, 0x01); // CCR: CE=1 (cache enable), matches real boot ROM
-#endif
-
-      Cs2InitializeCDSystem();
-      Cs2Area->reg.CR1 = 0x48fc;
-      Cs2Area->reg.CR2 = 0x0;
-      Cs2Area->reg.CR3 = 0x0;
-      Cs2Area->reg.CR4 = 0x0;
-      Cs2ResetSelector();
-      Cs2GetToc();
-
-      // LANGRISSER Dramatic Edition #531 (Japan, product code T-2507G --
-      // Japan-exclusive release, no other region to worry about).
-      // This game uses Color ram data written by BIOS
-      // So it need to write them before start game on no bios mode.
-      // Was applied unconditionally to every game in emulatebios mode;
-      // gated to the actual game via the IP.BIN product number (offset
-      // 0x20, per the Disc Format Standards Specification Sheet) so
-      // other games' boot-time color RAM isn't clobbered with values
-      // that only make sense for this one.
-      if (strncmp(ipproduct, "T-2507G", 7) == 0)
-      {
-      Vdp2WriteWord(MSH2, NULL, 0x0E,0); // set color mode to 0
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x0, 0x8000);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x2, 0x9908);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x4, 0xCA94);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x6, 0xF39C);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x8, 0xFBDE);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0xA, 0xFB16);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0xC, 0x9084);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0xE, 0xF20C);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x10, 0xF106);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x12, 0xF18A);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x14, 0xB9CE);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x16, 0xA14A);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x18, 0xE318);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x1A, 0xEB5A);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x1C, 0xF39C);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0x1E, 0xFBDE);
-      Vdp2ColorRamWriteWord(MSH2, Vdp2ColorRam, 0xFF, 0x0000);
-      }
-
-      /* Initialisation de la VRAM VDP1. Ce n'est PAS un contournement pour
-         Radiant Silvergun : c'est une tache du boot ROM, qui laisse la
-         liste de commandes terminee avant de rendre la main au jeu.
-
-         Une table de commandes fait 20H octets et son premier mot est
-         CMDCTRL, dont le bit 15 est le bit de fin de liste. Ecrire 8000H
-         tous les 20H marque donc chaque emplacement comme "fin de liste".
-
-         Sans cela la VRAM VDP1 sort de YabauseResetNoLoad() entierement a
-         zero : CMDCTRL = 0000H, soit "dessin de sprite normal, saut au
-         suivant", sans aucun code de fin. Des que le jeu arme PTMR, le
-         parcours de vdp1.c (while (!(command & 0x8000) ...)) deroule des
-         milliers de commandes nulles et n'atteint jamais la fin de liste :
-         aucune trame VDP1 ne se termine, le compteur VDP1 reste a 0 et
-         l'ecran reste noir, pendant que VDP2 continue a compter ses trames.
-
-         Le reserver a un seul numero de produit privait tous les autres
-         jeux de cette initialisation. */
-      for (int i = 0; i < 0x80000; i += 0x20) {
-        Vdp1RamWriteWord(NULL, Vdp1Ram, i, 0x8000);
-      }
-
-   }
-   else
-   {
-      // Ok, we're not. Time to bail!
-
-      // Free Block
-      lgpartition->size = 0;
-      Cs2FreeBlock(lgpartition->block[lgpartition->numblocks - 1]);
-      lgpartition->blocknum[lgpartition->numblocks - 1] = 0xFF;
-      lgpartition->numblocks = 0;
-
-      return -1;
-   }
-
-   return 0;
-}
-
-//////////////////////////////////////////////////////////////////////////////
-
-//////////////////////////////////////////////////////////////////////////////
-
-/* The frame limiter only concerns the host: switching it on or off must not
-   change what the emulated machine does. Both functions used to call
-   YabauseSetVideoFormat(), which clears the cycle / microsecond / sample
-   fractions carried between frames and puts the line counters back to 0
-   (YabauseChangeTiming), i.e. it shifted the emulated timing each time the
-   limiter was toggled: an input movie recorded or replayed across a toggle
-   (fast forward) no longer matched. Only the host deadline is reset. */
-void EnableAutoFrameSkip(void)
-{
-   autoframeskipenab = 1;
-   nextFrameTime = 0;
-   frameTimeFrac = 0;
-}
-
-int isAutoFrameSkip(void)
-{
-   return autoframeskipenab;
-}
-
-/* Automatic display skip, see yabause.h. The limiter is "off" when the
-   automatic frame skip flag is set (vsync OFF) or in fast forward. A speed
-   other than 100 % is paced, so it never skips. An input movie keeps every
-   frame drawn (video capture of a replay, screenshots, Lua frame hooks). */
-static int adaptiveSkipOn = 0;
-
-void YabauseSetAdaptiveSkip(int on)
-{
-   adaptiveSkipOn = on ? 1 : 0;
-}
-
-int YabauseAdaptiveSkipActive(void)
-{
-   if (!adaptiveSkipOn) return 0;
-   if (!(autoframeskipenab || turboOn)) return 0;
-   if (speedPercent != 100 && !turboOn) return 0;
-   if (MovieIsActive()) return 0;
-   return 1;
-}
-
-
-//////////////////////////////////////////////////////////////////////////////
-
-void DisableAutoFrameSkip(void)
-{
-   autoframeskipenab = 0;
-   nextFrameTime = 0;
-   frameTimeFrac = 0;
-}
-
-//////////////////////////////////////////////////////////////////////////////
+   lag %1   re-records %2   snapshots %3|   sans lecture %1   réenregistrements %2   instantanés %3
+  Jump to:|  Aller à :
+ MB| Mo
+ OVERRUN| DÉPASSEMENT
+ frames| images
+ s| s
+%|%
+%1 (not connected)|%1 (non connectée)
+%1 ST-V games found, %2 added.|%1 jeux ST-V trouvés, %2 ajoutés.
+%1 character(s)/row(s) changed, %2 conflict(s), %3 dot(s) mapped to the nearest palette color, %4 block(s) still different from your image|%1 caractère(s)/ligne(s) modifié(s), %2 conflit(s), %3 point(s) ramené(s) à la couleur de palette la plus proche, %4 bloc(s) encore différent(s) de votre image
+%1 color(s) changed|%1 couleur(s) modifiée(s)
+%1 disc images found, %2 added.|%1 images disque trouvées, %2 ajoutées.
+%1 file(s) written to:\n%2|%1 fichier(s) écrit(s) dans :\n%2
+%1 line(s)|%1 ligne(s)
+&Fast forward|Avance &rapide
+&Faster|Plus &vite
+&Graphics Editor (VDP1/VDP2)|Éditeur &graphique (VDP1/VDP2)
+&Lua scripts|Scripts &Lua
+&Play input movie...|&Lire un film d'entrées...
+&Recent games|Jeux &récents
+&Record input movie...|&Enregistrer un film d'entrées...
+&Rewind|&Rembobiner
+&Stop input movie|&Arrêter le film d'entrées
+&Text Editor (translation)|Éditeur de &texte (traduction)
+&Undo last state load|A&nnuler le dernier chargement d'état
+(boost)|(amplifié)
+(empty)|(vide)
+(file missing)|(fichier introuvable)
+(none)|(aucun)
+(the movie file can't be written: read-only)|(le fichier du film ne peut pas être écrit : lecture seule)
+(top level)|(niveau supérieur)
+1 (special color calculation)|1 (calcul de couleur spécial)
+16c palette %1 color %2 / 256c palette %3 color %4|Palette 16c %1 couleur %2 / palette 256c %3 couleur %4
+16c palette %1, color %2|Palette %1 de 16 couleurs, couleur %2
+2048c (no palette), color %1|2048 couleurs (sans palette), couleur %1
+256-byte block|Bloc de 256 octets
+256c palette %1, color %2|Palette %1 de 256 couleurs, couleur %2
+<b>Same color</b> (%1): |<b>Même couleur</b> (%1) : 
+<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Polyline</span> · <span style=" color:#B45A00;">Line</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalid</span><br>Color calc: SH Shadow · HL Half-luminance · HT Half-transparency · G Gouraud · G+HL · G+HT · CC5! prohibited · <b>bold</b> = MSB On · Mesh|<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygone</span> · <span style=" color:darkcyan;">Polyligne</span> · <span style=" color:#B45A00;">Ligne</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalide</span><br>Calcul de couleur : SH ombre · HL demi-luminance · HT demi-transparence · G Gouraud · G+HL · G+HT · CC5! interdit · <b>gras</b> = MSB On · Mesh
+A volume changed from the toolbar or a shortcut while a game runs is kept for that game only.|Un volume changé depuis la barre d'outils ou un raccourci pendant un jeu n'est gardé que pour ce jeu.
+Accept connections from other machines|Accepter les connexions d'autres machines
+Active layers, grouped by topic. Warnings explain why a layer that is on is not drawn.|Couches actives, groupées par thème. Les avertissements expliquent pourquoi une couche activée n'est pas dessinée.
+Actual size (one VDP1 pixel = one screen pixel)|Taille réelle (un pixel VDP1 = un pixel d'écran)
+Add a watch|Ajouter une surveillance
+Add...|Ajouter...
+After an edit, come back to the frame I was on|Après une modification, revenir à l'image où j'étais
+All|Tout
+All shapes|Toutes les formes
+Applied the next time the emulation starts. Options given on the command line (--gdb, --trace) take precedence over these settings. See the Debugging sections of the readme.|Appliqué au prochain démarrage de l'émulation. Les options de la ligne de commande (--gdb, --trace) sont prioritaires sur ces réglages. Voir les sections de débogage du readme.
+Approximation: color calculation, Gouraud, mesh and user clipping drawn; HSS and MON ignored|Approximation : calcul de couleur, Gouraud, mesh et découpage utilisateur dessinés ; HSS et MON ignorés
+Areas|Zones
+Arrows between command tables when the list does not go to the next table: ASSIGN (grey), CALL (green), RETURN (red)|Flèches entre tables de commandes quand la liste ne passe pas à la table suivante : ASSIGN (gris), CALL (vert), RETURN (rouge)
+Arrows: ±1   PgUp/PgDn: ±10|Flèches : ±1   PgPréc/PgSuiv : ±10
+Auto save|Sauvegarde auto
+Auto save on e&xit or game change, offer to resume|Sauvegarde auto à la fermeture ou au &changement de jeu, proposer de reprendre
+Auto-fit|Ajustement auto
+Automatic (first camera)|Automatique (première caméra)
+Automatic: <image name>.elf next to the image|Automatique : <nom de l'image>.elf à côté de l'image
+Back jumps taken|Sauts arrière pris
+Bill detailed model|Facturer le modèle détaillé
+Blocks|Blocs
+Browse...|Parcourir...
+Buffer length|Durée du tampon
+Buses / DMA|Bus / DMA
+Bytes sent by the peripheral of port %1 (hexadecimal)|Octets envoyés par le périphérique du port %1 (hexadécimal)
+CABINET|BORNE
+CD audio level|Niveau de l'audio CD
+CRAM changed during the frame|la CRAM a changé pendant l'image
+CRAOF of|CRAOF de
+CSV files (*.csv)|Fichiers CSV (*.csv)
+Calls|Appels
+Camera of the Print Club video board. It is only used while a Print Club game runs; without a camera the board shows a test pattern.|Caméra de la carte vidéo Print Club. Utilisée seulement quand un jeu Print Club tourne ; sans caméra, la carte affiche une mire de test.
+Can't create the screenshots folder: %1|Impossible de créer le dossier des captures : %1
+Can't load the program %1: %2.|Impossible de charger le programme %1 : %2.
+Can't read the file.|Impossible de lire le fichier.
+Capture every|Capturer toutes les
+Chacker|Chacker
+Changing disc while a game runs needs a BIOS file.|Changer de disque pendant un jeu demande un fichier BIOS.
+Checked: loading a save state keeps the movie and plays it from that frame. Unchecked: loading a save state resumes the recording from that frame (re-record)|Coché : charger un état garde le film et le rejoue depuis cette image. Décoché : charger un état reprend l'enregistrement depuis cette image (réenregistrement)
+Choose a Lua script|Choisir un script Lua
+Choose a cover image|Choisir une image de jaquette
+Choose a folder of disc images|Choisir un dossier d'images disque
+Choose a shader preset|Choisir un preset de shader
+Choose cover...|Choisir une jaquette...
+Choose the ELF file of the game|Choisir le fichier ELF du jeu
+Choose the SH-2 trace file|Choisir le fichier de trace SH-2
+Choose the ST-V ROM folder (with stvbios.zip)|Choisir le dossier des ROM ST-V (avec stvbios.zip)
+Choose the link map|Choisir la carte de liens
+Clean Button|Bouton Clean
+Clear list|Vider la liste
+Clear the whole game library? No file is deleted.|Vider toute la bibliothèque ? Aucun fichier n'est supprimé.
+Click a control, then press the key or button to assign. Esc cancels.|Cliquez une commande, puis appuyez sur la touche ou le bouton à attribuer. Échap annule.
+Color 0 of a 16 and a 256 color palette: transparent dot code when TPON=0.|Couleur 0 d'une palette de 16 et de 256 couleurs : code de point transparent si TPON=0.
+Color 0 of a 16 color palette: transparent dot code when TPON=0.|Couleur 0 d'une palette de 16 couleurs : code de point transparent si TPON=0.
+Color RAM mode %1 (%2) — %3 entries of %4 bytes|Mode Color RAM %1 (%2) — %3 entrées de %4 octets
+Color blocks from green to red by the estimated cycles of the commands that use them (needs a captured frame)|Colorer les blocs du vert au rouge selon les cycles estimés des commandes qui les utilisent (nécessite une image capturée)
+Color by cost|Couleur selon le coût
+Command|Commande
+Compile errors are written to the log.|Les erreurs de compilation sont écrites dans le journal.
+Content (non-zero words)|Contenu (mots non nuls)
+Copy|Copier
+Could not save |Impossible d'enregistrer 
+Couldn't delete %1|Impossible de supprimer %1
+Couldn't go back in the movie.|Impossible de revenir en arrière dans le film.
+Couldn't modify the movie.|Impossible de modifier le film.
+Couldn't open the watch list.|Impossible d'ouvrir la liste de surveillance.
+Couldn't play the input movie.|Impossible de lire le film d'entrées.
+Couldn't read the disc: %1|Impossible de lire le disque : %1
+Couldn't record the input movie.|Impossible d'enregistrer le film d'entrées.
+Couldn't undo the state load|Impossible d'annuler le chargement
+Couldn't write the watch list.|Impossible d'écrire la liste de surveillance.
+Count accesses|Compter les accès
+Counters are off by default. Tick this, then let the game run or step with the bar above: they keep accumulating until reset.|Les compteurs sont désactivés par défaut. Cochez, puis laissez le jeu tourner ou avancez avec la barre ci-dessus : ils s'accumulent jusqu'à la remise à zéro.
+Cycles|Cycles
+Cycles / back jump|Cycles / saut arrière
+Cycles in range|Cycles dans la plage
+DESYNC at frame %1|DÉSYNCHRO à l'image %1
+DMA / other|DMA / autre
+Decibel volume curve|Courbe de volume en décibels
+Default values|Valeurs par défaut
+Default: local connections only (127.0.0.1). GDB gives full access to the memory: use it on a trusted network only.|Par défaut : connexions locales seulement (127.0.0.1). GDB donne un accès complet à la mémoire : à utiliser uniquement sur un réseau de confiance.
+Delete frames|Supprimer des images
+Delete this save state?\n%1|Supprimer cette sauvegarde ?\n%1
+Directions and buttons: P1 JAMMA controls (menus).|Directions et boutons : commandes JAMMA J1 (menus).
+Door Open|Porte ouverte
+Dump all layers|Exporter toutes les couches
+Dump all layers...|Exporter toutes les couches...
+ELF file|Fichier ELF
+ELF file not found:\n%1\n\nCheck Settings > Debug > ELF file.|Fichier ELF introuvable :\n%1\n\nVérifiez Réglages > Debug > Fichier ELF.
+ELF file used by the SH-2 debugger to show function names and source lines (addr2line). Leave empty to look for <image name>.elf next to the loaded image, then in its build subfolder.|Fichier ELF utilisé par le débogueur SH-2 pour afficher les noms de fonctions et les lignes source (addr2line). Laisser vide pour chercher <nom de l'image>.elf à côté de l'image chargée, puis dans son sous-dossier build.
+ELF files (*.elf *.ELF);;All files (*)|Fichiers ELF (*.elf *.ELF);;Tous les fichiers (*)
+Each row is 8 KB, 1 pixel = 8 bytes. Ctrl+wheel to zoom, click a block to select its command.|Chaque ligne fait 8 Ko, 1 pixel = 8 octets. Ctrl+molette pour zoomer, cliquez sur un bloc pour sélectionner sa commande.
+Edit a watch|Modifier une surveillance
+Edit in Graphics Editor...|Modifier dans l'éditeur graphique...
+Edit the inputs of the movie frame by frame|Modifier les entrées du film image par image
+Edit the sprites and backgrounds of the running game|Modifier les sprites et les décors du jeu en cours
+Edit...|Modifier...
+Edited behind the current frame|Modifié avant l'image courante
+Empty|Vide
+Emulation s&peed|&Vitesse d'émulation
+Enable rewind|Activer le rembobinage
+Enable the GDB stub for both SH-2|Activer le stub GDB pour les deux SH-2
+Executions|Exécutions
+Export CSV...|Exporter en CSV...
+Export PNG...|Exporter en PNG...
+Export VRAM map|Exporter la carte VRAM
+Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Exporter chaque couche (NBG0-3, RBG0-1, SPRITE) telle qu'affichée, plus la carte complète de chaque NBG / RBG et la palette de la Color RAM, en fichiers PNG
+Export the profile|Exporter le profil
+FISHING ROD|CANNE À PÊCHE
+Failed:|Échec :
+Field|Champ
+File not found: %1|Fichier introuvable : %1
+Fill|Remplissage
+Filter:|Filtre :
+Find the texts of the game on its disc, translate them with a character table and patch the image|Trouver les textes du jeu sur son disque, les traduire avec une table de caractères et patcher l'image
+Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Réglage plus fin à bas volume (0,5 dB par pas sous 100 %). Décoché : linéaire.
+Fit|Ajuster
+Fit the whole image in the window|Ajuster toute l'image à la fenêtre
+Follow the current frame|Suivre l'image courante
+Frame|Image
+Frame %1 - lag %2|Image %1 - sans lecture %2
+Frame &advance|&Avancer d'une image
+Frame advance|Avance image par image
+Frame advance goes on until a frame where the game reads the controllers|L'avance continue jusqu'à une image où le jeu lit les manettes
+Full framebuffer|Framebuffer complet
+Screen aspect ratio|Proportions écran
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|Couches VDP2 : affiche les pixels avec leur forme à l'écran (les modes hi-res 640\nsont étirés deux fois en hauteur). Les images enregistrées ou modifiées ne changent pas.
+Function|Fonction
+Functions|Fonctions
+Game &library...|&Bibliothèque de jeux...
+Game library|Bibliothèque de jeux
+Global level. Above 100 % the sound is amplified, with a soft clipper.|Niveau général. Au-delà de 100 %, le son est amplifié avec un écrêtage doux.
+Go back in time (hold the key to keep going back). Disabled while an input movie is loaded|Revenir en arrière dans le temps (maintenir la touche pour continuer). Désactivé quand un film d'entrées est chargé
+Go to selected frame|Aller à l'image sélectionnée
+Going back starts from the nearest snapshot instead of the beginning of the movie. Uncheck it if a replay from a snapshot desynchronises.|Le retour en arrière part de l'instantané le plus proche au lieu du début du film. Décochez si une relecture depuis un instantané se désynchronise.
+Going back...|Retour en arrière...
+Graphics Editor|Éditeur graphique
+Grey corner: color 0 of a 16 color palette, magenta: of a 256 color palette (transparent when TPON=0). White frame: selection, yellow dashes: same color. N0..SPR: start of the layer's Color RAM offset (CRAOF).|Coin gris : couleur 0 d'une palette de 16 couleurs, magenta : d'une palette de 256 couleurs (transparente si TPON=0). Cadre blanc : sélection, tirets jaunes : même couleur. N0..SPR : début du décalage Color RAM de la couche (CRAOF).
+Hex|Hex
+Hold = move, release = back to the centre. Up/down direction is a hypothesis, swap the keys if it feels inverted.|Maintenir = déplacer, relâcher = retour au centre. Le sens haut/bas est une hypothèse, échangez les touches s'il semble inversé.
+Hotspots|Points chauds
+Hover a color|Survolez une couleur
+Hover a color to inspect it, click to select it.|Survolez une couleur pour l'examiner, cliquez pour la sélectionner.
+How far back you can go|Jusqu'où l'on peut revenir en arrière
+How finished frames are shown on your display. This is separate from "Enable vertical synchronization" (General page), which keeps the emulation at the console frame rate.|Façon dont les images terminées sont montrées à l'écran. Distinct de « Activer la synchronisation verticale » (page Général), qui maintient l'émulation à la cadence de la console.
+Images (*.png *.jpg *.jpeg *.bmp)|Images (*.png *.jpg *.jpeg *.bmp)
+Import edited layers|Importer les couches modifiées
+Import edited layers...|Importer les couches modifiées...
+Input &editor...|É&diteur d'entrées...
+Input editor|Éditeur d'entrées
+Insert &next disc|Insérer le disque &suivant
+Insert empty frames before the first selected frame, or at the end of the movie when nothing is selected|Insérer des images vides avant la première image sélectionnée, ou à la fin du film si rien n'est sélectionné
+Insert frames|Insérer des images
+Insert frames...|Insérer des images...
+Insert this disc?\n%1|Insérer ce disque ?\n%1
+Instruction address|Adresse de l'instruction
+Interface|Interface
+Invalid End Address|Adresse de fin invalide
+Invalid Start Address|Adresse de début invalide
+Invalid or truncated CPE file.|Fichier CPE invalide ou tronqué.
+Jump|Saut
+Jump arrows|Flèches de saut
+Keep a buffer of the last seconds of emulation in memory (length and precision: Settings > Debug > Rewind)|Garder en mémoire les dernières secondes d'émulation (durée et précision : Réglages > Debug > Rembobinage)
+Keep a snapshot every|Garder un instantané toutes les
+Keeps the emulation at the console frame rate (59.94 Hz NTSC, 50 Hz PAL). When off, the emulator runs as fast as it can with automatic frame skip. How frames are shown on your display is chosen on the Video page (Presentation).|Maintient l'émulation à la cadence de la console (59,94 Hz NTSC, 50 Hz PAL). Désactivé : l'émulateur tourne aussi vite que possible avec saut d'images automatique. L'affichage des images à l'écran se choisit sur la page Vidéo (Présentation).
+Keeps the last seconds of emulation in memory. Go back with Tools > Rewind (Backspace, hold to keep going back). Costs some CPU time; off by default.|Garde en mémoire les dernières secondes d'émulation. Revenez en arrière avec Outils > Rembobiner (Retour arrière, maintenir pour continuer). Coûte un peu de CPU ; désactivé par défaut.
+Kronos input movie (*.ymv)|Film d'entrées Kronos (*.ymv)
+Kronos was built without camera support (openpnp-capture).|Kronos a été compilé sans prise en charge des caméras (openpnp-capture).
+Kronos watch list (*.wch)|Liste de surveillance Kronos (*.wch)
+Label|Libellé
+Label:|Libellé :
+Labels|Étiquettes
+Lag frame: the game did not read the controllers|Image sans lecture : le jeu n'a pas lu les manettes
+Last played|Joués récemment
+Link map: %1 (%2 symbols, %3 input sections)|Carte de liens : %1 (%2 symboles, %3 sections d'entrée)
+Link maps (*.map *.txt);;All files (*)|Cartes de liens (*.map *.txt);;Tous les fichiers (*)
+Listens on a TCP port; the emulation halts when GDB connects (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Forces the slower SH-2 debug interpreter.|Écoute sur un port TCP ; l'émulation s'arrête quand GDB se connecte (set architecture sh2, set endian big, target remote 127.0.0.1:PORT). Force l'interpréteur SH-2 de débogage, plus lent.
+Load|Charger
+Load .map...|Charger un .map...
+Load / Reload|Charger / Recharger
+Load a watch list|Charger une liste de surveillance
+Load...|Charger...
+Loading %1 at the next frame...|Chargement de %1 à l'image suivante...
+Look for cameras again|Rechercher à nouveau les caméras
+Loop end|Fin de boucle
+Loop start|Début de boucle
+Loops|Boucles
+Low latency presentation (wait for the display, V-Sync modes only)|Présentation à faible latence (attendre l'écran, modes V-Sync seulement)
+Lowers the CD audio tracks before the sound chip mixes them. Not hardware behaviour: keep 100 % for the original balance.|Baisse les pistes audio CD avant leur mixage par la puce son. Pas un comportement du matériel : gardez 100 % pour l'équilibre d'origine.
+Lua script (.lua)|Script Lua (.lua)
+Lua script console|Console de scripts Lua
+Lua scripts (*.lua);;All files (*)|Scripts Lua (*.lua);;Tous les fichiers (*)
+M&68K|M&68K
+MSB|MSB
+MULTICART|MULTICART
+Make Kronos charge the detailed cost model (orange bars) instead of its surface model, so the blue line follows the bars. This changes emulated VDP1 timing and can change game behaviour. Stays on after closing this window until Kronos restarts.|Faire facturer à Kronos le modèle de coût détaillé (barres orange) au lieu de son modèle de surface, pour que la ligne bleue suive les barres. Cela change le timing VDP1 émulé et peut modifier le comportement du jeu. Reste actif après la fermeture de cette fenêtre jusqu'au redémarrage de Kronos.
+Master SH-2|SH-2 maître
+Medal Left|Médaille gauche
+Medal Right|Médaille droite
+Memory & Bus Usage|Mémoire et utilisation des bus
+Memory && Bus Usage...|Mémoire et utilisation des bus...
+Memory area|Zone mémoire
+Memory limit|Limite mémoire
+Mixes the left and right channels together and sends the result to both. For games whose sounds are all panned to one side. Off by default.|Mélange les canaux gauche et droit et envoie le résultat aux deux. Pour les jeux dont les sons sont tous d'un seul côté. Désactivé par défaut.
+Mono downmix (L+R)|Mixage mono (G+D)
+Mute during fast forward|Couper le son pendant l'avance rapide
+Mute sound|Couper le son
+Mute when the window is in the background|Couper le son quand la fenêtre est en arrière-plan
+Muted|Son coupé
+NetLink Keyboard (US)|Clavier NetLink (US)
+No layer produced any output (all layers disabled?).|Aucune couche n'a produit de sortie (toutes désactivées ?).
+No link map loaded: functions are shown by address only.|Aucune carte de liens chargée : les fonctions sont affichées par adresse seulement.
+No map_*.png or palette.png found in this folder.|Aucun fichier map_*.png ni palette.png dans ce dossier.
+No movie: record or play an input movie (Tools > TAS / Input movie) to edit it.|Aucun film : enregistrez ou lisez un film d'entrées (Outils > TAS / Film d'entrées) pour le modifier.
+No other disc of this game was found.|Aucun autre disque de ce jeu n'a été trouvé.
+No other entry has this color.|Aucune autre entrée n'a cette couleur.
+No preset selected.|Aucun preset sélectionné.
+No script running. A script is loaded or stopped at the next emulated frame, so the emulation must be running (not paused).|Aucun script en cours. Un script est chargé ou arrêté à l'image émulée suivante : l'émulation doit donc tourner (pas en pause).
+No symbol found in %1 (expected a GNU ld map: -Wl,-Map=file.map).|Aucun symbole trouvé dans %1 (carte GNU ld attendue : -Wl,-Map=fichier.map).
+No thumbnail|Pas de vignette
+None (test pattern)|Aucune (mire de test)
+Not enough memory to load the file.|Mémoire insuffisante pour charger le fichier.
+Number of empty frames to add at the end of the movie:|Nombre d'images vides à ajouter à la fin du film :
+Number of empty frames to insert before frame %1:|Nombre d'images vides à insérer avant l'image %1 :
+Number of frames between two captures. A step back goes back this many frames: 1 is the most precise, larger values use less CPU.|Nombre d'images entre deux captures. Un pas en arrière recule d'autant : 1 est le plus précis, des valeurs plus grandes consomment moins de CPU.
+Off: lowest latency, tearing possible. V-Sync: no tearing. Adaptive: V-Sync, but a late frame is shown immediately (needs driver support, otherwise plain V-Sync). Automatically off during fast forward or when the speed is not 100%.|Désactivé : latence minimale, déchirures possibles. V-Sync : pas de déchirure. Adaptatif : V-Sync, mais une image en retard est montrée aussitôt (pilote compatible requis, sinon V-Sync simple). Désactivé automatiquement en avance rapide ou si la vitesse n'est pas 100 %.
+Only memory referenced by this command list is shown; data the game wrote without using it in this frame is not.|Seule la mémoire référencée par cette liste de commandes est affichée ; les données écrites par le jeu sans être utilisées dans cette image ne le sont pas.
+Open|Ouvrir
+Open the graphics editor on the selected layer: click a part of its map and draw in it, change its palette, see the result in the game|Ouvrir l'éditeur graphique sur la couche sélectionnée : cliquer une partie de sa carte et dessiner dedans, changer sa palette, voir le résultat dans le jeu
+Open the graphics editor on the selected sprite: draw in it, change its palette, see the result in the game|Ouvrir l'éditeur graphique sur le sprite sélectionné : dessiner dedans, changer sa palette, voir le résultat dans le jeu
+Outline|Contours
+Outline every primitive with its real shape: normal sprite (cyan), scaled (green), distorted (yellow), polygon (orange), polyline (red), line (violet)|Tracer chaque primitive avec sa forme réelle : sprite normal (cyan), mis à l'échelle (vert), déformé (jaune), polygone (orange), polyligne (rouge), ligne (violet)
+Overwrite the state of slot %1?|Écraser la sauvegarde de l'emplacement %1 ?
+P1 - A|J1 - A
+P1 - B|J1 - B
+P1 - C|J1 - C
+P1 - D|J1 - D
+P1 - E|J1 - E
+P1 - F|J1 - F
+P1 - G|J1 - G
+P1 - H|J1 - H
+P1 - I|J1 - I
+P1 - J|J1 - J
+P1 - K|J1 - K
+P1 - L|J1 - L
+P1 - M|J1 - M
+P1 - N|J1 - N
+P2 - A|J2 - A
+P2 - B|J2 - B
+P2 - C|J2 - C
+P2 - D|J2 - D
+P2 - E|J2 - E
+P2 - F|J2 - F
+P2 - G|J2 - G
+P2 - H|J2 - H
+P2 - I|J2 - I
+P2 - J|J2 - J
+P2 - K|J2 - K
+P2 - L|J2 - L
+P2 - M|J2 - M
+P2 - N|J2 - N
+PAUSE|PAUSE
+Palette 16c|Palette 16c
+Palette 256c|Palette 256c
+Paste|Coller
+Pause when in the &background|Pause en &arrière-plan
+Pause, then run one frame each time (hold the key to repeat)|Mettre en pause puis exécuter une image à la fois (maintenir la touche pour répéter)
+Plain text|Texte brut
+Play an input movie (the game will be reset)|Lire un film d'entrées (le jeu sera réinitialisé)
+Playback - frame %1 / %2|Lecture - image %1 / %2
+Port %1 data|Données du port %1
+Port %1: %2|Port %1 : %2
+Presentation :|Présentation :
+Preset :|Preset :
+Print Club camera (ST-V)|Caméra Print Club (ST-V)
+Product number|Numéro de produit
+Profiling. Cycles counted: %1 (the Debug core runs slower than the Performance core).|Profilage en cours. Cycles comptés : %1 (le cœur Debug est plus lent que le cœur Performance).
+Program Files (*.bin *.cpe);;Binary Files (*.bin);;SN Systems CPE Files (*.cpe);;All Files (*)|Fichiers programme (*.bin *.cpe);;Fichiers binaires (*.bin);;Fichiers CPE SN Systems (*.cpe);;Tous les fichiers (*)
+Put back every original sprite, tile and color changed with the graphics editor|Remettre tous les sprites, tuiles et couleurs modifiés avec l'éditeur graphique
+Put every original graphic and color back and forget all %1 edit(s)?|Remettre tous les graphismes et couleurs d'origine et oublier les %1 modification(s) ?
+RAM &watch...|&Surveillance RAM...
+RAM watch|Surveillance RAM
+RGB (5 bits)|RVB (5 bits)
+RGB (8 bits)|RVB (8 bits)
+Raw word|Mot brut
+Re&wind enabled|Rem&bobinage activé
+Re-import edited map_*.png and palette.png from a dump folder. Only characters / colors that differ from the current state are rewritten; edits are kept every frame.|Réimporter les map_*.png et palette.png modifiés d'un dossier d'export. Seuls les caractères / couleurs différents de l'état actuel sont réécrits ; les modifications sont maintenues à chaque image.
+Read the files again and refresh the list and the parameters.|Relire les fichiers et actualiser la liste et les paramètres.
+Read-&only movie|Film en lecture &seule
+Reads|Lectures
+Reads + writes|Lectures + écritures
+Real quad outline (solid) and bounding box before clipping (dashed)|Contour réel du quadrilatère (plein) et rectangle englobant avant découpage (pointillés)
+Record an input movie (the game will be reset)|Enregistrer un film d'entrées (le jeu sera réinitialisé)
+Recording - frame %1|Enregistrement - image %1
+Reel Backward|Moulinet arrière
+Reel Forward|Moulinet avant
+Reel backward|Moulinet arrière
+Reel forward|Moulinet avant
+Reel handle backward (PORT-G counter -)|Manivelle du moulinet vers l'arrière (compteur PORT-G -)
+Reel handle forward (PORT-G counter +)|Manivelle du moulinet vers l'avant (compteur PORT-G +)
+Refit the zoom each time the window is resized (off: your zoom is kept)|Réajuster le zoom à chaque redimensionnement de la fenêtre (désactivé : votre zoom est conservé)
+Refresh|Actualiser
+Release buttons|Relâcher les boutons
+Reload|Recharger
+Remember the volume of each game|Mémoriser le volume de chaque jeu
+Remove|Retirer
+Remove all missing games|Retirer tous les jeux introuvables
+Remove from list|Retirer de la liste
+Replace the inputs from the first selected frame with the copied frames|Remplacer les entrées à partir de la première image sélectionnée par les images copiées
+Reset|Remise à zéro
+Reset counters|Remettre les compteurs à zéro
+Reset the game and record every input, to replay the session exactly|Réinitialiser le jeu et enregistrer chaque entrée, pour rejouer la session à l'identique
+Reset the game and replay a recorded session|Réinitialiser le jeu et rejouer une session enregistrée
+Resume where you left off? (auto save of %1)|Reprendre là où vous en étiez ? (sauvegarde auto du %1)
+Revert all edits|Annuler toutes les modifications
+Rewind|Rembobinage
+Rod Down|Canne vers le bas
+Rod Up|Canne vers le haut
+Rod down|Canne vers le bas
+Rod down (AN0 towards 0x00)|Canne vers le bas (AN0 vers 0x00)
+Rod up|Canne vers le haut
+Rod up (AN0 towards 0xFF)|Canne vers le haut (AN0 vers 0xFF)
+Run|Lancer
+Run as fast as the computer allows|Tourner aussi vite que l'ordinateur le permet
+Run program (reset, PC = CPE entry point)|Exécuter le programme (reset, PC = point d'entrée CPE)
+Run program (reset, PC = Start Address)|Exécuter le programme (reset, PC = adresse de début)
+S&lower|Plus &lent
+SBom Joycard (HC-735)|Joycard SBom (HC-735)
+SBom Joycard (turbo)|Joycard SBom (turbo)
+SERVICE|SERVICE
+SH-2 &profiler|&Profileur SH-2
+SH-2 GDB stub and tracer|Stub GDB et traceur SH-2
+SH-2 RAM|RAM SH-2
+SH-2 cycle profiler|Profileur de cycles SH-2
+SPRITE layer: show the whole VDP1 framebuffer, including the area outside the\ndisplayed screen (dimmed, displayed area outlined). VDP1 FB A/B always show it.|Couche SPRITE : afficher tout le framebuffer VDP1, y compris la zone hors de\nl'écran affiché (assombrie, zone affichée encadrée). VDP1 FB A/B le montrent toujours.
+START 1|START 1
+START 2|START 2
+Saturn Keyboard (JP)|Clavier Saturn (JP)
+Save|Sauvegarder
+Save / load edits...|Enregistrer / charger les modifications...
+Save state &browser...|&Gestionnaire de sauvegardes d'état...
+Save states|Sauvegardes d'état
+Save the edits: edit pack (.kmod), patched disc image, BPS or IPS patch|Enregistrer les modifications : pack (.kmod), image disque patchée, patch BPS ou IPS
+Save the watch list|Enregistrer la liste de surveillance
+Save...|Enregistrer...
+Saved: |Enregistré : 
+Scan a ST-V folder...|Scanner un dossier ST-V...
+Scan a disc folder...|Scanner un dossier de disques...
+Scanning...|Analyse en cours...
+Screenshot saved: %1|Capture enregistrée : %1
+Script running: %1|Script en cours : %1
+Search (title or product number)|Rechercher (titre ou numéro de produit)
+Select output folder for VDP2 layers|Choisir le dossier de sortie des couches VDP2
+Select the "SH2 Debug" core in Settings > Advanced, then restart the emulation: the other cores have no per-instruction hook.|Sélectionnez le cœur « SH2 Debug » dans Réglages > Avancé, puis redémarrez l'émulation : les autres cœurs n'ont pas de point d'accroche par instruction.
+Select the VDP2 dump folder|Choisir le dossier d'export VDP2
+Self %|% propre
+Self cycles|Cycles propres
+Shader presets (*.kfx *.glsl);;All files (*)|Presets de shader (*.kfx *.glsl);;Tous les fichiers (*)
+Share of the 512 KB of VDP1 VRAM covered by command tables, textures, Gouraud tables and color tables used by the list (overlaps counted once)|Part des 512 Ko de VRAM VDP1 couverte par les tables de commandes, textures, tables Gouraud et tables de couleurs de la liste (recouvrements comptés une fois)
+Shortcut: Backspace (Tools > Rewind). Not available while an input movie is loaded. The backup memory is not rewound. The buffer is emptied when the game restarts.|Raccourci : Retour arrière (Outils > Rembobiner). Indisponible quand un film d'entrées est chargé. La mémoire de sauvegarde n'est pas rembobinée. Le tampon est vidé au redémarrage du jeu.
+Show frame, lag and &input on screen|Afficher image, lag et &entrées à l'écran
+Show or hide this kind of block|Afficher ou masquer ce type de bloc
+Show the pink frame around the texture extent|Afficher le cadre rose autour de l'étendue de la texture
+Show transparent texels with their color instead of the checkerboard|Afficher les texels transparents avec leur couleur au lieu du damier
+Show where the command tables, textures, Gouraud tables and color tables of this list sit in VDP1 VRAM: position, size and order|Montrer où se trouvent les tables de commandes, textures, tables Gouraud et tables de couleurs de cette liste dans la VRAM VDP1 : position, taille et ordre
+Silence|Silence
+Skip &FMV (Yatterman Plus)|Passer la &vidéo (Yatterman Plus)
+Skip &lag frames when advancing|Sauter les images sans &lecture en avançant
+Skip the cartoon scene being played (ST-V Yatterman Plus only)|Passer la scène de dessin animé en cours (ST-V Yatterman Plus uniquement)
+Slave SH-2|SH-2 esclave
+Sound RAM|RAM son
+Sound RAM, SH-2 RAM, bus and DMA load|Occupation de la RAM son, de la RAM SH-2, des bus et des DMA
+Sound muted|Son coupé
+Sound on|Son activé
+Source:|Source :
+Sport Fishing 2 (rod)|Sport Fishing 2 (canne)
+Sport Fishing 2 (sfish2 / sfish2j) : fishing rod and cabinet controls. The rod angle is read by the game on PORT-AD channel 0 and the reel handle on PORT-G counter 1; the keys below move them.|Sport Fishing 2 (sfish2 / sfish2j) : canne à pêche et commandes de la borne. L'angle de la canne est lu par le jeu sur le canal 0 de PORT-AD et la manivelle du moulinet sur le compteur 1 de PORT-G ; les touches ci-dessous les déplacent.
+Sport Fishing 2 Configuration|Configuration Sport Fishing 2
+Start 1|Start 1
+Start 2|Start 2
+Start a game before recording an input movie.|Démarrez un jeu avant d'enregistrer un film d'entrées.
+Start a game first.|Lancez d'abord un jeu.
+Start the emulation first.|Démarrez d'abord l'émulation.
+Start the game of the movie before playing it.|Démarrez le jeu du film avant de le lire.
+State load undone|Chargement annulé
+Stopped. Cycles counted: %1.|Arrêté. Cycles comptés : %1.
+Symbol|Symbole
+Symbol (start)|Symbole (début)
+TAS / Input &movie|TAS / &Film d'entrées
+TCP port|Port TCP
+TEST|TEST
+TRACKBALL|TRACKBALL
+Tables and data used by the active layers (from the Debug tab)|Tables et données utilisées par les couches actives (de l'onglet Debug)
+The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|Le débogueur SH-2 affiche les noms de fonctions et les lignes source en lançant addr2line (sh-elf-addr2line de la chaîne d'outils Saturn) sur le fichier ELF du jeu. Choisissez-le ici, ou laissez vide pour utiliser <nom de l'image>.elf à côté de l'image chargée (ou dans son sous-dossier build).
+The address must be a hexadecimal number (for example 060FFC00).|L'adresse doit être un nombre hexadécimal (par exemple 060FFC00).
+The buffer never uses more than this, the oldest captures are dropped first|Le tampon n'utilise jamais plus que cela, les captures les plus anciennes sont supprimées en premier
+The cheat file is truncated or corrupted|Le fichier de codes est tronqué ou corrompu
+The emulation is not started.|L'émulation n'est pas démarrée.
+The emulator waits until the display has taken each frame, so the graphics driver cannot queue frames ahead. Lowers input lag; may cost speed on slow GPUs.|L'émulateur attend que l'écran ait pris chaque image, pour que le pilote graphique ne puisse pas en mettre en file d'avance. Réduit le retard des commandes ; peut coûter en vitesse sur les GPU lents.
+The movie was not recorded in the same conditions, the replay may diverge:|Le film n'a pas été enregistré dans les mêmes conditions, la relecture peut diverger :
+The picture has changes that were not applied to the game. Discard them?|L'image contient des modifications non appliquées au jeu. Les abandonner ?
+The previous state could not be restored, reset the emulation.|L'état précédent n'a pas pu être restauré, réinitialisez l'émulation.
+This CPE file has no entry point: uncheck the run option to only load it.|Ce fichier CPE n'a pas de point d'entrée : décochez l'option d'exécution pour seulement le charger.
+This is not a Kronos cheat file|Ce n'est pas un fichier de codes Kronos
+Title|Titre
+Total cycles|Cycles totaux
+Trace file|Fichier de trace
+Trace options|Options de trace
+Translucent fill of the area covered by the quad|Remplissage translucide de la surface couverte par le quadrilatère
+Turbo|Turbo
+Twin Stick (HSS-0151)|Twin Stick (HSS-0151)
+Twin Stick (Virtual-On)|Twin Stick (Virtual-On)
+Unable to load file|Impossible de charger le fichier
+Unable to read %1: %2|Impossible de lire %1 : %2
+Unchecked: the emulation stops on the edited frame|Décoché : l'émulation s'arrête sur l'image modifiée
+Used by the ST-V Print Club games (pclub*, pclb*, prc*) instead of the booth camera. Automatic takes the first camera found.|Utilisée par les jeux ST-V Print Club (pclub*, pclb*, prc*) à la place de la caméra de la cabine. Automatique prend la première caméra trouvée.
+Used when the video filter is "User shader (preset)". Presets are .kfx (several passes) or .glsl (one pass) files of the shaders folder, in the data folder or next to the program.|Utilisé quand le filtre vidéo est « User shader (preset) ». Les presets sont des fichiers .kfx (plusieurs passes) ou .glsl (une passe) du dossier shaders, dans le dossier de données ou à côté du programme.
+User shader|Shader utilisateur
+VDP1 VRAM Map|Carte de la VRAM VDP1
+VDP1 framebuffer not available with this video renderer\n(only the compute-shader renderer exposes FB A/B).|Framebuffer VDP1 non disponible avec ce moteur vidéo\n(seul le moteur compute shader expose FB A/B).
+VDP1 load: %1 % estimated (%2 / %3 cycles, %4 field(s)), emulator model %5 %|Charge VDP1 : %1 % estimée (%2 / %3 cycles, %4 trame(s)), modèle de l'émulateur %5 %
+VDP1 word|Mot VDP1
+VDP2 CRAM|CRAM VDP2
+VDP2 VRAM|VRAM VDP2
+VRAM Map...|Carte VRAM...
+VRAM referenced by this command list: %p% of 512 KB|VRAM référencée par cette liste de commandes : %p% de 512 Ko
+Vertices A B C D (as written in the command) and command number / address|Sommets A B C D (tels qu'écrits dans la commande) et numéro / adresse de la commande
+View:|Vue :
+Volume +1|Volume +1
+Volume -1|Volume -1
+Volume down|Baisser le volume
+Volume up|Monter le volume
+Warnings|Avertissements
+Watch memory addresses while the game runs|Surveiller des adresses mémoire pendant que le jeu tourne
+Webcam|Webcam
+What the current command list references in the 512 KB of VDP1 VRAM.|Ce que la liste de commandes actuelle référence dans les 512 Ko de VRAM VDP1.
+Wheel: zoom at the cursor (Shift = fine). Middle or right button drag: pan. Click: select the command under the cursor.|Molette : zoom au curseur (Maj = fin). Glisser avec le bouton du milieu ou droit : déplacer. Clic : sélectionner la commande sous le curseur.
+Where the memory goes and how busy the buses are. Step through a frame to watch the activity build up.|Où va la mémoire et à quel point les bus sont occupés. Avancez image par image pour voir l'activité s'accumuler.
+Write an SH-2 / bus trace|Écrire une trace SH-2 / bus
+Writes|Écritures
+Writes every instruction executed by both SH-2 to a text file. Forces the slower SH-2 debug interpreter. Compare two traces with tools/tracediff.py.|Écrit chaque instruction exécutée par les deux SH-2 dans un fichier texte. Force l'interpréteur SH-2 de débogage, plus lent. Comparez deux traces avec tools/tracediff.py.
+Yatterman Plus: left medal entry|Yatterman Plus : entrée de médaille gauche
+Yatterman Plus: right medal entry|Yatterman Plus : entrée de médaille droite
+\n\nOK opens the debugger. Ignore resumes emulation and the registers are lost.|\n\nOK ouvre le débogueur. Ignorer reprend l'émulation et les registres sont perdus.
+  Offset (hex):|  Décalage (hex) :
+%1 / %2 - list full, later samples are not listed|%1 / %2 - liste pleine, les échantillons suivants ne sont pas listés
+%1 Images (*.%2)|Images %1 (*.%2)
+%1 results|%1 résultats
+%1/%2 blocks free|%1/%2 blocs libres
+&About...|&A Propos De...
+&Action Replay|&Action Replay
+&Backup Manager...|&Gestion des Sauvegardes...
+&Browse|&Parcourir
+&Cancel|&Annuler
+&Capture Screen|&Capture d'Ecran
+&Cheat List|Liste de &Cheats
+&Cheats|&Cheats
+&Cheats List...|Liste de &Cheats...
+&Clear|&Vider
+&Close|&Fermer
+&Debug|&Débogage
+&Delete|&Effacer
+&Emulation|É&mulation
+&File|&Fichier
+&Frame Skip/Limiter|&Saut d'images/Limiteur
+&Fullscreen|&Plein Ecran
+&Help|&Aide
+&Layer|&Couche
+&Load From File|&Charger à Partir d'un Fichier
+&Log|&Journal
+&Master SH2|SH2 &Maître
+&Memory Transfer|&Transfert de Mémoire
+&No|&Non
+&OK|&OK
+&Pause|&Pause
+&Question...|Questions...
+&Quit|&Quitter
+&Raw Memory Address|Adresse Mémoire &Brut
+&Reset|&Redémarrer
+&Save To File|&Sauvegarder Vers le Fichier
+&Settings...|&Paramètres...
+&Slave SH2|SH2 E&sclave
+&Tools|Ou&tils
+&Transfer|&Transfert
+&Vertical synchronization|Synchronisation Verticale
+&View|&Visualiser
+(layer disabled -- BGON bit off)\n|(couche désactivée -- bit BGON à 0)\n
+1 result|1 résultat
+10 Yen|10 Yens
+100 Yen|100 Yens
+128 Mbit Dram|Dram 128 Mbit
+16 Mbit Backup Ram|RAM de Sauvegarde de 16 Mbit
+16 Mbit ROM|ROM 16 Mbit
+16-bit|16 bits
+16-bit Relative value(s)|Valeur(s) Relatives 16-bit
+1x (original resolution of the Saturn)|1x (résolution d'origine de la Saturn)
+32 Mbit Backup Ram|RAM de Sauvegarde de 32 Mbit
+32 Mbit Dram|Dram 32 Mbit
+32-bit|32 bits
+3D Control Pad|Manette 3D
+3D Control Pad Configuration|Configuration de la Manette 3D Control
+4 Mbit Backup Ram|RAM de Sauvegarde de 4 Mbit
+4xBRZ|4xBRZ
+503/512 blocks free|503/512 blocs libres
+510/512 blocks free|510/512 blocs libres
+68000 Core|Noyau du 68000 :
+6xBRZ|6xBRZ
+8 Mbit Backup Ram|RAM de Sauvegarde de 8 Mbit
+8 Mbit Dram|Dram de 8 Mbit
+8-bit|8 bits
+8-bit Relative value(s)|Valeurs Relatives 8-bit
+<font color="red"><b>WARNING:</b> Master Codes are <b>NOT</b> supported.</font>|<font color="red"><b>Attention :</b> Les Codes Maîtres <b>NE SONT PAS</b> supportés.</font>
+<h3>Find where a game stores a value</h3><p>1. Pick what you know on the left, then press <b>Search</b> or <b>Take snapshot</b>.<br>2. Play until the value changes, then reopen this window.<br>3. Search again until only a few addresses remain.<br>4. Double-click an address to turn it into a cheat.</p>|<h3>Trouver où un jeu stocke une valeur</h3><p>1. Choisissez à gauche ce que vous savez, puis appuyez sur <b>Rechercher</b> ou <b>Prendre un instantané</b>.<br>2. Jouez jusqu'à ce que la valeur change, puis rouvrez cette fenêtre.<br>3. Recherchez à nouveau jusqu'à ce qu'il ne reste que quelques adresses.<br>4. Double-cliquez sur une adresse pour en faire un cheat.</p>
+<h3>No address matches</h3><p>Try a larger tolerance, check the data size in <i>Advanced options</i>, or press <b>New search</b> to start over.</p>|<h3>Aucune adresse ne correspond</h3><p>Essayez une tolérance plus grande, vérifiez la taille des données dans <i>Options avancées</i>, ou appuyez sur <b>Nouvelle recherche</b> pour recommencer.</p>
+<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygon</span> · <span style=" color:darkcyan;">Polyline</span> · <span style=" color:#B45A00;">Line</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalid</span>|<span style=" color:darkgreen;">Sprite</span> · <span style=" color:blue;">Polygone</span> · <span style=" color:darkcyan;">Polyligne</span> · <span style=" color:#B45A00;">Ligne</span> · <span style=" color:gray;">Clip/Local</span> · <span style=" color:red;">Invalide</span>
+A bar lost or gained a percentage|Une barre a perdu ou gagné un pourcentage
+A breakpoint already exists at %1.|Un point d'arrêt existe déjà en %1.
+A life bar going from full to 60 % lost 40 %: enter 40. The tolerance absorbs rounding.|Une barre de vie passant de pleine à 60 % a perdu 40 % : entrez 40. La tolérance absorbe les arrondis.
+A loss of 100 % or more means the value reached zero.|Une perte de 100 % ou plus signifie que la valeur a atteint zéro.
+About...|À Propos De...
+Action Replay Code :|Code Action Replay :
+Add|Ajouter
+Add Action Replay Code|Ajouter un Code Action Replay
+Add Cheat|Ajouter un Cheat
+Add Cheat…|Ajouter un cheat…
+Add Codes...|Ajouter des Codes...
+Add Raw Memory Code|Ajouter un Code Mémoire Brut
+Add a breakpoint on this address|Ajouter un point d'arrêt sur cette adresse
+Add breakpoint|Ajouter un point d'arrêt
+Add cheat|Ajouter le cheat
+Address|Adresse
+Address (hex):|Adresse (hex) :
+Address :|Adresse :
+Address in hex, e.g. 06004000|Adresse en hexa, ex. 06004000
+Address in hex, e.g. 06100000|Adresse en hexa, ex. 06100000
+Advance one frame|Avancer d'une frame
+Advanced|Avancé
+Advanced options|Options avancées
+All Files|Tous les Fichiers
+All Files (*)|Tous les Fichiers (*)
+All Files;|Tous les Fichiers
+Allowed gap, in percentage points. Absorbs rounding: a 40 % drop with a 1 % tolerance matches 39 % to 41 %.|Écart autorisé, en points de pourcentage. Absorbe les arrondis : une baisse de 40 % avec une tolérance de 1 % correspond à 39 % à 41 %.
+Always|Toujours
+Amount|Quantité
+An error occured while writing file.|Une erreur s'est produite pendant l'écriture du fichier.
+An error occurred while writing the screenshot: |Une erreur est survenue lors de l'écriture de la capture d'écran : 
+An exact number|Un nombre exact
+Are you sure you want to delete '%1' ?|Etes vous sûr de vouloir supprimer '%1' ?
+Are you sure you want to format '%1' ?|Etes vous sûr de vouloir formater '%1' ?
+Asia (NTSC)|Asie (NTSC)
+Asia (PAL)|Asie (PAL)
+Assembly code|Code Assembleur
+Attack|Attaque
+Audio preview is not available in this build.|L'aperçu audio n'est pas disponible dans cette version.
+Auto-detect|Détection Auto
+Autostart|Démarrage Automatique
+Awaiting input for|Attente de l'entrée pour
+Axis|Axes
+Axis L Trigger|Axe Gâchette G
+Axis R Trigger|Axe Gâchette D
+Axis Throttle|Accélèrer l'Axe
+Axis X|Axe X
+Axis Y|Axe Y
+Backtrace|Pile d'appels
+Backup Ram Manager|Gestion des Sauvegardes
+Bank:|Banque :
+Bet|Mise
+BiCubic|BiCubique
+Bilinear|Bilinéaire
+Bilinear Filtering (Restart required)|Filtrage Bilinéaire (Redémarrer l'émulateur)
+Binary Files (*.bin)|Fichiers Binaire (*.bin)
+Binary Files (*.bin);;COFF Program Files (*.cof *.coff);;ELF Program Files (*.elf);;All Files (*)|Fichiers Binaire (*.bin);;Fichiers Programme COFF (*.cof *.coff);;Fichiers Programme ELF (*.elf);;Tous les Fichiers (*)
+Binary files (*.bin)|Fichiers binaires (*.bin)
+Bios|Bios :
+Bios Language|Langue du Bios :
+Bios Settings|Paramètres du Bios :
+Bios file path|Chemin du Fichier Bios :
+Bios settings file|Fichier des Paramètres du Bios :
+Block Size :|Taille du Bloc :
+Breakpoint Reached|Point d'arrêt atteint
+Breakpoint added at %1.|Point d'arrêt ajouté en %1.
+Breakpoint removed at %1.|Point d'arrêt supprimé en %1.
+Breakpoints|Points d'arrêt
+Bug report|Rapport de Bug
+Button 2|Bouton 2
+Button 2 (patocar/skychal/supgoal/techbowl only)|Bouton 2 (patocar/skychal/supgoal/techbowl uniquement)
+Button 5|Bouton 5
+Byte|Octet
+Byte Write|Ecrire un Byte
+Byte Write : %1 %2|Ecrire un Byte : %1 %2
+CD Images (*.iso *.ISO *.cue *.CUE *.bin *.BIN *.mds *.MDS *.ccd *.CCD *.zip *.ZIP *.chd *.CHD)|Images CD (*.iso *.ISO *.cue *.CUE *.bin *.BIN *.mds *.MDS *.ccd *.CCD *.zip *.ZIP *.chd *.CHD)
+CD Images (*.iso *.cue *.bin *.mds *.ccd *.zip)|Images CD (*.iso *.cue *.bin *.mds *.ccd *.zip)
+CD-ROM|CD-ROM :
+COFF Program Files (*.cof *.coff)|Fichiers Programmes COFF (*.cof *.coff)
+CPU Tesselation|Tesselation CPU
+CRT (Aperture Grille)|CRT (grille d'ouverture)
+CRT (cgwg)|CRT (cgwg)
+5xBR + CRT|5xBR + CRT
+Can't Pause kronos while not initialized.|Impossible de mettre Kronos en pause tant qu'il n'est pas initialisé.
+Can't initialize Kronos|Ne peut pas intialiser Kronos.
+Can't initialize Kronos.|Impossible d'initialiser Kronos.
+Can't plug in the new controller, cancelling.|Ne peut pas brancher dans le nouveau contrôleur, annuler.
+Cancel|Annuler
+Cannot initialize Windows SPTI Driver|Ne peut pas initialiser le pilote SPTI
+Cart/Memory|Cartouche/Mémoire
+Cartridge|Cartouche :
+Cartridge Path|Chemin de la Cartouche :
+Cd-Rom|Cd-Rom
+Central/South America (NTSC)|Amérique du Sud/Centrale (NTSC)
+Central/South America (PAL)|Amérique du Sud/Centrale (PAL)
+Change|Variation
+Change the folder with the Debug/SH2DumpDir setting or the KRONOS_SH2DUMP_DIR variable.|Changez le dossier avec le paramètre Debug/SH2DumpDir ou la variable KRONOS_SH2DUMP_DIR.
+Changed|Changé
+Channel Viewer|Visualiseur de canaux
+Cheat &Search...|&Rechercher un Cheat...
+Cheat Search|Rechercher un Cheat
+Cheat Type|Type de Cheat
+Cheats|Cheats
+Cheats File|Fichier Cheat
+Chi|Chi
+Choose a STV cartridge folder|Choisir un dossier pour la Cartouche ST-V
+Choose a binary or program file|Choisir un fichier binaire ou un programme
+Choose a bios file|Choisir un Fichier Bios
+Choose a cartridge file|Choisir un Fichier Cartouche
+Choose a cartridge folder|Choisir un Dossier Cartouche
+Choose a cdrom drive/mount point|Choisir un Lecteur CD ou un Point de Montage
+Choose a cheat file to open|Choisir un fichier de Cheat à ouvrir
+Choose a cheat file to save to|Choisir un fichier de Cheat à enregistrer vers
+Choose a file to save your state|Choisir un Fichier où Enregistrer l'Etat
+Choose a file to store bios settings|Choisir un fichier pour stocker les paramètres du bios
+Choose a folder to store save states|Choisir un Dossier pour stocker les Sauvegardes d'Etats
+Choose a folder to store screenshots|Choisir un Dossier pour stocker les Captures d'Ecrans
+Choose a location for binary file|Choisir le Chemin du Fichier Binaire
+Choose a location for the VRAM dump|Choisir l'emplacement du dump de la VRAM
+Choose a location for the text file|Choisir l'emplacement du fichier texte
+Choose a location for your binary file|Choisir le Chemin pour votre Fichier Binaire
+Choose a location for your bitmap|Choisir le Chemin pour le Fichier Bitmap
+Choose a location for your screenshot|Choisir un Chemin pour votre Capture d'Ecran
+Choose a location for your wav file|Choisir le Chemin pour votre Fichier WAV
+Choose a memory file|Choisir un Fichier Mémoire
+Choose a mpeg rom|Choisir une Rom MPEG
+Choose the location of the addr2line executable|Choisir l'emplacement de l'exécutable addr2line
+Clear|Vider
+Clear configuration|Vider la Configuration
+Close|Fermer
+Code|Code
+Code Breakpoints|Interruptions du Code :
+Coin1|Pièce1
+Coin2|Pièce2
+Coins && Control Panel|Monnayeur && Panneau de contrôle
+Color RAM|Color RAM
+Color RAM mode %1  —  %2 entries  (%3 bytes each)|Color RAM mode %1  —  %2 entrées  (%3 octets chacune)
+Color RAM not available|Color RAM indisponible
+Comment :|Commentaire :
+Common Control Registers|Registres de Contrôle Commun
+Common registers|Registres communs
+Compare Type|Type de Comparaison
+Compared to the previous search, the value has:|Par rapport à la recherche précédente, la valeur a :
+Compatibility List|Liste de Compatibilité
+Compute Shader Video Interface|Interface Vidéo Compute Shader
+Copy address|Copier l'adresse
+Copy line|Copier la ligne
+Could not add a breakpoint at %1: the list is full or the address is not supported.|Impossible d'ajouter un point d'arrêt en %1 : la liste est pleine ou l'adresse n'est pas supportée.
+Could not add a memory breakpoint at %1: the list is full or the address is not supported.|Impossible d'ajouter un point d'arrêt mémoire en %1 : la liste est pleine ou l'adresse n'est pas supportée.
+Could not open the audio device.|Impossible d'ouvrir le périphérique audio.
+Could not write the report file.|Impossible d'écrire le fichier de rapport.
+Couldn't load state file|Ne peut pas charger un fichier d'état
+Couldn't save state file|Ne peut pas sauvegarder un fichier d'état
+Count|Compteur
+Ctrl+wheel to zoom|Ctrl+molette pour zoomer
+DSP Control Registers|Registres de Contrôle DSP
+DSP Registers|Registres DSP
+Data RAM|Data RAM
+Data Size|Taille Donnée
+Data Size :|Taille des Données :
+Data Type|Type Donnée
+Debug|Débogage
+Debug CPU|Débogage CPU
+Debug M68K|Débogage M68K
+Debug Master SH2|Débogage SH2 maître
+Debug SCSP|Débogage SCSP
+Debug SCSP Channels|Débogage des canaux SCSP
+Debug SCSP DSP|Débogage DSP SCSP
+Debug SCU DSP|Débogage DSP SCU
+Debug Slave SH2|Debug SH2 Esclave
+Debug VDP1|Débogage VDP1
+Debug VDP2|Débogage VDP2
+Debug VDP2Viewer|Débogage VDP2Viewer
+Decay 1|Déclin 1
+Decay 2|Déclin 2
+Decoded|Décodé
+Decreased|Diminué
+Default Dial IP|Composer l'Ip par Défaut
+Default System Language|Langage Système par Défaut :
+Deinterlacing Adaptive|Désentrelacement Adaptatif
+Deinterlacing Bob|Désentrelacement Bob
+Deinterlacing Debug Adaptive|Désentrelacement Debug Adaptatif
+Deinterlacing Debug Bob|Désentrelacement Debug Bob
+Del|Effacer
+Delete|Effacer
+Description|Description
+Description :|Description :
+Deutsch|Allemand
+Development Extension|Extension de développement
+Device List|Liste des Périphériques
+DirectX Input Interface|Interface Contrôleur DirectX
+DirectX Sound Interface|Interface Son DirectX
+Directory|Répertoire :
+Disabled|Désactivé
+Disassembled Code|Code Désassemblé :
+Discord Channel|Canal Discord
+Display on Hover|Afficher en Passant le Curseur
+Door Switch|Interrupteur de porte
+Double Mission Stick|Double Mission Stick
+Double Mission Stick Configuration|Configuration du Double Mission Stick
+Double-click a breakpoint to show it in the disassembly|Double-cliquez sur un point d'arrêt pour l'afficher dans le désassemblage
+Double-click an address to add it as a cheat.|Double-cliquez sur une adresse pour l'ajouter comme cheat.
+Down|Bas
+Down_P2|Bas Joueur 2
+Download|Télécharger
+Dummy 68k Interface|Interface 68k Factice
+Dummy CD Drive|Lecteur de CD Factice
+Dummy Input Interface|Interface Contrôleur Factice
+Dummy OSD Interface|Interface OSD Factice
+Dummy Sound Interface|Interface Son Factice
+Dummy Video Interface|Interface Vidéo Factice
+ELF Program Files (*elf)|Fichiers Programme ELF (*.elf)
+Each entry is a sample, identified by its start address, that was playing when this window opened or has been played since. Entries in bold are playing now (hover one to see its slots). Check one to silence every slot playing it.|Chaque entrée est un échantillon, identifié par son adresse de début, qui était joué à l'ouverture de cette fenêtre ou qui l'a été depuis. Les entrées en gras sont jouées en ce moment (survolez-en une pour voir ses slots). Cochez-en une pour rendre muets tous les slots qui la jouent.
+Edit configuration|Editer la Configuration
+Eject/Load ISO...|Ejecter/Charger un ISO...
+Embellishment filter :|Filtre d'Embellissement :
+Emulation paused|Émulation en pause
+Enable|Activer
+Enable Bios Emulation|Activer l'Emulation du Bios
+Enable Code : %1 %2|Activer le Code : %1 %2
+Enable Frame Skip/Limiter|Activer le saut d'images/limiteur
+Enable vertical synchronization|Activer la Synchronisation Verticale
+Enabled|Activé
+End Address:|Adresse de Fin :
+English|Anglais
+Enter New Value|Entrer une Nouvelle Valeur
+Enter new assembly code|Entrer un Nouveau Code Assembleur
+Envelope|Enveloppe
+Equal to|Égale à
+Error|Erreur
+Error...|Erreur...
+Europe (PAL)|Europe (PAL)
+Europe + others (PAL)|Europe + Autres (PAL)
+Exact|Identique
+Example: 100 → %1 is a gain of %2 %.|Exemple : 100 → %1 est un gain de %2 %.
+Example: 100 → %1 is a loss of %2 %.|Exemple : 100 → %1 est une perte de %2 %.
+Execute one instruction (F11)|Exécuter une instruction (F11)
+Execute one instruction, running calls to the end (F10)|Exécuter une instruction, en exécutant les appels jusqu'au bout (F10)
+Export Debug|Exporter le débogage
+Export Debug Info (.txt)...|Exporter les infos de débogage (.txt)...
+Export Registers / Debug (.txt)...|Exporter les registres / le débogage (.txt)...
+Export bank (.bin)...|Exporter la banque (.bin)...
+Extend Internal backup memory to 8MB|Etendre la Mémoire de Sauvegarde Interne à 8MB
+F&PS|I&PS
+FPS|FPS
+FSR 1.0 (EASU + RCAS)|FSR 1.0 (EASU + RCAS)
+FXAA|FXAA
+Family-Specific && Diagnostics|Spécifique à la famille && Diagnostics
+File Name :|Nom du Fichier :
+File:|Fichier :
+Filter registers...|Filtrer les registres...
+Finished searching up to end of memory, continue from the beginning?|Fin de la recherche terminé, recommencez depuis le début du fichier ?
+Finished.|Terminé.
+Fit the image back into the view (Ctrl+wheel to zoom)|Réajuster l'image à la vue (Ctrl+molette pour zoomer)
+Fit the texture back into the view (Ctrl+wheel to zoom)|Réajuster la texture à la vue (Ctrl+molette pour zoomer)
+Flip/Flop|Flip/Flop
+Format|Formater
+FreeBSD CD Drive|Lecteur CD FreeBSD
+French|Français
+From File...|A Partir d'un Fichier...
+GPU Tesselation|Tessellation GPU
+Gained|Gagné
+General|Général
+General Info|Info Général
+General-purpose register R15.\nBy convention this doubles as the SH-2 hardware stack pointer (SP): the CPU pushes/pops it on exceptions and interrupts, and compiled code uses it the same way for the call stack.|Registre général R15.\nPar convention, il sert aussi de pointeur de pile matériel du SH-2 (SP) : le CPU l'empile/dépile lors des exceptions et interruptions, et le code compilé l'utilise de la même façon pour la pile d'appels.
+General-purpose register.\nHolds data or an address; used freely by compiled code and by any SH-2 instruction that takes a register operand.|Registre général.\nContient une donnée ou une adresse ; utilisé librement par le code compilé et par toute instruction SH-2 prenant un registre en opérande.
+German|Allemand
+Get Existing Directory...|Choisir un dossier existant...
+Get Item...|Choisir un élément...
+Get Open File Name...|Ouvrir un fichier...
+Get Save File Name...|Enregistrer un fichier...
+Global Base Register (GBR).\nBase address used by GBR-relative addressing: MOV.B/W/L @(disp,GBR) and the @(R0,GBR) immediate forms of AND/OR/XOR/TST all compute their effective address from this register.|Registre de base global (GBR).\nAdresse de base utilisée par l'adressage relatif à GBR : MOV.B/W/L @(disp,GBR) et les formes immédiates @(R0,GBR) de AND/OR/XOR/TST calculent toutes leur adresse effective à partir de ce registre.
+Go|Aller
+Go to an address (Ctrl+G)|Aller à une adresse (Ctrl+G)
+Goto Address|Va sur l'Adresse
+Gouraud Mode :|Mode Gouraud :
+Greater than|Supérieure à
+Greater then|Plus grand que
+Gun|Pistolet
+Gun Configuration|Configuration du Pistolet
+Gun/Mouse Sensitivity|Sensibilité de la Souris/Pistolet
+HQ4x|HQ4x
+Hex value(s)|Valeur(s) Héx
+Hide Menubar|Cacher la Barre de Menu
+Hide Toolbar|Cacher la Barre d'Outil
+High + Low WRAM|WRAM haute + basse
+High WRAM|WRAM haute
+Highlighted slots are sounding right now.|Les slots en surbrillance sont en train de sonner.
+Hopper Cabinet|Hopper Cabinet
+Hopper Cabinet Configuration|Configuration du Hopper Cabinet
+Hopper Sensor Test|Test du capteur du Hopper
+Hopper Sensor Test (hold to force a payout pulse)|Test du capteur du Hopper (maintenir pour forcer une impulsion de distribution)
+ISO-File Virtual Drive|Lecteur de Fichier ISO Virtuel
+Image format|Format de l'Image :
+Improved|Amélioré
+Inactive slot|Slot inactif
+Increased|Augmenté
+Information...|Information...
+Inline Assembly|Assembleur En Ligne
+Input|Contrôleur
+Input code address|Adresse du code
+Internal Backup RAM|Copie de Sauvegarde Interne
+Invalid Address|Adresse Invalide
+Invalid Address or Value|Adresse ou valeur invalide
+Invalid Start/End Address Combination|Adresse de début/fin invalide
+Invalid Value|Valeur Invalide
+Invalid address.|Adresse invalide.
+Invalid address: %1|Adresse invalide : %1
+It went up or down|Elle a augmenté ou diminué
+Italian|Italien
+Japan (NTSC)|Japon (NTSC)
+Japanese|Japonais
+Japanese Modem|Modem Japonais
+Jump list|Liste des sauts
+Kan|Kan
+Keyboard|Clavier
+Korea (NTSC)|Corée (NTSC)
+Kronos Cheat Files (*.yct);;All Files (*)|Fichiers de Cheat Kronos (*ycf);;Tous les Fichiers (*)
+Kronos Qt GUI|Interface Graphique Qt pour Kronos
+Kronos Qt Gui<br />Based on UoYabause <br /></a><br />The Kronos Team<br /></a>|Interface Qt de Kronos<br />Basée sur UoYabause <br /></a><br />L'équipe Kronos<br /></a>
+Kronos Qt Gui<br />Based on Yabause %1<br /><a href="http://yabause.org">http://yabause.org</a><br />The Yabause Team<br /><a href="mailto:pasnox@gmail.com">Filipe AZEVEDO</a>|Interface Graphique QT Kronos<br />Basé sur Yabause %1 :<br /><a href="http://yabause.org">http://yabause.org</a><br />L'équipe de Yabause :<br /><a href="mailto:pasnox@gmail.com">Filipe AZEVEDO</a>
+Kronos Save State (*.yss)|Sauvegarde d'État Kronos (*.yss)
+Kronos is not initialized, can't manage backup ram.|Kronos n'est pas initialisé. Ne peut pas gérer la sauvegarde.
+L&oad State|&Charger un Etat
+LFO|LFO
+Lanczos3|Lanczos3
+Language :|Langue :
+Layer inactive|Couche inactive
+Left|Gauche
+Left Stick Axis Throttle|Accélèrer l'Axe du Stick Gauche
+Left Stick Axis X|Axe X du Stick Gauche
+Left Stick Axis Y|Axe Y du Stick Gauche
+Left Stick Throttle Down|Manette d'accélération du manche Gauche en Bas
+Left Stick X Left|Stick gauche X gauche
+Left Stick Y Down|Stick gauche Y bas
+Left stick:\nTrigger:      X\nLeft button:  Y\nRight button: Z|Stick Gauche : Gâchette : X\nBouton Gauche : Y\nBouton Droite : Z
+Left trigger|Gâchette Gauche
+Left_P2|Gauche Joueur 2
+Less than|Moins que
+Life bar, energy gauge...|Barre de vie, jauge d'énergie...
+Linux CD Drive|Lecteur CD Linux
+Linux Joystick Interface|Interface joystick Linux
+Live|En direct
+Lives, ammo, score, money...|Vies, munitions, score, argent...
+Load Code|Charger le code
+Load0|Chargement0
+Load1|Chargement1
+Load2|Chargement2
+Load3|Chargement3
+Load4|Chargement4
+Load5|Chargement5
+Load6|Chargement6
+Load7|Chargement7
+Load8|Chargement8
+Load9|Chargement9
+Log|Journal
+Long|Long
+Long Write|Ecrire un Long
+Long Write : %1 %2|Ecrire un Long : %1 %2
+Loop Track Clear|Vider la Boucle de la Piste
+Loop Track Start|Démarrer la Boucle de la Piste
+Loop Track Stop|Arrêter la Boucle de la Piste
+Lost|Perdu
+Low WRAM|WRAM basse
+M68K Registers|Registres M68K
+MASTER SH2|SH2 MAÎTRE
+MSH2 reached code breakpoint at |Le MSH2 a atteint un point d'arrêt de code en 
+MSH2 reached data breakpoint at |Le MSH2 a atteint un point d'arrêt de données en 
+Mac OS X (IOKit) Joystick Interface|Interface joystick Mac OS X (IOKit)
+Mac OS X Core Audio Sound Interface|Interface son Mac OS X Core Audio
+MacOSX CD Drive|Lecteur CD MacOSX
+Magnet Sensor|Capteur magnétique
+Magnet Sensor (micrombc only)|Capteur magnétique (micrombc uniquement)
+Mahjong Panel|Panneau Mahjong
+Mahjong Panel Configuration|Configuration du panneau Mahjong
+Master SH2 Registers|Registres du SH2 maître
+Medal|Médaille
+Medal/ticket hopper cabinet (patocar, skychal, supgoal, techbowl, micrombc). The hopper sensor itself is simulated automatically and isn't bound to a key.|Borne à trémie de médailles/tickets (patocar, skychal, supgoal, techbowl, micrombc). Le capteur de trémie lui-même est simulé automatiquement et n'est associé à aucune touche.
+Memory|Mémoire :
+Memory &Editor|&Editeur de Mémoire
+Memory Breakpoints|Interruptions Mémoire :
+Memory Editor|Editeur de Mémoire
+Memory Search|Rechercher dans la Mémoire
+Memory Transfer|Transfert de Mémoire
+Memory breakpoint set at %1.|Point d'arrêt mémoire placé en %1.
+Mesh Mode :|Transparence de Trame
+Middle|Milieu
+Mission Stick|Mission Stick
+Mission Stick Configuration|Configuration du Mission Stick
+Mixer|Mixeur
+Modulation|Modulation
+Mouse|Souris
+Mouse Configuration|Configuration de la Souris
+Move the mouse over the image to inspect a pixel.|Survolez l'image avec la souris pour inspecter un pixel.
+Move the mouse over the texture to inspect a pixel.|Survolez la texture avec la souris pour inspecter un pixel.
+Mpeg ROM|ROM MPEG :
+Multicart|Multicart
+Multiply-and-Accumulate register, high 32 bits.\nWritten together with MACL by the MAC.W/MAC.L instructions; the S bit in SR selects whether the MACH:MACL pair saturates or wraps on overflow.|Registre de multiplication-accumulation, 32 bits de poids fort.\nÉcrit avec MACL par les instructions MAC.W/MAC.L ; le bit S de SR détermine si la paire MACH:MACL sature ou reboucle en cas de dépassement.
+Multiply-and-Accumulate register, low 32 bits.\nAlso used as an ordinary 32-bit result register by MUL.L, DMULS.L and DMULU.L, which only ever write MACH:MACL.|Registre de multiplication-accumulation, 32 bits de poids faible.\nSert aussi de registre de résultat 32 bits ordinaire pour MUL.L, DMULS.L et DMULU.L, qui n'écrivent que dans MACH:MACL.
+Musashi Interface|Interface Musashi
+Mute individual sounds|Rendre muets des sons individuels
+Mute/UnMute Sound|Couper/rétablir le son
+NBG0|NBG0
+NBG0 Info|Infos NBG0
+NBG0/RBG1 Info|Info NBG0/RBG1
+NBG1|NBG1
+NBG1 Info|Info NBG1
+NBG2|NBG2
+NBG2 Info|Info NBG2
+NBG3|NBG3
+NBG3 Info|Info NBG3
+Narrow down|Affiner
+Narrowing down: |Affinage : 
+Native (current resolution of the window)|Natif (Résolution en cours de la Fenêtre)
+Native (native resolution of Window)|Native (résolution native de la fenêtre)
+NetBSD CD Drive|Lecteur CD NetBSD
+Netlink|Réseau
+Never|Jamais
+New search|Nouvelle recherche
+Next Frame|Image suivante
+No audio output device found.|Aucun périphérique de sortie audio trouvé.
+No game running|Aucun jeu en cours
+No matches found.|Aucune correspondance trouvé.
+No need to know the real value: each address is compared with what it held at the previous search.|Pas besoin de connaître la valeur réelle : chaque adresse est comparée à ce qu'elle contenait lors de la recherche précédente.
+No search yet|Aucune recherche pour l'instant
+No sound has been played yet.|Aucun son n'a encore été joué.
+No texture|Pas de texture
+No texture for this command (draw end, skipped, clipping,\nlocal coordinates, or an invalid command word)|Pas de texture pour cette commande (fin de dessin, ignorée, clipping,\ncoordonnées locales, ou mot de commande invalide)
+None|Aucun
+Normal format not available, trying alternative|Le format normal n'est pas disponible, essayez en un autre
+North America (NTSC)|Amérique du Nord (NTSC)
+Nothing to play: the sound source of this slot is zero data (SSCTL = 2 or 3).|Rien à jouer : la source sonore de ce slot est une donnée nulle (SSCTL = 2 ou 3).
+OSD Core|Noyau OSD :
+Off|Désactivé
+Ok|Ok
+On|Activé
+On fullscreen|Plein Ecran
+On message|Sur le Message
+Opaque|Opaque
+Open &CD Rom...|Ouvrir un Lecteur &CD Rom...
+Open &ISO...|Ouvrir un Fichier &ISO...
+Open CD Rom|Ouvrir un Lecteur CD ROM
+Open Channel Viewer...|Ouvrir le visualiseur de canaux...
+Open DSP Debugger...|Ouvrir le débogueur DSP...
+Open SSF|Ouvrir un SSF
+Open a cartridge file|Ouvrir un fichier Cartouche
+Open a mpeg rom|Ouvrir une Rom MPEG
+Open the SCSP DSP debugger (program, registers, breakpoints, single-step)|Ouvrir le débogueur DSP du SCSP (programme, registres, points d'arrêt, pas à pas)
+Open the VDP2 viewer|Ouvrir le visualiseur VDP2
+Open the live 32-slot envelope and mute viewer|Ouvrir le visualiseur en direct des enveloppes et du mute des 32 slots
+Open&Tray|Ouvrir le &tiroir
+OpenAL Sound Interface|Interface son OpenAL
+OpenGL Video Interface|Interface vidéo OpenGL
+OpenGL size :|Taille OpenGL :
+Options|Options
+Original|Original
+Original (original resolution of the Saturn)|Original (Résolution original de la Saturn)
+Original aspect ratio|Proportions d'Origine
+Other|Autre
+Other Debug|Autre débogage
+Output|Sortie
+P1 - Bet|J1 - Mise
+P1 - Chi|J1 - Chi
+P1 - Flip/Flop|J1 - Flip/Flop
+P1 - Kan|J1 - Kan
+P1 - Pon|J1 - Pon
+P1 - Reach|J1 - Reach
+P1 - Ron|J1 - Ron
+P1 - Start|J1 - Start
+P2 - Chi|J2 - Chi
+P2 - Flip/Flop|J2 - Flip/Flop
+P2 - Kan|J2 - Kan
+P2 - Pon|J2 - Pon
+P2 - Reach|J2 - Reach
+P2 - Ron|J2 - Ron
+P2 - Start|J2 - Start
+Pad|Manette
+Pad Configuration|Configuration de la Manette
+Pause|Pause
+Pitch|Hauteur
+Pixel (%1, %2)  R=%3 G=%4 B=%5 A=%6|Pixel (%1, %2)  R=%3 V=%4 B=%5 A=%6
+Pixel Perfect|Pixel Perfect
+Pixel Perfect - Full screen|Pixel Perfect - Plein ecran
+Play Slot|Jouer le slot
+Player 1 Panel|Panneau du joueur 1
+Player 2 Panel (kiwames only)|Panneau du joueur 2 (kiwames uniquement)
+Playing on slot(s) %1|Joué sur le(s) slot(s) %1
+Playing slot %1...|Lecture du slot %1...
+Plays the slot from its key on, with the same sound generator as the game (without the DSP effects and the other slots).|Joue le slot depuis son key on, avec le même générateur de son que le jeu (sans les effets DSP ni les autres slots).
+Pon|Pon
+Port|Port
+Port 1|Port 1
+Port 2|Port 2
+Power Button|Bouton d'alimentation
+Press Esc key to cancel|Pressez Echap pour annuler
+Preview|Aperçu
+Previous|Précédente
+Pro Action Replay|Pro Action Replay
+Procedure Register (PR).\nReturn address saved by BSR/BSRF/JSR; RTS jumps to whatever is stored here. The closest thing the SH-2 has to a hardware link register.|Registre de procédure (PR).\nAdresse de retour sauvegardée par BSR/BSRF/JSR ; RTS saute à l'adresse qui y est stockée. C'est ce qui se rapproche le plus d'un registre de lien matériel sur le SH-2.
+Program Counter (PC).\nAddress of the instruction about to execute (delay slots are already accounted for). This is what a code breakpoint compares against.|Compteur ordinal (PC).\nAdresse de l'instruction sur le point d'être exécutée (les delay slots sont déjà pris en compte). C'est la valeur comparée par un point d'arrêt de code.
+Qt Keyboard Input Interface|Interface Qt du Clavier
+Question...|Question...
+R&un|L&ancer
+RBG0|RGB0
+RBG0 Info|Info RBG0
+RBG1|RBG1
+RBG1 Info|Infos RBG1
+Raw Values|Valeurs brutes
+Reach|Reach
+Read|Lecture
+Record|Enregistrer
+Region|Région :
+Register|Registre
+Registers|Registres
+Related debuggers|Débogueurs associés
+Release|Relâchement
+Remove Peripheral|Supprimer le Périphérique
+Remove breakpoint|Supprimer le point d'arrêt
+Remove the selected breakpoints|Supprimer les points d'arrêt sélectionnés
+Report written to:|Rapport écrit dans :
+Reserved1|Réservé1
+Reserved2|Réservé2
+Reserved3|Réservé3
+Reserved4|Réservé4
+Reserved5|Réservé5
+Reset Zoom|Réinitialiser le zoom
+Restart|Redémarrer
+Results|Résultats
+Right|Droite
+Right Stick Axis Throttle|Accélèrer l'Axe X du Stick Droit
+Right Stick Axis X|Axe X du Stick Droit
+Right Stick Axis Y|Axe Y du Stick Droit
+Right Stick:\nTrigger:      A\nLeft button:  B\nRight button: C|Stick Droit :\nGâchette : A\nBouton Gauche :  B\nBouton Droit: C
+Right trigger|Gâchette Droite
+Right_P2|Droite Joueur 2
+Ron|Ron
+Run until the current function returns (Shift+F11)|Exécuter jusqu'au retour de la fonction courante (Maj+F11)
+S&CSP|S&CSP
+S&ave State|S&auvegarder un Etat
+SCSP|SCSP
+SCSP Channels|Canaux SCSP
+SCSP-&DSP|SCSP-&DSP
+SCU-&DSP|SCU-&DSP
+SDL Joystick Interface|Interface SDL du Joystick
+SDL Sound Interface|Interface Son SDL
+SH2 Debug|Débogueur SH2
+SH2 Debugger Interpreter|Interpréteur SH2 de débogage
+SH2 Interpreter|Interpréteur SH2
+SH2 Performance|Perfomance SH2
+SH2 Registers|Registres SH2 :
+SLAVE SH2|SH2 ESCLAVE
+SSH2 reached code breakpoint at |Le SSH2 a atteint un point d'arrêt de code en 
+SSH2 reached data breakpoint at |Le SSH2 a atteint un point d'arrêt de données en 
+ST-V Cabinet|Contrôles ST-V
+ST-V cabinet Configuration|Configuration des Contrôles ST-V
+STV Rom game|Rom Jeu STV
+Sample|Échantillon
+Sample size|Taille de l'échantillon
+Sample start address 0x%1|Adresse de début de l'échantillon 0x%1
+Sauvegarder en Bitmap|
+Save As Bitmap|Enregistrer en bitmap
+Save As WAV|Sauvegarder en  WAV
+Save Bitmap|Sauvegarder en Bitmap
+Save COEF|Enregistrer COEF
+Save Data RAM bank 0 (64 x 32-bit words) to .bin|Enregistrer la banque 0 de la Data RAM (64 mots de 32 bits) en .bin
+Save Data RAM bank 1 to .bin|Enregistrer la banque 1 de la Data RAM en .bin
+Save Data RAM bank 2 to .bin|Enregistrer la banque 2 de la Data RAM en .bin
+Save Data RAM bank 3 to .bin|Enregistrer la banque 3 de la Data RAM en .bin
+Save Information|Informations sur la Sauvegarde
+Save List|Liste des Sauvegardes
+Save MADRS|Enregistrer MADRS
+Save MD0|Sauvegarde MD0
+Save MD1|Sauvegarde MD1
+Save MD2|Sauvegarde MD2
+Save MD3|Sauvegarde MD3
+Save MEMS|Enregistrer MEMS
+Save Program|Sauvegarde Programme
+Save RAW|Enregistrer RAW
+Save Raw Data|Enregistrer les données brutes
+Save SCSP DSP COEF|Enregistrer COEF du DSP SCSP
+Save SCSP DSP MADRS|Enregistrer MADRS du DSP SCSP
+Save SCSP DSP MEMS|Enregistrer MEMS du DSP SCSP
+Save SCSP DSP Program (MPRO)|Enregistrer le programme du DSP SCSP (MPRO)
+Save SCSP DSP TEMP|Enregistrer TEMP du DSP SCSP
+Save SCU DSP Data RAM MD0|Enregistrer la Data RAM MD0 du DSP SCU
+Save SCU DSP Data RAM MD1|Enregistrer la Data RAM MD1 du DSP SCU
+Save SCU DSP Data RAM MD2|Enregistrer la Data RAM MD2 du DSP SCU
+Save SCU DSP Data RAM MD3|Enregistrer la Data RAM MD3 du DSP SCU
+Save SCU DSP Program RAM|Enregistrer la Program RAM du DSP SCU
+Save SCU DSP Program RAM (256 x 32-bit words) to .bin|Enregistrer la Program RAM du DSP SCU (256 mots de 32 bits) en .bin
+Save Selected|Sauvegarde Sélectionné
+Save Slot Registers|Sauvegarder Emplacement Registres
+Save States|Sauvegardes d'Etats :
+Save TEMP|Enregistrer TEMP
+Save Tab|Enregistrer l'onglet
+Save the COEF table (64 x 16-bit filter coefficients) to .bin|Enregistrer la table COEF (64 coefficients de filtre de 16 bits) en .bin
+Save the DSP program (MPRO, 128 x 64-bit instructions) to .bin|Enregistrer le programme DSP (MPRO, 128 instructions de 64 bits) en .bin
+Save the MADRS table (32 x 16-bit ring buffer addresses) to .bin|Enregistrer la table MADRS (32 adresses de tampon circulaire de 16 bits) en .bin
+Save the MEMS sound-memory work area (32 x 32-bit words) to .bin|Enregistrer la zone de travail MEMS en mémoire son (32 mots de 32 bits) en .bin
+Save the Registers tab (raw + decoded) and the Debug tab to a text file|Enregistrer l'onglet Registres (brut + décodé) et l'onglet Débogage dans un fichier texte
+Save the TEMP delay-line memory (128 x 32-bit words) to .bin|Enregistrer la mémoire de ligne à retard TEMP (128 mots de 32 bits) en .bin
+Save the VDP1 registers, command list and selected command info to a text file|Enregistrer les registres VDP1, la liste de commandes et les infos de la commande sélectionnée dans un fichier texte
+Save the selected VRAM bank to a raw .bin file|Enregistrer la banque VRAM sélectionnée dans un fichier .bin brut
+Save0|Sauvegarde0
+Save1|Sauvegarde1
+Save2|Sauvegarde2
+Save3|Sauvegarde3
+Save4|Sauvegarde4
+Save5|Sauvegarde5
+Save6|Sauvegarde6
+Save7|Sauvegarde7
+Save8|Sauvegarde8
+Save9|Sauvegarde9
+Sc&reenshot|Capture d'éc&ran
+Scale3x|Scale3x
+Scale4x|Scale4x
+Scanline|Scanline
+Scanline filter|Filtre Scanline
+Scanline off|Scanline Off
+Scanline on|Scanline On
+Screen Enabled|Ecran Activé
+Screen Select:|Choix de l'Ecran :
+Screen Viewer|Visualiseur d'écran
+Screen:|Écran :
+Screenshots|Captures d'Ecrans :
+Search|Rechercher
+Search Criteria|Critère de Recherche
+Search Memory|Fouiller dans la Mémoire
+Search Value:|Rechercher une Valeur :
+Search, change the value in the game, then search again until only a few addresses remain.|Recherchez, modifiez la valeur dans le jeu, puis recherchez à nouveau jusqu'à ce qu'il ne reste que quelques adresses.
+Search/Add Cheats|Rechercher/Ajouter un Cheat
+Searching memory...|Recherche en mémoire...
+Sega Mahjong Panel (kiwames, vmahjong, myfairld). A-N select tiles; Kan/Pon/Chi/Reach/Ron are the action buttons. Player 2's panel only exists on the 2-player cabinet (Pro Mahjong Kiwame S).|Panneau Mahjong Sega (kiwames, vmahjong, myfairld). A-N sélectionnent les tuiles ; Kan/Pon/Chi/Reach/Ron sont les boutons d'action. Le panneau du joueur 2 n'existe que sur la borne 2 joueurs (Pro Mahjong Kiwame S).
+Sega Saturn Sound Format files (*.ssf *.minissf)|Fichiers Sega Saturn Sound Format (*.ssf *.minissf)
+Select / Shoot Button|Bouton Sélection / Tir
+Select Button|Bouton Sélection
+Select Cartridge...|Choisir la cartouche...
+Select a file to load your state|Choisissez un Fichier pour Charger l'Etat
+Select your iso/cue/bin/zip file|Sélectionnez votre fichier iso/cue/bin/zip
+Select your iso/cue/bin/zip/chd file|Choisissez votre fichier ISO/CUE/BIN/ZIP/CHD
+Select your ssf file|Sélectionnez votre fichier ssf
+Service|Service
+Set PC to Start Address|Sélection PC vers l'Adresse de Démarrage
+Settings|Paramètres
+Sharp Bilinear|Bilinéaire net
+Sharpen (Adaptive)|Netteté (adaptative)
+Shoot Button|Bouton de tir
+Shortcut|Raccourci
+Shortcuts|Raccourcis
+Show FPS|Afficher les FPS
+Show Log Window|Afficher la Fenêtre Journal
+Show hex dump|Afficher le dump hexadécimal
+Showing the first %1. Narrow down the search to see the rest.|Affichage des %1 premiers. Affinez la recherche pour voir le reste.
+Signed|Signé
+Signed 16-bit value|Valeur Signé 16-bit
+Signed 32-bit value|Valeur Signé 32-bit
+Signed 8-bit value|Valeur Signé 8-bit
+Size|Taille
+Slave SH2 Registers|Registres du SH2 esclave
+Slot|Slot
+Slot %1|Slot %1
+Slot %1 is sounding|Le slot %1 sonne
+Slot Info|Info Emplacement
+Slot Number:|Numéro d'Emplacement :
+Slot details|Détails du slot
+Slot envelopes|Enveloppes des slots
+Slot number|Numéro de slot
+Software OSD Interface|Interface OSD Logiciel
+Software Video Interface|Interface Vidéo Logiciel
+Sound|Son
+Sound Core|Noyau Son :
+Sound...|Son...
+Source|Source
+Source file not found on this machine:\n%1\n\naddr2line reports it at line %2.|Fichier source introuvable sur cette machine :\n%1\n\naddr2line l'indique à la ligne %2.
+Source not found or available.\nIf sources are present, on linux be sure the shell output is in english.\nthis can be achieved by adding LC_ALL=C before the Kronos launch command\n|Source introuvable ou indisponible.\nSi les sources sont présentes, sous Linux vérifiez que le shell s'exprime en anglais.\nIl suffit d'ajouter LC_ALL=C devant la commande de lancement de Kronos\n
+Spanish|Espagnol
+Sprite Info|Infos sprites
+Stack|Pile
+Stack Walk|Parcours de la pile
+Stack Walk Off|Parcours de la pile désactivé
+Start|Démarrer
+Start Address:|Adresse de Début :
+Start a game to inspect the common control registers.|Lancez un jeu pour inspecter les registres de contrôle communs.
+Start a game to inspect the sound slots.|Lancez un jeu pour inspecter les slots sonores.
+Start in Fullscreen|Lancer en Plein Ecran
+Start1|Start1
+Start2|Start2
+Status|Statut
+Status Register (SR).\nT - test/compare result; also the carry/borrow flag for shift and add/sub-with-carry instructions.\nS - selects saturating vs. wraparound behaviour for the MAC instruction's result.\nQ, M - internal state used by DIV0U/DIV0S/DIV1 to build a 32-bit divide out of 1-bit steps; meaningless outside a divide sequence.\nI3-I0 - current interrupt mask level (0-15); interrupt requests at or below this priority are held pending.|Registre d'état (SR).\nT - résultat de test/comparaison ; aussi le flag de retenue pour les décalages et les additions/soustractions avec retenue.\nS - choisit entre saturation et rebouclage pour le résultat de l'instruction MAC.\nQ, M - état interne utilisé par DIV0U/DIV0S/DIV1 pour construire une division 32 bits par étapes de 1 bit ; sans signification hors d'une division.\nI3-I0 - niveau de masque d'interruption courant (0-15) ; les interruptions de priorité inférieure ou égale restent en attente.
+Step Into|Entrer Dans
+Step Out|Sortir
+Step Over|Sauter
+Stick Down|Stick Bas
+Stick Left|Stick Gauche
+Stick Right|Stick Droite
+Stick Up|Stick Haut
+Stick left button: same as A \nStick right button: same as B \nStick trigger: same as C|Bouton Gauche du Stick : identique à A \nBouton Droite du Stick : identique à B \nGâchette du Stick : identique à C
+Stop|Arrêter
+Stop Slot|Arrêter le slot
+Stopped.|Arrêté.
+Stretch to window|Etirer dans la Fenêtre
+Synchronize Saturn internal clock with set time|Synchroniser l'Horloge Interne de la Saturn avec l'Heure Locale
+TV effect :|Effet TV :
+Take a snapshot now, close this window, play until the value changes, then reopen it and search.|Prenez un instantané maintenant, fermez cette fenêtre, jouez jusqu'à ce que la valeur change, puis rouvrez-la et lancez la recherche.
+Take snapshot|Prendre un instantané
+Tesselation|Tessellation
+Test|Test
+Text|Texte
+Text files (*.txt)|Fichiers texte (*.txt)
+Texture|Texture
+The Master SH2 is always running: it is the core the boot ROM starts first and, by default, the one with bus priority when both SH-2s access the same resource at once. Most games run the bulk of their logic here.|Le SH2 maître tourne toujours : c'est le cœur que la ROM de démarrage lance en premier et, par défaut, celui qui a la priorité sur le bus quand les deux SH-2 accèdent en même temps à la même ressource. La plupart des jeux y exécutent l'essentiel de leur logique.
+The Slave SH2 is idle until a game explicitly starts it (see the Sega Saturn Dual CPU User's Guide). Titles that use it typically offload a second, parallel workload here rather than running unrelated code to the Master SH2.|Le SH2 esclave est inactif tant qu'un jeu ne le démarre pas explicitement (voir le Sega Saturn Dual CPU User's Guide). Les jeux qui l'utilisent y déportent généralement une seconde charge de travail parallèle plutôt que du code sans rapport avec celui du SH2 maître.
+The audio device does not support 44.1 kHz stereo 16-bit output, so the slot cannot be previewed.|Le périphérique audio ne supporte pas une sortie 44,1 kHz stéréo 16 bits, le slot ne peut donc pas être prévisualisé.
+The dummies cores don't need configuration|Les noyaux factices n'ont pas besoin d'être configurés.
+The dummies cores don't need configuration.|Les cœurs factices n'ont pas besoin de configuration.
+The emulation is paused while this window is open.|L'émulation est en pause tant que cette fenêtre est ouverte.
+The sound source of this slot is zero data (SSCTL = 2 or 3), so there is nothing to save.|La source sonore de ce slot est une donnée nulle (SSCTL = 2 ou 3), il n'y a donc rien à enregistrer.
+This layer isn't producing any output right now.\nMost likely its BGON enable bit is off -- see the\nRegisters tab (BGON) or the main VDP2 Debug window.|Cette couche ne produit aucune image pour le moment.\nSon bit d'activation BGON est probablement à 0 -- voir\nl'onglet Registres (BGON) ou la fenêtre principale Débogage VDP2.
+Throttle Down|Freiner
+Throttle Up|Accélérer
+Timers / Misc|Timers / Divers
+To File...|Vers un Fichier...
+Tolerance ±|Tolérance ±
+Trace Logging|Enregistreur de Trace
+Track Inf Loop Results|Résultats de suivi des boucles infinies
+Trackball (patocar / skychal / supgoal / techbowl only)|Trackball (patocar / skychal / supgoal / techbowl uniquement)
+Trackball Down|Trackball bas
+Trackball Left|Trackball gauche
+Trackball Right|Trackball droite
+Trackball Up|Trackball haut
+Translation|Traduction :
+Triangles using perspective correction|Triangles utilisant la correction de perspective
+Trigger|Gâchette
+Type|Type
+Type:|Type :
+Unable to add code|Ne peut pas ajouter de Code
+Unable to change description|Ne peut pas changer la description
+Unable to open file for loading|Ne peut pas ouvrir le fichier à charger
+Unable to open file for saving|Ne peut pas ouvrir le fichier à sauvegarder
+Unable to remove code|Ne peux pas enlever le Code
+Unable to save file|Impossible d'enregistrer le fichier
+Unchanged|Inchangé
+Unknown (%1)|Inconnu (%1)
+Unmute all|Tout réactiver
+Unsigned|Non Signé
+Unsigned 16-bit value|Valeur Non Signé 16-bit
+Unsigned 32-bit value|Valeur Non Signé 32-bit
+Unsigned 8-bit value|Valeur Non Signé 8-bit
+Up|Haut
+Up_P2|Haut Joueur 2
+Upload|Envoyer
+Upscale Filter :|Filtre D'Interpolation :
+Use SH2 cache - Experimental|Utiliser le Cache SH2 - Expérimental
+Use System Locale|Utiliser les paramètres régionaux
+Use Vdp1 Cache|Utiliser le Cache VDP1
+User Interface Translation|Traduction de l'Interface Utilisateur :
+VDP&1|VDP&1
+VDP&2|VDP&2
+VDP1|VDP1
+VDP1 Command Info|Info Commande VDP1
+VDP1 Command List|Liste Commande VDP1
+VDP1 Registers|Registres VDP1
+VDP1 not initialised.|VDP1 non initialisé.
+VDP2|VDP2
+VDP2 Debug|Débogage VDP2
+VDP2 Debug — inactive|Débogage VDP2 — inactif
+VDP2 RAM not available.|RAM VDP2 indisponible.
+VDP2 Viewer|Visualiseur VDP2
+VDP2 not initialised.|VDP2 non initialisé.
+VDP2Viewer Viewer|Visualiseur VDP2Viewer
+VRAM Hex|VRAM hex
+VRAM-A  (0x00000-0x3FFFF)|VRAM-A  (0x00000-0x3FFFF)
+VRAM-A0 (0x00000-0x1FFFF)|VRAM-A0 (0x00000-0x1FFFF)
+VRAM-A1 (0x20000-0x3FFFF)|VRAM-A1 (0x20000-0x3FFFF)
+VRAM-B  (0x40000-0x7FFFF)|VRAM-B  (0x40000-0x7FFFF)
+VRAM-B0 (0x40000-0x5FFFF)|VRAM-B0 (0x40000-0x5FFFF)
+VRAM-B1 (0x60000-0x7FFFF)|VRAM-B1 (0x60000-0x7FFFF)
+Value|Valeur
+Value :|Valeur :
+Value out of range for this data type (%1 to %2).|Valeur hors limites pour ce type de données (%1 à %2).
+Value you see on screen, e.g. 3|Valeur affichée à l'écran, ex. 3
+Value:|Valeur :
+Values are read from the SCSP registers while the emulation is paused.|Les valeurs sont lues dans les registres du SCSP pendant que l'émulation est en pause.
+Vdp1|Vdp1
+Vector Base Register (VBR).\nBase address of the exception/interrupt vector table: vector n is the 32-bit handler address stored at VBR + n*4. Normally set once by the boot ROM/BIOS and left alone by game code.|Registre de base des vecteurs (VBR).\nAdresse de base de la table des vecteurs d'exception/interruption : le vecteur n est l'adresse 32 bits du gestionnaire stockée en VBR + n*4. Normalement défini une fois par la ROM de démarrage/le BIOS et laissé tel quel par le code du jeu.
+Video|Vidéo
+Video CD Card (MPEG Card)|Carte Video CD (carte MPEG)
+Video CD Card ROM (*.bin *.BIN *.rom *.ROM *.zip *.ZIP);;All files (*)|ROM de la carte Video CD (*.bin *.BIN *.rom *.ROM *.zip *.ZIP);;Tous les fichiers (*)
+Video Core|Noyau Vidéo :
+Video Driver|Pilote Vidéo
+Video Format|Format Vidéo :
+View|Visualiser
+Viewer|Visualiseur
+Viewer && Registers...|Visualiseur && Registres...
+Volume|Volume
+WAV Files (*.wav)|Fichiers WAV (*.wav)
+Warning...|Attention...
+Wave File Output Interface|Interface de sortie fichier Wave
+What do you know about the value?|Que savez-vous de la valeur ?
+Wheel|Volant
+Wheel Configuration|Configuration du Volant
+Where CMDLINK sends the command interpreter next: NEXT (following table), ASSIGN/CALL (jump to a given address), RETURN, or END (stop the list here).|Destination du prochain saut de l'interpréteur de commandes selon CMDLINK : NEXT (table suivante), ASSIGN/CALL (saut à une adresse donnée), RETURN, ou END (arrêt de la liste ici).
+Window Resolution|Résolution Fenêtrée :
+Window size :|Taille de la Fenêtre :
+Windows SPTI Driver|Pilote Windows SPTI
+Wireframe :|Mode Fil de Fer (Wireframe) :
+Word|Mot
+Word Write|Ecrire un Word
+Word Write : %1 %2|Ecrire un Word : %1 %2
+Work RAM-H, 0x06000000 - 0x060FFFFF (1 MB). Most game data lives here.|Work RAM-H, 0x06000000 - 0x060FFFFF (1 Mo). La plupart des données des jeux s'y trouvent.
+Work RAM-L, 0x00200000 - 0x002FFFFF (1 MB).|Work RAM-L, 0x00200000 - 0x002FFFFF (1 Mo).
+Write|Ecrire
+Yes|Oui
+You don't know the real value|Vous ne connaissez pas la valeur réelle
+Youtube Channel|Chaîne Youtube
+addr2line Executable|Executable addr2line
+addr2line utility is not configured properly, source not available.|L'utilitaire addr2line n'est pas configuré correctement, source indisponible.
+bitmap|bitmap
+can't read the file|impossible de lire le fichier
+cell|cellules
+color offset (CLOFEN) on|décalage de couleur (CLOFEN) actif
+differs from the display|diffère de l'affichage
+invalid|invalide
+invalid or truncated CPE file|fichier CPE invalide ou tronqué
+layer is disabled|la couche est désactivée
+matches the display|conforme à l'affichage
+nanovg OSD Interface|Interface Nanovg OSD
+no memory selected|aucune mémoire sélectionnée
+normal shadow|ombre normale
+not enough memory|mémoire insuffisante
+n°%1, color %2|n°%1, couleur %2
+off|désactivé
+on|activé
+or rendering differs from the source|ou le rendu diffère de la source
+prio|prio
+register or text (e.g. CYC, BGON, NBG1)|registre ou texte (ex. CYC, BGON, NBG1)
+selected|sélectionnée
+size differs from the current map|taille différente de la carte actuelle
+size differs from the current palette|taille différente de la palette actuelle
+the CPE file has no entry point|le fichier CPE n'a pas de point d'entrée
+toolBar|Barre d'Outils
+%1 x %2 px|%1 x %2 px
+%1 / %2 transparent pixels|%1 / %2 pixels transparents
+Fully transparent texture (every pixel is a transparent or end code)|Texture entièrement transparente (chaque pixel est un code transparent ou un end code)
+Raw code = 0x%1|Code brut = 0x%1
+(end code)|(end code)
+(transparent code)|(code transparent)
+(after the 2nd end code of the line)|(après le 2e end code de la ligne)
+Source: VRAM captured at draw start|Source : VRAM capturée au début du tracé
+Source: live VRAM (Next frame captures the drawn list)|Source : VRAM courante (« Image suivante » capture la liste tracée)
+Frame Preview...|Aperçu de la trame...
+Show every command of the list assembled at its screen position; click a sprite to select its command|Affiche toutes les commandes de la liste assemblées à leur position à l'écran ; cliquez sur un sprite pour sélectionner sa commande
+VDP1 Frame Preview|Aperçu de la trame VDP1
+Ctrl+wheel to zoom, click a sprite to select its command|Ctrl+molette pour zoomer, clic sur un sprite pour sélectionner sa commande
+%1 x %2 px (system clipping)|%1 x %2 px (clipping système)
+Approximation: no color calculation, mesh or user clipping|Approximation : ni calcul de couleur, ni mesh, ni clipping utilisateur
+Nothing to draw|Rien à tracer
+Command #%1 at 0x%2: %3|Commande n°%1 en 0x%2 : %3
+6Player multitap connected|Multitap 6Player connecté
+Aspect ratio|Format d'image
+Auto (first region of the disc)|Auto (première région du disque)
+Buttons|Boutons
+Cell Shading (Toon)|Cell shading (Toon)
+Choose the floppy disk folder|Choisir le dossier de la disquette
+Click a control, then press a key or button to assign it. Esc cancels. A check mark shows an assigned control.|Cliquez sur une commande, puis appuyez sur une touche ou un bouton pour l'assigner. Échap annule. Une coche indique une commande assignée.
+Click a control, then press the key or button to assign. Esc cancels. A check mark shows an assigned control.|Cliquez sur une commande, puis appuyez sur la touche ou le bouton à assigner. Échap annule. Une coche indique une commande assignée.
+Connect the floppy disk drive|Connecter le lecteur de disquettes
+Console region|Région de la console
+Controller driver|Pilote de manette
+Debugging|Débogage
+Deinterlacing Adaptive (field-aware)|Désentrelacement adaptatif (selon le champ)
+Deinterlacing Blend|Désentrelacement par fusion
+Deinterlacing Smooth Bob|Désentrelacement Bob lissé
+Disc drive|Lecteur de disque
+Display|Affichage
+Double-click the Shortcut column of an action, then press the new key combination. Leave it empty to remove the shortcut.|Double-cliquez sur la colonne Raccourci d'une action, puis appuyez sur la nouvelle combinaison de touches. Laissez vide pour supprimer le raccourci.
+Emulation cores|Cœurs d'émulation
+FAMILY-SPECIFIC & DIAGNOSTICS|SPÉCIFIQUE À LA FAMILLE ET DIAGNOSTICS
+Floppy disk drive (communication connector)|Lecteur de disquettes (connecteur de communication)
+Folders|Dossiers
+Gun / mouse|Pistolet / souris
+Held: the button is pressed with turbo (turbo switch on)|Maintenu : le bouton est pressé avec turbo (interrupteur turbo activé)
+Held: switch in the Hu position (Start 15 times per second, unlocks extras in Hudson games)|Maintenu : interrupteur en position Hu (Start 15 fois par seconde, débloque des bonus dans les jeux Hudson)
+Held: switch in the SLOW position (Start pressed repeatedly, slow motion)|Maintenu : interrupteur en position SLOW (Start pressé en rafale, ralenti)
+Hu position|Position Hu
+Internal memory|Mémoire interne
+Internal resolution :|Résolution interne :
+HQ4x, xBRZ and Scale3x/4x work on the picture at the original Saturn resolution: the detail added by a higher internal resolution is lost with them. Sharpen, FSR 1.0 and 5xBR + CRT read the picture at the internal resolution.|HQ4x, xBRZ et Scale3x/4x travaillent sur l'image à la résolution d'origine de la Saturn : le détail ajouté par une résolution interne plus élevée est perdu avec eux. Sharpen, FSR 1.0 et 5xBR + CRT lisent l'image à la résolution interne.
+Sizes given for the 320x224 mode. The factor applies to the mode used by the game: 352x240 at 4x gives 1408x960, a PAL 320x256 picture gives 1280x1024, a 704x448 interlaced picture gives 2816x1792. A factor too high for the graphics card is lowered.|Tailles données pour le mode 320x224. Le facteur s'applique au mode utilisé par le jeu : 352x240 en 4x donne 1408x960, une image PAL 320x256 donne 1280x1024, une image entrelacée 704x448 donne 2816x1792. Un facteur trop élevé pour la carte graphique est réduit.
+Left stick|Stick gauche
+On (sprite colors)|Activé (couleurs du sprite)
+On (white)|Activé (blanc)
+Panel|Panneau
+Region of the emulated Saturn. A disc made for several regions runs in this one; Auto takes the first region listed by the disc. Takes effect the next time a game is started.|Région de la Saturn émulée. Un disque prévu pour plusieurs régions fonctionne dans celle-ci ; Auto prend la première région indiquée par le disque. Pris en compte au prochain lancement d'un jeu.
+Rendering|Rendu
+Right stick|Stick droit
+SLOW position|Position SLOW
+SLOW switch|Interrupteur SLOW
+ST-V game|Jeu ST-V
+ST-V games path:|Chemin des jeux ST-V :
+ST-V region|Région ST-V
+Sega 6Player or Hudson SBom Multitap in this port: slots 1-6 are its connectors. Not compatible with the gun.|Multitap Sega 6Player ou Hudson SBom sur ce port : les emplacements 1 à 6 sont ses connecteurs. Incompatible avec le pistolet.
+Sega Saturn Floppy Disk Drive (HSS-0128). Requires the real BIOS. The floppy is the folder below (fdd_part0.bin, fdd_part1.bin).|Lecteur de disquettes Sega Saturn (HSS-0128). Nécessite le vrai BIOS. La disquette est le dossier ci-dessous (fdd_part0.bin, fdd_part1.bin).
+Sound output|Sortie audio
+System|Système
+COINS & CONTROL PANEL|PIÈCES ET PANNEAU DE CONTRÔLE
+Turbo speed (presses per second)|Vitesse turbo (appuis par seconde)
+Up to 26 on the real pad. Common to every SBom Joycard.|Jusqu'à 26 sur la vraie manette. Commun à toutes les SBom Joycard.
+Video CD card|Carte Video CD
+Video filter :|Filtre vidéo :
+Write protected|Protégé en écriture
+hold to force a payout pulse|maintenir pour forcer une impulsion de paiement
+Button|Bouton
+Button 1|Bouton 1
+Button 3|Bouton 3
+Button 4|Bouton 4
+Button 6|Bouton 6
+Coin 1|Pièce 1
+COIN 1|PIÈCE 1
+PLAYER 1|JOUEUR 1
+PLAYER 1 PANEL|PANNEAU JOUEUR 1
+Coin 2|Pièce 2
+COIN 2|PIÈCE 2
+PLAYER 2|JOUEUR 2
+PLAYER 2 PANEL|PANNEAU JOUEUR 2
+micrombc only|micrombc uniquement
+patocar / skychal / supgoal / techbowl only|patocar / skychal / supgoal / techbowl uniquement
+transparent|transparent
+transparent (color 0)|transparent (couleur 0)
+transparent dot (word 0)|point transparent (mot 0)
+unreadable image|image illisible
+Different from|Différent de
+Between|Entre
+and...|et...
+by exactly... (optional)|d'exactement... (facultatif)
+BCD digits|Chiffres BCD
+One decimal digit per 4 bits: 0x1250 is 1250|Un chiffre décimal par groupe de 4 bits : 0x1250 vaut 1250
+Cart RAM|RAM cartouche
+Work RAM of the 1 MB or 4 MB cartridge|RAM de travail de la cartouche 1 Mo ou 4 Mo
+Undo|Annuler
+Back to the results before the last search|Revenir aux résultats d'avant la dernière recherche
+Frozen|Gelé
+Set value...|Fixer la valeur...
+Freeze|Geler
+Keeps the current value, every frame, until it is released (not saved with the cheats)|Maintient la valeur actuelle à chaque image, jusqu'à ce qu'on la libère (non enregistré avec les cheats)
+Who writes here?|Qui écrit ici ?
+Memory breakpoint on both SH-2: shows the code that writes to this address|Point d'arrêt mémoire sur les deux SH-2 : montre le code qui écrit à cette adresse
+The game can keep running: the values are live.|Le jeu peut continuer de tourner : les valeurs sont en direct.
+Pause the game|Mettre le jeu en pause
+Save search...|Enregistrer la recherche...
+Load search...|Charger une recherche...
+Another game was loaded: the previous search was cleared.|Un autre jeu a été chargé : la recherche précédente a été effacée.
+yes|oui
+Each address is compared with its value at the previous search.|Chaque adresse est comparée à sa valeur lors de la recherche précédente.
+Take a snapshot now, play until the value changes, then search.|Prenez un instantané maintenant, jouez jusqu'à ce que la valeur change, puis recherchez.
+Stop watching|Arrêter la surveillance
+Select a code type (Enable, Byte, Word or Long).|Choisissez un type de code (Enable, Byte, Word ou Long).
+New value at %1 (decimal, or 0x...)|Nouvelle valeur à %1 (décimal, ou 0x...)
+Value out of range for this data type.|Valeur hors limites pour ce type de données.
+Memory breakpoints only work with the SH-2 core "%1". Choose it in the settings, restart the game and try again.|Les points d'arrêt mémoire ne fonctionnent qu'avec le cœur SH-2 « %1 ». Choisissez-le dans les réglages, relancez le jeu et réessayez.
+There is already a memory breakpoint on this address: remove it in the SH-2 debugger first.|Il y a déjà un point d'arrêt mémoire sur cette adresse : supprimez-le d'abord dans le débogueur SH-2.
+Too many memory breakpoints: remove some in the SH-2 debugger first.|Trop de points d'arrêt mémoire : supprimez-en d'abord dans le débogueur SH-2.
+Watching %1: run the game, the debugger offers to open at the next write.|Surveillance de %1 : lancez le jeu, le débogueur proposera de s'ouvrir à la prochaine écriture.
+%1 cheat code(s) writing there were switched off.|%1 code(s) de triche écrivant à cet endroit ont été désactivés.
+Not watching any more.|Surveillance terminée.
+Resume the game|Reprendre le jeu
+This is not a saved cheat search.|Ce n'est pas une recherche de cheats enregistrée.
+This search belongs to another game (%1).|Cette recherche appartient à un autre jeu (%1).
+Save the search|Enregistrer la recherche
+Cheat search (*.kcs)|Recherche de cheats (*.kcs)
+Load a search|Charger une recherche
+Cheat|Cheat
+Codes|Codes
+Copy codes|Copier les codes
+The list is saved and loaded again for each game.|La liste est enregistrée et rechargée pour chaque jeu.
+(no description)|(sans description)
+Cheat %1|Cheat %1
+Edit cheat|Modifier le cheat
+Codes, one per line (1: word, 3: byte, D: condition, or BYTE/WORD/LONG/IF address value)|Codes, un par ligne (1 : mot, 3 : octet, D : condition, ou BYTE/WORD/LONG/IF adresse valeur)
+Incomplete or invalid line after "%1".|Ligne incomplète ou non valide après « %1 ».
+"%1" is not a code: 8 digits, then 4.|« %1 » n'est pas un code : 8 chiffres, puis 4.
+"%1 %2" is not a code.|« %1 %2 » n'est pas un code.
+Code type %1 is not supported.|Le type de code %1 n'est pas géré.
+No code to add (master codes are not needed).|Aucun code à ajouter (les codes maîtres sont inutiles).
+The last line is a condition: add the code it controls after it.|La dernière ligne est une condition : ajoutez après elle le code qu'elle contrôle.
+One code per line, e.g. 16001234 0063. A condition (D...) goes on the line before the code it controls.|Un code par ligne, par exemple 16001234 0063. Une condition (D...) se place sur la ligne précédant le code qu'elle contrôle.
+<h3>Find where a game stores a value</h3><p>1. Pick what you know on the left, then press <b>Search</b> or <b>Take snapshot</b>.<br>2. Play until the value changes: this window can stay open.<br>3. Search again until only a few addresses remain.<br>4. Double-click an address to turn it into a cheat.</p>|<h3>Trouver où un jeu stocke une valeur</h3><p>1. Choisissez à gauche ce que vous savez, puis appuyez sur <b>Rechercher</b> ou <b>Prendre un instantané</b>.<br>2. Jouez jusqu'à ce que la valeur change : cette fenêtre peut rester ouverte.<br>3. Recherchez à nouveau jusqu'à ce qu'il ne reste que quelques adresses.<br>4. Double-cliquez sur une adresse pour en faire un cheat.</p>
+<h3>No address matches</h3><p>Press <b>Undo</b> to go back one step, try a larger tolerance, check the data size in <i>Advanced options</i>, or press <b>New search</b> to start over.</p>|<h3>Aucune adresse ne correspond</h3><p>Appuyez sur <b>Annuler</b> pour revenir d'une étape. Essayez une tolérance plus grande, vérifiez la taille des données dans <i>Options avancées</i>, ou appuyez sur <b>Nouvelle recherche</b> pour recommencer.</p>
