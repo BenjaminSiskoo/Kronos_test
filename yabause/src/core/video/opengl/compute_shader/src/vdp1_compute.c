@@ -78,6 +78,20 @@ static void apply_wireframe_type(vdp1cmd_struct* cmd);
 #define WIREFRAME_MODE_WHITE 2
 #define WIREFRAME_DEFAULT_COLOR 0xFFFFu
 
+/* Each VDP1 command is one dispatch. The driver can keep them queued until the
+ * end of the frame: the GPU then starts late and the CPU waits for it in the
+ * swap. Submitting them in batches lets the GPU work while the emulation runs
+ * (3D Baseball, about 1000 commands per frame, RX 5500 XT: 24 -> 17 ms per
+ * frame at 1x, 29 -> 17.5 ms at 2x). */
+#define VDP1_FLUSH_EVERY 64
+static void vdp1_batch_flush(void) {
+	static int pending = 0;
+	if (++pending >= VDP1_FLUSH_EVERY) {
+		glFlush();
+		pending = 0;
+	}
+}
+
 /* Frame buffer colour the sprite would draw for texel (x, y).
  * Returns 0 when the texel is transparent (or the colour is 0). */
 static u32 wireframe_read_texel(const vdp1cmd_struct* cmd, u32 x, u32 y) {
@@ -1186,6 +1200,17 @@ int vdp1_add_upscale(vdp1cmd_struct* cmd, int clipcmd) {
 
 	if (_Ygl->wireframe_mode != 0) apply_wireframe_type(cmd);
 
+	/* A flat polygon that is an upright rectangle with AB horizontal (screen
+	 * clears, backgrounds) is drawn with the rectangle test instead of being
+	 * walked line by line: several times cheaper above 1x, and it stays inside
+	 * the rectangle, where the line walk spilled outside it. Gouraud (CMDPMOD
+	 * bit 2) keeps the line walk, whose interpolation coordinates differ. */
+	if ((clipcmd == 0) && (cmd->type == POLYGON) && ((cmd->CMDPMOD & 0x4) == 0) &&
+	    (cmd->CMDYA == cmd->CMDYB) && (cmd->CMDYC == cmd->CMDYD) &&
+	    (cmd->CMDXA == cmd->CMDXD) && (cmd->CMDXB == cmd->CMDXC)) {
+		cmd->type = QUAD_POLY;
+	}
+
 		if (clipcmd == 0) {
 			/* IMPROVED_MESH only: MON (CMDPMOD bit 15) with the VDP2 sprite data in
 			 * mixed palette/RGB format (SPCTL bit 5 SPCLMD = 1).
@@ -1331,6 +1356,7 @@ void startVdp1Render(void) {
 static void flushVdp1Render(int nbWork, int nbPoints) {
 		glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
 		glDispatchCompute(nbWork, nbPoints, 1); //might be better to launch only the right number of workgroup
+		vdp1_batch_flush();
 }
 
 void endVdp1Render() {
@@ -2210,6 +2236,7 @@ void vdp1_compute(vdp1cmd_struct* cmd, point tl, point br) {
   glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
   glDispatchCompute(wx, wy, 1); //might be better to launch only the right number of workgroup
   ErrorHandle("glDispatchCompute");
+  vdp1_batch_flush();
 
   return;
 }
