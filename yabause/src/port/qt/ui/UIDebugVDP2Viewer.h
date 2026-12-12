@@ -98,6 +98,11 @@ protected:
     QImage mSpriteRaw;
     // Case "Full framebuffer" : couche SPRITE sans decoupe sur la zone affichee.
     QCheckBox *cbFullFb = nullptr;
+    // "Screen aspect ratio" : etirement d'affichage des couches VDP2 (les
+    // pixels hi-res / double entrelacement ne sont pas carres a l'ecran).
+    // currentImage garde les pixels natifs ; mAspect* sert a l'inspecteur.
+    QCheckBox *cbAspect = nullptr;
+    double mAspectX = 1.0, mAspectY = 1.0;
 
 private:
     // Mémorisation de la sélection courante de cbScreen entre un
