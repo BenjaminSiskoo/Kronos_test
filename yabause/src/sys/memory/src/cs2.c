@@ -105,7 +105,7 @@ static int Cs2MpegPlaying = 0;
 static block_struct *Cs2PutBlk[MAX_BLOCKS];
 static u8 Cs2PutBlkNum[MAX_BLOCKS];
 static u32 Cs2PutCount = 0;
-static u32 Cs2PutBase = 24;
+static u32 Cs2PutBase = 0;
 static u8 Cs2PutFilter = 0;
 
 // Video CD Card shown to Video CDs and to the games of db.c only (see
@@ -493,12 +493,46 @@ u16 FASTCALL Cs2ReadWord(SH2_struct *context, UNUSED u8* memory, u32 addr) {
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* Put Sector Data (64h): the data written through the data register fills the
+   staged sectors one after the other, putsectsize bytes each. The host may
+   write words or long words. */
+static void Cs2PutDataWrite(u32 val, u32 size)
+{
+   u8 *ptr;
+
+   if (Cs2Area->datatranstype != CDB_DATATRANSTYPE_PUTSECTOR ||
+       Cs2Area->datanumsecttrans >= Cs2Area->datasectstotrans ||
+       Cs2PutBlk[Cs2Area->datanumsecttrans] == NULL)
+      return;
+
+   ptr = &Cs2PutBlk[Cs2Area->datanumsecttrans]->data[Cs2PutBase + Cs2Area->datatransoffset];
+   if (size == 4)
+      T1WriteLong(ptr, 0, val);
+   else
+      T1WriteWord(ptr, 0, (u16)val);
+
+   Cs2Area->cdwnum          += size;
+   Cs2Area->datatransoffset += size;
+
+   if (Cs2Area->datatransoffset >= (u32)Cs2Area->putsectsize)
+   {
+      Cs2Area->datatransoffset = 0;
+      Cs2Area->datanumsecttrans++;
+   }
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
 void FASTCALL Cs2WriteWord(SH2_struct *context, UNUSED u8* memory, u32 addr, u16 val) {
    Cs2ABusCost(context, CS2_ABUS_WRITE16_CYCLES);
 
   addr &= 0x3F; // fix me(I should really have proper mapping)
 
   switch(addr) {
+    case 0x00:
+    case 0x02:
+                  Cs2PutDataWrite(val, 2);
+                  return;
     case 0x08:
     case 0x0A:
       Cs2Area->reg.HIRQ = Cs2Area->reg.HIRQ & val;
@@ -663,26 +697,7 @@ void FASTCALL Cs2WriteLong(SH2_struct *context, UNUSED u8* memory, UNUSED u32 ad
    switch (addr)
    {
 	case 0x00:
-	   if (Cs2Area->datatranstype == CDB_DATATRANSTYPE_PUTSECTOR)
-	   {
-		  // Put Sector Data: the words fill the staged sectors one after
-		  // the other, from Cs2PutBase on, putsectsize bytes each.
-		  if (Cs2Area->datanumsecttrans < Cs2Area->datasectstotrans &&
-		      Cs2PutBlk[Cs2Area->datanumsecttrans] != NULL)
-		  {
-			 u8 *ptr = &Cs2PutBlk[Cs2Area->datanumsecttrans]->data[Cs2PutBase + Cs2Area->datatransoffset];
-			 T1WriteLong(ptr, 0, val);
-
-			 Cs2Area->cdwnum          += 4;
-			 Cs2Area->datatransoffset += 4;
-
-			 if (Cs2Area->datatransoffset >= (u32)Cs2Area->putsectsize)
-			 {
-				Cs2Area->datatransoffset = 0;
-				Cs2Area->datanumsecttrans++;
-			 }
-		  }
-	   }
+	   Cs2PutDataWrite(val, 4);
 	   break;
       default:
 		   LOG("cs2\t: Undocumented register write %08X\n", addr);
@@ -3439,16 +3454,11 @@ void Cs2PutSectorData(void) {
       Cs2PutCount++;
    }
 
-   // Where the written words land in the 2352-byte sector, per put sector
-   // length (Mednafen DTW_OffsTab, in bytes): 2048 -> user data of a Mode 2
-   // Form 1 sector (24), 2336 -> 16, 2340 -> 12, 2352 -> 0.
-   switch (Cs2Area->putsectsize)
-   {
-      case 2336: Cs2PutBase = 16; break;
-      case 2340: Cs2PutBase = 12; break;
-      case 2352: Cs2PutBase = 0;  break;
-      default:   Cs2PutBase = 24; break;
-   }
+   // A block of this CD block emulation holds its data from byte 0, whatever
+   // the sector length (see Cs2FilterData()), unlike Mednafen's raw 2352-byte
+   // buffers. The put data starts there too, so that Get Sector Data gives back
+   // what was written. Cs2PutBase stays only for the save state layout.
+   Cs2PutBase = 0;
    Cs2PutFilter = (u8)fnum;
 
    Cs2Area->cdwnum = 0;
@@ -3474,8 +3484,14 @@ void Cs2PutSectorData(void) {
 static int Cs2BlockPassesFilter(block_struct *blk, filter_struct *f, int isaudio)
 {
    int cond = 1;
+   /* A stored block has no raw header any more (its data starts at byte 0,
+      see Cs2FilterData()), so data[0xF] is user data, except for 2352-byte
+      blocks. Otherwise a Mode 2 sector is the one that carries a subheader:
+      Form 2 (2324 bytes), or a non-null subheader (reset at read time). */
+   int mode2 = (blk->size == 2352) ? (blk->data[0xF] == 0x02) :
+               (blk->size == 2324 || blk->fn || blk->cn || blk->sm || blk->ci);
 
-   if (blk->data[0xF] == 0x02 && !isaudio)
+   if (mode2 && !isaudio)
    {
       if (f->mode & 0x01) { if (blk->fn != f->fid)  cond = 0; }                 // File Number
       if (f->mode & 0x02) { if (blk->cn != f->chan) cond = 0; }                 // Channel Number
@@ -6018,6 +6034,11 @@ int Cs2ReadFilteredSector(u32 rfsFAD, partition_struct **partition) {
 
      Cs2Area->workblock.size = Cs2Area->getsectsize;
      Cs2Area->workblock.FAD = rfsFAD;
+     /* The subheader is only valid for a Mode 2 sector (set below). Without
+        this reset a Mode 1 sector kept the one of the previous sector, and
+        Cs2BlockPassesFilter() cannot tell them apart afterwards. */
+     Cs2Area->workblock.fn = Cs2Area->workblock.cn = 0;
+     Cs2Area->workblock.sm = Cs2Area->workblock.ci = 0;
 
      if (memcmp(syncheader, Cs2Area->workblock.data, 12) != 0) isaudio = 1;
 

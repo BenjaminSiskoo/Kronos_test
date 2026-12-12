@@ -375,7 +375,6 @@ void ScuSendVBlankOUT(void);
 void ScuSendHBlankIN(void);
 void ScuSendHBlankOUT(void);
 void ScuSendSlaveHBlankIN(void);
-void ScuHBlankInVBlank(void);
 void ScuSendTimer0(void);
 void ScuSendTimer1(void);
 void ScuSendDSPEnd(void);

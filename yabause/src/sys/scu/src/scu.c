@@ -3857,26 +3857,13 @@ void ScuSendVBlankOUT(void) {
 //////////////////////////////////////////////////////////////////////////////
 
 
-/* Timer 0 : compte les debuts de H-Blank IN depuis le V-Blank OUT, sur TOUTES
-
- * les lignes de la trame, V-Blank compris. ST-210 (SCU Final Specs:
-
- * Precautions, n. 30) et TECH#10 : en NTSC non entrelace, T0C = 225 a 263
-
- * declenche l'interruption pendant le V-Blank, seules les valeurs 264 a 1023
-
- * n'en declenchent pas. Mednafen (ss/scu.inc, SCU_SetHBVB) incremente
-
- * Timer0_Counter a chaque debut de H-Blank.
-
- * Kronos ne comptait que pendant les lignes affichees (ScuSendHBlankIN()
-
- * n'est appele que la) : un T0C au-dela de 224/240/256 n'etait jamais atteint.
-
- * Finalist programme T0C = F6h (ligne 246) pour interroger la manette, et
-
- * affichait "Please insert a controller in control port 1". */
-
+/* Timer 0 counts the H-Blank IN since V-Blank OUT, on EVERY line, V-Blank
+ * included. ST-210 (SCU Final Specs: Precautions) n. 30, NTSC non-interlace:
+ * T0C = 1 is the H-Blank IN just before the first displayed line, T0C = 225
+ * the one just after the last of 224, T0C = 263 the one 1 line before the
+ * first, and 264 to 1023 never match. YabauseEmulate() raises V-Blank OUT after
+ * the H-Blank IN of line MaxLineCount - 2, so counting every line gives exactly
+ * this numbering. Finalist (T0C = F6h) needs the count in the V-Blank. */
 static void ScuTimer0Count(void) {
 
    ScuRegs->timer0++;
@@ -3902,18 +3889,6 @@ static void ScuTimer0Count(void) {
      }
 
    }
-
-}
-
-
-
-/* Debut de H-Blank IN pendant le V-Blank : seul le Timer 0 avance (pas
-
-   d'interruption H-Blank IN ici, comme avant). */
-
-void ScuHBlankInVBlank(void) {
-
-   ScuTimer0Count();
 
 }
 
