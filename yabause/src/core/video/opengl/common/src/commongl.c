@@ -77,6 +77,7 @@ extern vdp2rotationparameter_struct  Vdp1ParaA;
 
 u32 * YglGetColorRamPointer(int line);
 extern void Ygl_prog_Destroy(void);
+extern void vdp1_compute_deinit(void);
 
 #define PI 3.1415926535897932384626433832795f
 
@@ -230,6 +231,7 @@ YglTextureManager * YglTMInit(unsigned int w, unsigned int h) {
 void YglTMDeInit(YglTextureManager ** tm) {
   glDeleteTextures(1, &(*tm)->textureID);
   glDeleteBuffers(1, &(*tm)->pixelBufferID);
+  YabThreadFreeMutex((*tm)->mtx);
   (*tm)->textureID = 0;
   (*tm)->pixelBufferID = 0;
   //Free is crashing => stack overflow issue
@@ -560,10 +562,12 @@ void YglDestroy() {
     _Ygl->vdp1FrameBuff[0] = 0;
   }
   if (_Ygl->vdp1_pbo[0] != 0) {
-    _Ygl->vdp1_pbo[0] = 0;
-    _Ygl->vdp1_pbo[1] = 0;
     glDeleteTextures(2, _Ygl->vdp1AccessTex);
     glDeleteBuffers(2, _Ygl->vdp1_pbo);
+    /* clear the names only after the delete, otherwise the buffers leak at
+       every resolution change */
+    _Ygl->vdp1_pbo[0] = 0;
+    _Ygl->vdp1_pbo[1] = 0;
     glDeleteFramebuffers(2, _Ygl->vdp1AccessFB);
     _Ygl->vdp1fb_write_buf[0] = NULL;
     _Ygl->vdp1fb_read_buf[0] = NULL;
@@ -1305,6 +1309,32 @@ int YglInit(int width, int height, unsigned int depth) {
 }
 
 //////////////////////////////////////////////////////////////////////////////
+/* GL objects and host buffers that are created on demand during emulation and
+   live as long as _Ygl. The GL context must still be current. */
+static void YglReleaseObjects(void) {
+  GLuint textures[] = {
+    _Ygl->linecolorscreen_tex, _Ygl->coloroffset_tex, _Ygl->vdp2reg_tex,
+    _Ygl->back_tex, _Ygl->window_tex[0], _Ygl->window_tex[1]
+  };
+  GLuint buffers[] = {
+    _Ygl->linecolorscreen_pbo, _Ygl->coloroffset_pbo, _Ygl->vdp2reg_pbo,
+    _Ygl->back_pbo, _Ygl->quads_buf, _Ygl->textcoords_buf,
+    _Ygl->vertexAttribute_buf, _Ygl->win0v_buf, _Ygl->win1v_buf,
+    _Ygl->vertexPosition_buf, _Ygl->textureCoordFlip_buf,
+    _Ygl->textureCoord_buf, _Ygl->vb_buf, _Ygl->tb_buf
+  };
+  /* name 0 is silently ignored by glDelete* */
+  glDeleteTextures(sizeof(textures)/sizeof(textures[0]), textures);
+  glDeleteBuffers(sizeof(buffers)/sizeof(buffers[0]), buffers);
+  if (_Ygl->vao != 0) glDeleteVertexArrays(1, &_Ygl->vao);
+
+  free(_Ygl->cram_tex_buf);
+  _Ygl->cram_tex_buf = NULL;
+  free(_Ygl->win[0]);
+  free(_Ygl->win[1]);
+  _Ygl->win[0] = _Ygl->win[1] = NULL;
+}
+
 void YglDeInit(void) {
    unsigned int i,j;
 
@@ -1313,11 +1343,14 @@ void YglDeInit(void) {
    if (_Ygl)
    {
        YglDestroyColorRam();
+       vdp1_compute_deinit();
+       YglReleaseObjects();
 
        if (_Ygl->vdp2buf != NULL) free(_Ygl->vdp2buf);
        _Ygl->vdp2buf = NULL;
 
       if(_Ygl->mutex) YabThreadFreeMutex(_Ygl->mutex );
+      if(_Ygl->crammutex) YabThreadFreeMutex(_Ygl->crammutex );
 
       if (_Ygl->vdp2levels)
       deinitLevels(_Ygl->vdp2levels, SPRITE);
@@ -2019,7 +2052,7 @@ int setupColorMode(Vdp2 *varVdp2Regs, int layer) {
        return ((varVdp2Regs->CHCTLA >> 4)&0x7) > 2;
     break;
     case NBG1:
-       return ((varVdp2Regs->CHCTLA >> 12)&0x4) > 2;
+       return ((varVdp2Regs->CHCTLA >> 12)&0x3) > 2;
     break;
     case NBG2:
     case NBG3:
