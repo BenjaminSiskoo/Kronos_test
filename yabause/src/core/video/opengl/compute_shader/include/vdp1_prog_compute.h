@@ -606,15 +606,9 @@ static char vdp1_draw_mesh_f[] =
 "{\n"
 " valid = true;\n"
 " discarded = false;\n"
-" if( (int(P.y) & 0x01) == 0 ){\n"
-"  if( (int(P.x) & 0x01) == 0 ){\n"
-"   valid = false;\n"
-"  }\n"
-" }else{\n"
-"  if( (int(P.x) & 0x01) == 1 ){\n"
-"    valid = false;\n"
-"  }\n"
-" }\n"
+/* ST-013-R3, Mesh: only the pixels whose X and Y have the same least
+ * significant bit are drawn (X + Y even). The odd ones were drawn. */
+" if (((int(P.x) ^ int(P.y)) & 1) != 0) valid = false;\n"
 " if (valid) return getColoredPixel(pixcmd, uv, P, valid);\n"
 " else return vec4(0.0);\n"
 "}\n";
