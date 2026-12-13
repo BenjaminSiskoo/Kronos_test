@@ -1598,3 +1598,84 @@ One code per line, e.g. 16001234 0063. A condition (D...) goes on the line befor
 Enable all|Включить все
 Disable all|Выключить все
 Filter...|Фильтр...
+1/18 line|1/18 строки
+32 lines|32 строки
+8 lines|8 строк
+Always behind every other layer. Click for the general registers.|Всегда позади всех остальных слоёв. Щёлкните, чтобы открыть общие регистры.
+BGON bit off|бит BGON сброшен
+Back screen: one color per line|Фоновый экран: один цвет на строку
+Back screen: single color|Фоновый экран: один цвет
+Badges: CC color calculation, OFS color offset, W window, Z zoom, LC line color insertion, SH shadow, MZ mosaic.|Значки: CC расчёт цвета, OFS смещение цвета, W окно, Z масштаб, LC вставка цвета строки, SH тень, MZ мозаика.
+Bank not partitioned: this register is not used.|Банк не разделён: этот регистр не используется.
+Bar height = priority. Click a bar for details, the box under a name to show or hide the layer.|Высота столбца = приоритет. Щёлкните столбец для подробностей, флажок под именем — чтобы показать или скрыть слой.
+CRAM mode %1|Режим CRAM %1
+Cannot run backwards from here.|Отсюда нельзя идти назад.
+Choose a location for the VDP2 report|Выберите место для отчёта VDP2
+Click to show or hide this layer in the emulator output (takes effect on the next frame).|Щёлкните, чтобы показать или скрыть этот слой в выводе эмулятора (со следующего кадра).
+Comma separated, addresses in hexadecimal: bus, regs, cycles=0, cpu=m\|s\|ms, pc=LO-HI, addr=LO-HI, start=PC, stop=PC, skip=N, max=N|Через запятую, адреса в шестнадцатеричном виде: bus, regs, cycles=0, cpu=m|s|ms, pc=НИЗ-ВЕРХ, addr=НИЗ-ВЕРХ, start=PC, stop=PC, skip=N, max=N
+Detail - %1|Подробно - %1
+Edit the selected layer (or the VDP1 sprites for SPR) and see the result in the game|Редактировать выбранный слой (для SPR — спрайты VDP1) и видеть результат в игре
+Export (.txt)...|Экспорт (.txt)...
+Go back by the chosen amount: the state saved at the start of the frame is reloaded and replayed. Hold to repeat.|Вернуться на выбранную величину: состояние, сохранённое в начале кадра, загружается и проигрывается заново. Удерживайте для повтора.
+Go back to the start of the current frame (or of the previous one when already there)|Вернуться к началу текущего кадра (или предыдущего, если вы уже в начале)
+Go to line|Перейти к строке
+Graphics Editor...|Графический редактор...
+HBlank-IN|HBlank-IN
+HBlank-OUT (start of a visible line)|HBlank-OUT (начало видимой строки)
+High resolution: only T0-T3 are used.|Высокое разрешение: используются только T0–T3.
+How many units per step|Сколько единиц за шаг
+Layer disabled (BGON bit off)|Слой отключён (бит BGON сброшен)
+Layers|Слои
+Let the game run and refresh this window 10 times per second|Не останавливать игру и обновлять это окно 10 раз в секунду
+Loading the saved state failed.|Не удалось загрузить сохранённое состояние.
+Move to that position of the current frame (back if needed)|Перейти к этой позиции текущего кадра (при необходимости назад)
+NBG0 uses 16M colors|NBG0 использует 16,7 млн цветов
+NBG0 uses 2048 colors or more|NBG0 использует 2048 цветов или больше
+NBG1 uses 2048 colors or more|NBG1 использует 2048 цветов или больше
+No SH-2 time elapsed.|Время SH-2 не прошло.
+No game is running.|Игра не запущена.
+No saved state for that frame: step forward with this bar first (or raise the history size).|Для этого кадра нет сохранённого состояния: сначала перейдите вперёд с помощью этой панели (или увеличьте размер истории).
+No such event in this video mode.|Такого события в этом видеорежиме нет.
+Nothing to go back to yet: step forward with this bar first. Each frame you step through is kept.|Пока не к чему возвращаться: сначала перейдите вперёд с помощью этой панели. Каждый пройденный кадр сохраняется.
+PN pattern name (light), CP character data (solid), VCS vertical cell scroll (hatched), CPU access (grey), PROHIB setting not allowed (red).|PN имя паттерна (светлый), CP данные символа (сплошной), VCS вертикальная прокрутка по ячейкам (штриховка), доступ CPU (серый), PROHIB недопустимая настройка (красный).
+Paused|Пауза
+Priority %1|Приоритет %1
+RBG0 and RBG1 are both on: NBG0-3 are not displayed|RBG0 и RBG1 включены одновременно: NBG0–3 не отображаются
+RBG1 without RBG0 is not allowed|RBG1 без RBG0 недопустим
+Reserved for RBG0 (%1): cycle pattern ignored (ST-058-R2 p.149).|Зарезервировано для RBG0 (%1): шаблон цикла игнорируется (ST-058-R2, с.149).
+Run past|Выполнить до прохода
+Run the chosen amount of emulated time. Hold to repeat.|Выполнить выбранное количество эмулируемого времени. Удерживайте для повтора.
+Run to the end of the current frame (a whole frame when at a frame boundary)|Выполнять до конца текущего кадра (целый кадр, если вы на границе кадра)
+Run until just after the step that raises the event (next one after the current position)|Выполнять до шага сразу после того, который вызывает событие (следующего после текущей позиции)
+Show all|Показать все
+Sprite type %1, priorities PR0-PR7: %2 (bar: lowest to highest)|Тип спрайта %1, приоритеты PR0–PR7: %2 (столбец: от низшего к высшему)
+Step|Шаг
+Stepping back is not available while an input movie is loaded.|Шаг назад недоступен, пока загружен фильм ввода.
+TVSTAT.HBLANK|TVSTAT.HBLANK
+TVSTAT.VBLANK|TVSTAT.VBLANK
+Unit of a step. The emulation runs the SH-2s, SCU, SMPC and CD block in slices of 1/18 of a line.|Единица шага. Эмуляция выполняет SH-2, SCU, SMPC и блок CD порциями по 1/18 строки.
+VBlank-IN|VBlank-IN
+VBlank-IN was crossed: the bus counters restarted, no difference to show.|VBlank-IN пройден: счётчики шины перезапущены, разницы для показа нет.
+VBlank-OUT (start of VDP1 drawing)|VBlank-OUT (начало отрисовки VDP1)
+VDP1 EDSR: CEF = drawing finished, BEF = drawing ended with the frame buffer swapped|VDP1 EDSR: CEF = отрисовка завершена, BEF = отрисовка завершена со сменой кадрового буфера
+VDP2 Debug - inactive|Отладка VDP2 — неактивно
+VDP2 not initialised: start a game to inspect it.|VDP2 не инициализирован: запустите игру, чтобы изучить его.
+VRAM access (cycle patterns)|Доступ к VRAM (шаблоны цикла)
+Went back: the state was reloaded at the start of the frame and replayed.|Возврат выполнен: состояние загружено в начале кадра и проиграно заново.
+at the frame boundary (next frame not started)|на границе кадра (следующий кадр не начат)
+coef. in CRAM (CRKTE)|коэф. в CRAM (CRKTE)
+display off|отображение выключено
+hidden from the emulator output by you|скрыто вами из вывода эмулятора
+inactive|неактивно
+line|строка
+no access|нет доступа
+not partitioned (%1 covers the whole bank)|не разделён (%1 покрывает весь банк)
+priority 0: transparent|приоритет 0: прозрачно
+reserved for %1 - cycle pattern ignored|зарезервировано для %1 — шаблон цикла игнорируется
+single|одиночный
+split A0/A1|разделён A0/A1
+split B0/B1|разделён B0/B1
+step|шаг
+Accurate SH2 timing (slower)|Точный тайминг SH2 (медленнее)
+Screen aspect ratio|Соотношение сторон экрана
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|Слои VDP2: показывать пиксели в их форме на телевизоре (режимы hi-res 640\nрастягиваются вдвое по высоте). Сохранённые и изменённые изображения не меняются.

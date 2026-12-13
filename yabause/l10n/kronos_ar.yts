@@ -1598,3 +1598,84 @@ One code per line, e.g. 16001234 0063. A condition (D...) goes on the line befor
 Enable all|تفعيل الكل
 Disable all|تعطيل الكل
 Filter...|تصفية...
+1/18 line|1/18 سطر
+32 lines|32 سطرًا
+8 lines|8 أسطر
+Always behind every other layer. Click for the general registers.|دائمًا خلف كل الطبقات الأخرى. انقر لعرض السجلات العامة.
+BGON bit off|بت BGON معطّل
+Back screen: one color per line|شاشة الخلفية: لون واحد لكل سطر
+Back screen: single color|شاشة الخلفية: لون واحد
+Badges: CC color calculation, OFS color offset, W window, Z zoom, LC line color insertion, SH shadow, MZ mosaic.|الشارات: CC حساب الألوان، OFS إزاحة اللون، W نافذة، Z تكبير، LC إدراج لون السطر، SH ظل، MZ فسيفساء.
+Bank not partitioned: this register is not used.|البنك غير مقسّم: هذا السجل غير مستخدم.
+Bar height = priority. Click a bar for details, the box under a name to show or hide the layer.|ارتفاع الشريط = الأولوية. انقر على شريط للتفاصيل، وعلى المربع تحت الاسم لإظهار الطبقة أو إخفائها.
+CRAM mode %1|وضع CRAM %1
+Cannot run backwards from here.|لا يمكن الرجوع إلى الخلف من هنا.
+Choose a location for the VDP2 report|اختر موقع تقرير VDP2
+Click to show or hide this layer in the emulator output (takes effect on the next frame).|انقر لإظهار هذه الطبقة أو إخفائها في خرج المحاكي (يسري من الإطار التالي).
+Comma separated, addresses in hexadecimal: bus, regs, cycles=0, cpu=m\|s\|ms, pc=LO-HI, addr=LO-HI, start=PC, stop=PC, skip=N, max=N|مفصولة بفواصل، العناوين بالنظام السداسي عشري: bus, regs, cycles=0, cpu=m|s|ms, pc=أدنى-أعلى, addr=أدنى-أعلى, start=PC, stop=PC, skip=N, max=N
+Detail - %1|تفاصيل - %1
+Edit the selected layer (or the VDP1 sprites for SPR) and see the result in the game|تحرير الطبقة المحددة (أو سبرايتات VDP1 لـ SPR) ومشاهدة النتيجة في اللعبة
+Export (.txt)...|تصدير (.txt)...
+Go back by the chosen amount: the state saved at the start of the frame is reloaded and replayed. Hold to repeat.|الرجوع بالمقدار المحدد: يُعاد تحميل الحالة المحفوظة عند بداية الإطار وتُعاد تشغيلها. اضغط مطولًا للتكرار.
+Go back to the start of the current frame (or of the previous one when already there)|العودة إلى بداية الإطار الحالي (أو السابق إن كنت في بدايته)
+Go to line|انتقل إلى السطر
+Graphics Editor...|محرر الرسوميات...
+HBlank-IN|HBlank-IN
+HBlank-OUT (start of a visible line)|HBlank-OUT (بداية سطر مرئي)
+High resolution: only T0-T3 are used.|دقة عالية: يُستخدم T0–T3 فقط.
+How many units per step|عدد الوحدات في كل خطوة
+Layer disabled (BGON bit off)|الطبقة معطّلة (بت BGON معطّل)
+Layers|الطبقات
+Let the game run and refresh this window 10 times per second|ترك اللعبة تعمل وتحديث هذه النافذة 10 مرات في الثانية
+Loading the saved state failed.|فشل تحميل الحالة المحفوظة.
+Move to that position of the current frame (back if needed)|الانتقال إلى ذلك الموضع من الإطار الحالي (مع الرجوع عند الحاجة)
+NBG0 uses 16M colors|يستخدم NBG0 16.7 مليون لون
+NBG0 uses 2048 colors or more|يستخدم NBG0 ‏2048 لونًا أو أكثر
+NBG1 uses 2048 colors or more|يستخدم NBG1 ‏2048 لونًا أو أكثر
+No SH-2 time elapsed.|لم ينقضِ أي وقت لـ SH-2.
+No game is running.|لا توجد لعبة قيد التشغيل.
+No saved state for that frame: step forward with this bar first (or raise the history size).|لا توجد حالة محفوظة لذلك الإطار: تقدّم أولًا بهذا الشريط (أو زد حجم السجل).
+No such event in this video mode.|لا يوجد هذا الحدث في وضع الفيديو هذا.
+Nothing to go back to yet: step forward with this bar first. Each frame you step through is kept.|لا شيء للرجوع إليه بعد: تقدّم أولًا بهذا الشريط. يُحتفظ بكل إطار تمرّ به.
+PN pattern name (light), CP character data (solid), VCS vertical cell scroll (hatched), CPU access (grey), PROHIB setting not allowed (red).|PN اسم النمط (فاتح)، CP بيانات المحرف (مصمت)، VCS تمرير الخلايا العمودي (مخطّط)، وصول المعالج (رمادي)، PROHIB إعداد غير مسموح (أحمر).
+Paused|متوقف مؤقتًا
+Priority %1|الأولوية %1
+RBG0 and RBG1 are both on: NBG0-3 are not displayed|RBG0 وRBG1 مفعّلان معًا: لا يتم عرض NBG0-3
+RBG1 without RBG0 is not allowed|RBG1 بدون RBG0 غير مسموح
+Reserved for RBG0 (%1): cycle pattern ignored (ST-058-R2 p.149).|محجوز لـ RBG0 ‏(%1): يُتجاهل نمط الدورة (ST-058-R2 ص.149).
+Run past|تشغيل حتى التجاوز
+Run the chosen amount of emulated time. Hold to repeat.|تشغيل المقدار المحدد من الزمن المحاكى. اضغط مطولًا للتكرار.
+Run to the end of the current frame (a whole frame when at a frame boundary)|التشغيل حتى نهاية الإطار الحالي (إطار كامل إذا كنت عند حدّ إطار)
+Run until just after the step that raises the event (next one after the current position)|التشغيل حتى بعد الخطوة التي تُطلق الحدث مباشرة (التالية بعد الموضع الحالي)
+Show all|إظهار الكل
+Sprite type %1, priorities PR0-PR7: %2 (bar: lowest to highest)|نوع السبرايت %1، الأولويات PR0-PR7: ‏%2 (الشريط: من الأدنى إلى الأعلى)
+Step|خطوة
+Stepping back is not available while an input movie is loaded.|التراجع غير متاح أثناء تحميل فيلم المدخلات.
+TVSTAT.HBLANK|TVSTAT.HBLANK
+TVSTAT.VBLANK|TVSTAT.VBLANK
+Unit of a step. The emulation runs the SH-2s, SCU, SMPC and CD block in slices of 1/18 of a line.|وحدة الخطوة. يشغّل المحاكي وحدات SH-2 وSCU وSMPC وكتلة CD على شرائح من 1/18 سطر.
+VBlank-IN|VBlank-IN
+VBlank-IN was crossed: the bus counters restarted, no difference to show.|تم تجاوز VBlank-IN: أُعيد تشغيل عدّادات الناقل، لا فرق لعرضه.
+VBlank-OUT (start of VDP1 drawing)|VBlank-OUT (بداية رسم VDP1)
+VDP1 EDSR: CEF = drawing finished, BEF = drawing ended with the frame buffer swapped|VDP1 EDSR: ‏CEF = اكتمل الرسم، BEF = اكتمل الرسم مع تبديل مخزن الإطار
+VDP2 Debug - inactive|تنقيح VDP2 - غير نشط
+VDP2 not initialised: start a game to inspect it.|VDP2 غير مهيأ: شغّل لعبة لفحصه.
+VRAM access (cycle patterns)|الوصول إلى VRAM (أنماط الدورة)
+Went back: the state was reloaded at the start of the frame and replayed.|تم الرجوع: أُعيد تحميل الحالة عند بداية الإطار وأُعيد تشغيلها.
+at the frame boundary (next frame not started)|عند حدّ الإطار (الإطار التالي لم يبدأ)
+coef. in CRAM (CRKTE)|المعامل في CRAM ‏(CRKTE)
+display off|العرض متوقف
+hidden from the emulator output by you|أخفيتها من خرج المحاكي
+inactive|غير نشط
+line|سطر
+no access|لا وصول
+not partitioned (%1 covers the whole bank)|غير مقسّم (%1 يغطي البنك كله)
+priority 0: transparent|الأولوية 0: شفاف
+reserved for %1 - cycle pattern ignored|محجوز لـ %1 - يُتجاهل نمط الدورة
+single|مفرد
+split A0/A1|مقسّم A0/A1
+split B0/B1|مقسّم B0/B1
+step|خطوة
+Accurate SH2 timing (slower)|توقيت SH2 دقيق (أبطأ)
+Screen aspect ratio|نسبة أبعاد الشاشة
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|طبقات VDP2: عرض البكسلات بشكلها على التلفاز (أوضاع hi-res 640\nتُمدّد إلى ضعف الارتفاع). الصور المحفوظة والمعدّلة لا تتغير.

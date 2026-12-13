@@ -1598,3 +1598,84 @@ One code per line, e.g. 16001234 0063. A condition (D...) goes on the line befor
 Enable all|全部啟用
 Disable all|全部停用
 Filter...|篩選...
+1/18 line|1/18 行
+32 lines|32 行
+8 lines|8 行
+Always behind every other layer. Click for the general registers.|始終位於所有其他圖層之後。點擊查看通用暫存器。
+BGON bit off|BGON 位為 0
+Back screen: one color per line|背景螢幕：每行一種顏色
+Back screen: single color|背景螢幕：單一顏色
+Badges: CC color calculation, OFS color offset, W window, Z zoom, LC line color insertion, SH shadow, MZ mosaic.|標記：CC 色彩運算，OFS 色彩偏移，W 視窗，Z 縮放，LC 行色彩插入，SH 陰影，MZ 馬賽克。
+Bank not partitioned: this register is not used.|儲存體未分區：此暫存器未使用。
+Bar height = priority. Click a bar for details, the box under a name to show or hide the layer.|柱高 = 優先順序。點擊柱條查看詳情，點擊名稱下方的核取方塊顯示或隱藏該圖層。
+CRAM mode %1|CRAM 模式 %1
+Cannot run backwards from here.|無法從此處向後執行。
+Choose a location for the VDP2 report|選擇 VDP2 報告的儲存位置
+Click to show or hide this layer in the emulator output (takes effect on the next frame).|點擊可在模擬器輸出中顯示或隱藏此圖層（下一幀生效）。
+Comma separated, addresses in hexadecimal: bus, regs, cycles=0, cpu=m\|s\|ms, pc=LO-HI, addr=LO-HI, start=PC, stop=PC, skip=N, max=N|以逗號分隔，位址為十六進位：bus, regs, cycles=0, cpu=m|s|ms, pc=低-高, addr=低-高, start=PC, stop=PC, skip=N, max=N
+Detail - %1|詳細資料 - %1
+Edit the selected layer (or the VDP1 sprites for SPR) and see the result in the game|編輯所選圖層（SPR 為 VDP1 精靈），並在遊戲中查看結果
+Export (.txt)...|匯出 (.txt)...
+Go back by the chosen amount: the state saved at the start of the frame is reloaded and replayed. Hold to repeat.|依所選量後退：重新載入幀開始時儲存的狀態並重播。按住可重複。
+Go back to the start of the current frame (or of the previous one when already there)|返回目前幀的開頭（若已在開頭則返回上一幀的開頭）
+Go to line|跳至行
+Graphics Editor...|圖形編輯器...
+HBlank-IN|HBlank-IN
+HBlank-OUT (start of a visible line)|HBlank-OUT（可見行的開始）
+High resolution: only T0-T3 are used.|高解析度：僅使用 T0-T3。
+How many units per step|每步的單位數
+Layer disabled (BGON bit off)|圖層已停用（BGON 位為 0）
+Layers|圖層
+Let the game run and refresh this window 10 times per second|讓遊戲持續執行，並每秒重新整理此視窗 10 次
+Loading the saved state failed.|載入已儲存的狀態失敗。
+Move to that position of the current frame (back if needed)|移動到目前幀的該位置（必要時後退）
+NBG0 uses 16M colors|NBG0 使用 1670 萬色
+NBG0 uses 2048 colors or more|NBG0 使用 2048 色或更多
+NBG1 uses 2048 colors or more|NBG1 使用 2048 色或更多
+No SH-2 time elapsed.|未經過 SH-2 時間。
+No game is running.|沒有正在執行的遊戲。
+No saved state for that frame: step forward with this bar first (or raise the history size).|該幀沒有已儲存的狀態：請先用此列向前步進（或增加歷程記錄大小）。
+No such event in this video mode.|此視訊模式中沒有該事件。
+Nothing to go back to yet: step forward with this bar first. Each frame you step through is kept.|暫時沒有可返回的位置：請先用此列向前步進。經過的每一幀都會被保留。
+PN pattern name (light), CP character data (solid), VCS vertical cell scroll (hatched), CPU access (grey), PROHIB setting not allowed (red).|PN 圖樣名稱（淺色）、CP 字元資料（實心）、VCS 垂直單元捲動（斜線）、CPU 存取（灰色）、PROHIB 禁止設定（紅色）。
+Paused|已暫停
+Priority %1|優先順序 %1
+RBG0 and RBG1 are both on: NBG0-3 are not displayed|RBG0 和 RBG1 同時開啟：不顯示 NBG0-3
+RBG1 without RBG0 is not allowed|不允許在沒有 RBG0 的情況下使用 RBG1
+Reserved for RBG0 (%1): cycle pattern ignored (ST-058-R2 p.149).|已保留給 RBG0 (%1)：忽略週期模式（ST-058-R2 第 149 頁）。
+Run past|執行至越過
+Run the chosen amount of emulated time. Hold to repeat.|執行所選數量的模擬時間。按住可重複。
+Run to the end of the current frame (a whole frame when at a frame boundary)|執行到目前幀結束（位於幀邊界時執行完整一幀）
+Run until just after the step that raises the event (next one after the current position)|執行到觸發該事件的步驟之後（目前位置之後的下一個）
+Show all|全部顯示
+Sprite type %1, priorities PR0-PR7: %2 (bar: lowest to highest)|精靈類型 %1，優先順序 PR0-PR7：%2（柱條：由低到高）
+Step|步進
+Stepping back is not available while an input movie is loaded.|載入輸入錄影期間無法後退。
+TVSTAT.HBLANK|TVSTAT.HBLANK
+TVSTAT.VBLANK|TVSTAT.VBLANK
+Unit of a step. The emulation runs the SH-2s, SCU, SMPC and CD block in slices of 1/18 of a line.|步進單位。模擬器以 1/18 行為單位執行 SH-2、SCU、SMPC 和 CD 區塊。
+VBlank-IN|VBlank-IN
+VBlank-IN was crossed: the bus counters restarted, no difference to show.|已越過 VBlank-IN：匯流排計數器已重新開始，沒有可顯示的差異。
+VBlank-OUT (start of VDP1 drawing)|VBlank-OUT（VDP1 繪製開始）
+VDP1 EDSR: CEF = drawing finished, BEF = drawing ended with the frame buffer swapped|VDP1 EDSR：CEF = 繪製完成，BEF = 繪製完成並已交換畫面緩衝
+VDP2 Debug - inactive|VDP2 偵錯 - 未啟用
+VDP2 not initialised: start a game to inspect it.|VDP2 未初始化：請啟動遊戲後再檢查。
+VRAM access (cycle patterns)|VRAM 存取（週期模式）
+Went back: the state was reloaded at the start of the frame and replayed.|已後退：已在幀開頭重新載入狀態並重播。
+at the frame boundary (next frame not started)|位於幀邊界（下一幀尚未開始）
+coef. in CRAM (CRKTE)|係數位於 CRAM (CRKTE)
+display off|顯示關閉
+hidden from the emulator output by you|已由您從模擬器輸出中隱藏
+inactive|未啟用
+line|行
+no access|無存取
+not partitioned (%1 covers the whole bank)|未分區（%1 涵蓋整個儲存體）
+priority 0: transparent|優先順序 0：透明
+reserved for %1 - cycle pattern ignored|已保留給 %1 - 忽略週期模式
+single|單一
+split A0/A1|拆分 A0/A1
+split B0/B1|拆分 B0/B1
+step|步
+Accurate SH2 timing (slower)|精確的 SH2 時序（較慢）
+Screen aspect ratio|螢幕長寬比
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|VDP2 圖層：依電視上的形狀顯示像素（hi-res 640 模式\n在高度上拉伸兩倍）。已儲存和已編輯的影像不會改變。

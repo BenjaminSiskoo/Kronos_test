@@ -1598,3 +1598,84 @@ One code per line, e.g. 16001234 0063. A condition (D...) goes on the line befor
 Enable all|Įjungti visus
 Disable all|Išjungti visus
 Filter...|Filtruoti...
+1/18 line|1/18 eilutės
+32 lines|32 eilutės
+8 lines|8 eilutės
+Always behind every other layer. Click for the general registers.|Visada už visų kitų sluoksnių. Spustelėkite bendriesiems registrams.
+BGON bit off|BGON-bitas išjungtas
+Back screen: one color per line|Fono ekranas: viena spalva eilutei
+Back screen: single color|Fono ekranas: viena spalva
+Badges: CC color calculation, OFS color offset, W window, Z zoom, LC line color insertion, SH shadow, MZ mosaic.|Žymos: CC spalvų skaičiavimas, OFS spalvų poslinkis, W langas, Z mastelis, LC eilutės spalvos įterpimas, SH šešėlis, MZ mozaika.
+Bank not partitioned: this register is not used.|Bankas nesuskaidytas: šis registras nenaudojamas.
+Bar height = priority. Click a bar for details, the box under a name to show or hide the layer.|Stulpelio aukštis = prioritetas. Spustelėkite stulpelį detalėms, langelį po pavadinimu – sluoksniui rodyti ar slėpti.
+CRAM mode %1|CRAM režimas %1
+Cannot run backwards from here.|Iš čia atgal eiti negalima.
+Choose a location for the VDP2 report|Pasirinkite VDP2 ataskaitos vietą
+Click to show or hide this layer in the emulator output (takes effect on the next frame).|Spustelėkite, kad šis sluoksnis būtų rodomas ar slepiamas emuliatoriaus išvestyje (įsigalioja kitu kadru).
+Comma separated, addresses in hexadecimal: bus, regs, cycles=0, cpu=m\|s\|ms, pc=LO-HI, addr=LO-HI, start=PC, stop=PC, skip=N, max=N|Atskirta kableliais, adresai šešioliktainiai: bus, regs, cycles=0, cpu=m|s|ms, pc=ŽEM-AUKŠT, addr=ŽEM-AUKŠT, start=PC, stop=PC, skip=N, max=N
+Detail - %1|Išsamiai - %1
+Edit the selected layer (or the VDP1 sprites for SPR) and see the result in the game|Redaguoti pasirinktą sluoksnį (SPR atveju – VDP1 sprite'us) ir matyti rezultatą žaidime
+Export (.txt)...|Eksportuoti (.txt)...
+Go back by the chosen amount: the state saved at the start of the frame is reloaded and replayed. Hold to repeat.|Grįžti pasirinktu dydžiu: kadro pradžioje išsaugota būsena įkeliama ir paleidžiama iš naujo. Laikykite nuspaudę, kad kartotumėte.
+Go back to the start of the current frame (or of the previous one when already there)|Grįžti į dabartinio kadro pradžią (arba į ankstesnio, jei jau esate pradžioje)
+Go to line|Eiti į eilutę
+Graphics Editor...|Grafikos redaktorius...
+HBlank-IN|HBlank-IN
+HBlank-OUT (start of a visible line)|HBlank-OUT (matomos eilutės pradžia)
+High resolution: only T0-T3 are used.|Aukšta skiriamoji geba: naudojami tik T0–T3.
+How many units per step|Kiek vienetų per žingsnį
+Layer disabled (BGON bit off)|Sluoksnis išjungtas (BGON bitas išjungtas)
+Layers|Sluoksniai
+Let the game run and refresh this window 10 times per second|Leisti žaidimą veikti ir atnaujinti šį langą 10 kartų per sekundę
+Loading the saved state failed.|Nepavyko įkelti išsaugotos būsenos.
+Move to that position of the current frame (back if needed)|Pereiti į tą dabartinio kadro vietą (prireikus atgal)
+NBG0 uses 16M colors|NBG0 naudoja 16,7 mln. spalvų
+NBG0 uses 2048 colors or more|NBG0 naudoja 2048 spalvas ar daugiau
+NBG1 uses 2048 colors or more|NBG1 naudoja 2048 spalvas ar daugiau
+No SH-2 time elapsed.|SH-2 laikas nepraėjo.
+No game is running.|Žaidimas neveikia.
+No saved state for that frame: step forward with this bar first (or raise the history size).|Šiam kadrui nėra išsaugotos būsenos: pirmiausia pereikite pirmyn šia juosta (arba padidinkite istorijos dydį).
+No such event in this video mode.|Šio įvykio šiame vaizdo režime nėra.
+Nothing to go back to yet: step forward with this bar first. Each frame you step through is kept.|Dar nėra į ką grįžti: pirmiausia pereikite pirmyn šia juosta. Kiekvienas praeitas kadras išsaugomas.
+PN pattern name (light), CP character data (solid), VCS vertical cell scroll (hatched), CPU access (grey), PROHIB setting not allowed (red).|PN rašto pavadinimas (šviesus), CP simbolio duomenys (vientisas), VCS vertikalus ląstelių slinkimas (brūkšniuotas), CPU prieiga (pilka), PROHIB neleidžiamas nustatymas (raudona).
+Paused|Pristabdyta
+Priority %1|Prioritetas %1
+RBG0 and RBG1 are both on: NBG0-3 are not displayed|RBG0 ir RBG1 abu įjungti: NBG0–3 nerodomi
+RBG1 without RBG0 is not allowed|RBG1 be RBG0 neleidžiamas
+Reserved for RBG0 (%1): cycle pattern ignored (ST-058-R2 p.149).|Rezervuota RBG0 (%1): ciklo šablonas ignoruojamas (ST-058-R2 p.149).
+Run past|Vykdyti iki praėjimo
+Run the chosen amount of emulated time. Hold to repeat.|Vykdyti pasirinktą emuliuoto laiko kiekį. Laikykite nuspaudę, kad kartotumėte.
+Run to the end of the current frame (a whole frame when at a frame boundary)|Vykdyti iki dabartinio kadro pabaigos (visą kadrą, jei esate kadro riboje)
+Run until just after the step that raises the event (next one after the current position)|Vykdyti iki pat po žingsnio, sukeliančio įvykį (kito po dabartinės pozicijos)
+Show all|Rodyti viską
+Sprite type %1, priorities PR0-PR7: %2 (bar: lowest to highest)|Sprite tipas %1, prioritetai PR0–PR7: %2 (stulpelis: nuo žemiausio iki aukščiausio)
+Step|Žingsnis
+Stepping back is not available while an input movie is loaded.|Grįžti atgal neįmanoma, kol įkeltas įvesties filmas.
+TVSTAT.HBLANK|TVSTAT.HBLANK
+TVSTAT.VBLANK|TVSTAT.VBLANK
+Unit of a step. The emulation runs the SH-2s, SCU, SMPC and CD block in slices of 1/18 of a line.|Žingsnio vienetas. Emuliacija vykdo SH-2, SCU, SMPC ir CD bloką 1/18 eilutės dalimis.
+VBlank-IN|VBlank-IN
+VBlank-IN was crossed: the bus counters restarted, no difference to show.|Pereita per VBlank-IN: magistralės skaitikliai paleisti iš naujo, skirtumo rodyti nėra.
+VBlank-OUT (start of VDP1 drawing)|VBlank-OUT (VDP1 piešimo pradžia)
+VDP1 EDSR: CEF = drawing finished, BEF = drawing ended with the frame buffer swapped|VDP1 EDSR: CEF = piešimas baigtas, BEF = piešimas baigtas sukeitus kadrų buferį
+VDP2 Debug - inactive|VDP2 derinimas – neaktyvus
+VDP2 not initialised: start a game to inspect it.|VDP2 neinicializuotas: paleiskite žaidimą, kad galėtumėte jį tirti.
+VRAM access (cycle patterns)|VRAM prieiga (ciklo šablonai)
+Went back: the state was reloaded at the start of the frame and replayed.|Grįžta: būsena įkelta kadro pradžioje ir paleista iš naujo.
+at the frame boundary (next frame not started)|kadro riboje (kitas kadras nepradėtas)
+coef. in CRAM (CRKTE)|koef. CRAM (CRKTE)
+display off|vaizdas išjungtas
+hidden from the emulator output by you|paslėpta jūsų iš emuliatoriaus išvesties
+inactive|neaktyvus
+line|eilutė
+no access|nėra prieigos
+not partitioned (%1 covers the whole bank)|nesuskaidyta (%1 apima visą banką)
+priority 0: transparent|prioritetas 0: skaidrus
+reserved for %1 - cycle pattern ignored|rezervuota %1 – ciklo šablonas ignoruojamas
+single|vienas
+split A0/A1|padalyta A0/A1
+split B0/B1|padalyta B0/B1
+step|žingsnis
+Accurate SH2 timing (slower)|Tikslus SH2 laikymas (lėtesnis)
+Screen aspect ratio|Ekrano formato santykis
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|VDP2 sluoksniai: rodo pikselius jų forma televizoriuje (hi-res 640 režimai\npaverčiami dvigubai aukštesniais). Išsaugoti ir redaguoti vaizdai nekeičiami.

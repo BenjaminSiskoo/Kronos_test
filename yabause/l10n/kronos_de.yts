@@ -1559,3 +1559,87 @@ One code per line, e.g. 16001234 0063. A condition (D...) goes on the line befor
 Enable all|Alle aktivieren
 Disable all|Alle deaktivieren
 Filter...|Filtern...
+1/18 line|1/18 Zeile
+32 lines|32 Zeilen
+8 lines|8 Zeilen
+Always behind every other layer. Click for the general registers.|Immer hinter allen anderen Ebenen. Klicken für die allgemeinen Register.
+BGON bit off|BGON-Bit aus
+Back screen: one color per line|Hintergrund: eine Farbe pro Zeile
+Back screen: single color|Hintergrund: eine Farbe
+Badges: CC color calculation, OFS color offset, W window, Z zoom, LC line color insertion, SH shadow, MZ mosaic.|Marken: CC Farbberechnung, OFS Farboffset, W Fenster, Z Zoom, LC Zeilenfarbeneinfügung, SH Schatten, MZ Mosaik.
+Bank not partitioned: this register is not used.|Bank nicht aufgeteilt: Dieses Register wird nicht verwendet.
+Bar height = priority. Click a bar for details, the box under a name to show or hide the layer.|Balkenhöhe = Priorität. Klick auf einen Balken für Details, auf das Kästchen unter einem Namen zum Ein- oder Ausblenden der Ebene.
+CRAM mode %1|CRAM-Modus %1
+Cannot run backwards from here.|Von hier aus ist kein Rückwärtslauf möglich.
+Choose a location for the VDP2 report|Speicherort für den VDP2-Bericht wählen
+Click to show or hide this layer in the emulator output (takes effect on the next frame).|Klicken, um diese Ebene in der Emulatorausgabe ein- oder auszublenden (wirkt ab dem nächsten Frame).
+Comma separated, addresses in hexadecimal: bus, regs, cycles=0, cpu=m\|s\|ms, pc=LO-HI, addr=LO-HI, start=PC, stop=PC, skip=N, max=N|Durch Kommas getrennt, Adressen hexadezimal: bus, regs, cycles=0, cpu=m|s|ms, pc=LO-HI, addr=LO-HI, start=PC, stop=PC, skip=N, max=N
+Detail - %1|Detail - %1
+Edit the selected layer (or the VDP1 sprites for SPR) and see the result in the game|Die gewählte Ebene (bei SPR die VDP1-Sprites) bearbeiten und das Ergebnis im Spiel sehen
+Export (.txt)...|Exportieren (.txt)...
+Go back by the chosen amount: the state saved at the start of the frame is reloaded and replayed. Hold to repeat.|Um die gewählte Menge zurückgehen: Der am Frame-Anfang gespeicherte Zustand wird geladen und erneut abgespielt. Gedrückt halten zum Wiederholen.
+Go back to the start of the current frame (or of the previous one when already there)|Zum Anfang des aktuellen Frames zurückgehen (oder des vorherigen, wenn man schon dort ist)
+Go to line|Zu Zeile gehen
+Graphics Editor...|Grafikeditor...
+HBlank-IN|HBlank-IN
+HBlank-OUT (start of a visible line)|HBlank-OUT (Beginn einer sichtbaren Zeile)
+High resolution: only T0-T3 are used.|Hohe Auflösung: Nur T0–T3 werden verwendet.
+How many units per step|Wie viele Einheiten pro Schritt
+Layer disabled (BGON bit off)|Ebene deaktiviert (BGON-Bit aus)
+Layers|Ebenen
+Let the game run and refresh this window 10 times per second|Das Spiel weiterlaufen lassen und dieses Fenster 10-mal pro Sekunde aktualisieren
+Loading the saved state failed.|Das Laden des gespeicherten Zustands ist fehlgeschlagen.
+Move to that position of the current frame (back if needed)|Zu dieser Position im aktuellen Frame gehen (bei Bedarf zurück)
+NBG0 uses 16M colors|NBG0 verwendet 16,7 Mio. Farben
+NBG0 uses 2048 colors or more|NBG0 verwendet 2048 Farben oder mehr
+NBG1 uses 2048 colors or more|NBG1 verwendet 2048 Farben oder mehr
+No SH-2 time elapsed.|Es ist keine SH-2-Zeit vergangen.
+No game is running.|Es läuft kein Spiel.
+No saved state for that frame: step forward with this bar first (or raise the history size).|Kein gespeicherter Zustand für diesen Frame: Zuerst mit dieser Leiste vorwärts gehen (oder die Verlaufsgröße erhöhen).
+No such event in this video mode.|Dieses Ereignis gibt es in diesem Videomodus nicht.
+Nothing to go back to yet: step forward with this bar first. Each frame you step through is kept.|Noch nichts zum Zurückgehen: Zuerst mit dieser Leiste vorwärts gehen. Jeder durchlaufene Frame wird gespeichert.
+PN pattern name (light), CP character data (solid), VCS vertical cell scroll (hatched), CPU access (grey), PROHIB setting not allowed (red).|PN Pattern-Name (hell), CP Zeichendaten (voll), VCS vertikales Zellen-Scrolling (schraffiert), CPU-Zugriff (grau), PROHIB unzulässige Einstellung (rot).
+Paused|Pausiert
+Priority %1|Priorität %1
+RBG0 and RBG1 are both on: NBG0-3 are not displayed|RBG0 und RBG1 sind beide aktiv: NBG0–3 werden nicht angezeigt
+RBG1 without RBG0 is not allowed|RBG1 ohne RBG0 ist nicht zulässig
+Reserved for RBG0 (%1): cycle pattern ignored (ST-058-R2 p.149).|Für RBG0 reserviert (%1): Zyklusmuster wird ignoriert (ST-058-R2 S.149).
+Run past|Laufen bis nach
+Run the chosen amount of emulated time. Hold to repeat.|Die gewählte Menge emulierter Zeit ausführen. Gedrückt halten zum Wiederholen.
+Run to the end of the current frame (a whole frame when at a frame boundary)|Bis zum Ende des aktuellen Frames laufen (ein ganzer Frame, wenn an einer Frame-Grenze)
+Run until just after the step that raises the event (next one after the current position)|Bis kurz nach dem Schritt laufen, der das Ereignis auslöst (das nächste nach der aktuellen Position)
+Show all|Alle anzeigen
+Sprite type %1, priorities PR0-PR7: %2 (bar: lowest to highest)|Sprite-Typ %1, Prioritäten PR0–PR7: %2 (Balken: niedrigste bis höchste)
+Step|Schritt
+Stepping back is not available while an input movie is loaded.|Zurückgehen ist nicht möglich, solange ein Eingabefilm geladen ist.
+TVSTAT.HBLANK|TVSTAT.HBLANK
+TVSTAT.VBLANK|TVSTAT.VBLANK
+Unit of a step. The emulation runs the SH-2s, SCU, SMPC and CD block in slices of 1/18 of a line.|Einheit eines Schritts. Die Emulation führt SH-2, SCU, SMPC und CD-Block in Scheiben von 1/18 Zeile aus.
+VBlank-IN|VBlank-IN
+VBlank-IN was crossed: the bus counters restarted, no difference to show.|VBlank-IN wurde überschritten: Die Bus-Zähler wurden neu gestartet, es gibt keinen Unterschied anzuzeigen.
+VBlank-OUT (start of VDP1 drawing)|VBlank-OUT (Beginn der VDP1-Zeichnung)
+VDP1 EDSR: CEF = drawing finished, BEF = drawing ended with the frame buffer swapped|VDP1-EDSR: CEF = Zeichnen beendet, BEF = Zeichnen mit Framebuffer-Wechsel beendet
+VDP2 Debug - inactive|VDP2-Debug – inaktiv
+VDP2 not initialised: start a game to inspect it.|VDP2 nicht initialisiert: Starten Sie ein Spiel, um es zu untersuchen.
+VRAM access (cycle patterns)|VRAM-Zugriff (Zyklusmuster)
+Went back: the state was reloaded at the start of the frame and replayed.|Zurückgegangen: Der Zustand wurde am Frame-Anfang geladen und erneut abgespielt.
+at the frame boundary (next frame not started)|an der Frame-Grenze (nächster Frame nicht begonnen)
+coef. in CRAM (CRKTE)|Koeff. im CRAM (CRKTE)
+display off|Anzeige aus
+hidden from the emulator output by you|von Ihnen in der Emulatorausgabe ausgeblendet
+inactive|inaktiv
+line|Zeile
+no access|kein Zugriff
+not partitioned (%1 covers the whole bank)|nicht aufgeteilt (%1 deckt die ganze Bank ab)
+priority 0: transparent|Priorität 0: transparent
+reserved for %1 - cycle pattern ignored|für %1 reserviert – Zyklusmuster ignoriert
+single|einfach
+split A0/A1|aufgeteilt A0/A1
+split B0/B1|aufgeteilt B0/B1
+step|Schritt
+Accurate SH2 timing (slower)|Genaues SH2-Timing (langsamer)
+Screen aspect ratio|Bildschirm-Seitenverhältnis
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|VDP2-Ebenen: Zeigt die Pixel mit ihrer Form auf dem Fernseher (Hi-Res-640-Modi\nwerden in der Höhe verdoppelt). Gespeicherte und bearbeitete Bilder bleiben unverändert.
+File|Datei
+Layer|Ebene
+Height|Höhe

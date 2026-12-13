@@ -1598,3 +1598,84 @@ One code per line, e.g. 16001234 0063. A condition (D...) goes on the line befor
 Enable all|Aktivera alla
 Disable all|Inaktivera alla
 Filter...|Filtrera...
+1/18 line|1/18 rad
+32 lines|32 rader
+8 lines|8 rader
+Always behind every other layer. Click for the general registers.|Alltid bakom alla andra lager. Klicka för de allmänna registren.
+BGON bit off|BGON-bit av
+Back screen: one color per line|Bakgrundsskärm: en färg per rad
+Back screen: single color|Bakgrundsskärm: en färg
+Badges: CC color calculation, OFS color offset, W window, Z zoom, LC line color insertion, SH shadow, MZ mosaic.|Märken: CC färgberäkning, OFS färgförskjutning, W fönster, Z zoom, LC infogning av linjefärg, SH skugga, MZ mosaik.
+Bank not partitioned: this register is not used.|Banken är inte delad: det här registret används inte.
+Bar height = priority. Click a bar for details, the box under a name to show or hide the layer.|Stapelhöjd = prioritet. Klicka på en stapel för detaljer, på rutan under ett namn för att visa eller dölja lagret.
+CRAM mode %1|CRAM-läge %1
+Cannot run backwards from here.|Det går inte att gå bakåt härifrån.
+Choose a location for the VDP2 report|Välj plats för VDP2-rapporten
+Click to show or hide this layer in the emulator output (takes effect on the next frame).|Klicka för att visa eller dölja det här lagret i emulatorns utdata (gäller från nästa bildruta).
+Comma separated, addresses in hexadecimal: bus, regs, cycles=0, cpu=m\|s\|ms, pc=LO-HI, addr=LO-HI, start=PC, stop=PC, skip=N, max=N|Kommaseparerade, adresser hexadecimalt: bus, regs, cycles=0, cpu=m|s|ms, pc=LÅG-HÖG, addr=LÅG-HÖG, start=PC, stop=PC, skip=N, max=N
+Detail - %1|Detalj - %1
+Edit the selected layer (or the VDP1 sprites for SPR) and see the result in the game|Redigera det valda lagret (eller VDP1-sprites för SPR) och se resultatet i spelet
+Export (.txt)...|Exportera (.txt)...
+Go back by the chosen amount: the state saved at the start of the frame is reloaded and replayed. Hold to repeat.|Gå bakåt den valda mängden: tillståndet som sparades i början av bildrutan läses in och spelas upp igen. Håll nedtryckt för att upprepa.
+Go back to the start of the current frame (or of the previous one when already there)|Gå tillbaka till början av aktuell bildruta (eller den föregående om du redan är där)
+Go to line|Gå till rad
+Graphics Editor...|Grafikredigerare...
+HBlank-IN|HBlank-IN
+HBlank-OUT (start of a visible line)|HBlank-OUT (början av en synlig rad)
+High resolution: only T0-T3 are used.|Hög upplösning: bara T0–T3 används.
+How many units per step|Hur många enheter per steg
+Layer disabled (BGON bit off)|Lagret är avstängt (BGON-bit av)
+Layers|Lager
+Let the game run and refresh this window 10 times per second|Låt spelet köra och uppdatera det här fönstret 10 gånger per sekund
+Loading the saved state failed.|Det gick inte att läsa in det sparade tillståndet.
+Move to that position of the current frame (back if needed)|Gå till den positionen i aktuell bildruta (bakåt vid behov)
+NBG0 uses 16M colors|NBG0 använder 16,7 miljoner färger
+NBG0 uses 2048 colors or more|NBG0 använder 2048 färger eller fler
+NBG1 uses 2048 colors or more|NBG1 använder 2048 färger eller fler
+No SH-2 time elapsed.|Ingen SH-2-tid har förflutit.
+No game is running.|Inget spel körs.
+No saved state for that frame: step forward with this bar first (or raise the history size).|Inget sparat tillstånd för den bildrutan: stega först framåt med den här raden (eller öka historikens storlek).
+No such event in this video mode.|Den händelsen finns inte i det här videoläget.
+Nothing to go back to yet: step forward with this bar first. Each frame you step through is kept.|Inget att gå tillbaka till än: stega först framåt med den här raden. Varje bildruta du stegar igenom sparas.
+PN pattern name (light), CP character data (solid), VCS vertical cell scroll (hatched), CPU access (grey), PROHIB setting not allowed (red).|PN mönsternamn (ljust), CP teckendata (fyllt), VCS vertikal cellrullning (streckat), CPU-åtkomst (grått), PROHIB otillåten inställning (rött).
+Paused|Pausad
+Priority %1|Prioritet %1
+RBG0 and RBG1 are both on: NBG0-3 are not displayed|RBG0 och RBG1 är båda på: NBG0–3 visas inte
+RBG1 without RBG0 is not allowed|RBG1 utan RBG0 är inte tillåtet
+Reserved for RBG0 (%1): cycle pattern ignored (ST-058-R2 p.149).|Reserverad för RBG0 (%1): cykelmönstret ignoreras (ST-058-R2 s.149).
+Run past|Kör förbi
+Run the chosen amount of emulated time. Hold to repeat.|Kör den valda mängden emulerad tid. Håll nedtryckt för att upprepa.
+Run to the end of the current frame (a whole frame when at a frame boundary)|Kör till slutet av aktuell bildruta (en hel bildruta om du står vid en bildrutegräns)
+Run until just after the step that raises the event (next one after the current position)|Kör till strax efter steget som utlöser händelsen (nästa efter aktuell position)
+Show all|Visa alla
+Sprite type %1, priorities PR0-PR7: %2 (bar: lowest to highest)|Sprite-typ %1, prioriteter PR0–PR7: %2 (stapel: lägsta till högsta)
+Step|Steg
+Stepping back is not available while an input movie is loaded.|Det går inte att gå bakåt medan en inmatningsfilm är inläst.
+TVSTAT.HBLANK|TVSTAT.HBLANK
+TVSTAT.VBLANK|TVSTAT.VBLANK
+Unit of a step. The emulation runs the SH-2s, SCU, SMPC and CD block in slices of 1/18 of a line.|Enhet för ett steg. Emuleringen kör SH-2, SCU, SMPC och CD-blocket i delar om 1/18 rad.
+VBlank-IN|VBlank-IN
+VBlank-IN was crossed: the bus counters restarted, no difference to show.|VBlank-IN passerades: bussräknarna startade om, ingen skillnad att visa.
+VBlank-OUT (start of VDP1 drawing)|VBlank-OUT (början av VDP1-ritningen)
+VDP1 EDSR: CEF = drawing finished, BEF = drawing ended with the frame buffer swapped|VDP1 EDSR: CEF = ritning klar, BEF = ritning klar med växlad bildbuffert
+VDP2 Debug - inactive|VDP2-felsökning - inaktiv
+VDP2 not initialised: start a game to inspect it.|VDP2 är inte initierad: starta ett spel för att undersöka det.
+VRAM access (cycle patterns)|VRAM-åtkomst (cykelmönster)
+Went back: the state was reloaded at the start of the frame and replayed.|Gick bakåt: tillståndet lästes in vid början av bildrutan och spelades upp igen.
+at the frame boundary (next frame not started)|vid bildrutegränsen (nästa bildruta har inte börjat)
+coef. in CRAM (CRKTE)|koeff. i CRAM (CRKTE)
+display off|visning av
+hidden from the emulator output by you|dold av dig i emulatorns utdata
+inactive|inaktiv
+line|rad
+no access|ingen åtkomst
+not partitioned (%1 covers the whole bank)|inte delad (%1 täcker hela banken)
+priority 0: transparent|prioritet 0: transparent
+reserved for %1 - cycle pattern ignored|reserverad för %1 - cykelmönster ignoreras
+single|enkel
+split A0/A1|delad A0/A1
+split B0/B1|delad B0/B1
+step|steg
+Accurate SH2 timing (slower)|Exakt SH2-timing (långsammare)
+Screen aspect ratio|Bildformat
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|VDP2-lager: visar pixlarna med deras form på tv:n (hi-res 640-lägen\nsträcks till dubbel höjd). Sparade och redigerade bilder ändras inte.

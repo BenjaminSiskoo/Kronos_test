@@ -1543,3 +1543,747 @@ One code per line, e.g. 16001234 0063. A condition (D...) goes on the line befor
 Enable all|
 Disable all|
 Filter...|
+1/18 line|
+32 lines|
+8 lines|
+Always behind every other layer. Click for the general registers.|
+BGON bit off|
+Back screen: one color per line|
+Back screen: single color|
+Badges: CC color calculation, OFS color offset, W window, Z zoom, LC line color insertion, SH shadow, MZ mosaic.|
+Bank not partitioned: this register is not used.|
+Bar height = priority. Click a bar for details, the box under a name to show or hide the layer.|
+CRAM mode %1|
+Cannot run backwards from here.|
+Choose a location for the VDP2 report|
+Click to show or hide this layer in the emulator output (takes effect on the next frame).|
+Comma separated, addresses in hexadecimal: bus, regs, cycles=0, cpu=m\|s\|ms, pc=LO-HI, addr=LO-HI, start=PC, stop=PC, skip=N, max=N|
+Detail - %1|
+Edit the selected layer (or the VDP1 sprites for SPR) and see the result in the game|
+Export (.txt)...|
+Go back by the chosen amount: the state saved at the start of the frame is reloaded and replayed. Hold to repeat.|
+Go back to the start of the current frame (or of the previous one when already there)|
+Go to line|
+Graphics Editor...|
+HBlank-IN|
+HBlank-OUT (start of a visible line)|
+High resolution: only T0-T3 are used.|
+How many units per step|
+Layer disabled (BGON bit off)|
+Layers|
+Let the game run and refresh this window 10 times per second|
+Loading the saved state failed.|
+Move to that position of the current frame (back if needed)|
+NBG0 uses 16M colors|
+NBG0 uses 2048 colors or more|
+NBG1 uses 2048 colors or more|
+No SH-2 time elapsed.|
+No game is running.|
+No saved state for that frame: step forward with this bar first (or raise the history size).|
+No such event in this video mode.|
+Nothing to go back to yet: step forward with this bar first. Each frame you step through is kept.|
+PN pattern name (light), CP character data (solid), VCS vertical cell scroll (hatched), CPU access (grey), PROHIB setting not allowed (red).|
+Paused|
+Priority %1|
+RBG0 and RBG1 are both on: NBG0-3 are not displayed|
+RBG1 without RBG0 is not allowed|
+Reserved for RBG0 (%1): cycle pattern ignored (ST-058-R2 p.149).|
+Run past|
+Run the chosen amount of emulated time. Hold to repeat.|
+Run to the end of the current frame (a whole frame when at a frame boundary)|
+Run until just after the step that raises the event (next one after the current position)|
+Show all|
+Sprite type %1, priorities PR0-PR7: %2 (bar: lowest to highest)|
+Step|
+Stepping back is not available while an input movie is loaded.|
+TVSTAT.HBLANK|
+TVSTAT.VBLANK|
+Unit of a step. The emulation runs the SH-2s, SCU, SMPC and CD block in slices of 1/18 of a line.|
+VBlank-IN|
+VBlank-IN was crossed: the bus counters restarted, no difference to show.|
+VBlank-OUT (start of VDP1 drawing)|
+VDP1 EDSR: CEF = drawing finished, BEF = drawing ended with the frame buffer swapped|
+VDP2 Debug - inactive|
+VDP2 not initialised: start a game to inspect it.|
+VRAM access (cycle patterns)|
+Went back: the state was reloaded at the start of the frame and replayed.|
+at the frame boundary (next frame not started)|
+coef. in CRAM (CRKTE)|
+display off|
+hidden from the emulator output by you|
+inactive|
+line|
+no access|
+not partitioned (%1 covers the whole bank)|
+priority 0: transparent|
+reserved for %1 - cycle pattern ignored|
+single|
+split A0/A1|
+split B0/B1|
+step|
+Accurate SH2 timing (slower)|
+Screen aspect ratio|
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|
+File|
+Layer|
+Height|
+   (not in this frame)|
+   4 bpp ok|
+   edited|
+  flip %1%2|
+ characters|
+ dots|
+%1  -  %2 string(s)|
+%1  -  loaded here (%2 piece(s) found)|
+%1  Live: %2 write(s) into the work RAM.|
+%1 (size differs)|
+%1 CMP block(s) found in %2, %3 new.|
+%1 PRS block(s) found in %2, %3 new.|
+%1 at %2 %3 - room: %4 byte(s) + end code %5 byte(s) [%6] - %7 pointer(s)|
+%1 bitmap (%2, %3) - %4 x %5 dots|
+%1 bitmap dot (%2, %3), priority %4|
+%1 bitmap row|
+%1 block at %2 of %3|
+%1 block(s) written to VRAM|
+%1 bytes at %2|
+%1 cannot be read.|
+%1 cell (%2, %3), character %4, priority %5|
+%1 cells (%2, %3) - %4 x %5 dots, %6 character(s)|
+%1 character|
+%1 character(s) written to %2.|
+%1 color(s). The game shows the result at once while it runs.|
+%1 colors|
+%1 colors from %2|
+%1 colors used|
+%1 command(s) in the frame|
+%1 conflict(s)|
+%1 conflict(s) with other edits|
+%1 data|
+%1 dot(s) cannot be drawn: a texture used by two sprites of the line (the same letter met twice) holds one drawing only, the first one is kept. Move the text or change it so that these letters get the same part of the new word.|
+%1 dot(s) got the nearest palette color.|
+%1 dot(s) used colors that are not in the palette and got the nearest one.|
+%1 edit(s) removed (%2)|
+%1 edit(s) reverted.|
+%1 edits|
+%1 entries, codes of %2 byte(s), end code %3|
+%1 failed|
+%1 is already loaded. Load it again (its edits are replaced)?|
+%1 is not a project of the text editor.|
+%1 is not a tile sheet of this editor.|
+%1 is not an atlas of this editor.|
+%1 letter(s) added to the table. Add the space, the punctuation and the end code by hand (Hex view), then dump the strings.|
+%1 letter(s) drawn. Check them: Ctrl+Z removes them.|
+%1 line(s) left out: no string with this ID, offset and original text.|
+%1 line(s) not understood|
+%1 occurrence(s) in %2, %3 new string(s) in the list.|
+%1 of %2|
+%1 of %2 colors used|
+%1 of %2 edit(s) found on the disc.|
+%1 of %2 sprite(s) in 64/128/256 colors could be 4 bpp sprites (%3 bytes of VDP1 VRAM less).|
+%1 of %2 string(s) have pointers (%3 word(s)).|
+%1 palette color(s) changed. They are shared by everything that uses them.|
+%1 place(s) found in %2.|
+%1 refused|
+%1 row(s) with a bad hex code are ignored|
+%1 sprite(s) exported to:\n%2\n\nEdit the PNG files (keep their size and colors of the palette), then use "Import sprite folder...".|
+%1 sprite(s) imported (%2 waiting for the game to load them), %3 unchanged, %4 failed.|
+%1 sprite(s) listed|
+%1 sprite(s) use this palette.|
+%1 string(s)|
+%1 string(s) are not on this disc image (other image or other version): they will not be written.|
+%1 string(s) exported.|
+%1 string(s) in %2, %3 new in the list.|
+%1 string(s) of this file / block in the list, %2 with pointers.|
+%1 to fix|
+%1 translated|
+%1 translated, %2 moved|
+%1 translation(s) read.|
+%1 translation(s) written (%2 change(s) on the disc).|
+%1 waiting for the game to load the original graphic again|
+%1 was made for %2 (%3), the disc in the drive is %4 (%5).|
+%1 word(s)|
+%1 x %2 dots copied.|
+%1/%2 colors|
+%1: %2 bytes unpacked from %3 bytes.|
+%1: %2 edit(s) loaded|
+%1: %2 entries|
+%1: already loaded.|
+%1: cannot be read.|
+%1: not loaded (other disc).|
+%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.|
+(%1, %2)  command #%3 at %4|
+(RBG0/RBG1 cannot be picked on screen)|
+(after the second end code of the line: not drawn)|
+(not on this image)|
+(old pack without the disc number: not checked)|
+(stopped at 20000: choose a file)|
+(transparent)|
+(unnamed)|
+(whole disc)|
+, %1 failed|
+, %1 waiting for the game to load them|
+0 (code 0 transparent)|
+0 (end codes on)|
+1 (code 0 opaque)|
+1 (end codes off)|
+1 character|
+1 edit|
+128 x 128 dots|
+16 bit (big endian)|
+16 bit (little endian)|
+16 bits|
+16 colors: no, %1|
+16 colors: yes (codes %1-%2)|
+16 x 16 characters|
+16 x 16 dots|
+2 x 2 characters|
+256 x 256 dots|
+32 bits|
+32 x 32 dots|
+4 bpp: no, %1|
+4 bpp: yes (CMDCOLR %1, codes %2-%3)|
+4 x 4 characters|
+64 x 64 dots|
+8 bit|
+8 x 8 characters|
+A character met in several cells of the layer (empty cell, letter used twice) holds one drawing only: changing it changes all its places, in this area and elsewhere on the screen.|
+A translation longer than its original is moved to free space of the same file / block, and the words that point to it are rewritten. 1. dump the strings of the file, 2. guess the base (32-bit: RAM address where the game loads the file; 16-bit: start of a table), 3. find the pointers, 4. give the free space.|
+A translation project was not saved (automatic copy of %1). Open it?|
+ASCII|
+Add a string|
+Add accented letters|
+Add accented letters...|
+Add at offset...|
+Add the string here|
+Add these letters to the table|
+Address (hex)|
+Adds a pack to the edits already loaded. A pack made for another disc is flagged.|
+Adds the string that starts at a given offset of the disc|
+Align|
+All strings|
+Already in the table|
+Already unpacked.|
+Also look inside compressed data (PRS and CMP blocks of the files)|
+An error occured while reading file.|
+Analyze|
+Any color...|
+Apply after every stroke|
+Apply to the game|
+Area|
+As 16 colors|
+As 4 bpp|
+At (%1, %2)|
+At each reset, every .kmod of the mods folder made for the disc in the drive (same product number) is loaded.|
+Atlas %1: %2 frame(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|
+Atlas %1: %2 frame(s) written to %3. Edit %1.atlas.png, then "Import atlas..." or watch the folder.|
+Atlas %1: picture or .raw missing.|
+Automatic copy opened: save the project to keep it.|
+BPS patch written:\n%1\n\nApply it to the ORIGINAL image with any BPS patcher (Flips, RomPatcher.js, MultiPatch...).|
+BPS patch written: %1|
+BPS...|
+Base|
+Base from RAM|
+Before|
+Best base: %1, it reaches %2 of %3 strings.|
+Bitmap|
+Bitmap %1 x %2|
+Bitmap %1 x %2, %3, at %4|
+Blocks are searched like files and packed again when the image is written.|
+Blocks of 16|
+Bold|
+Box|
+Brush size of the pencil and the eraser|
+Builds a library of every sprite drawn while the game runs (or while you step frames), so animation frames and sprites that are not on screen right now can be edited too|
+Bytes|
+Bytes (hex) written after a shorter translation and its end code, up to the room of the original. Empty: the end code is repeated.|
+CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - used %5 time(s)|
+Can be a 4 bpp sprite: CMDCOLR %1, codes %2-%3|
+Cannot be a 4 bpp sprite: %1|
+Cell grid|
+Cells: %1x%1 dots, %2, pattern name %3 word(s), plane %4x%5 pages, map %6 x %7|
+Centered|
+Changed in this session|
+Character size|
+Character table|
+Characters|
+Checked in the work RAM: %1 byte(s) of 00 / FF that the game has changed are left out. Play a little further and search again to check more.|
+Choose a file first.|
+Choose a file or an unpacked block (pointers and free space belong to a file).|
+Choose the disc image|
+Choose the disc image first.|
+Choose the folder the packs are loaded from (the pack files are saved there by default)|
+Choose...|
+Clear the library|
+Clear the picture (secondary color)|
+Clear the picture (transparent)|
+Click a sprite or a background in the game window (right click: cancel).|
+Click a sprite to edit it. Ctrl/Shift+click selects several sprites for an atlas.|
+Click to open that part in the editor. Ctrl+wheel to zoom.|
+Code %1|
+Code (hex)|
+Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space|
+Code of the first glyph (hex)|
+Codes used|
+Color %1|
+Color RAM %1 = RGB %2, %3, %4|
+Color RAM offset|
+Color bank %1 (CMDCOLR), sprite type %2, color RAM offset %3.|
+Color changed. It is shared by every sprite and background that uses it.|
+Color format|
+Color mode|
+Color of code %1|
+Color picker (I, or Alt+click with any tool)|
+Colors|
+Colors of the layer|
+Colors of the picture shifted.|
+Colors used|
+Complete the table, or try the relative search.|
+Compressed data|
+Computing checksums...|
+Conflicts|
+Conflicts with: %1|
+Copies the image into another folder and patches the copy (EDC/ECC regenerated).|
+Copy to identical|
+Copying the image...|
+Could not change the color.|
+Custom table|
+Direct color format: "Any color..." picks a new color. The swatches are the colors used in the picture.|
+Disc image|
+Disc image to read and to patch (.cue, .iso, .bin)|
+Dot (%1, %2)|
+Dot (%1, %2)  cell (%3, %4)\npattern name %5  character %6  palette %7%8|
+Dot (%1, %2) at %3|
+Dot grid|
+Dots between letters|
+Double-click a color to change it (shared by everything that uses it).|
+Draw on them anyway (every place changes)|
+Dump strings|
+Edit|
+Edit area|
+Edit pack (.kmod), patched disc image, BPS or IPS patch|
+Edits|
+Edits are kept every frame and saved with "Save / load edits".|
+Edits in total|
+Edits not saved when a game is closed are kept in its "recovery" subfolder.|
+Empty (build it with the relative search)|
+Empty file.|
+Emulation running|
+End codes|
+Erase|
+Export BPS patch...|
+Export IPS patch...|
+Export PNG|
+Export all sprites...|
+Export atlas|
+Export atlas...|
+Export patched image...|
+Export the strings|
+Export tile sheet...|
+Few strings: this base may be chance. Run the game to where the texts show and use "Base from RAM" (or the strings found are not all real texts, or the game reads them by index).|
+Filled rectangle (Shift+R)|
+Filter (address, size, mode)...|
+Filter the list (ID, file, original, translation)...|
+Find CMP|
+Find PRS|
+Find at least 2 strings of this file / block first (dump its strings).|
+Find free space|
+Find the pointers|
+First letter|
+Fit 4 bpp|
+Fit the whole map in the view (Ctrl+wheel zooms)|
+Fits in place|
+Flood fill of the touching dots of the same code (F)|
+Folder of the atlas|
+Folder of the tile sheet|
+Folder to watch (exported sprites, atlas or tile sheet)|
+Follow the game while it runs|
+Font|
+Font at VRAM %1 - %2 glyph(s) of %3 x %4|
+Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor|
+Font sheet|
+Font...|
+Free space|
+Game font|
+Game font...|
+Gives each string of this file / block the words that point to it|
+Gives the translation of the selected string to every string with the same original and no translation|
+Glyph height|
+Glyph size|
+Glyph width|
+Glyphs|
+Glyphs per row|
+Graphics editor: click the word in the game, then use "Text...".|
+Guess the base|
+Hex bytes|
+Hex view|
+Hot reload of %1: every PNG saved there is imported at once|
+Hot reload: every PNG saved in the last exported folder (sprites, atlas, tile sheet) is imported at once and shows in the game|
+Hue|
+ID|
+ID, file, offset, original and translation, for a translator or a spreadsheet|
+IPS cannot address beyond 16 MiB: only works if every edit sits in the first 16 MiB of the image file.|
+IPS patch written:\n%1|
+IPS patch written: %1|
+IPS...|
+Image to patch (.cue, .iso, .bin, .img)|
+Import CSV...|
+Import PNG|
+Import PNG...|
+Import atlas|
+Import atlas...|
+Import sprite folder...|
+Import the translations|
+Import tile sheet|
+Import tile sheet...|
+Indexed picture: read by palette index.|
+Item|
+Keep sprites seen in earlier frames|
+Keep the picture|
+Kind|
+Kind: empty = character, "end" = end of string, "newline" = new line. \\n in a text is a new line.|
+LBA|
+Layer is OFF (BGON). Its map is shown as the registers describe it.|
+Leave them as they are (safe)|
+Left button: primary color, right button: secondary. Ctrl+wheel zooms.|
+Letter|
+Letter spacing|
+Lightness|
+Line|
+Line (L)|
+Line of %1 sprites at (%2, %3) - (%4, %5), one letter each|
+Line of %1 sprites, %2 texture(s). Primary color %3 for the letters, secondary color %4 for the outline / background (codes of each sprite's own colors). The picture above is what the game will show.|
+Lines of the text box|
+Lists every string that the table can read in the selected file (or the whole disc)|
+Live in game|
+Live in game stopped.|
+Live in game: no game running.|
+Load .tbl...|
+Load a character table|
+Load a sheet (PNG)...|
+Load edit pack|
+Load it anyway?|
+Load pack...|
+Load the packs of this game automatically|
+Loaded at %1 (%2 of %3 pieces found there). Use this base, then Find the pointers.|
+Loaded packs. "This session" = edits made since the game started, not saved yet.|
+Loads a picture of the same size; colors are mapped to the nearest color of the palette|
+Looking for CMP data...|
+Looking for PRS data...|
+Looks for each edited block in the image and tells which ones can be patched.|
+Looks for every PRS block of the selected file|
+Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)|
+Looks for the base that makes the most words point to the strings found|
+Lookup table at %1 in VDP1 VRAM.|
+Map %1 x %2|
+Mods folder (packs loaded automatically)|
+Mods folder...|
+Mods folder: %1|
+Move X / Y|
+Move the texts that do not fit, with these pointers|
+Moved to offset %1 of %2, %3 pointer(s) rewritten|
+Name|
+Name of the atlas (for example the character):|
+Next frame|
+Next version of the selected edit|
+No %1 data at this offset (%2).|
+No base found: try the other width, byte order, or the file that holds the pointers.|
+No conflict|
+No conflict.|
+No data track in this image.|
+No disc|
+No disc image|
+No file system found (%1): searches cover the whole track.|
+No pointer to this text was found.|
+No run of 32 bytes of 00 or FF found: type the free space by hand.|
+No text the table can read at %1.|
+No translation ready to write.|
+None of the edits was found in this image, not even inside its PRS blocks: the game most likely stores its graphics with another compression, or in a different layout than in VRAM.\n\nUse the edit pack (.kmod) instead, which does not depend on the disc format.|
+Not applied yet (Ctrl+Enter).|
+Not checked in RAM (game not running, or the file is not loaded at this base): check the runs in the Hex view.|
+Not enough free space left (%1 bytes needed).|
+Not translated|
+Not written (to fix):|
+Nothing changed.|
+Nothing editable at (%1, %2).|
+Nothing open|
+Nothing to fix|
+Nothing to look for in this file.|
+Nothing to show.|
+Offset|
+Offset (hex)|
+Offset (hex): in the disc (LBA x 0x800 + byte), or in the unpacked block selected on the left:|
+Offset of the packed data in the selected file (0 = start of the file)|
+On / off|
+Only if nothing but these pointers reads the old texts|
+Only the edits that are on are saved and written to the disc.|
+Open a disc image first.|
+Open a font in the VDP2 VRAM|
+Open a font in the VDP2 VRAM...|
+Open a sprite or a part of a background.|
+Open a translation project|
+Open in the graphics editor...|
+Open project...|
+Open the font first.|
+Open the graphics editor from the main window to send the font to the text editor.|
+Open the graphics editor from the menu: Debug > Graphics Editor (VDP1/VDP2).|
+Open...|
+Outline (secondary color)|
+Outlines the 8x8 cells (VDP2) / 8-dot columns (VDP1)|
+Pack|
+Packs|
+Padding|
+Paints the transparent code (E)|
+Palette %1 (color RAM from %2).|
+Palette (x 16 colors)|
+Past the end of the data.|
+Patch written:\n%1|
+Patched image written to %1|
+Patched image written to:\n%1|
+Patched image written to:\n%1\n\n%2 edit(s) applied.|
+Pattern name|
+Pauses the game|
+Pencil|
+Pencil (B). Left button: primary color, right button: secondary. Shift+click draws a line from the last point.|
+Pick|
+Pick on screen|
+Picked: %1|
+Pointer value = base + offset of the text in its file / block|
+Pointers|
+Preview with these codes|
+Previous version of the selected edit (down to the original)|
+Primary color|
+Primary color %1 for the letters, secondary color %2 for the outline / background. The picture (%3 x %4 dots) shows the result while you type, the game too when the edits are applied.|
+Primary color (left button)|
+Problems (too long, refused)|
+Project opened: %1 string(s)|
+Project saved: %1|
+Proportional (each letter takes its inked width)|
+Ptrs|
+Put the original back and remove %1 edit(s)?|
+Puts the original back and removes the selected edits|
+Puts the original graphic of this item back and forgets its edits|
+RBG0 (rotation parameter B)|
+RGB %1, %2, %3|
+RGB %1, %2, %3  (code %4)|
+RGB color stored in the lookup table|
+RGB formats: choose any color as the primary color|
+RPMD = 0: the game only uses rotation parameter A.|
+Re-imports the PNG files of an exported folder that were modified since the export|
+Reading the strings of %1...|
+Reads an edited atlas back by its name (.atlas.json)|
+Reads the sprite list / the map again (F5)|
+Reads the translations back, by ID|
+Recolor|
+Recolor %1...|
+Recolor...|
+Rect|
+Rectangle outline (R)|
+Redo|
+Redo (Ctrl+Y)|
+Refresh this list / view about once a second while the emulation runs|
+Relative search|
+Relative search (unknown table)|
+Relative search: finds a word whose codes keep the distances between its letters (A-Z, a-z, 0-9), whatever the table. A space or ? matches any code.|
+Remove %1 (the originals are put back)?|
+Removes the selected strings from the list|
+Replace color|
+Replace the current table?|
+Results of the relative search. Pick the one that reads right, then add its letters to the character table.|
+Reuse the room of the moved texts|
+Revert item|
+Room: %1 byte(s), end code %2 byte(s)|
+Rotating backgrounds (RBG0/RBG1) cannot be picked on screen: use their map.|
+Run or step a frame to see it in the game.|
+Runs of 00 / FF found (offsets in the file). They must not be data the game uses.|
+Runs of 32 bytes of 00 or FF at least|
+Runs the emulation for one frame (F10)|
+Runs the game with this window open: the edits show on screen as you draw|
+SBL CMP run length|
+Same palette|
+Saturation|
+Save .tbl...|
+Save BPS patch|
+Save IPS patch|
+Save as pack...|
+Save edit pack|
+Save project...|
+Save selected...|
+Save the character table|
+Save the new codes|
+Save the selected edits|
+Save the translation project|
+Saved %1 edit(s) to %2|
+Saves every edit that is on (all packs) into one .kmod, with the disc number of this game|
+Saves only the edits selected in the list|
+Search in:|
+Searching %1...|
+Searching the disc image...|
+Secondary color (right button). X swaps them.|
+Select|
+Select a string of the list (or a file / unpacked block on the left): pointers and free space belong to its file.|
+Select a translated string first.|
+Select an empty output folder (not the folder of the original image)|
+Select output folder for sprites|
+Select the sprite folder|
+Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H and V mirror, Esc deselects.|
+Selects every sprite that uses the palette of the current one: usually the frames of one character|
+Selects the 64/128/256-color sprites whose colors all fit in one block of 16: they could be stored as 4 bpp sprites (half the VRAM) with the same colors on screen|
+Set the pointers of this file (Pointers tab) to move it.|
+Shared characters|
+Sheet of the letters of the game: preview of the translation and width of the text box|
+Shift-JIS (Japanese)|
+Shifts the hue, saturation and lightness of the marked colors (Ctrl/Shift+click in the palette; none marked = the whole palette), with a live preview|
+Show the new place in the Hex view|
+Size of the part of the map opened in the editor when you click it|
+Small patch for the original image (any size). Recommended way to share.|
+Some entries are RGB colors stored in the table.|
+Sprite %1 x %2|
+Sprite %1 x %2 (command #%3 at %4, texture %5)|
+Sprite %1 x %2 at %3 (%4)|
+Sprite layer (VDP1 frame)|
+Sprite lookup table|
+Sprite of command #%1 at %2|
+Sprite of the command at %1|
+Start a game to edit its graphics.|
+Start the game and go where the texts are shown first.|
+Starts the table from a ready-made one (the current table is replaced)|
+State|
+Strings|
+Text (with the table)|
+Text Editor|
+Text drawn as graphics|
+Text to find (e.g. a word seen in the game)|
+Text to write (several lines allowed)|
+Text written on %1 sprite texture(s)%2%3. Each one is an edit named "%4" (Save / load edits: undo, turn off, save in a pack).|
+Text written. Apply it to see it in the game (or keep "Apply as you draw" on).|
+Text...|
+Texts of %1|
+The VDP1 frame: every command assembled at its coordinates. Click a sprite to edit it. (No color calculation, mesh or user clipping.)|
+The area uses several palettes: the one shown is the palette of the last cell you clicked or hovered.|
+The compressed block at %1 is not on this image: its strings are kept but will not be written.|
+The copied dots use codes this picture cannot hold (other color format).|
+The edits not found as such are looked for in the PRS blocks (Sega's compression) of every file up to 16 MB. A block that holds some is packed again; it must fit in its old room (plus the 00 padding after it).|
+The file cannot be read.|
+The file of the pointers cannot be read.|
+The first line must name the columns "id" and "translation".|
+The image of the project was not found (%1): open it with Browse, nothing is lost.|
+The layer is off, in bitmap mode, or the files could not be written.|
+The letters are found with the character table of the text editor, which gets the new codes.|
+The offset is past the end of the file.|
+The original text is not on the open disc image.|
+The packed data written again must fit in the room of the old one (plus the 00 padding after it).|
+The picture has changes that were not applied to the game. Apply them?|
+The picture is %1 x %2, the item is %3 x %4.|
+The pointer table may be in the program (e.g. 1ST_READ.BIN) rather than in the file of the texts|
+The searches and the string dump look in the selected file, unpacked block, or in the whole disc|
+The sprite clicked|
+The text editor is not open: ASCII table; the new codes can be saved as a .tbl file.|
+The translation project has changes that were not saved. Save them?|
+Their codes were added to the table of the text editor.|
+Then click a sprite or a background in the game window: the editor opens what is drawn there (right click or Esc cancels)|
+There is no edit to export yet.|
+There is no edit to save.|
+These edits change the same original data in different ways; the one listed first wins. Switch one off.|
+This entry is not read from color RAM.|
+This file is not in the work RAM now (not loaded yet, compressed, or loaded elsewhere).|
+This font does not fit in the VRAM, or the address is not hex.|
+This index.csv was not written by this editor (no raw_file column).|
+This picture (%1 x %2 dots)|
+This project was made for %1, the disc in the drive is %2.|
+This session|
+Tick to switch an edit on or off, double-click the name to rename it. Left: original, right: edit (colors of the current palette).|
+Tile sheet %1: %2 character(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|
+Tile sheet %1: picture or .raw missing.|
+Title screens often draw their words with tiles of a VDP2 layer (NBG0-3) or with VDP1 sprites, e.g. "PRESS START BUTTON". Opens the graphics editor in screen pick mode: click the word in the game, then use its "Text..." tool to write the translation with a font.|
+Translated|
+Translation (Enter = new line code of the table, <$XX> = raw byte)|
+Translation copied to %1 identical string(s).|
+Translation: %1|
+Translation: fits in place. Bytes written: %1|
+Translation: moved to %1 (offset in %2), %3 pointer(s) rewritten. Bytes: %4|
+Transparent (MSB = 0)|
+Transparent code|
+Transparent dots|
+Type a text to see its bytes|
+Type hex bytes, e.g. 82 A0 82 A2.|
+Type the offset in hex.|
+Undo (Ctrl+Z)|
+Unload|
+Unpack|
+Unpacked block %1|
+Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes|
+Unpacks the data at this offset of the selected file; the block appears under the file|
+Use as preview font of the text editor...|
+Use this base|
+VDP1 sprites|
+VDP2 not ready.|
+VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in.|
+Warning: %1 character(s) of this area are used in several places of the layer (%2 also outside this area): the empty cell, a letter met twice... They are left as they are unless you choose to draw on them, and the preview shows what the game will show. When a word needs them, write it where the cells are all different, or keep the new letters inside the cells of the old ones.|
+Warning: %1 texture(s) of this line are also drawn by other sprites of the screen (the same letters elsewhere): they change there too.|
+Watch folder|
+Watching %1: save a PNG there to see it in the game.|
+What|
+What to edit: the sprites drawn by the VDP1, the VDP1 frame as the VDP2 sprite layer shows it, or a VDP2 background|
+While the game runs: finds where it has loaded this file in the work RAM (the base of 32-bit pointers)|
+Whole bitmap|
+Width of the text box (dots)|
+With an active edit|
+Words|
+Words drawn with one sprite per letter: the text is drawn over the whole line on the screen, and each sprite gets its part in its texture. Spaces between the sprites cannot be drawn.|
+Write on|
+Write patched image...|
+Write the edits into the disc image: the data stored as such, and the data packed in PRS blocks (packed again). The pack always works, whatever the game does with its data.|
+Writes a text with a font of the computer, in the primary color (outline: secondary color), with a live preview: for the texts drawn as graphics (title screens, PRESS START...)|
+Writes every character used by the layer once, as it is stored (no flip), in one sheet: a character used in many places is edited once|
+Writes every sprite of the list as PNG (+ index.csv) to edit them in another program|
+Writes the picture into VRAM (Ctrl+Enter). The edit stays active while the game runs: it is written again each time the game reloads the original graphic.|
+Writes the selected sprites as one named sheet (PNG, indexed when they share a palette) with a JSON file describing each frame|
+Writes the translations into the work RAM each time the game loads the original text (also the texts of unpacked blocks; moved texts with 32-bit pointers to the work RAM)|
+Zoom in (Ctrl+wheel, +)|
+Zoom out (Ctrl+wheel, -)|
+at least |
+at original|
+big endian (SH-2)|
+character %1|
+code %1|
+code %1 would become 0, the transparent code|
+code %1 would become F, the end code|
+color RAM %1|
+disc|
+disc offset %1|
+end code|
+end code: ends the line after the second one (do not paint with it)|
+ending with an end code|
+found in the %1, but packed again it takes %2 bytes, %3 more than its room|
+found in the %1, but packing it again failed|
+free space past the end of the block|
+hex, e.g. 6040000 or -40|
+in VRAM|
+in VRAM: the game shows the edit now; waiting: the original data is not in memory right now, the edit is written when the game loads it|
+in the same file / block|
+index.csv not found in this folder.|
+its base letter is not in this picture|
+its glyph is outside this picture|
+little endian|
+no|
+no translation|
+none|
+not checked|
+not possible: %1|
+off (TPON)|
+offset (hex)|
+offsets in the file / block, e.g. 1F00-1FFF, 3000-30FF|
+packing check failed, not written|
+patched %1 occurrence(s) inside the %2 (packed again: %3 bytes, room %4)|
+pointer at %1 changed|
+pointer at %1 is not on this image|
+possible: codes %1-%2 = one 16-color palette|
+possible: color mode 0, CMDCOLR %1, codes %2-%3 become 0-F (same frame-buffer data)|
+the colors are in %1 blocks of 16|
+the edits of this session|
+the padding is not hex|
+the whole disc|
+this session|
+too little data|
+unknown letter|
+waiting|

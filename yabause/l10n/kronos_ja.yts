@@ -1598,3 +1598,84 @@ One code per line, e.g. 16001234 0063. A condition (D...) goes on the line befor
 Enable all|すべて有効
 Disable all|すべて無効
 Filter...|フィルター...
+1/18 line|1/18 ライン
+32 lines|32 ライン
+8 lines|8 ライン
+Always behind every other layer. Click for the general registers.|常にほかのすべてのレイヤーの背面。クリックで共通レジスタを表示します。
+BGON bit off|BGONビットがオフ
+Back screen: one color per line|バックスクリーン：ラインごとに1色
+Back screen: single color|バックスクリーン：単色
+Badges: CC color calculation, OFS color offset, W window, Z zoom, LC line color insertion, SH shadow, MZ mosaic.|バッジ：CC カラー演算、OFS カラーオフセット、W ウィンドウ、Z ズーム、LC ラインカラー挿入、SH シャドウ、MZ モザイク。
+Bank not partitioned: this register is not used.|バンク未分割：このレジスタは使用されません。
+Bar height = priority. Click a bar for details, the box under a name to show or hide the layer.|バーの高さ＝優先度。バーをクリックで詳細、名前の下のチェックでレイヤーの表示／非表示。
+CRAM mode %1|CRAMモード %1
+Cannot run backwards from here.|ここからは巻き戻せません。
+Choose a location for the VDP2 report|VDP2レポートの保存先を選択
+Click to show or hide this layer in the emulator output (takes effect on the next frame).|クリックでこのレイヤーのエミュレータ出力への表示／非表示を切り替えます（次のフレームから反映）。
+Comma separated, addresses in hexadecimal: bus, regs, cycles=0, cpu=m\|s\|ms, pc=LO-HI, addr=LO-HI, start=PC, stop=PC, skip=N, max=N|カンマ区切り、アドレスは16進数：bus, regs, cycles=0, cpu=m|s|ms, pc=下限-上限, addr=下限-上限, start=PC, stop=PC, skip=N, max=N
+Detail - %1|詳細 - %1
+Edit the selected layer (or the VDP1 sprites for SPR) and see the result in the game|選択したレイヤー（SPRはVDP1スプライト）を編集し、結果をゲーム内で確認します
+Export (.txt)...|エクスポート (.txt)...
+Go back by the chosen amount: the state saved at the start of the frame is reloaded and replayed. Hold to repeat.|選択した量だけ戻る：フレーム開始時に保存した状態を読み込み、再実行します。長押しで繰り返します。
+Go back to the start of the current frame (or of the previous one when already there)|現在のフレームの先頭へ戻る（すでに先頭なら前のフレームの先頭へ）
+Go to line|ラインへ移動
+Graphics Editor...|グラフィックエディタ...
+HBlank-IN|HBlank-IN
+HBlank-OUT (start of a visible line)|HBlank-OUT（表示ラインの開始）
+High resolution: only T0-T3 are used.|高解像度：T0〜T3のみ使用されます。
+How many units per step|1ステップあたりの単位数
+Layer disabled (BGON bit off)|レイヤー無効（BGONビットがオフ）
+Layers|レイヤー
+Let the game run and refresh this window 10 times per second|ゲームを動かしたまま、このウィンドウを毎秒10回更新します
+Loading the saved state failed.|保存した状態の読み込みに失敗しました。
+Move to that position of the current frame (back if needed)|現在のフレームのその位置へ移動します（必要なら巻き戻し）
+NBG0 uses 16M colors|NBG0は1670万色を使用
+NBG0 uses 2048 colors or more|NBG0は2048色以上を使用
+NBG1 uses 2048 colors or more|NBG1は2048色以上を使用
+No SH-2 time elapsed.|SH-2の時間は経過していません。
+No game is running.|ゲームが実行されていません。
+No saved state for that frame: step forward with this bar first (or raise the history size).|このフレームの保存状態がありません。まずこのバーで先へ進めてください（または履歴サイズを増やしてください）。
+No such event in this video mode.|このビデオモードにはそのイベントはありません。
+Nothing to go back to yet: step forward with this bar first. Each frame you step through is kept.|まだ戻る先がありません。まずこのバーで先へ進めてください。進めた各フレームは保持されます。
+PN pattern name (light), CP character data (solid), VCS vertical cell scroll (hatched), CPU access (grey), PROHIB setting not allowed (red).|PN パターンネーム（淡色）、CP キャラクタデータ（塗りつぶし）、VCS 縦セルスクロール（斜線）、CPUアクセス（灰色）、PROHIB 設定禁止（赤）。
+Paused|一時停止中
+Priority %1|優先度 %1
+RBG0 and RBG1 are both on: NBG0-3 are not displayed|RBG0とRBG1が両方オン：NBG0〜3は表示されません
+RBG1 without RBG0 is not allowed|RBG0なしのRBG1は許可されていません
+Reserved for RBG0 (%1): cycle pattern ignored (ST-058-R2 p.149).|RBG0用に予約 (%1)：サイクルパターンは無視されます（ST-058-R2 p.149）。
+Run past|通過まで実行
+Run the chosen amount of emulated time. Hold to repeat.|選択した量のエミュレート時間を実行します。長押しで繰り返します。
+Run to the end of the current frame (a whole frame when at a frame boundary)|現在のフレームの終わりまで実行（フレーム境界なら1フレーム分）
+Run until just after the step that raises the event (next one after the current position)|イベントを発生させるステップの直後まで実行（現在位置より後の次のもの）
+Show all|すべて表示
+Sprite type %1, priorities PR0-PR7: %2 (bar: lowest to highest)|スプライトタイプ %1、優先度 PR0〜PR7：%2（バー：低→高）
+Step|ステップ
+Stepping back is not available while an input movie is loaded.|入力ムービーの読み込み中は巻き戻しできません。
+TVSTAT.HBLANK|TVSTAT.HBLANK
+TVSTAT.VBLANK|TVSTAT.VBLANK
+Unit of a step. The emulation runs the SH-2s, SCU, SMPC and CD block in slices of 1/18 of a line.|1ステップの単位。エミュレーションはSH-2、SCU、SMPC、CDブロックを1/18ライン単位で実行します。
+VBlank-IN|VBlank-IN
+VBlank-IN was crossed: the bus counters restarted, no difference to show.|VBlank-INを通過しました：バスカウンタが再始動したため、表示できる差分はありません。
+VBlank-OUT (start of VDP1 drawing)|VBlank-OUT（VDP1描画の開始）
+VDP1 EDSR: CEF = drawing finished, BEF = drawing ended with the frame buffer swapped|VDP1 EDSR：CEF＝描画完了、BEF＝フレームバッファ切り替えを伴う描画完了
+VDP2 Debug - inactive|VDP2デバッグ - 非アクティブ
+VDP2 not initialised: start a game to inspect it.|VDP2が初期化されていません。調べるにはゲームを起動してください。
+VRAM access (cycle patterns)|VRAMアクセス（サイクルパターン）
+Went back: the state was reloaded at the start of the frame and replayed.|巻き戻しました：フレーム開始時の状態を読み込み直して再実行しました。
+at the frame boundary (next frame not started)|フレーム境界（次のフレームは未開始）
+coef. in CRAM (CRKTE)|係数はCRAM内 (CRKTE)
+display off|表示オフ
+hidden from the emulator output by you|あなたがエミュレータ出力から非表示にしました
+inactive|非アクティブ
+line|ライン
+no access|アクセスなし
+not partitioned (%1 covers the whole bank)|未分割（%1がバンク全体を使用）
+priority 0: transparent|優先度0：透明
+reserved for %1 - cycle pattern ignored|%1用に予約 - サイクルパターンは無視
+single|単一
+split A0/A1|A0/A1に分割
+split B0/B1|B0/B1に分割
+step|ステップ
+Accurate SH2 timing (slower)|正確なSH2タイミング（低速）
+Screen aspect ratio|画面アスペクト比
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|VDP2レイヤー：ピクセルをテレビ上の形状で表示します（ハイレゾ640モードは\n高さが2倍に引き伸ばされます）。保存済み・編集済みの画像は変更されません。

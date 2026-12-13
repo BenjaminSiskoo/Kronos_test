@@ -1598,3 +1598,84 @@ One code per line, e.g. 16001234 0063. A condition (D...) goes on the line befor
 Enable all|Alles inschakelen
 Disable all|Alles uitschakelen
 Filter...|Filteren...
+1/18 line|1/18 regel
+32 lines|32 regels
+8 lines|8 regels
+Always behind every other layer. Click for the general registers.|Altijd achter alle andere lagen. Klik voor de algemene registers.
+BGON bit off|BGON-bit uit
+Back screen: one color per line|Achtergrondscherm: één kleur per regel
+Back screen: single color|Achtergrondscherm: één kleur
+Badges: CC color calculation, OFS color offset, W window, Z zoom, LC line color insertion, SH shadow, MZ mosaic.|Markeringen: CC kleurberekening, OFS kleurverschuiving, W venster, Z zoom, LC invoeging lijnkleur, SH schaduw, MZ mozaïek.
+Bank not partitioned: this register is not used.|Bank niet opgedeeld: dit register wordt niet gebruikt.
+Bar height = priority. Click a bar for details, the box under a name to show or hide the layer.|Hoogte van de balk = prioriteit. Klik op een balk voor details, op het vakje onder een naam om de laag te tonen of te verbergen.
+CRAM mode %1|CRAM-modus %1
+Cannot run backwards from here.|Vanaf hier kan niet worden teruggegaan.
+Choose a location for the VDP2 report|Kies een locatie voor het VDP2-rapport
+Click to show or hide this layer in the emulator output (takes effect on the next frame).|Klik om deze laag in de uitvoer van de emulator te tonen of te verbergen (werkt vanaf het volgende frame).
+Comma separated, addresses in hexadecimal: bus, regs, cycles=0, cpu=m\|s\|ms, pc=LO-HI, addr=LO-HI, start=PC, stop=PC, skip=N, max=N|Gescheiden door komma's, adressen hexadecimaal: bus, regs, cycles=0, cpu=m|s|ms, pc=LAAG-HOOG, addr=LAAG-HOOG, start=PC, stop=PC, skip=N, max=N
+Detail - %1|Detail - %1
+Edit the selected layer (or the VDP1 sprites for SPR) and see the result in the game|De geselecteerde laag (of de VDP1-sprites bij SPR) bewerken en het resultaat in het spel zien
+Export (.txt)...|Exporteren (.txt)...
+Go back by the chosen amount: the state saved at the start of the frame is reloaded and replayed. Hold to repeat.|Teruggaan met de gekozen hoeveelheid: de aan het begin van het frame opgeslagen toestand wordt opnieuw geladen en afgespeeld. Ingedrukt houden om te herhalen.
+Go back to the start of the current frame (or of the previous one when already there)|Terug naar het begin van het huidige frame (of van het vorige als je er al bent)
+Go to line|Ga naar regel
+Graphics Editor...|Grafische editor...
+HBlank-IN|HBlank-IN
+HBlank-OUT (start of a visible line)|HBlank-OUT (begin van een zichtbare regel)
+High resolution: only T0-T3 are used.|Hoge resolutie: alleen T0-T3 worden gebruikt.
+How many units per step|Hoeveel eenheden per stap
+Layer disabled (BGON bit off)|Laag uitgeschakeld (BGON-bit uit)
+Layers|Lagen
+Let the game run and refresh this window 10 times per second|Het spel laten doorlopen en dit venster 10 keer per seconde vernieuwen
+Loading the saved state failed.|Het laden van de opgeslagen toestand is mislukt.
+Move to that position of the current frame (back if needed)|Naar die positie in het huidige frame gaan (zo nodig terug)
+NBG0 uses 16M colors|NBG0 gebruikt 16,7 miljoen kleuren
+NBG0 uses 2048 colors or more|NBG0 gebruikt 2048 kleuren of meer
+NBG1 uses 2048 colors or more|NBG1 gebruikt 2048 kleuren of meer
+No SH-2 time elapsed.|Er is geen SH-2-tijd verstreken.
+No game is running.|Er draait geen spel.
+No saved state for that frame: step forward with this bar first (or raise the history size).|Geen opgeslagen toestand voor dat frame: ga eerst vooruit met deze balk (of vergroot de geschiedenisgrootte).
+No such event in this video mode.|Die gebeurtenis bestaat niet in deze videomodus.
+Nothing to go back to yet: step forward with this bar first. Each frame you step through is kept.|Nog niets om naar terug te gaan: ga eerst vooruit met deze balk. Elk doorlopen frame wordt bewaard.
+PN pattern name (light), CP character data (solid), VCS vertical cell scroll (hatched), CPU access (grey), PROHIB setting not allowed (red).|PN patroonnaam (licht), CP tekengegevens (vol), VCS verticaal celscrollen (gearceerd), CPU-toegang (grijs), PROHIB niet-toegestane instelling (rood).
+Paused|Gepauzeerd
+Priority %1|Prioriteit %1
+RBG0 and RBG1 are both on: NBG0-3 are not displayed|RBG0 en RBG1 zijn beide aan: NBG0-3 worden niet weergegeven
+RBG1 without RBG0 is not allowed|RBG1 zonder RBG0 is niet toegestaan
+Reserved for RBG0 (%1): cycle pattern ignored (ST-058-R2 p.149).|Gereserveerd voor RBG0 (%1): cyclusmatroon genegeerd (ST-058-R2 p.149).
+Run past|Doorlopen voorbij
+Run the chosen amount of emulated time. Hold to repeat.|De gekozen hoeveelheid geëmuleerde tijd uitvoeren. Ingedrukt houden om te herhalen.
+Run to the end of the current frame (a whole frame when at a frame boundary)|Doorlopen tot het einde van het huidige frame (een heel frame als je op een framegrens staat)
+Run until just after the step that raises the event (next one after the current position)|Doorlopen tot vlak na de stap die de gebeurtenis veroorzaakt (de volgende na de huidige positie)
+Show all|Alles tonen
+Sprite type %1, priorities PR0-PR7: %2 (bar: lowest to highest)|Sprite-type %1, prioriteiten PR0-PR7: %2 (balk: laagste tot hoogste)
+Step|Stap
+Stepping back is not available while an input movie is loaded.|Teruggaan is niet beschikbaar zolang een invoerfilm is geladen.
+TVSTAT.HBLANK|TVSTAT.HBLANK
+TVSTAT.VBLANK|TVSTAT.VBLANK
+Unit of a step. The emulation runs the SH-2s, SCU, SMPC and CD block in slices of 1/18 of a line.|Eenheid van een stap. De emulatie voert de SH-2's, de SCU, de SMPC en het cd-blok uit in plakken van 1/18 regel.
+VBlank-IN|VBlank-IN
+VBlank-IN was crossed: the bus counters restarted, no difference to show.|VBlank-IN is gepasseerd: de bustellers zijn herstart, geen verschil om te tonen.
+VBlank-OUT (start of VDP1 drawing)|VBlank-OUT (begin van het VDP1-tekenen)
+VDP1 EDSR: CEF = drawing finished, BEF = drawing ended with the frame buffer swapped|VDP1 EDSR: CEF = tekenen voltooid, BEF = tekenen voltooid met verwisseld framebuffer
+VDP2 Debug - inactive|VDP2-debug - inactief
+VDP2 not initialised: start a game to inspect it.|VDP2 niet geïnitialiseerd: start een spel om het te onderzoeken.
+VRAM access (cycle patterns)|VRAM-toegang (cyclusmatronen)
+Went back: the state was reloaded at the start of the frame and replayed.|Teruggegaan: de toestand is aan het begin van het frame opnieuw geladen en afgespeeld.
+at the frame boundary (next frame not started)|op de framegrens (volgend frame niet begonnen)
+coef. in CRAM (CRKTE)|coëff. in CRAM (CRKTE)
+display off|weergave uit
+hidden from the emulator output by you|door u uit de uitvoer van de emulator verborgen
+inactive|inactief
+line|regel
+no access|geen toegang
+not partitioned (%1 covers the whole bank)|niet opgedeeld (%1 beslaat de hele bank)
+priority 0: transparent|prioriteit 0: transparant
+reserved for %1 - cycle pattern ignored|gereserveerd voor %1 - cyclusmatroon genegeerd
+single|enkel
+split A0/A1|gesplitst A0/A1
+split B0/B1|gesplitst B0/B1
+step|stap
+Accurate SH2 timing (slower)|Nauwkeurige SH2-timing (langzamer)
+Screen aspect ratio|Beeldverhouding
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|VDP2-lagen: toont de pixels met hun vorm op de tv (hi-res 640-modi\nworden twee keer in hoogte uitgerekt). Opgeslagen en bewerkte afbeeldingen veranderen niet.
