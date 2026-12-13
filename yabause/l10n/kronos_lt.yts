@@ -1708,3 +1708,569 @@ Copy as C array|Kopijuoti kaip C masyvą
 Fill selection...|Užpildyti žymėjimą...
 Go to pointer|Pereiti prie rodyklės
 Go back|Grįžti atgal
+the colors are in %1 blocks of 16|spalvos yra %1 blokuose po 16
+code %1 would become 0, the transparent code|kodas %1 taptų 0, skaidriu kodu
+code %1 would become F, the end code|kodas %1 taptų F, pabaigos kodu
+VDP1 sprites|VDP1 spraitai
+Sprite layer (VDP1 frame)|Spraitų sluoksnis (VDP1 kadras)
+RBG0 (rotation parameter B)|RBG0 (sukimo parametras B)
+What to edit: the sprites drawn by the VDP1, the VDP1 frame as the VDP2 sprite layer shows it, or a VDP2 background|Ką redaguoti: VDP1 nupieštus spraitus, VDP1 kadrą taip, kaip jį rodo VDP2 spraitų sluoksnis, arba VDP2 foną
+Filter (address, size, mode)...|Filtras (adresas, dydis, režimas)...
+Click a sprite to edit it. Ctrl/Shift+click selects several sprites for an atlas.|Spustelėkite spraitą, kad jį redaguotumėte. Ctrl/Shift+spustelėjimas pažymi kelis spraitus atlasui.
+Keep sprites seen in earlier frames|Išsaugoti ankstesniuose kadruose matytus spraitus
+Builds a library of every sprite drawn while the game runs (or while you step frames), so animation frames and sprites that are not on screen right now can be edited too|Sukuria visų žaidimo veikimo metu (arba žingsniuojant kadrais) nupieštų spraitų biblioteką, kad būtų galima redaguoti ir animacijos kadrus, ir spraitus, kurių šiuo metu nėra ekrane
+Clear the library|Išvalyti biblioteką
+Same palette|Ta pati paletė
+Selects every sprite that uses the palette of the current one: usually the frames of one character|Pažymi visus spraitus, naudojančius dabartinio paletę: paprastai vieno personažo kadrus
+Export atlas...|Eksportuoti atlasą...
+Writes the selected sprites as one named sheet (PNG, indexed when they share a palette) with a JSON file describing each frame|Įrašo pažymėtus spraitus kaip vieną pavadintą lapą (PNG, indeksuotą, jei jie dalijasi paletę) su JSON failu, aprašančiu kiekvieną kadrą
+Import atlas...|Importuoti atlasą...
+Reads an edited atlas back by its name (.atlas.json)|Vėl nuskaito redaguotą atlasą pagal jo pavadinimą (.atlas.json)
+Fit 4 bpp|Telpa į 4 bpp
+Selects the 64/128/256-color sprites whose colors all fit in one block of 16: they could be stored as 4 bpp sprites (half the VRAM) with the same colors on screen|Pažymi 64/128/256 spalvų spraitus, kurių visos spalvos telpa į vieną 16 spalvų bloką: juos būtų galima saugoti kaip 4 bpp spraitus (perpus mažiau VRAM) su tomis pačiomis spalvomis ekrane
+Edit area|Redagavimo sritis
+Size of the part of the map opened in the editor when you click it|Žemėlapio dalies, atidaromos redaktoriuje ją spustelėjus, dydis
+Fit the whole map in the view (Ctrl+wheel zooms)|Sutalpinti visą žemėlapį rodinyje (Ctrl+ratukas keičia mastelį)
+Click to open that part in the editor. Ctrl+wheel to zoom.|Spustelėkite, kad atidarytumėte tą dalį redaktoriuje. Ctrl+ratukas keičia mastelį.
+Export tile sheet...|Eksportuoti plytelių lapą...
+Writes every character used by the layer once, as it is stored (no flip), in one sheet: a character used in many places is edited once|Įrašo kiekvieną sluoksnio naudojamą ženklą po vieną kartą, kaip jis saugomas (be apvertimo), į vieną lapą: daug kur naudojamas ženklas redaguojamas tik vieną kartą
+Import tile sheet...|Importuoti plytelių lapą...
+Follow the game while it runs|Sekti žaidimą jam veikiant
+Refresh this list / view about once a second while the emulation runs|Atnaujinti šį sąrašą / rodinį maždaug kartą per sekundę, kol veikia emuliacija
+Nothing open|Nieko neatidaryta
+Pencil|Pieštukas
+Pencil (B). Left button: primary color, right button: secondary. Shift+click draws a line from the last point.|Pieštukas (B). Kairysis mygtukas: pagrindinė spalva, dešinysis mygtukas: antrinė spalva. Shift+spustelėjimas nubrėžia liniją nuo paskutinio taško.
+Line|Linija
+Line (L)|Linija (L)
+Rect|Stat.
+Rectangle outline (R)|Stačiakampio kontūras (R)
+Box|Užpildytas
+Filled rectangle (Shift+R)|Užpildytas stačiakampis (Shift+R)
+Flood fill of the touching dots of the same code (F)|Besiliečiančių to paties kodo taškų užpildymas (F)
+Pick|Pipetė
+Color picker (I, or Alt+click with any tool)|Spalvos pipetė (I, arba Alt+spustelėjimas bet kuriuo įrankiu)
+Erase|Trintukas
+Paints the transparent code (E)|Piešia skaidriu kodu (E)
+Select|Žymėjimas
+Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H and V mirror, Esc deselects.|Žymėjimas (S): vilkite, kad pažymėtumėte, vilkite viduje, kad perkeltumėte. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H ir V apverčia, Esc panaikina žymėjimą.
+Text...|Tekstas...
+Writes a text with a font of the computer, in the primary color (outline: secondary color), with a live preview: for the texts drawn as graphics (title screens, PRESS START...)|Įrašo tekstą kompiuterio šriftu pagrindine spalva (kontūras: antrine spalva) su peržiūra tiesiogiai: tekstams, nupieštiems kaip grafika (pavadinimo ekranai, PRESS START...)
+Font...|Šriftas...
+Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor|Žaidimo šriftas: atidarykite jį iš VRAM, pridėkite raides su diakritiniais ženklais, naudokite teksto redaktoriaus peržiūrai
+Open a font in the VDP2 VRAM...|Atidaryti šriftą VDP2 VRAM...
+Add accented letters...|Pridėti raides su diakritiniais ženklais...
+Use as preview font of the text editor...|Naudoti kaip teksto redaktoriaus peržiūros šriftą...
+Brush size of the pencil and the eraser|Pieštuko ir trintuko teptuko dydis
+Undo (Ctrl+Z)|Atšaukti (Ctrl+Z)
+Redo (Ctrl+Y)|Grąžinti (Ctrl+Y)
+Zoom out (Ctrl+wheel, -)|Tolinti (Ctrl+ratukas, -)
+Zoom in (Ctrl+wheel, +)|Artinti (Ctrl+ratukas, +)
+Dot grid|Taškų tinklelis
+Cell grid|Langelių tinklelis
+Outlines the 8x8 cells (VDP2) / 8-dot columns (VDP1)|Apveda 8x8 langelius (VDP2) / 8 taškų stulpelius (VDP1)
+Colors|Spalvos
+Primary color (left button)|Pagrindinė spalva (kairysis mygtukas)
+Secondary color (right button). X swaps them.|Antrinė spalva (dešinysis mygtukas). X sukeičia jas vietomis.
+Any color...|Bet kuri spalva...
+RGB formats: choose any color as the primary color|RGB formatai: pasirinkite bet kurią spalvą kaip pagrindinę
+Recolor...|Perspalvinti...
+Shifts the hue, saturation and lightness of the marked colors (Ctrl/Shift+click in the palette; none marked = the whole palette), with a live preview|Pakeičia pažymėtų spalvų atspalvį, sodrumą ir šviesumą (Ctrl/Shift+spustelėjimas paletėje; nepažymėta nė viena = visa paletė), su peržiūra tiesiogiai
+Item|Elementas
+Apply to the game|Taikyti žaidimui
+Writes the picture into VRAM (Ctrl+Enter). The edit stays active while the game runs: it is written again each time the game reloads the original graphic.|Įrašo paveikslėlį į VRAM (Ctrl+Enter). Pakeitimas lieka aktyvus, kol žaidimas veikia: jis įrašomas iš naujo kaskart, kai žaidimas iš naujo įkelia originalią grafiką.
+Apply after every stroke|Taikyti po kiekvieno brūkšnio
+Revert item|Atkurti elementą
+Puts the original graphic of this item back and forgets its edits|Grąžina šio elemento originalią grafiką ir pamiršta jo pakeitimus
+Import PNG...|Importuoti PNG...
+Loads a picture of the same size; colors are mapped to the nearest color of the palette|Įkelia to paties dydžio paveikslėlį; spalvos priskiriamos artimiausiai paletės spalvai
+Next frame|Kitas kadras
+Runs the emulation for one frame (F10)|Paleidžia emuliaciją vienam kadrui (F10)
+Reads the sprite list / the map again (F5)|Iš naujo nuskaito spraitų sąrašą / žemėlapį (F5)
+Edit pack (.kmod), patched disc image, BPS or IPS patch|Pakeitimų paketas (.kmod), pataisytas disko atvaizdas, BPS arba IPS pataisa
+Export all sprites...|Eksportuoti visus spraitus...
+Writes every sprite of the list as PNG (+ index.csv) to edit them in another program|Įrašo kiekvieną sąrašo spraitą kaip PNG (+ index.csv), kad juos būtų galima redaguoti kita programa
+Import sprite folder...|Importuoti spraitų aplanką...
+Re-imports the PNG files of an exported folder that were modified since the export|Iš naujo importuoja eksportuoto aplanko PNG failus, pakeistus nuo eksporto
+Pick on screen|Pasirinkti ekrane
+Then click a sprite or a background in the game window: the editor opens what is drawn there (right click or Esc cancels)|Tada spustelėkite spraitą arba foną žaidimo lange: redaktorius atidaro tai, kas ten nupiešta (dešinysis spustelėjimas arba Esc atšaukia)
+Watch folder|Stebėti aplanką
+Hot reload: every PNG saved in the last exported folder (sprites, atlas, tile sheet) is imported at once and shows in the game|Karštasis perkrovimas: kiekvienas PNG, išsaugotas paskutiniame eksportuotame aplanke (spraitai, atlasas, plytelių lapas), importuojamas iškart ir matomas žaidime
+Edits are kept every frame and saved with "Save / load edits".|Pakeitimai išlaikomi kiekviename kadre ir išsaugomi per «Įrašyti / įkelti pakeitimus».
+Recolor %1...|Perspalvinti %1...
+Emulation running|Emuliacija veikia
+Runs the game with this window open: the edits show on screen as you draw|Paleidžia žaidimą su atidarytu šiuo langu: pakeitimai matomi ekrane, kol piešiate
+Pauses the game|Pristabdo žaidimą
+1 edit|1 pakeitimas
+%1 edits|%1 pakeitimai
+The picture has changes that were not applied to the game. Apply them?|Paveikslėlyje yra pakeitimų, kurie nebuvo pritaikyti žaidimui. Pritaikyti?
+Start a game to edit its graphics.|Paleiskite žaidimą, kad redaguotumėte jo grafiką.
+The sprite clicked|Spustelėtas spraitas
+16 x 16 dots|16 x 16 taškų
+32 x 32 dots|32 x 32 taškai
+64 x 64 dots|64 x 64 taškai
+128 x 128 dots|128 x 128 taškų
+256 x 256 dots|256 x 256 taškai
+Whole bitmap|Visas bitmapas
+1 character|1 ženklas
+2 x 2 characters|2 x 2 ženklai
+4 x 4 characters|4 x 4 ženklai
+8 x 8 characters|8 x 8 ženklai
+16 x 16 characters|16 x 16 ženklų
+   (not in this frame)|   (šiame kadre nėra)
+   edited|   redaguotas
+%1/%2 colors|%1/%2 spalvos
+%1 colors|%1 spalvos
+   4 bpp ok|   4 bpp tinka
+CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - used %5 time(s)|CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - panaudota %5 k.
+%1 of %2 colors used|Panaudota %1 iš %2 spalvų
+Can be a 4 bpp sprite: CMDCOLR %1, codes %2-%3|Gali būti 4 bpp spraitas: CMDCOLR %1, kodai %2-%3
+Cannot be a 4 bpp sprite: %1|Negali būti 4 bpp spraitas: %1
+%1 sprite(s) listed|Sąraše spraitų: %1
+VDP2 not ready.|VDP2 neparengtas.
+Layer is OFF (BGON). Its map is shown as the registers describe it.|Sluoksnis IŠJUNGTAS (BGON). Jo žemėlapis rodomas taip, kaip jį aprašo registrai.
+Bitmap %1 x %2, %3, at %4|Bitmapas %1 x %2, %3, adresu %4
+Cells: %1x%1 dots, %2, pattern name %3 word(s), plane %4x%5 pages, map %6 x %7|Langeliai: %1x%1 taškų, %2, šablono pavadinimas %3 žodž., plokštuma %4x%5 puslapių, žemėlapis %6 x %7
+RPMD = 0: the game only uses rotation parameter A.|RPMD = 0: žaidimas naudoja tik sukimo parametrą A.
+Bitmap %1 x %2|Bitmapas %1 x %2
+Map %1 x %2|Žemėlapis %1 x %2
+The VDP1 frame: every command assembled at its coordinates. Click a sprite to edit it. (No color calculation, mesh or user clipping.)|VDP1 kadras: visos komandos sudėtos savo koordinatėse. Spustelėkite spraitą, kad jį redaguotumėte. (Be spalvų skaičiavimo, mesh ar vartotojo iškirpimo.)
+%1 command(s) in the frame|Komandų kadre: %1
+Nothing to show.|Nėra ką rodyti.
+Sprite of command #%1 at %2|Komandos Nr. %1 spraitas adresu %2
+(%1, %2)  command #%3 at %4|(%1, %2)  komanda Nr. %3 adresu %4
+Dot (%1, %2) at %3|Taškas (%1, %2) adresu %3
+Dot (%1, %2)  cell (%3, %4)\npattern name %5  character %6  palette %7%8|Taškas (%1, %2)  langelis (%3, %4)\nšablono pavadinimas %5  ženklas %6  paletė %7%8
+  flip %1%2|  apvertimas %1%2
+Sprite %1 x %2 at %3 (%4)|Spraitas %1 x %2 adresu %3 (%4)
+%1 cells (%2, %3) - %4 x %5 dots, %6 character(s)|%1 langeliai (%2, %3) - %4 x %5 taškų, ženklų: %6
+%1 bitmap (%2, %3) - %4 x %5 dots|%1 bitmapas (%2, %3) - %4 x %5 taškų
+Left button: primary color, right button: secondary. Ctrl+wheel zooms.|Kairysis mygtukas: pagrindinė spalva, dešinysis mygtukas: antrinė spalva. Ctrl+ratukas keičia mastelį.
+Nothing changed.|Niekas nepasikeitė.
+%1 block(s) written to VRAM|Į VRAM įrašyta blokų: %1
+%1 waiting for the game to load the original graphic again|%1 laukia, kol žaidimas iš naujo įkels originalią grafiką
+%1 failed|Nepavyko: %1
+Run or step a frame to see it in the game.|Paleiskite arba žengkite vieną kadrą, kad pamatytumėte tai žaidime.
+Not applied yet (Ctrl+Enter).|Dar nepritaikyta (Ctrl+Enter).
+%1 edit(s) reverted.|Atkurta pakeitimų: %1.
+Open a sprite or a part of a background.|Atidarykite spraitą arba fono dalį.
+Transparent (MSB = 0)|Skaidrus (MSB = 0)
+RGB %1, %2, %3  (code %4)|RGB %1, %2, %3  (kodas %4)
+Direct color format: "Any color..." picks a new color. The swatches are the colors used in the picture.|Tiesioginių spalvų formatas: «Bet kuri spalva...» parenka naują spalvą. Pavyzdžiai yra paveikslėlyje naudojamos spalvos.
+Code %1|Kodas %1
+end code: ends the line after the second one (do not paint with it)|pabaigos kodas: baigia eilutę po antrojo (nepieškite juo)
+Color RAM %1 = RGB %2, %3, %4|Color RAM %1 = RGB %2, %3, %4
+RGB color stored in the lookup table|RGB spalva, saugoma paieškos lentelėje
+Lookup table at %1 in VDP1 VRAM.|Paieškos lentelė adresu %1 VDP1 VRAM.
+Color bank %1 (CMDCOLR), sprite type %2, color RAM offset %3.|Spalvų bankas %1 (CMDCOLR), spraito tipas %2, color RAM poslinkis %3.
+Some entries are RGB colors stored in the table.|Kai kurie įrašai yra lentelėje saugomos RGB spalvos.
+Palette %1 (color RAM from %2).|Paletė %1 (color RAM nuo %2).
+The area uses several palettes: the one shown is the palette of the last cell you clicked or hovered.|Srityje naudojamos kelios paletės: rodoma paskutinio spustelėto ar užvesto langelio paletė.
+Double-click a color to change it (shared by everything that uses it).|Dukart spustelėkite spalvą, kad ją pakeistumėte (ji bendra visam, kas ją naudoja).
+Primary color|Pagrindinė spalva
+Replace color|Pakeisti spalvą
+Color of code %1|Kodo %1 spalva
+Could not change the color.|Nepavyko pakeisti spalvos.
+This entry is not read from color RAM.|Šis įrašas neskaitomas iš color RAM.
+Color changed. It is shared by every sprite and background that uses it.|Spalva pakeista. Ji bendra visiems spraitams ir fonams, kurie ją naudoja.
+Dot (%1, %2)|Taškas (%1, %2)
+code %1|kodas %1
+(transparent)|(skaidrus)
+(after the second end code of the line: not drawn)|(po antrojo eilutės pabaigos kodo: nepiešiama)
+color RAM %1|color RAM %1
+character %1|ženklas %1
+RGB %1, %2, %3|RGB %1, %2, %3
+Color mode|Spalvų režimas
+1 (code 0 opaque)|1 (kodas 0 nepermatomas)
+0 (code 0 transparent)|0 (kodas 0 skaidrus)
+1 (end codes off)|1 (pabaigos kodai išjungti)
+0 (end codes on)|0 (pabaigos kodai įjungti)
+Font|Šriftas
+%1 bytes at %2|%1 baitų adresu %2
+Area|Sritis
+Color format|Spalvų formatas
+Transparent code|Skaidrus kodas
+off (TPON)|išjungta (TPON)
+0|0
+Character size|Ženklo dydis
+Characters|Ženklai
+Pattern name|Šablono pavadinimas
+%1 word(s)|%1 žodž.
+Bitmap|Bitmapas
+Color RAM offset|Color RAM poslinkis
+Edit|Redaguoti
+Changed in this session|Pakeista šioje sesijoje
+With an active edit|Su aktyviu pakeitimu
+Edits in total|Iš viso pakeitimų
+Colors used|Naudojamos spalvos
+%1 of %2|%1 iš %2
+Codes used|Naudojami kodai
+Transparent dots|Skaidrūs taškai
+no|ne
+End codes|Pabaigos kodai
+Blocks of 16|Blokai po 16
+none|nėra
+As 4 bpp|Kaip 4 bpp
+possible: color mode 0, CMDCOLR %1, codes %2-%3 become 0-F (same frame-buffer data)|galima: spalvų režimas 0, CMDCOLR %1, kodai %2-%3 tampa 0-F (tie patys frame buffer duomenys)
+not possible: %1|negalima: %1
+%1 colors used|Naudojama spalvų: %1
+4 bpp: yes (CMDCOLR %1, codes %2-%3)|4 bpp: taip (CMDCOLR %1, kodai %2-%3)
+4 bpp: no, %1|4 bpp: ne, %1
+As 16 colors|Kaip 16 spalvų
+possible: codes %1-%2 = one 16-color palette|galima: kodai %1-%2 = viena 16 spalvų paletė
+16 colors: yes (codes %1-%2)|16 spalvų: taip (kodai %1-%2)
+16 colors: no, %1|16 spalvų: ne, %1
+Export PNG|Eksportuoti PNG
+Import PNG|Importuoti PNG
+An error occured while reading file.|Skaitant failą įvyko klaida.
+The picture is %1 x %2, the item is %3 x %4.|Paveikslėlis yra %1 x %2, elementas yra %3 x %4.
+Indexed picture: read by palette index.|Indeksuotas paveikslėlis: skaitomas pagal paletės indeksą.
+%1 dot(s) used colors that are not in the palette and got the nearest one.|Taškų, naudojusių spalvas, kurių nėra paletėje, ir gavusių artimiausią: %1.
+Select output folder for sprites|Pasirinkite spraitų išvesties aplanką
+%1 sprite(s) exported to:\n%2\n\nEdit the PNG files (keep their size and colors of the palette), then use "Import sprite folder...".|Eksportuota spraitų: %1, į:\n%2\n\nRedaguokite PNG failus (išlaikykite jų dydį ir paletės spalvas), tada naudokite «Importuoti spraitų aplanką...».
+Select the sprite folder|Pasirinkite spraitų aplanką
+index.csv not found in this folder.|Šiame aplanke index.csv nerastas.
+This index.csv was not written by this editor (no raw_file column).|Šio index.csv neįrašė šis redaktorius (nėra stulpelio raw_file).
+%1 (size differs)|%1 (dydis skiriasi)
+%1 sprite(s) imported (%2 waiting for the game to load them), %3 unchanged, %4 failed.|Importuota spraitų: %1 (laukia, kol žaidimas juos įkels: %2), nepakeista: %3, nepavyko: %4.
+%1 dot(s) got the nearest palette color.|Taškų, gavusių artimiausią paletės spalvą: %1.
+Sprite of the command at %1|Komandos spraitas adresu %1
+Recolor|Perspalvinti
+%1 color(s). The game shows the result at once while it runs.|Spalvų: %1. Žaidimas rezultatą rodo iškart, kol veikia.
+Hue|Atspalvis
+Saturation|Sodrumas
+Lightness|Šviesumas
+Colors of the picture shifted.|Paveikslėlio spalvos pakeistos.
+%1 palette color(s) changed. They are shared by everything that uses them.|Pakeista paletės spalvų: %1. Jos bendros visam, kas jas naudoja.
+This picture (%1 x %2 dots)|Šis paveikslėlis (%1 x %2 taškų)
+Line of %1 sprites at (%2, %3) - (%4, %5), one letter each|%1 spraitų eilutė ties (%2, %3) - (%4, %5), po vieną raidę
+Words drawn with one sprite per letter: the text is drawn over the whole line on the screen, and each sprite gets its part in its texture. Spaces between the sprites cannot be drawn.|Žodžiai, nupiešti vienu spraitu raidei: tekstas ekrane piešiamas per visą eilutę, o kiekvienas spraitas gauna savo dalį savo tekstūroje. Tarpų tarp spraitų nupiešti negalima.
+Write on|Rašyti ant
+Text to write (several lines allowed)|Rašytinas tekstas (leidžiama kelios eilutės)
+ dots| taškų
+Bold|Pusjuodis
+Outline (secondary color)|Kontūras (antrinė spalva)
+Centered|Centruota
+Keep the picture|Išlaikyti paveikslėlį
+Clear the picture (transparent)|Išvalyti paveikslėlį (skaidrus)
+Clear the picture (secondary color)|Išvalyti paveikslėlį (antrinė spalva)
+Align|Lygiavimas
+Letter spacing|Tarpai tarp raidžių
+Move X / Y|Perkelti X / Y
+Before|Prieš
+Leave them as they are (safe)|Palikti kaip yra (saugu)
+Draw on them anyway (every place changes)|Vis tiek piešti ant jų (pasikeis visos vietos)
+A character met in several cells of the layer (empty cell, letter used twice) holds one drawing only: changing it changes all its places, in this area and elsewhere on the screen.|Ženklas, esantis keliuose sluoksnio langeliuose (tuščias langelis, du kartus naudojama raidė), turi tik vieną piešinį: jį pakeitus pasikeičia visos jo vietos, šioje srityje ir kitur ekrane.
+Shared characters|Bendri ženklai
+Primary color %1 for the letters, secondary color %2 for the outline / background. The picture (%3 x %4 dots) shows the result while you type, the game too when the edits are applied.|Pagrindinė spalva %1 raidėms, antrinė spalva %2 kontūrui / fonui. Paveikslėlis (%3 x %4 taškų) rodo rezultatą, kol rašote, žaidimas taip pat, kai pakeitimai pritaikomi.
+Warning: %1 character(s) of this area are used in several places of the layer (%2 also outside this area): the empty cell, a letter met twice... They are left as they are unless you choose to draw on them, and the preview shows what the game will show. When a word needs them, write it where the cells are all different, or keep the new letters inside the cells of the old ones.|Dėmesio: %1 šios srities ženklai naudojami keliose sluoksnio vietose (%2 – ir už šios srities ribų): tuščias langelis, du kartus pasitaikanti raidė... Jie paliekami kaip yra, nebent pasirinksite ant jų piešti, o peržiūra rodo, ką rodys žaidimas. Kai žodžiui jų reikia, rašykite jį ten, kur visi langeliai skirtingi, arba naująsias raides laikykite senųjų langelių viduje.
+Line of %1 sprites, %2 texture(s). Primary color %3 for the letters, secondary color %4 for the outline / background (codes of each sprite's own colors). The picture above is what the game will show.|%1 spraitų eilutė, tekstūrų: %2. Pagrindinė spalva %3 raidėms, antrinė spalva %4 kontūrui / fonui (kiekvieno spraito savųjų spalvų kodai). Aukščiau esantis paveikslėlis yra tai, ką rodys žaidimas.
+%1 dot(s) cannot be drawn: a texture used by two sprites of the line (the same letter met twice) holds one drawing only, the first one is kept. Move the text or change it so that these letters get the same part of the new word.|Negalima nupiešti taškų: %1. Tekstūra, naudojama dviejų eilutės spraitų (ta pati raidė du kartus), turi tik vieną piešinį, išlaikomas pirmasis. Perkelkite tekstą arba pakeiskite jį, kad šios raidės gautų tą pačią naujo žodžio dalį.
+Warning: %1 texture(s) of this line are also drawn by other sprites of the screen (the same letters elsewhere): they change there too.|Dėmesio: %1 šios eilutės tekstūrų piešia ir kiti ekrano spraitai (tos pačios raidės kitur): jos pasikeis ir ten.
+Text written on %1 sprite texture(s)%2%3. Each one is an edit named "%4" (Save / load edits: undo, turn off, save in a pack).|Tekstas įrašytas ant spraitų tekstūrų: %1%2%3. Kiekviena yra pakeitimas, pavadintas «%4» (Įrašyti / įkelti pakeitimus: atšaukti, išjungti, įrašyti į paketą).
+, %1 waiting for the game to load them|, laukia, kol žaidimas jas įkels: %1
+, %1 failed|, nepavyko: %1
+Text written. Apply it to see it in the game (or keep "Apply as you draw" on).|Tekstas įrašytas. Pritaikykite jį, kad pamatytumėte žaidime (arba palikite įjungtą «Taikyti piešiant»).
+%1 x %2 dots copied.|Nukopijuota taškų: %1 x %2.
+The copied dots use codes this picture cannot hold (other color format).|Nukopijuoti taškai naudoja kodus, kurių šis paveikslėlis negali talpinti (kitas spalvų formatas).
+Font at VRAM %1 - %2 glyph(s) of %3 x %4|Šriftas VRAM %1 - glifų: %2 po %3 x %4
+Open a font in the VDP2 VRAM|Atidaryti šriftą VDP2 VRAM
+VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in.|Pirmojo glifo VRAM adresas (hex). Pirmiausia atidarykite šrifto raidę iš jos sluoksnio: jos adresas bus užpildytas.
+Colors of the layer|Sluoksnio spalvos
+Address (hex)|Adresas (hex)
+Glyphs|Glifai
+Glyph size|Glifo dydis
+Glyphs per row|Glifų eilutėje
+Palette (x 16 colors)|Paletė (x 16 spalvų)
+This font does not fit in the VRAM, or the address is not hex.|Šis šriftas netelpa į VRAM arba adresas nėra šešioliktainis.
+unknown letter|nežinoma raidė
+its base letter is not in this picture|jos pagrindinės raidės šiame paveikslėlyje nėra
+its glyph is outside this picture|jos glifas už šio paveikslėlio ribų
+Open the font first.|Pirmiausia atidarykite šriftą.
+Add accented letters|Pridėti raides su diakritiniais ženklais
+The letters are found with the character table of the text editor, which gets the new codes.|Raidės randamos pagal teksto redaktoriaus ženklų lentelę, kuri gauna naujus kodus.
+The text editor is not open: ASCII table; the new codes can be saved as a .tbl file.|Teksto redaktorius neatidarytas: ASCII lentelė; naujus kodus galima įrašyti kaip .tbl failą.
+Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space|Pirmojo paveikslėlio glifo kodas (hex), pvz., 20, kai jis prasideda tarpu
+Glyph width|Glifo plotis
+Glyph height|Glifo aukštis
+Code of the first glyph (hex)|Pirmojo glifo kodas (hex)
+Letter|Raidė
+Code (hex)|Kodas (hex)
+Already in the table|Jau lentelėje
+%1 letter(s) drawn. Check them: Ctrl+Z removes them.|Nupiešta raidžių: %1. Patikrinkite jas: Ctrl+Z jas pašalina.
+Their codes were added to the table of the text editor.|Jų kodai pridėti prie teksto redaktoriaus lentelės.
+Save the new codes|Įrašyti naujus kodus
+Open the graphics editor from the main window to send the font to the text editor.|Atidarykite grafikos redaktorių iš pagrindinio lango, kad nusiųstumėte šriftą į teksto redaktorių.
+Click a sprite or a background in the game window (right click: cancel).|Spustelėkite spraitą arba foną žaidimo lange (dešinysis spustelėjimas: atšaukti).
+Sprite %1 x %2 (command #%3 at %4, texture %5)|Spraitas %1 x %2 (komanda Nr. %3 adresu %4, tekstūra %5)
+%1 bitmap dot (%2, %3), priority %4|%1 bitmapo taškas (%2, %3), prioritetas %4
+%1 cell (%2, %3), character %4, priority %5|%1 langelis (%2, %3), ženklas %4, prioritetas %5
+Nothing editable at (%1, %2).|Ties (%1, %2) nėra ko redaguoti.
+Rotating backgrounds (RBG0/RBG1) cannot be picked on screen: use their map.|Besisukančių fonų (RBG0/RBG1) ekrane pasirinkti negalima: naudokite jų žemėlapį.
+At (%1, %2)|Ties (%1, %2)
+(RBG0/RBG1 cannot be picked on screen)|(RBG0/RBG1 ekrane pasirinkti negalima)
+Picked: %1|Pasirinkta: %1
+Hot reload of %1: every PNG saved there is imported at once|%1 karštasis perkrovimas: kiekvienas ten išsaugotas PNG importuojamas iškart
+Folder to watch (exported sprites, atlas or tile sheet)|Stebimas aplankas (eksportuoti spraitai, atlasas arba plytelių lapas)
+Watching %1: save a PNG there to see it in the game.|Stebimas %1: išsaugokite ten PNG, kad pamatytumėte jį žaidime.
+%1 sprite(s) use this palette.|Šią paletę naudoja spraitų: %1.
+%1 of %2 sprite(s) in 64/128/256 colors could be 4 bpp sprites (%3 bytes of VDP1 VRAM less).|%1 iš %2 64/128/256 spalvų spraitų galėtų būti 4 bpp spraitai (%3 baitų mažiau VDP1 VRAM).
+Export atlas|Eksportuoti atlasą
+Name of the atlas (for example the character):|Atlaso pavadinimas (pavyzdžiui, personažas):
+Folder of the atlas|Atlaso aplankas
+Atlas %1: %2 frame(s) written to %3. Edit %1.atlas.png, then "Import atlas..." or watch the folder.|Atlasas %1: kadrų įrašyta: %2, į %3. Redaguokite %1.atlas.png, tada «Importuoti atlasą...» arba stebėkite aplanką.
+Import atlas|Importuoti atlasą
+%1: cannot be read.|%1: nepavyksta nuskaityti.
+%1 is not an atlas of this editor.|%1 nėra šio redaktoriaus atlasas.
+Atlas %1: picture or .raw missing.|Atlasas %1: trūksta paveikslėlio arba .raw.
+Atlas %1: %2 frame(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|Atlasas %1: kadrų importuota: %2 (laukia, kol žaidimas juos įkels: %3), nepakeista: %4, nepavyko: %5.
+Folder of the tile sheet|Plytelių lapo aplankas
+The layer is off, in bitmap mode, or the files could not be written.|Sluoksnis išjungtas, bitmapo režimu, arba nepavyko įrašyti failų.
+%1 character(s) written to %2.|Ženklų įrašyta: %1, į %2.
+Import tile sheet|Importuoti plytelių lapą
+%1 is not a tile sheet of this editor.|%1 nėra šio redaktoriaus plytelių lapas.
+Tile sheet %1: picture or .raw missing.|Plytelių lapas %1: trūksta paveikslėlio arba .raw.
+Tile sheet %1: %2 character(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|Plytelių lapas %1: ženklų importuota: %2 (laukia, kol žaidimas juos įkels: %3), nepakeista: %4, nepavyko: %5.
+Text Editor|Teksto redaktorius
+Disc image|Disko atvaizdas
+Open...|Atidaryti...
+Disc image to read and to patch (.cue, .iso, .bin)|Skaitytinas ir pataisytinas disko atvaizdas (.cue, .iso, .bin)
+Search in:|Ieškoti:
+LBA|LBA
+The searches and the string dump look in the selected file, unpacked block, or in the whole disc|Paieškos ir eilučių iškrova veikia pasirinktame faile, išpakuotame bloke arba visame diske
+Compressed data|Suglaudinti duomenys
+SBL CMP run length|SBL CMP run length
+offset (hex)|poslinkis (hex)
+Offset of the packed data in the selected file (0 = start of the file)|Supakuotų duomenų poslinkis pasirinktame faile (0 = failo pradžia)
+Unpack|Išpakuoti
+Unpacks the data at this offset of the selected file; the block appears under the file|Išpakuoja duomenis šiuo pasirinkto failo poslinkiu; blokas atsiranda po failu
+Find PRS|Rasti PRS
+Looks for every PRS block of the selected file|Ieško visų pasirinkto failo PRS blokų
+Find CMP|Rasti CMP
+Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)|Ieško pasirinkto failo SBL CMP blokų (poslinkiai, kartotiniai 4, bent 10 % laimėjimas)
+Blocks are searched like files and packed again when the image is written.|Blokai ieškomi kaip failai ir iš naujo supakuojami, kai rašomas atvaizdas.
+The packed data written again must fit in the room of the old one (plus the 00 padding after it).|Iš naujo supakuoti duomenys turi tilpti į seno bloko vietą (plius po jo einantį 00 užpildą).
+Text drawn as graphics|Kaip grafika nupieštas tekstas
+Open in the graphics editor...|Atidaryti grafikos redaktoriuje...
+Title screens often draw their words with tiles of a VDP2 layer (NBG0-3) or with VDP1 sprites, e.g. "PRESS START BUTTON". Opens the graphics editor in screen pick mode: click the word in the game, then use its "Text..." tool to write the translation with a font.|Pavadinimo ekranai savo žodžius dažnai piešia VDP2 sluoksnio (NBG0-3) plytelėmis arba VDP1 spraitais, pvz., «PRESS START BUTTON». Atidaro grafikos redaktorių ekrano pasirinkimo režimu: spustelėkite žodį žaidime, tada jo įrankiu «Tekstas...» parašykite vertimą šriftu.
+Text to find (e.g. a word seen in the game)|Ieškomas tekstas (pvz., žaidime matytas žodis)
+Text (with the table)|Tekstas (su lentele)
+Relative search (unknown table)|Santykinė paieška (nežinoma lentelė)
+Hex bytes|Hex baitai
+Relative search: finds a word whose codes keep the distances between its letters (A-Z, a-z, 0-9), whatever the table. A space or ? matches any code.|Santykinė paieška: randa žodį, kurio kodai išlaiko atstumus tarp raidžių (A-Z, a-z, 0-9), kad ir kokia būtų lentelė. Tarpas arba ? atitinka bet kurį kodą.
+Dump strings|Iškrauti eilutes
+Lists every string that the table can read in the selected file (or the whole disc)|Išvardija kiekvieną eilutę, kurią lentelė gali perskaityti pasirinktame faile (arba visame diske)
+at least |bent 
+ characters| ženklų
+ending with an end code|baigiasi pabaigos kodu
+Add at offset...|Pridėti poslinkyje...
+Adds the string that starts at a given offset of the disc|Prideda eilutę, prasidedančią nurodytu disko poslinkiu
+Removes the selected strings from the list|Pašalina pasirinktas eilutes iš sąrašo
+ID|ID
+Offset|Poslinkis
+Ptrs|Rodyklės
+Bytes|Baitai
+Translation (Enter = new line code of the table, <$XX> = raw byte)|Vertimas (Enter = lentelės naujos eilutės kodas, <$XX> = neapdorotas baitas)
+Game font...|Žaidimo šriftas...
+Sheet of the letters of the game: preview of the translation and width of the text box|Žaidimo raidžių lapas: vertimo peržiūra ir teksto lauko plotis
+Filter the list (ID, file, original, translation)...|Filtruoti sąrašą (ID, failas, originalas, vertimas)...
+All strings|Visos eilutės
+Not translated|Neišverstos
+Translated|Išverstos
+Problems (too long, refused)|Problemos (per ilgos, atmestos)
+Copy to identical|Kopijuoti į identiškas
+Gives the translation of the selected string to every string with the same original and no translation|Perduoda pasirinktos eilutės vertimą kiekvienai eilutei su tuo pačiu originalu ir be vertimo
+Strings|Eilutės
+Results of the relative search. Pick the one that reads right, then add its letters to the character table.|Santykinės paieškos rezultatai. Pasirinkite tą, kuris skaitosi gerai, tada pridėkite jo raides į ženklų lentelę.
+First letter|Pirmoji raidė
+Preview with these codes|Peržiūra su šiais kodais
+Add these letters to the table|Pridėti šias raides į lentelę
+Relative search|Santykinė paieška
+Offset (hex)|Poslinkis (hex)
+Add the string here|Pridėti eilutę čia
+Hex view|Hex rodinys
+A translation longer than its original is moved to free space of the same file / block, and the words that point to it are rewritten. 1. dump the strings of the file, 2. guess the base (32-bit: RAM address where the game loads the file; 16-bit: start of a table), 3. find the pointers, 4. give the free space.|Vertimas, ilgesnis už originalą, perkeliamas į laisvą to paties failo / bloko vietą, o žodžiai, rodantys į jį, perrašomi. 1. iškraukite failo eilutes, 2. atspėkite bazę (32 bitų: RAM adresas, kuriuo žaidimas įkelia failą; 16 bitų: lentelės pradžia), 3. suraskite rodykles, 4. nurodykite laisvą vietą.
+Move the texts that do not fit, with these pointers|Perkelti netelpančius tekstus su šiomis rodyklėmis
+Words|Žodžiai
+32 bits|32 bitai
+16 bits|16 bitų
+big endian (SH-2)|big endian (SH-2)
+little endian|little endian
+Base|Bazė
+hex, e.g. 6040000 or -40|hex, pvz., 6040000 arba -40
+Pointer value = base + offset of the text in its file / block|Rodyklės reikšmė = bazė + teksto poslinkis jo faile / bloke
+Guess the base|Atspėti bazę
+Looks for the base that makes the most words point to the strings found|Ieško bazės, su kuria daugiausia žodžių rodo į rastas eilutes
+Base from RAM|Bazė iš RAM
+While the game runs: finds where it has loaded this file in the work RAM (the base of 32-bit pointers)|Žaidimui veikiant: randa, kur jis įkėlė šį failą work RAM (32 bitų rodyklių bazė)
+Pointers|Rodyklės
+The pointer table may be in the program (e.g. 1ST_READ.BIN) rather than in the file of the texts|Rodyklių lentelė gali būti programoje (pvz., 1ST_READ.BIN), o ne tekstų faile
+Find the pointers|Rasti rodykles
+Gives each string of this file / block the words that point to it|Kiekvienai šio failo / bloko eilutei priskiria žodžius, kurie į ją rodo
+Free space|Laisva vieta
+offsets in the file / block, e.g. 1F00-1FFF, 3000-30FF|poslinkiai faile / bloke, pvz., 1F00-1FFF, 3000-30FF
+Find free space|Rasti laisvą vietą
+Runs of 32 bytes of 00 or FF at least|Bent 32 baitų 00 arba FF sekos
+Reuse the room of the moved texts|Pakartotinai naudoti perkeltų tekstų vietą
+Only if nothing but these pointers reads the old texts|Tik jei nieko, išskyrus šias rodykles, neskaito senųjų tekstų
+Use this base|Naudoti šią bazę
+Character table|Ženklų lentelė
+ASCII|ASCII
+Shift-JIS (Japanese)|Shift-JIS (japonų)
+Empty (build it with the relative search)|Tuščia (sukurkite ją santykine paieška)
+Custom table|Pasirinktinė lentelė
+Starts the table from a ready-made one (the current table is replaced)|Pradeda lentelę nuo paruoštos (dabartinė lentelė pakeičiama)
+Load .tbl...|Įkelti .tbl...
+Save .tbl...|Įrašyti .tbl...
+Kind|Rūšis
+Kind: empty = character, "end" = end of string, "newline" = new line. \\n in a text is a new line.|Rūšis: tuščia = ženklas, «end» = eilutės pabaiga, «newline» = nauja eilutė. \\n tekste yra nauja eilutė.
+Padding|Užpildas
+end code|pabaigos kodas
+Bytes (hex) written after a shorter translation and its end code, up to the room of the original. Empty: the end code is repeated.|Baitai (hex), įrašomi po trumpesnio vertimo ir jo pabaigos kodo iki originalo vietos. Tuščia: pabaigos kodas kartojamas.
+Type a text to see its bytes|Įveskite tekstą, kad pamatytumėte jo baitus
+Live in game|Tiesiogiai žaidime
+Writes the translations into the work RAM each time the game loads the original text (also the texts of unpacked blocks; moved texts with 32-bit pointers to the work RAM)|Įrašo vertimus į work RAM kaskart, kai žaidimas įkelia originalų tekstą (taip pat išpakuotų blokų tekstus; perkeltus tekstus su 32 bitų rodyklėmis į work RAM)
+Save project...|Įrašyti projektą...
+Open project...|Atidaryti projektą...
+ID, file, offset, original and translation, for a translator or a spreadsheet|ID, failas, poslinkis, originalas ir vertimas vertėjui ar skaičiuoklei
+Import CSV...|Importuoti CSV...
+Reads the translations back, by ID|Vėl nuskaito vertimus pagal ID
+Write patched image...|Įrašyti pataisytą atvaizdą...
+BPS...|BPS...
+IPS...|IPS...
+No data track in this image.|Šiame atvaizde nėra duomenų takelio.
+No file system found (%1): searches cover the whole track.|Failų sistema nerasta (%1): paieškos apima visą takelį.
+(whole disc)|(visas diskas)
+(not on this image)|(šiame atvaizde nėra)
+Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes|Išpakuotas blokas: %1 baitų supakuota disko poslinkiu %2, %3 baitų išpakuota; supakavus iš naujo gali užimti %4 baitų
+the whole disc|visas diskas
+disc|diskas
+The file cannot be read.|Failo nepavyksta perskaityti.
+Choose a file or an unpacked block (pointers and free space belong to a file).|Pasirinkite failą arba išpakuotą bloką (rodyklės ir laisva vieta priklauso failui).
+Choose the disc image|Pasirinkite disko atvaizdą
+Open a disc image first.|Pirmiausia atidarykite disko atvaizdą.
+The offset is past the end of the file.|Poslinkis už failo pabaigos.
+No %1 data at this offset (%2).|Šiuo poslinkiu nėra %1 duomenų (%2).
+too little data|per mažai duomenų
+Already unpacked.|Jau išpakuota.
+%1: %2 bytes unpacked from %3 bytes.|%1: %2 baitų išpakuota iš %3 baitų.
+Choose a file first.|Pirmiausia pasirinkite failą.
+Looking for PRS data...|Ieškoma PRS duomenų...
+%1 PRS block(s) found in %2, %3 new.|Rasta PRS blokų faile %2: %1, naujų: %3.
+Type the offset in hex.|Įveskite poslinkį hex formatu.
+No text the table can read at %1.|Ties %1 nėra lentelės perskaitomo teksto.
+Searching %1...|Ieškoma %1...
+8 bit|8 bitai
+16 bit (big endian)|16 bitų (big endian)
+16 bit (little endian)|16 bitų (little endian)
+%1 place(s) found in %2.|Rasta vietų faile %2: %1.
+Type hex bytes, e.g. 82 A0 82 A2.|Įveskite hex baitus, pvz., 82 A0 82 A2.
+Complete the table, or try the relative search.|Užpildykite lentelę arba išbandykite santykinę paiešką.
+%1 occurrence(s) in %2, %3 new string(s) in the list.|Pasikartojimų faile %2: %1, naujų eilučių sąraše: %3.
+Reading the strings of %1...|Skaitomos %1 eilutės...
+%1 string(s) in %2, %3 new in the list.|Eilučių faile %2: %1, naujų sąraše: %3.
+(stopped at 20000: choose a file)|(sustota ties 20000: pasirinkite failą)
+Add a string|Pridėti eilutę
+Offset (hex): in the disc (LBA x 0x800 + byte), or in the unpacked block selected on the left:|Poslinkis (hex): diske (LBA x 0x800 + baitas) arba kairėje pasirinktame išpakuotame bloke:
+no translation|nėra vertimo
+the padding is not hex|užpildas nėra šešioliktainis
+The original text is not on the open disc image.|Originalaus teksto nėra atidarytame disko atvaizde.
+Set the pointers of this file (Pointers tab) to move it.|Nustatykite šio failo rodykles (skirtukas Rodyklės), kad jį perkeltumėte.
+No pointer to this text was found.|Rodyklė į šį tekstą nerasta.
+Not enough free space left (%1 bytes needed).|Nebepakanka laisvos vietos (reikia %1 baitų).
+Room: %1 byte(s), end code %2 byte(s)|Vieta: %1 baitų, pabaigos kodas %2 baitų
+Fits in place|Telpa vietoje
+Moved to offset %1 of %2, %3 pointer(s) rewritten|Perkelta į poslinkį %1 faile %2, perrašyta rodyklių: %3
+%1 at %2 %3 - room: %4 byte(s) + end code %5 byte(s) [%6] - %7 pointer(s)|%1 ties %2 %3 - vieta: %4 baitų + pabaigos kodas %5 baitų [%6] - rodyklių: %7
+Translation: fits in place. Bytes written: %1|Vertimas: telpa vietoje. Įrašyta baitų: %1
+Translation: moved to %1 (offset in %2), %3 pointer(s) rewritten. Bytes: %4|Vertimas: perkeltas į %1 (poslinkis faile %2), perrašyta rodyklių: %3. Baitų: %4
+disc offset %1|disko poslinkis %1
+Show the new place in the Hex view|Rodyti naują vietą hex rodinyje
+Translation: %1|Vertimas: %1
+No disc image|Nėra disko atvaizdo
+%1 string(s)|Eilučių: %1
+%1 translated, %2 moved|Išversta: %1, perkelta: %2
+%1 translated|Išversta: %1
+%1 to fix|Taisytina: %1
+Nothing to fix|Nėra ką taisyti
+%1 letter(s) added to the table. Add the space, the punctuation and the end code by hand (Hex view), then dump the strings.|Į lentelę pridėta raidžių: %1. Tarpą, skyrybos ženklus ir pabaigos kodą pridėkite rankiniu būdu (hex rodinys), tada iškraukite eilutes.
+Texts of %1|%1 tekstai
+Select a string of the list (or a file / unpacked block on the left): pointers and free space belong to its file.|Pasirinkite sąrašo eilutę (arba kairėje failą / išpakuotą bloką): rodyklės ir laisva vieta priklauso jos failui.
+in the same file / block|tame pačiame faile / bloke
+%1 string(s) of this file / block in the list, %2 with pointers.|Šio failo / bloko eilučių sąraše: %1, su rodyklėmis: %2.
+Find at least 2 strings of this file / block first (dump its strings).|Pirmiausia suraskite bent 2 šio failo / bloko eilutes (iškraukite jo eilutes).
+The file of the pointers cannot be read.|Rodyklių failo nepavyksta perskaityti.
+No base found: try the other width, byte order, or the file that holds the pointers.|Bazė nerasta: išbandykite kitą plotį, kitą baitų tvarką arba failą, kuriame yra rodyklės.
+Best base: %1, it reaches %2 of %3 strings.|Geriausia bazė: %1, apima eilučių: %2 iš %3.
+Few strings: this base may be chance. Run the game to where the texts show and use "Base from RAM" (or the strings found are not all real texts, or the game reads them by index).|Mažai eilučių: ši bazė gali būti atsitiktinė. Paleiskite žaidimą iki vietos, kur rodomi tekstai, ir naudokite «Bazė iš RAM» (arba rastos eilutės ne visos yra tikri tekstai, arba žaidimas jas skaito pagal indeksą).
+Start the game and go where the texts are shown first.|Paleiskite žaidimą ir pirmiausia eikite ten, kur rodomi tekstai.
+Nothing to look for in this file.|Šiame faile nėra ko ieškoti.
+This file is not in the work RAM now (not loaded yet, compressed, or loaded elsewhere).|Šio failo dabar nėra work RAM (dar neįkeltas, suglaudintas arba įkeltas kitur).
+Loaded at %1 (%2 of %3 pieces found there). Use this base, then Find the pointers.|Įkelta ties %1 (rasta dalių: %2 iš %3). Naudokite šią bazę, tada Rasti rodykles.
+%1  -  loaded here (%2 piece(s) found)|%1  -  įkelta čia (rasta dalių: %2)
+%1  -  %2 string(s)|%1  -  eilučių: %2
+%1 of %2 string(s) have pointers (%3 word(s)).|Eilučių su rodyklėmis: %1 iš %2 (žodžių: %3).
+Checked in the work RAM: %1 byte(s) of 00 / FF that the game has changed are left out. Play a little further and search again to check more.|Patikrinta work RAM: žaidimo pakeisti 00 / FF baitai praleisti (%1). Pažaiskite toliau ir ieškokite dar kartą, kad patikrintumėte daugiau.
+Not checked in RAM (game not running, or the file is not loaded at this base): check the runs in the Hex view.|Netikrinta RAM (žaidimas neveikia arba failas neįkeltas su šia baze): patikrinkite sekas hex rodinyje.
+No run of 32 bytes of 00 or FF found: type the free space by hand.|32 baitų 00 arba FF sekos nerasta: įveskite laisvą vietą rankiniu būdu.
+Runs of 00 / FF found (offsets in the file). They must not be data the game uses.|Rastos 00 / FF sekos (poslinkiai faile). Tai neturi būti žaidimo naudojami duomenys.
+%1 entries, codes of %2 byte(s), end code %3|Įrašų: %1, kodai po %2 baitų, pabaigos kodas %3
+%1 row(s) with a bad hex code are ignored|Praleistų eilučių su blogu hex kodu: %1
+Replace the current table?|Pakeisti dabartinę lentelę?
+%1 cannot be read.|%1 nepavyksta perskaityti.
+%1: %2 entries|%1: įrašų %2
+%1 line(s) not understood|Nesuprastų eilučių: %1
+Load a character table|Įkelti ženklų lentelę
+Save the character table|Įrašyti ženklų lentelę
+Past the end of the data.|Už duomenų pabaigos.
+Unpacked block %1|Išpakuotas blokas %1
+Select a translated string first.|Pirmiausia pasirinkite išverstą eilutę.
+Translation copied to %1 identical string(s).|Vertimas nukopijuotas į identiškų eilučių: %1.
+Game font|Žaidimo šriftas
+Load a sheet (PNG)...|Įkelti lapą (PNG)...
+Font sheet|Šrifto lapas
+Proportional (each letter takes its inked width)|Proporcinis (kiekviena raidė užima savo rašalo plotį)
+not checked|netikrinta
+Dots between letters|Taškai tarp raidžių
+Width of the text box (dots)|Teksto lauko plotis (taškai)
+Lines of the text box|Teksto lauko eilutės
+A translation project was not saved (automatic copy of %1). Open it?|Vertimo projektas nebuvo įrašytas (automatinė %1 kopija). Atidaryti?
+Automatic copy opened: save the project to keep it.|Automatinė kopija atidaryta: įrašykite projektą, kad ją išsaugotumėte.
+Looking for CMP data...|Ieškoma CMP duomenų...
+%1 CMP block(s) found in %2, %3 new.|Rasta CMP blokų faile %2: %1, naujų: %3.
+Live in game stopped.|Režimas «Tiesiogiai žaidime» sustabdytas.
+Live in game: no game running.|Tiesiogiai žaidime: nėra veikiančio žaidimo.
+%1  Live: %2 write(s) into the work RAM.|%1  Tiesiogiai: įrašymų į work RAM: %2.
+The translation project has changes that were not saved. Save them?|Vertimo projekte yra neįrašytų pakeitimų. Įrašyti juos?
+%1 is not a project of the text editor.|%1 nėra teksto redaktoriaus projektas.
+The image of the project was not found (%1): open it with Browse, nothing is lost.|Projekto atvaizdas nerastas (%1): atidarykite jį per Naršyti, nieko neprarasta.
+This project was made for %1, the disc in the drive is %2.|Šis projektas sukurtas %1, diske įrenginyje yra %2.
+The compressed block at %1 is not on this image: its strings are kept but will not be written.|Suglaudinto bloko ties %1 šiame atvaizde nėra: jo eilutės išsaugotos, bet nebus įrašytos.
+%1 string(s) are not on this disc image (other image or other version): they will not be written.|Eilučių, kurių nėra šiame disko atvaizde (kitas atvaizdas ar kita versija): %1. Jos nebus įrašytos.
+Empty file.|Tuščias failas.
+The first line must name the columns "id" and "translation".|Pirmoji eilutė turi pavadinti stulpelius «id» ir «translation».
+%1 line(s) left out: no string with this ID, offset and original text.|Praleistų eilučių: %1 (nėra eilutės su šiuo ID, poslinkiu ir originaliu tekstu).
+Save the translation project|Įrašyti vertimo projektą
+Project saved: %1|Projektas įrašytas: %1
+Open a translation project|Atidaryti vertimo projektą
+Project opened: %1 string(s)|Projektas atidarytas: eilučių %1
+Export the strings|Eksportuoti eilutes
+%1 string(s) exported.|Eksportuota eilučių: %1.
+Import the translations|Importuoti vertimus
+%1 translation(s) read.|Nuskaityta vertimų: %1.
+free space past the end of the block|laisva vieta už bloko pabaigos
+pointer at %1 changed|rodyklė ties %1 pakeista
+pointer at %1 is not on this image|rodyklės ties %1 šiame atvaizde nėra
+%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.|%1: supakavus iš naujo užima %2 baitų, t. y. %3 daugiau nei turima vieta (%4); jo tekstų (%5) neįrašoma.
+packing check failed, not written|pakavimo patikra nepavyko, neįrašyta
+No translation ready to write.|Nėra vertimo, paruošto įrašyti.
+%1 translation(s) written (%2 change(s) on the disc).|Įrašyta vertimų: %1 (pakeitimų diske: %2).
+Not written (to fix):|Neįrašyta (taisytina):
+Select an empty output folder (not the folder of the original image)|Pasirinkite tuščią išvesties aplanką (ne originalaus atvaizdo aplanką)
+Copying the image...|Kopijuojamas atvaizdas...
+Patched image written to:\n%1|Pataisytas atvaizdas įrašytas į:\n%1
+Save BPS patch|Įrašyti BPS pataisą
+Save IPS patch|Įrašyti IPS pataisą
+Computing checksums...|Skaičiuojamos kontrolinės sumos...
+Patch written:\n%1|Pataisa įrašyta:\n%1
+Open the graphics editor from the menu: Debug > Graphics Editor (VDP1/VDP2).|Atidarykite grafikos redaktorių iš meniu: Derinimas > Grafikos rengyklė (VDP1/VDP2).
+Graphics editor: click the word in the game, then use "Text...".|Grafikos redaktorius: spustelėkite žodį žaidime, tada naudokite «Tekstas...».

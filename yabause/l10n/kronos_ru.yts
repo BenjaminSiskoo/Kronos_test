@@ -1708,3 +1708,569 @@ Copy as C array|Копировать как массив C
 Fill selection...|Заполнить выделение...
 Go to pointer|Перейти по указателю
 Go back|Назад
+the colors are in %1 blocks of 16|цвета расположены в %1 блоках по 16
+code %1 would become 0, the transparent code|код %1 стал бы 0, прозрачным кодом
+code %1 would become F, the end code|код %1 стал бы F, кодом конца
+VDP1 sprites|Спрайты VDP1
+Sprite layer (VDP1 frame)|Слой спрайтов (кадр VDP1)
+RBG0 (rotation parameter B)|RBG0 (параметр вращения B)
+What to edit: the sprites drawn by the VDP1, the VDP1 frame as the VDP2 sprite layer shows it, or a VDP2 background|Что редактировать: спрайты, нарисованные VDP1, кадр VDP1 в том виде, как его показывает слой спрайтов VDP2, или фон VDP2
+Filter (address, size, mode)...|Фильтр (адрес, размер, режим)...
+Click a sprite to edit it. Ctrl/Shift+click selects several sprites for an atlas.|Щёлкните по спрайту, чтобы отредактировать его. Ctrl/Shift+щелчок выделяет несколько спрайтов для атласа.
+Keep sprites seen in earlier frames|Сохранять спрайты, замеченные в предыдущих кадрах
+Builds a library of every sprite drawn while the game runs (or while you step frames), so animation frames and sprites that are not on screen right now can be edited too|Собирает библиотеку всех спрайтов, нарисованных во время работы игры (или при покадровом шаге), чтобы можно было править и кадры анимации, и спрайты, которых сейчас нет на экране
+Clear the library|Очистить библиотеку
+Same palette|Та же палитра
+Selects every sprite that uses the palette of the current one: usually the frames of one character|Выделяет все спрайты, использующие палитру текущего: обычно это кадры одного персонажа
+Export atlas...|Экспорт атласа...
+Writes the selected sprites as one named sheet (PNG, indexed when they share a palette) with a JSON file describing each frame|Записывает выбранные спрайты одним именованным листом (PNG, индексированный, если у них общая палитра) вместе с файлом JSON, описывающим каждый кадр
+Import atlas...|Импорт атласа...
+Reads an edited atlas back by its name (.atlas.json)|Считывает отредактированный атлас по его имени (.atlas.json)
+Fit 4 bpp|Умещается в 4 bpp
+Selects the 64/128/256-color sprites whose colors all fit in one block of 16: they could be stored as 4 bpp sprites (half the VRAM) with the same colors on screen|Выделяет спрайты на 64/128/256 цветов, все цвета которых умещаются в один блок из 16: их можно хранить как спрайты 4 bpp (вдвое меньше VRAM) с теми же цветами на экране
+Edit area|Область правки
+Size of the part of the map opened in the editor when you click it|Размер части карты, открываемой в редакторе по щелчку
+Fit the whole map in the view (Ctrl+wheel zooms)|Вписать всю карту в окно (Ctrl+колесо — масштаб)
+Click to open that part in the editor. Ctrl+wheel to zoom.|Щёлкните, чтобы открыть эту часть в редакторе. Ctrl+колесо — масштаб.
+Export tile sheet...|Экспорт листа тайлов...
+Writes every character used by the layer once, as it is stored (no flip), in one sheet: a character used in many places is edited once|Записывает каждый символ, используемый слоем, один раз в том виде, как он хранится (без отражения), одним листом: символ, встречающийся во многих местах, правится один раз
+Import tile sheet...|Импорт листа тайлов...
+Follow the game while it runs|Следовать за игрой во время её работы
+Refresh this list / view about once a second while the emulation runs|Обновлять этот список / вид примерно раз в секунду, пока работает эмуляция
+Nothing open|Ничего не открыто
+Pencil|Карандаш
+Pencil (B). Left button: primary color, right button: secondary. Shift+click draws a line from the last point.|Карандаш (B). Левая кнопка: основной цвет, правая кнопка: дополнительный цвет. Shift+щелчок проводит линию от последней точки.
+Line|Линия
+Line (L)|Линия (L)
+Rect|Прям.
+Rectangle outline (R)|Контур прямоугольника (R)
+Box|Залитый
+Filled rectangle (Shift+R)|Залитый прямоугольник (Shift+R)
+Flood fill of the touching dots of the same code (F)|Заливка соседних точек с тем же кодом (F)
+Pick|Пипетка
+Color picker (I, or Alt+click with any tool)|Пипетка цвета (I, или Alt+щелчок любым инструментом)
+Erase|Ластик
+Paints the transparent code (E)|Рисует прозрачным кодом (E)
+Select|Выделение
+Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H and V mirror, Esc deselects.|Выделение (S): перетащите для выбора, перетащите внутри для перемещения. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H и V — отражение, Esc — снять выделение.
+Text...|Текст...
+Writes a text with a font of the computer, in the primary color (outline: secondary color), with a live preview: for the texts drawn as graphics (title screens, PRESS START...)|Пишет текст шрифтом компьютера основным цветом (контур — дополнительным) с предпросмотром в реальном времени: для текстов, нарисованных как графика (заставки, PRESS START...)
+Font...|Шрифт...
+Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor|Шрифт игры: открыть из VRAM, добавить буквы с диакритикой, использовать для предпросмотра текстового редактора
+Open a font in the VDP2 VRAM...|Открыть шрифт в VRAM VDP2...
+Add accented letters...|Добавить буквы с диакритикой...
+Use as preview font of the text editor...|Использовать как шрифт предпросмотра текстового редактора...
+Brush size of the pencil and the eraser|Размер кисти карандаша и ластика
+Undo (Ctrl+Z)|Отменить (Ctrl+Z)
+Redo (Ctrl+Y)|Повторить (Ctrl+Y)
+Zoom out (Ctrl+wheel, -)|Уменьшить (Ctrl+колесо, -)
+Zoom in (Ctrl+wheel, +)|Увеличить (Ctrl+колесо, +)
+Dot grid|Сетка точек
+Cell grid|Сетка ячеек
+Outlines the 8x8 cells (VDP2) / 8-dot columns (VDP1)|Обводит ячейки 8x8 (VDP2) / столбцы по 8 точек (VDP1)
+Colors|Цвета
+Primary color (left button)|Основной цвет (левая кнопка)
+Secondary color (right button). X swaps them.|Дополнительный цвет (правая кнопка). X меняет их местами.
+Any color...|Любой цвет...
+RGB formats: choose any color as the primary color|Форматы RGB: выбрать любой цвет как основной
+Recolor...|Перекрасить...
+Shifts the hue, saturation and lightness of the marked colors (Ctrl/Shift+click in the palette; none marked = the whole palette), with a live preview|Сдвигает оттенок, насыщенность и яркость отмеченных цветов (Ctrl/Shift+щелчок в палитре; ничего не отмечено = вся палитра), с предпросмотром в реальном времени
+Item|Элемент
+Apply to the game|Применить к игре
+Writes the picture into VRAM (Ctrl+Enter). The edit stays active while the game runs: it is written again each time the game reloads the original graphic.|Записывает картинку в VRAM (Ctrl+Enter). Правка остаётся активной, пока работает игра: она записывается заново при каждой перезагрузке игрой исходной графики.
+Apply after every stroke|Применять после каждого штриха
+Revert item|Вернуть элемент
+Puts the original graphic of this item back and forgets its edits|Возвращает исходную графику этого элемента и забывает его правки
+Import PNG...|Импорт PNG...
+Loads a picture of the same size; colors are mapped to the nearest color of the palette|Загружает картинку того же размера; цвета сопоставляются с ближайшим цветом палитры
+Next frame|Следующий кадр
+Runs the emulation for one frame (F10)|Запускает эмуляцию на один кадр (F10)
+Reads the sprite list / the map again (F5)|Заново считывает список спрайтов / карту (F5)
+Edit pack (.kmod), patched disc image, BPS or IPS patch|Пакет правок (.kmod), образ диска с патчем, патч BPS или IPS
+Export all sprites...|Экспорт всех спрайтов...
+Writes every sprite of the list as PNG (+ index.csv) to edit them in another program|Записывает каждый спрайт списка как PNG (+ index.csv) для правки в другой программе
+Import sprite folder...|Импорт папки спрайтов...
+Re-imports the PNG files of an exported folder that were modified since the export|Повторно импортирует PNG-файлы экспортированной папки, изменённые после экспорта
+Pick on screen|Выбрать на экране
+Then click a sprite or a background in the game window: the editor opens what is drawn there (right click or Esc cancels)|Затем щёлкните по спрайту или фону в окне игры: редактор откроет то, что нарисовано в этом месте (правый щелчок или Esc — отмена)
+Watch folder|Следить за папкой
+Hot reload: every PNG saved in the last exported folder (sprites, atlas, tile sheet) is imported at once and shows in the game|Горячая перезагрузка: каждый PNG, сохранённый в последней экспортированной папке (спрайты, атлас, лист тайлов), сразу импортируется и появляется в игре
+Edits are kept every frame and saved with "Save / load edits".|Правки сохраняются в каждом кадре и записываются через «Сохранить / загрузить правки».
+Recolor %1...|Перекрасить %1...
+Emulation running|Эмуляция работает
+Runs the game with this window open: the edits show on screen as you draw|Запускает игру при открытом этом окне: правки видны на экране по мере рисования
+Pauses the game|Ставит игру на паузу
+1 edit|1 правка
+%1 edits|Правок: %1
+The picture has changes that were not applied to the game. Apply them?|В картинке есть изменения, не применённые к игре. Применить их?
+Start a game to edit its graphics.|Запустите игру, чтобы редактировать её графику.
+The sprite clicked|Выбранный спрайт
+16 x 16 dots|16 x 16 точек
+32 x 32 dots|32 x 32 точки
+64 x 64 dots|64 x 64 точки
+128 x 128 dots|128 x 128 точек
+256 x 256 dots|256 x 256 точек
+Whole bitmap|Весь битмап
+1 character|1 символ
+2 x 2 characters|2 x 2 символа
+4 x 4 characters|4 x 4 символа
+8 x 8 characters|8 x 8 символов
+16 x 16 characters|16 x 16 символов
+   (not in this frame)|   (нет в этом кадре)
+   edited|   изменён
+%1/%2 colors|%1/%2 цветов
+%1 colors|Цветов: %1
+   4 bpp ok|   4 bpp ок
+CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - used %5 time(s)|CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - использован раз: %5
+%1 of %2 colors used|Использовано цветов: %1 из %2
+Can be a 4 bpp sprite: CMDCOLR %1, codes %2-%3|Может быть спрайтом 4 bpp: CMDCOLR %1, коды %2-%3
+Cannot be a 4 bpp sprite: %1|Не может быть спрайтом 4 bpp: %1
+%1 sprite(s) listed|Спрайтов в списке: %1
+VDP2 not ready.|VDP2 не готов.
+Layer is OFF (BGON). Its map is shown as the registers describe it.|Слой ВЫКЛЮЧЕН (BGON). Его карта показана так, как её описывают регистры.
+Bitmap %1 x %2, %3, at %4|Битмап %1 x %2, %3, по адресу %4
+Cells: %1x%1 dots, %2, pattern name %3 word(s), plane %4x%5 pages, map %6 x %7|Ячейки: %1x%1 точек, %2, имя шаблона %3 слов, плоскость %4x%5 страниц, карта %6 x %7
+RPMD = 0: the game only uses rotation parameter A.|RPMD = 0: игра использует только параметр вращения A.
+Bitmap %1 x %2|Битмап %1 x %2
+Map %1 x %2|Карта %1 x %2
+The VDP1 frame: every command assembled at its coordinates. Click a sprite to edit it. (No color calculation, mesh or user clipping.)|Кадр VDP1: все команды, собранные в своих координатах. Щёлкните по спрайту, чтобы отредактировать его. (Без расчёта цвета, mesh и пользовательского отсечения.)
+%1 command(s) in the frame|Команд в кадре: %1
+Nothing to show.|Нечего показывать.
+Sprite of command #%1 at %2|Спрайт команды №%1 по адресу %2
+(%1, %2)  command #%3 at %4|(%1, %2)  команда №%3 по адресу %4
+Dot (%1, %2) at %3|Точка (%1, %2) по адресу %3
+Dot (%1, %2)  cell (%3, %4)\npattern name %5  character %6  palette %7%8|Точка (%1, %2)  ячейка (%3, %4)\nимя шаблона %5  символ %6  палитра %7%8
+  flip %1%2|  отражение %1%2
+Sprite %1 x %2 at %3 (%4)|Спрайт %1 x %2 по адресу %3 (%4)
+%1 cells (%2, %3) - %4 x %5 dots, %6 character(s)|Ячеек: %1 (%2, %3) - %4 x %5 точек, символов: %6
+%1 bitmap (%2, %3) - %4 x %5 dots|%1 битмап (%2, %3) - %4 x %5 точек
+Left button: primary color, right button: secondary. Ctrl+wheel zooms.|Левая кнопка: основной цвет, правая кнопка: дополнительный цвет. Ctrl+колесо — масштаб.
+Nothing changed.|Ничего не изменилось.
+%1 block(s) written to VRAM|Блоков записано в VRAM: %1
+%1 waiting for the game to load the original graphic again|%1 ожидает, пока игра снова загрузит исходную графику
+%1 failed|Ошибок: %1
+Run or step a frame to see it in the game.|Запустите игру или сделайте шаг на один кадр, чтобы увидеть это в игре.
+Not applied yet (Ctrl+Enter).|Ещё не применено (Ctrl+Enter).
+%1 edit(s) reverted.|Правок отменено: %1.
+Open a sprite or a part of a background.|Откройте спрайт или часть фона.
+Transparent (MSB = 0)|Прозрачный (MSB = 0)
+RGB %1, %2, %3  (code %4)|RGB %1, %2, %3  (код %4)
+Direct color format: "Any color..." picks a new color. The swatches are the colors used in the picture.|Формат прямых цветов: «Любой цвет...» выбирает новый цвет. Образцы — цвета, использованные в картинке.
+Code %1|Код %1
+end code: ends the line after the second one (do not paint with it)|код конца: завершает строку после второго (не рисуйте им)
+Color RAM %1 = RGB %2, %3, %4|Color RAM %1 = RGB %2, %3, %4
+RGB color stored in the lookup table|Цвет RGB, хранящийся в таблице соответствия
+Lookup table at %1 in VDP1 VRAM.|Таблица соответствия по адресу %1 в VRAM VDP1.
+Color bank %1 (CMDCOLR), sprite type %2, color RAM offset %3.|Банк цветов %1 (CMDCOLR), тип спрайта %2, смещение color RAM %3.
+Some entries are RGB colors stored in the table.|Некоторые записи — цвета RGB, хранящиеся в таблице.
+Palette %1 (color RAM from %2).|Палитра %1 (color RAM начиная с %2).
+The area uses several palettes: the one shown is the palette of the last cell you clicked or hovered.|Область использует несколько палитр: показана палитра последней ячейки, по которой щёлкнули или над которой навели курсор.
+Double-click a color to change it (shared by everything that uses it).|Дважды щёлкните по цвету, чтобы изменить его (он общий для всего, что его использует).
+Primary color|Основной цвет
+Replace color|Заменить цвет
+Color of code %1|Цвет кода %1
+Could not change the color.|Не удалось изменить цвет.
+This entry is not read from color RAM.|Эта запись не читается из color RAM.
+Color changed. It is shared by every sprite and background that uses it.|Цвет изменён. Он общий для всех спрайтов и фонов, которые его используют.
+Dot (%1, %2)|Точка (%1, %2)
+code %1|код %1
+(transparent)|(прозрачный)
+(after the second end code of the line: not drawn)|(после второго кода конца в строке: не рисуется)
+color RAM %1|color RAM %1
+character %1|символ %1
+RGB %1, %2, %3|RGB %1, %2, %3
+Color mode|Цветовой режим
+1 (code 0 opaque)|1 (код 0 непрозрачный)
+0 (code 0 transparent)|0 (код 0 прозрачный)
+1 (end codes off)|1 (коды конца выключены)
+0 (end codes on)|0 (коды конца включены)
+Font|Шрифт
+%1 bytes at %2|%1 байт по адресу %2
+Area|Область
+Color format|Формат цвета
+Transparent code|Прозрачный код
+off (TPON)|выкл. (TPON)
+0|0
+Character size|Размер символа
+Characters|Символы
+Pattern name|Имя шаблона
+%1 word(s)|Слов: %1
+Bitmap|Битмап
+Color RAM offset|Смещение color RAM
+Edit|Правка
+Changed in this session|Изменено в этом сеансе
+With an active edit|С активной правкой
+Edits in total|Всего правок
+Colors used|Использовано цветов
+%1 of %2|%1 из %2
+Codes used|Использовано кодов
+Transparent dots|Прозрачные точки
+no|нет
+End codes|Коды конца
+Blocks of 16|Блоки по 16
+none|нет
+As 4 bpp|Как 4 bpp
+possible: color mode 0, CMDCOLR %1, codes %2-%3 become 0-F (same frame-buffer data)|возможно: цветовой режим 0, CMDCOLR %1, коды %2-%3 становятся 0-F (те же данные frame buffer)
+not possible: %1|невозможно: %1
+%1 colors used|Использовано цветов: %1
+4 bpp: yes (CMDCOLR %1, codes %2-%3)|4 bpp: да (CMDCOLR %1, коды %2-%3)
+4 bpp: no, %1|4 bpp: нет, %1
+As 16 colors|Как 16 цветов
+possible: codes %1-%2 = one 16-color palette|возможно: коды %1-%2 = одна палитра из 16 цветов
+16 colors: yes (codes %1-%2)|16 цветов: да (коды %1-%2)
+16 colors: no, %1|16 цветов: нет, %1
+Export PNG|Экспорт PNG
+Import PNG|Импорт PNG
+An error occured while reading file.|При чтении файла произошла ошибка.
+The picture is %1 x %2, the item is %3 x %4.|Размер картинки %1 x %2, размер элемента %3 x %4.
+Indexed picture: read by palette index.|Индексированная картинка: читается по индексу палитры.
+%1 dot(s) used colors that are not in the palette and got the nearest one.|Точек, использовавших цвета не из палитры и получивших ближайший: %1.
+Select output folder for sprites|Выберите папку для спрайтов
+%1 sprite(s) exported to:\n%2\n\nEdit the PNG files (keep their size and colors of the palette), then use "Import sprite folder...".|Спрайтов экспортировано: %1, папка:\n%2\n\nОтредактируйте файлы PNG (сохраняя размер и цвета палитры), затем используйте «Импорт папки спрайтов...».
+Select the sprite folder|Выберите папку спрайтов
+index.csv not found in this folder.|index.csv не найден в этой папке.
+This index.csv was not written by this editor (no raw_file column).|Этот index.csv создан не этим редактором (нет столбца raw_file).
+%1 (size differs)|%1 (размер отличается)
+%1 sprite(s) imported (%2 waiting for the game to load them), %3 unchanged, %4 failed.|Спрайтов импортировано: %1 (ожидают загрузки игрой: %2), без изменений: %3, ошибок: %4.
+%1 dot(s) got the nearest palette color.|Точек, получивших ближайший цвет палитры: %1.
+Sprite of the command at %1|Спрайт команды по адресу %1
+Recolor|Перекрасить
+%1 color(s). The game shows the result at once while it runs.|Цветов: %1. Игра сразу показывает результат во время работы.
+Hue|Оттенок
+Saturation|Насыщенность
+Lightness|Яркость
+Colors of the picture shifted.|Цвета картинки сдвинуты.
+%1 palette color(s) changed. They are shared by everything that uses them.|Цветов палитры изменено: %1. Они общие для всего, что их использует.
+This picture (%1 x %2 dots)|Эта картинка (%1 x %2 точек)
+Line of %1 sprites at (%2, %3) - (%4, %5), one letter each|Строка из %1 спрайтов в (%2, %3) - (%4, %5), по одной букве
+Words drawn with one sprite per letter: the text is drawn over the whole line on the screen, and each sprite gets its part in its texture. Spaces between the sprites cannot be drawn.|Слова, нарисованные одним спрайтом на букву: текст рисуется по всей строке на экране, и каждый спрайт получает свою часть в своей текстуре. Промежутки между спрайтами нарисовать нельзя.
+Write on|Писать на
+Text to write (several lines allowed)|Текст для записи (допускается несколько строк)
+ dots| точек
+Bold|Жирный
+Outline (secondary color)|Контур (дополнительный цвет)
+Centered|По центру
+Keep the picture|Сохранить картинку
+Clear the picture (transparent)|Очистить картинку (прозрачный)
+Clear the picture (secondary color)|Очистить картинку (дополнительный цвет)
+Align|Выравнивание
+Letter spacing|Межбуквенный интервал
+Move X / Y|Сдвиг X / Y
+Before|До
+Leave them as they are (safe)|Оставить как есть (безопасно)
+Draw on them anyway (every place changes)|Всё равно рисовать на них (изменятся все места)
+A character met in several cells of the layer (empty cell, letter used twice) holds one drawing only: changing it changes all its places, in this area and elsewhere on the screen.|Символ, встречающийся в нескольких ячейках слоя (пустая ячейка, дважды использованная буква), содержит только один рисунок: изменение меняет все его места, в этой области и в других местах экрана.
+Shared characters|Общие символы
+Primary color %1 for the letters, secondary color %2 for the outline / background. The picture (%3 x %4 dots) shows the result while you type, the game too when the edits are applied.|Основной цвет %1 для букв, дополнительный цвет %2 для контура / фона. Картинка (%3 x %4 точек) показывает результат по мере набора, игра — тоже после применения правок.
+Warning: %1 character(s) of this area are used in several places of the layer (%2 also outside this area): the empty cell, a letter met twice... They are left as they are unless you choose to draw on them, and the preview shows what the game will show. When a word needs them, write it where the cells are all different, or keep the new letters inside the cells of the old ones.|Внимание: символов этой области, используемых в нескольких местах слоя: %1 (%2 — ещё и вне этой области): пустая ячейка, дважды встречающаяся буква... Они остаются как есть, если вы не решите рисовать на них, а предпросмотр показывает то, что покажет игра. Если слову они нужны, напишите его там, где все ячейки разные, или держите новые буквы в пределах ячеек старых.
+Line of %1 sprites, %2 texture(s). Primary color %3 for the letters, secondary color %4 for the outline / background (codes of each sprite's own colors). The picture above is what the game will show.|Строка из %1 спрайтов, текстур: %2. Основной цвет %3 для букв, дополнительный цвет %4 для контура / фона (коды собственных цветов каждого спрайта). Картинка выше — то, что покажет игра.
+%1 dot(s) cannot be drawn: a texture used by two sprites of the line (the same letter met twice) holds one drawing only, the first one is kept. Move the text or change it so that these letters get the same part of the new word.|Точек, которые нельзя нарисовать: %1. Текстура, используемая двумя спрайтами строки (одна и та же буква дважды), содержит только один рисунок, сохраняется первый. Сдвиньте текст или измените его так, чтобы эти буквы получили одну и ту же часть нового слова.
+Warning: %1 texture(s) of this line are also drawn by other sprites of the screen (the same letters elsewhere): they change there too.|Внимание: текстур этой строки, которые рисуют и другие спрайты экрана (те же буквы в других местах): %1. Они изменятся и там.
+Text written on %1 sprite texture(s)%2%3. Each one is an edit named "%4" (Save / load edits: undo, turn off, save in a pack).|Текст записан в текстур спрайтов: %1%2%3. Каждая — правка с именем «%4» (Сохранить / загрузить правки: отмена, выключение, сохранение в пакет).
+, %1 waiting for the game to load them|, ожидают загрузки игрой: %1
+, %1 failed|, ошибок: %1
+Text written. Apply it to see it in the game (or keep "Apply as you draw" on).|Текст записан. Примените его, чтобы увидеть в игре (или оставьте включённым «Применять при рисовании»).
+%1 x %2 dots copied.|Скопировано точек: %1 x %2.
+The copied dots use codes this picture cannot hold (other color format).|Скопированные точки используют коды, которые эта картинка вместить не может (другой формат цвета).
+Font at VRAM %1 - %2 glyph(s) of %3 x %4|Шрифт в VRAM %1 - глифов: %2 по %3 x %4
+Open a font in the VDP2 VRAM|Открыть шрифт в VRAM VDP2
+VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in.|Адрес VRAM первого глифа (hex). Сначала откройте букву шрифта из её слоя: адрес будет заполнен.
+Colors of the layer|Цвета слоя
+Address (hex)|Адрес (hex)
+Glyphs|Глифы
+Glyph size|Размер глифа
+Glyphs per row|Глифов в строке
+Palette (x 16 colors)|Палитра (x 16 цветов)
+This font does not fit in the VRAM, or the address is not hex.|Этот шрифт не умещается в VRAM, либо адрес не шестнадцатеричный.
+unknown letter|неизвестная буква
+its base letter is not in this picture|её базовой буквы нет в этой картинке
+its glyph is outside this picture|её глиф находится за пределами этой картинки
+Open the font first.|Сначала откройте шрифт.
+Add accented letters|Добавить буквы с диакритикой
+The letters are found with the character table of the text editor, which gets the new codes.|Буквы находятся по таблице символов текстового редактора, которая получает новые коды.
+The text editor is not open: ASCII table; the new codes can be saved as a .tbl file.|Текстовый редактор не открыт: таблица ASCII; новые коды можно сохранить в файл .tbl.
+Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space|Код (hex) первого глифа картинки, например 20, если она начинается с пробела
+Glyph width|Ширина глифа
+Glyph height|Высота глифа
+Code of the first glyph (hex)|Код первого глифа (hex)
+Letter|Буква
+Code (hex)|Код (hex)
+Already in the table|Уже есть в таблице
+%1 letter(s) drawn. Check them: Ctrl+Z removes them.|Букв нарисовано: %1. Проверьте их: Ctrl+Z удаляет их.
+Their codes were added to the table of the text editor.|Их коды добавлены в таблицу текстового редактора.
+Save the new codes|Сохранить новые коды
+Open the graphics editor from the main window to send the font to the text editor.|Откройте графический редактор из главного окна, чтобы отправить шрифт в текстовый редактор.
+Click a sprite or a background in the game window (right click: cancel).|Щёлкните по спрайту или фону в окне игры (правый щелчок: отмена).
+Sprite %1 x %2 (command #%3 at %4, texture %5)|Спрайт %1 x %2 (команда №%3 по адресу %4, текстура %5)
+%1 bitmap dot (%2, %3), priority %4|%1 точка битмапа (%2, %3), приоритет %4
+%1 cell (%2, %3), character %4, priority %5|%1 ячейка (%2, %3), символ %4, приоритет %5
+Nothing editable at (%1, %2).|В (%1, %2) нечего редактировать.
+Rotating backgrounds (RBG0/RBG1) cannot be picked on screen: use their map.|Вращающиеся фоны (RBG0/RBG1) нельзя выбрать на экране: используйте их карту.
+At (%1, %2)|В (%1, %2)
+(RBG0/RBG1 cannot be picked on screen)|(RBG0/RBG1 нельзя выбрать на экране)
+Picked: %1|Выбрано: %1
+Hot reload of %1: every PNG saved there is imported at once|Горячая перезагрузка %1: каждый сохранённый там PNG сразу импортируется
+Folder to watch (exported sprites, atlas or tile sheet)|Папка для слежения (экспортированные спрайты, атлас или лист тайлов)
+Watching %1: save a PNG there to see it in the game.|Слежение за %1: сохраните туда PNG, чтобы увидеть его в игре.
+%1 sprite(s) use this palette.|Спрайтов, использующих эту палитру: %1.
+%1 of %2 sprite(s) in 64/128/256 colors could be 4 bpp sprites (%3 bytes of VDP1 VRAM less).|%1 из %2 спрайтов на 64/128/256 цветов могли бы быть спрайтами 4 bpp (экономия VRAM VDP1: %3 байт).
+Export atlas|Экспорт атласа
+Name of the atlas (for example the character):|Имя атласа (например, персонажа):
+Folder of the atlas|Папка атласа
+Atlas %1: %2 frame(s) written to %3. Edit %1.atlas.png, then "Import atlas..." or watch the folder.|Атлас %1: кадров записано: %2, папка %3. Отредактируйте %1.atlas.png, затем «Импорт атласа...» или следите за папкой.
+Import atlas|Импорт атласа
+%1: cannot be read.|%1: не удаётся прочитать.
+%1 is not an atlas of this editor.|%1 — не атлас этого редактора.
+Atlas %1: picture or .raw missing.|Атлас %1: нет картинки или .raw.
+Atlas %1: %2 frame(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|Атлас %1: кадров импортировано: %2 (ожидают загрузки игрой: %3), без изменений: %4, ошибок: %5.
+Folder of the tile sheet|Папка листа тайлов
+The layer is off, in bitmap mode, or the files could not be written.|Слой выключен, находится в режиме битмапа, либо не удалось записать файлы.
+%1 character(s) written to %2.|Символов записано: %1, папка %2.
+Import tile sheet|Импорт листа тайлов
+%1 is not a tile sheet of this editor.|%1 — не лист тайлов этого редактора.
+Tile sheet %1: picture or .raw missing.|Лист тайлов %1: нет картинки или .raw.
+Tile sheet %1: %2 character(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|Лист тайлов %1: символов импортировано: %2 (ожидают загрузки игрой: %3), без изменений: %4, ошибок: %5.
+Text Editor|Текстовый редактор
+Disc image|Образ диска
+Open...|Открыть...
+Disc image to read and to patch (.cue, .iso, .bin)|Образ диска для чтения и патчинга (.cue, .iso, .bin)
+Search in:|Искать в:
+LBA|LBA
+The searches and the string dump look in the selected file, unpacked block, or in the whole disc|Поиск и выгрузка строк выполняются в выбранном файле, распакованном блоке или на всём диске
+Compressed data|Сжатые данные
+SBL CMP run length|SBL CMP run length
+offset (hex)|смещение (hex)
+Offset of the packed data in the selected file (0 = start of the file)|Смещение упакованных данных в выбранном файле (0 = начало файла)
+Unpack|Распаковать
+Unpacks the data at this offset of the selected file; the block appears under the file|Распаковывает данные по этому смещению выбранного файла; блок появляется под файлом
+Find PRS|Найти PRS
+Looks for every PRS block of the selected file|Ищет все блоки PRS выбранного файла
+Find CMP|Найти CMP
+Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)|Ищет блоки SBL CMP выбранного файла (смещения, кратные 4, выигрыш не менее 10 %)
+Blocks are searched like files and packed again when the image is written.|Блоки ищутся как файлы и снова упаковываются при записи образа.
+The packed data written again must fit in the room of the old one (plus the 00 padding after it).|Заново упакованные данные должны уместиться в месте старого блока (плюс заполнение 00 после него).
+Text drawn as graphics|Текст, нарисованный как графика
+Open in the graphics editor...|Открыть в графическом редакторе...
+Title screens often draw their words with tiles of a VDP2 layer (NBG0-3) or with VDP1 sprites, e.g. "PRESS START BUTTON". Opens the graphics editor in screen pick mode: click the word in the game, then use its "Text..." tool to write the translation with a font.|Заставки часто рисуют слова тайлами слоя VDP2 (NBG0-3) или спрайтами VDP1, например «PRESS START BUTTON». Открывает графический редактор в режиме выбора на экране: щёлкните по слову в игре, затем инструментом «Текст...» напишите перевод шрифтом.
+Text to find (e.g. a word seen in the game)|Искомый текст (например, слово, замеченное в игре)
+Text (with the table)|Текст (по таблице)
+Relative search (unknown table)|Относительный поиск (неизвестная таблица)
+Hex bytes|Байты hex
+Relative search: finds a word whose codes keep the distances between its letters (A-Z, a-z, 0-9), whatever the table. A space or ? matches any code.|Относительный поиск: находит слово, коды которого сохраняют расстояния между буквами (A-Z, a-z, 0-9) при любой таблице. Пробел или ? соответствует любому коду.
+Dump strings|Выгрузить строки
+Lists every string that the table can read in the selected file (or the whole disc)|Перечисляет все строки, которые таблица может прочитать в выбранном файле (или на всём диске)
+at least |не менее 
+ characters| символов
+ending with an end code|заканчивающиеся кодом конца
+Add at offset...|Добавить по смещению...
+Adds the string that starts at a given offset of the disc|Добавляет строку, начинающуюся по заданному смещению диска
+Removes the selected strings from the list|Удаляет выбранные строки из списка
+ID|ID
+Offset|Смещение
+Ptrs|Указатели
+Bytes|Байты
+Translation (Enter = new line code of the table, <$XX> = raw byte)|Перевод (Enter = код новой строки таблицы, <$XX> = сырой байт)
+Game font...|Шрифт игры...
+Sheet of the letters of the game: preview of the translation and width of the text box|Лист букв игры: предпросмотр перевода и ширина текстового поля
+Filter the list (ID, file, original, translation)...|Фильтр списка (ID, файл, оригинал, перевод)...
+All strings|Все строки
+Not translated|Не переведённые
+Translated|Переведённые
+Problems (too long, refused)|Проблемы (слишком длинные, отклонённые)
+Copy to identical|Копировать на одинаковые
+Gives the translation of the selected string to every string with the same original and no translation|Присваивает перевод выбранной строки каждой строке с тем же оригиналом и без перевода
+Strings|Строки
+Results of the relative search. Pick the one that reads right, then add its letters to the character table.|Результаты относительного поиска. Выберите тот, что читается правильно, затем добавьте его буквы в таблицу символов.
+First letter|Первая буква
+Preview with these codes|Предпросмотр с этими кодами
+Add these letters to the table|Добавить эти буквы в таблицу
+Relative search|Относительный поиск
+Offset (hex)|Смещение (hex)
+Add the string here|Добавить строку сюда
+Hex view|Hex-просмотр
+A translation longer than its original is moved to free space of the same file / block, and the words that point to it are rewritten. 1. dump the strings of the file, 2. guess the base (32-bit: RAM address where the game loads the file; 16-bit: start of a table), 3. find the pointers, 4. give the free space.|Перевод, который длиннее оригинала, переносится в свободное место того же файла / блока, а слова, указывающие на него, переписываются. 1. выгрузите строки файла, 2. подберите базу (32 бита: адрес RAM, куда игра загружает файл; 16 бит: начало таблицы), 3. найдите указатели, 4. укажите свободное место.
+Move the texts that do not fit, with these pointers|Переносить тексты, которые не умещаются, с этими указателями
+Words|Слова
+32 bits|32 бита
+16 bits|16 бит
+big endian (SH-2)|big endian (SH-2)
+little endian|little endian
+Base|База
+hex, e.g. 6040000 or -40|hex, например 6040000 или -40
+Pointer value = base + offset of the text in its file / block|Значение указателя = база + смещение текста в его файле / блоке
+Guess the base|Подобрать базу
+Looks for the base that makes the most words point to the strings found|Ищет базу, при которой на найденные строки указывает больше всего слов
+Base from RAM|База из RAM
+While the game runs: finds where it has loaded this file in the work RAM (the base of 32-bit pointers)|Пока игра работает: находит, куда она загрузила этот файл в work RAM (база 32-битных указателей)
+Pointers|Указатели
+The pointer table may be in the program (e.g. 1ST_READ.BIN) rather than in the file of the texts|Таблица указателей может находиться в программе (например, 1ST_READ.BIN), а не в файле с текстами
+Find the pointers|Найти указатели
+Gives each string of this file / block the words that point to it|Сопоставляет каждой строке этого файла / блока слова, которые на неё указывают
+Free space|Свободное место
+offsets in the file / block, e.g. 1F00-1FFF, 3000-30FF|смещения в файле / блоке, например 1F00-1FFF, 3000-30FF
+Find free space|Найти свободное место
+Runs of 32 bytes of 00 or FF at least|Серии не менее чем из 32 байт 00 или FF
+Reuse the room of the moved texts|Использовать место перенесённых текстов повторно
+Only if nothing but these pointers reads the old texts|Только если ничто, кроме этих указателей, не читает старые тексты
+Use this base|Использовать эту базу
+Character table|Таблица символов
+ASCII|ASCII
+Shift-JIS (Japanese)|Shift-JIS (японский)
+Empty (build it with the relative search)|Пустая (постройте её относительным поиском)
+Custom table|Своя таблица
+Starts the table from a ready-made one (the current table is replaced)|Начинает таблицу с готовой (текущая таблица заменяется)
+Load .tbl...|Загрузить .tbl...
+Save .tbl...|Сохранить .tbl...
+Kind|Вид
+Kind: empty = character, "end" = end of string, "newline" = new line. \\n in a text is a new line.|Вид: пусто = символ, «end» = конец строки, «newline» = новая строка. \\n в тексте — новая строка.
+Padding|Заполнение
+end code|код конца
+Bytes (hex) written after a shorter translation and its end code, up to the room of the original. Empty: the end code is repeated.|Байты (hex), записываемые после более короткого перевода и его кода конца до границы места оригинала. Пусто: код конца повторяется.
+Type a text to see its bytes|Введите текст, чтобы увидеть его байты
+Live in game|Вживую в игре
+Writes the translations into the work RAM each time the game loads the original text (also the texts of unpacked blocks; moved texts with 32-bit pointers to the work RAM)|Записывает переводы в work RAM каждый раз, когда игра загружает исходный текст (также тексты распакованных блоков; перенесённые тексты с 32-битными указателями в work RAM)
+Save project...|Сохранить проект...
+Open project...|Открыть проект...
+ID, file, offset, original and translation, for a translator or a spreadsheet|ID, файл, смещение, оригинал и перевод — для переводчика или электронной таблицы
+Import CSV...|Импорт CSV...
+Reads the translations back, by ID|Считывает переводы обратно по ID
+Write patched image...|Записать образ с патчем...
+BPS...|BPS...
+IPS...|IPS...
+No data track in this image.|В этом образе нет дорожки данных.
+No file system found (%1): searches cover the whole track.|Файловая система не найдена (%1): поиск охватывает всю дорожку.
+(whole disc)|(весь диск)
+(not on this image)|(нет в этом образе)
+Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes|Распакованный блок: %1 байт упаковано по смещению диска %2, %3 байт распаковано; после повторной упаковки он может занять %4 байт
+the whole disc|весь диск
+disc|диск
+The file cannot be read.|Файл не удаётся прочитать.
+Choose a file or an unpacked block (pointers and free space belong to a file).|Выберите файл или распакованный блок (указатели и свободное место принадлежат файлу).
+Choose the disc image|Выберите образ диска
+Open a disc image first.|Сначала откройте образ диска.
+The offset is past the end of the file.|Смещение находится за концом файла.
+No %1 data at this offset (%2).|Нет данных %1 по этому смещению (%2).
+too little data|слишком мало данных
+Already unpacked.|Уже распаковано.
+%1: %2 bytes unpacked from %3 bytes.|%1: %2 байт распаковано из %3 байт.
+Choose a file first.|Сначала выберите файл.
+Looking for PRS data...|Поиск данных PRS...
+%1 PRS block(s) found in %2, %3 new.|Блоков PRS найдено в %2: %1, новых: %3.
+Type the offset in hex.|Введите смещение в hex.
+No text the table can read at %1.|По смещению %1 нет текста, который может прочитать таблица.
+Searching %1...|Поиск в %1...
+8 bit|8 бит
+16 bit (big endian)|16 бит (big endian)
+16 bit (little endian)|16 бит (little endian)
+%1 place(s) found in %2.|Мест найдено в %2: %1.
+Type hex bytes, e.g. 82 A0 82 A2.|Введите байты hex, например 82 A0 82 A2.
+Complete the table, or try the relative search.|Дополните таблицу или попробуйте относительный поиск.
+%1 occurrence(s) in %2, %3 new string(s) in the list.|Вхождений в %2: %1, новых строк в списке: %3.
+Reading the strings of %1...|Чтение строк из %1...
+%1 string(s) in %2, %3 new in the list.|Строк в %2: %1, новых в списке: %3.
+(stopped at 20000: choose a file)|(остановлено на 20000: выберите файл)
+Add a string|Добавить строку
+Offset (hex): in the disc (LBA x 0x800 + byte), or in the unpacked block selected on the left:|Смещение (hex): на диске (LBA x 0x800 + байт) или в распакованном блоке, выбранном слева:
+no translation|нет перевода
+the padding is not hex|заполнение не в шестнадцатеричном виде
+The original text is not on the open disc image.|Исходного текста нет в открытом образе диска.
+Set the pointers of this file (Pointers tab) to move it.|Задайте указатели этого файла (вкладка «Указатели»), чтобы перенести его.
+No pointer to this text was found.|Указатель на этот текст не найден.
+Not enough free space left (%1 bytes needed).|Недостаточно свободного места (нужно %1 байт).
+Room: %1 byte(s), end code %2 byte(s)|Место: %1 байт, код конца %2 байт
+Fits in place|Умещается на месте
+Moved to offset %1 of %2, %3 pointer(s) rewritten|Перенесено на смещение %1 в %2, указателей переписано: %3
+%1 at %2 %3 - room: %4 byte(s) + end code %5 byte(s) [%6] - %7 pointer(s)|%1 по адресу %2 %3 - место: %4 байт + код конца %5 байт [%6] - указателей: %7
+Translation: fits in place. Bytes written: %1|Перевод: умещается на месте. Записано байт: %1
+Translation: moved to %1 (offset in %2), %3 pointer(s) rewritten. Bytes: %4|Перевод: перенесён в %1 (смещение в %2), указателей переписано: %3. Байт: %4
+disc offset %1|смещение диска %1
+Show the new place in the Hex view|Показать новое место в hex-просмотре
+Translation: %1|Перевод: %1
+No disc image|Нет образа диска
+%1 string(s)|Строк: %1
+%1 translated, %2 moved|Переведено: %1, перенесено: %2
+%1 translated|Переведено: %1
+%1 to fix|Исправить: %1
+Nothing to fix|Нечего исправлять
+%1 letter(s) added to the table. Add the space, the punctuation and the end code by hand (Hex view), then dump the strings.|Букв добавлено в таблицу: %1. Добавьте пробел, знаки препинания и код конца вручную (hex-просмотр), затем выгрузите строки.
+Texts of %1|Тексты %1
+Select a string of the list (or a file / unpacked block on the left): pointers and free space belong to its file.|Выберите строку списка (или файл / распакованный блок слева): указатели и свободное место принадлежат её файлу.
+in the same file / block|в том же файле / блоке
+%1 string(s) of this file / block in the list, %2 with pointers.|Строк этого файла / блока в списке: %1, с указателями: %2.
+Find at least 2 strings of this file / block first (dump its strings).|Сначала найдите не менее 2 строк этого файла / блока (выгрузите его строки).
+The file of the pointers cannot be read.|Файл с указателями не удаётся прочитать.
+No base found: try the other width, byte order, or the file that holds the pointers.|База не найдена: попробуйте другую разрядность, другой порядок байт или файл, содержащий указатели.
+Best base: %1, it reaches %2 of %3 strings.|Лучшая база: %1, охватывает строк: %2 из %3.
+Few strings: this base may be chance. Run the game to where the texts show and use "Base from RAM" (or the strings found are not all real texts, or the game reads them by index).|Мало строк: эта база может быть случайной. Запустите игру до места, где показываются тексты, и используйте «База из RAM» (либо найденные строки не все являются настоящими текстами, либо игра читает их по индексу).
+Start the game and go where the texts are shown first.|Запустите игру и сначала дойдите до места, где показываются тексты.
+Nothing to look for in this file.|В этом файле нечего искать.
+This file is not in the work RAM now (not loaded yet, compressed, or loaded elsewhere).|Этого файла сейчас нет в work RAM (ещё не загружен, сжат или загружен в другое место).
+Loaded at %1 (%2 of %3 pieces found there). Use this base, then Find the pointers.|Загружен по адресу %1 (найдено там частей: %2 из %3). Используйте эту базу, затем «Найти указатели».
+%1  -  loaded here (%2 piece(s) found)|%1  -  загружен здесь (найдено частей: %2)
+%1  -  %2 string(s)|%1  -  строк: %2
+%1 of %2 string(s) have pointers (%3 word(s)).|Строк с указателями: %1 из %2 (слов: %3).
+Checked in the work RAM: %1 byte(s) of 00 / FF that the game has changed are left out. Play a little further and search again to check more.|Проверено в work RAM: байты 00 / FF, изменённые игрой, исключены (%1). Поиграйте дальше и повторите поиск, чтобы проверить больше.
+Not checked in RAM (game not running, or the file is not loaded at this base): check the runs in the Hex view.|Не проверено в RAM (игра не запущена или файл не загружен по этой базе): проверьте серии в hex-просмотре.
+No run of 32 bytes of 00 or FF found: type the free space by hand.|Серий из 32 байт 00 или FF не найдено: введите свободное место вручную.
+Runs of 00 / FF found (offsets in the file). They must not be data the game uses.|Найдены серии 00 / FF (смещения в файле). Это не должны быть данные, которые использует игра.
+%1 entries, codes of %2 byte(s), end code %3|Записей: %1, коды по %2 байт, код конца %3
+%1 row(s) with a bad hex code are ignored|Строк с неверным hex-кодом пропущено: %1
+Replace the current table?|Заменить текущую таблицу?
+%1 cannot be read.|%1 не удаётся прочитать.
+%1: %2 entries|%1: записей %2
+%1 line(s) not understood|Непонятых строк: %1
+Load a character table|Загрузить таблицу символов
+Save the character table|Сохранить таблицу символов
+Past the end of the data.|За концом данных.
+Unpacked block %1|Распакованный блок %1
+Select a translated string first.|Сначала выберите переведённую строку.
+Translation copied to %1 identical string(s).|Перевод скопирован на одинаковых строк: %1.
+Game font|Шрифт игры
+Load a sheet (PNG)...|Загрузить лист (PNG)...
+Font sheet|Лист шрифта
+Proportional (each letter takes its inked width)|Пропорциональный (каждая буква занимает ширину своих чернил)
+not checked|не проверено
+Dots between letters|Точек между буквами
+Width of the text box (dots)|Ширина текстового поля (точек)
+Lines of the text box|Строк текстового поля
+A translation project was not saved (automatic copy of %1). Open it?|Проект перевода не был сохранён (автоматическая копия %1). Открыть его?
+Automatic copy opened: save the project to keep it.|Автоматическая копия открыта: сохраните проект, чтобы сохранить её.
+Looking for CMP data...|Поиск данных CMP...
+%1 CMP block(s) found in %2, %3 new.|Блоков CMP найдено в %2: %1, новых: %3.
+Live in game stopped.|Режим «Вживую в игре» остановлен.
+Live in game: no game running.|Вживую в игре: игра не запущена.
+%1  Live: %2 write(s) into the work RAM.|%1  Вживую: записей в work RAM: %2.
+The translation project has changes that were not saved. Save them?|В проекте перевода есть несохранённые изменения. Сохранить их?
+%1 is not a project of the text editor.|%1 — не проект текстового редактора.
+The image of the project was not found (%1): open it with Browse, nothing is lost.|Образ проекта не найден (%1): откройте его через «Обзор», ничего не потеряно.
+This project was made for %1, the disc in the drive is %2.|Этот проект создан для %1, диск в приводе — %2.
+The compressed block at %1 is not on this image: its strings are kept but will not be written.|Сжатого блока по адресу %1 нет в этом образе: его строки сохранены, но записаны не будут.
+%1 string(s) are not on this disc image (other image or other version): they will not be written.|Строк, которых нет в этом образе диска (другой образ или другая версия): %1. Они записаны не будут.
+Empty file.|Пустой файл.
+The first line must name the columns "id" and "translation".|Первая строка должна называть столбцы «id» и «translation».
+%1 line(s) left out: no string with this ID, offset and original text.|Строк пропущено: %1 (нет строки с таким ID, смещением и исходным текстом).
+Save the translation project|Сохранить проект перевода
+Project saved: %1|Проект сохранён: %1
+Open a translation project|Открыть проект перевода
+Project opened: %1 string(s)|Проект открыт: строк %1
+Export the strings|Экспорт строк
+%1 string(s) exported.|Строк экспортировано: %1.
+Import the translations|Импорт переводов
+%1 translation(s) read.|Переводов прочитано: %1.
+free space past the end of the block|свободное место за концом блока
+pointer at %1 changed|указатель по адресу %1 изменён
+pointer at %1 is not on this image|указателя по адресу %1 нет в этом образе
+%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.|%1: после повторной упаковки занимает %2 байт, на %3 больше доступного места (%4); его текстов не будет записано: %5.
+packing check failed, not written|проверка упаковки не пройдена, не записано
+No translation ready to write.|Нет переводов, готовых к записи.
+%1 translation(s) written (%2 change(s) on the disc).|Переводов записано: %1 (изменений на диске: %2).
+Not written (to fix):|Не записаны (исправить):
+Select an empty output folder (not the folder of the original image)|Выберите пустую папку вывода (не папку исходного образа)
+Copying the image...|Копирование образа...
+Patched image written to:\n%1|Образ с патчем записан в:\n%1
+Save BPS patch|Сохранить патч BPS
+Save IPS patch|Сохранить патч IPS
+Computing checksums...|Вычисление контрольных сумм...
+Patch written:\n%1|Патч записан:\n%1
+Open the graphics editor from the menu: Debug > Graphics Editor (VDP1/VDP2).|Откройте графический редактор из меню: Отладка > Графический редактор (VDP1/VDP2).
+Graphics editor: click the word in the game, then use "Text...".|Графический редактор: щёлкните по слову в игре, затем используйте «Текст...».

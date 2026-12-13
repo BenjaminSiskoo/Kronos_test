@@ -1708,3 +1708,569 @@ Copy as C array|Kopiera som C-array
 Fill selection...|Fyll markeringen...
 Go to pointer|Gå till pekare
 Go back|Gå tillbaka
+the colors are in %1 blocks of 16|färgerna ligger i %1 block om 16
+code %1 would become 0, the transparent code|kod %1 skulle bli 0, den transparenta koden
+code %1 would become F, the end code|kod %1 skulle bli F, slutkoden
+VDP1 sprites|VDP1-sprites
+Sprite layer (VDP1 frame)|Spritelager (VDP1-bildruta)
+RBG0 (rotation parameter B)|RBG0 (rotationsparameter B)
+What to edit: the sprites drawn by the VDP1, the VDP1 frame as the VDP2 sprite layer shows it, or a VDP2 background|Vad som ska redigeras: sprites som ritas av VDP1, VDP1-bildrutan som VDP2:s spritelager visar den, eller en VDP2-bakgrund
+Filter (address, size, mode)...|Filter (adress, storlek, läge)...
+Click a sprite to edit it. Ctrl/Shift+click selects several sprites for an atlas.|Klicka på en sprite för att redigera den. Ctrl/Skift+klick markerar flera sprites för en atlas.
+Keep sprites seen in earlier frames|Behåll sprites som setts i tidigare bildrutor
+Builds a library of every sprite drawn while the game runs (or while you step frames), so animation frames and sprites that are not on screen right now can be edited too|Bygger ett bibliotek över alla sprites som ritas medan spelet körs (eller när du stegar bildruta för bildruta), så att även animationsbildrutor och sprites som inte syns just nu kan redigeras
+Clear the library|Töm biblioteket
+Same palette|Samma palett
+Selects every sprite that uses the palette of the current one: usually the frames of one character|Markerar alla sprites som använder den aktuella spritens palett: oftast bildrutorna för en och samma figur
+Export atlas...|Exportera atlas...
+Writes the selected sprites as one named sheet (PNG, indexed when they share a palette) with a JSON file describing each frame|Skriver de markerade sprites som ett namngivet blad (PNG, indexerat om de delar palett) med en JSON-fil som beskriver varje bildruta
+Import atlas...|Importera atlas...
+Reads an edited atlas back by its name (.atlas.json)|Läser in en redigerad atlas igen via dess namn (.atlas.json)
+Fit 4 bpp|Ryms i 4 bpp
+Selects the 64/128/256-color sprites whose colors all fit in one block of 16: they could be stored as 4 bpp sprites (half the VRAM) with the same colors on screen|Markerar de sprites med 64/128/256 färger vars färger alla ryms i ett block om 16: de skulle kunna lagras som 4 bpp-sprites (halva VRAM) med samma färger på skärmen
+Edit area|Redigeringsområde
+Size of the part of the map opened in the editor when you click it|Storleken på den del av kartan som öppnas i redigeraren när du klickar på den
+Fit the whole map in the view (Ctrl+wheel zooms)|Anpassa hela kartan till vyn (Ctrl+hjul zoomar)
+Click to open that part in the editor. Ctrl+wheel to zoom.|Klicka för att öppna den delen i redigeraren. Ctrl+hjul för att zooma.
+Export tile sheet...|Exportera tileblad...
+Writes every character used by the layer once, as it is stored (no flip), in one sheet: a character used in many places is edited once|Skriver varje tecken som lagret använder en gång, som det är lagrat (utan spegling), i ett blad: ett tecken som används på många ställen redigeras bara en gång
+Import tile sheet...|Importera tileblad...
+Follow the game while it runs|Följ spelet medan det körs
+Refresh this list / view about once a second while the emulation runs|Uppdatera den här listan / vyn ungefär en gång per sekund medan emuleringen körs
+Nothing open|Inget öppet
+Pencil|Penna
+Pencil (B). Left button: primary color, right button: secondary. Shift+click draws a line from the last point.|Penna (B). Vänster knapp: primärfärg, höger knapp: sekundärfärg. Skift+klick drar en linje från den senaste punkten.
+Line|Linje
+Line (L)|Linje (L)
+Rect|Rekt.
+Rectangle outline (R)|Rektangelkontur (R)
+Box|Fylld
+Filled rectangle (Shift+R)|Fylld rektangel (Skift+R)
+Flood fill of the touching dots of the same code (F)|Fyllning av angränsande punkter med samma kod (F)
+Pick|Pipett
+Color picker (I, or Alt+click with any tool)|Färgväljare (I, eller Alt+klick med valfritt verktyg)
+Erase|Sudd
+Paints the transparent code (E)|Målar med den transparenta koden (E)
+Select|Markering
+Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H and V mirror, Esc deselects.|Markering (S): dra för att markera, dra inuti för att flytta. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H och V speglar, Esc avmarkerar.
+Text...|Text...
+Writes a text with a font of the computer, in the primary color (outline: secondary color), with a live preview: for the texts drawn as graphics (title screens, PRESS START...)|Skriver en text med ett typsnitt från datorn, i primärfärgen (kontur: sekundärfärgen), med liveförhandsvisning: för texter som ritas som grafik (titelskärmar, PRESS START...)
+Font...|Typsnitt...
+Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor|Spelets typsnitt: öppna det från VRAM, lägg till accenttecken, använd det för textredigerarens förhandsvisning
+Open a font in the VDP2 VRAM...|Öppna ett typsnitt i VDP2-VRAM...
+Add accented letters...|Lägg till accenttecken...
+Use as preview font of the text editor...|Använd som förhandsvisningstypsnitt för textredigeraren...
+Brush size of the pencil and the eraser|Penselstorlek för pennan och suddet
+Undo (Ctrl+Z)|Ångra (Ctrl+Z)
+Redo (Ctrl+Y)|Gör om (Ctrl+Y)
+Zoom out (Ctrl+wheel, -)|Zooma ut (Ctrl+hjul, -)
+Zoom in (Ctrl+wheel, +)|Zooma in (Ctrl+hjul, +)
+Dot grid|Punktraster
+Cell grid|Cellraster
+Outlines the 8x8 cells (VDP2) / 8-dot columns (VDP1)|Markerar 8x8-cellerna (VDP2) / kolumnerna om 8 punkter (VDP1)
+Colors|Färger
+Primary color (left button)|Primärfärg (vänster knapp)
+Secondary color (right button). X swaps them.|Sekundärfärg (höger knapp). X byter plats på dem.
+Any color...|Valfri färg...
+RGB formats: choose any color as the primary color|RGB-format: välj valfri färg som primärfärg
+Recolor...|Färga om...
+Shifts the hue, saturation and lightness of the marked colors (Ctrl/Shift+click in the palette; none marked = the whole palette), with a live preview|Förskjuter nyans, mättnad och ljushet för de markerade färgerna (Ctrl/Skift+klick i paletten; ingen markerad = hela paletten), med liveförhandsvisning
+Item|Objekt
+Apply to the game|Tillämpa på spelet
+Writes the picture into VRAM (Ctrl+Enter). The edit stays active while the game runs: it is written again each time the game reloads the original graphic.|Skriver bilden till VRAM (Ctrl+Enter). Ändringen förblir aktiv medan spelet körs: den skrivs igen varje gång spelet läser in originalgrafiken på nytt.
+Apply after every stroke|Tillämpa efter varje streck
+Revert item|Återställ objekt
+Puts the original graphic of this item back and forgets its edits|Lägger tillbaka objektets originalgrafik och glömmer dess ändringar
+Import PNG...|Importera PNG...
+Loads a picture of the same size; colors are mapped to the nearest color of the palette|Läser in en bild av samma storlek; färgerna mappas till närmaste färg i paletten
+Next frame|Nästa bildruta
+Runs the emulation for one frame (F10)|Kör emuleringen en bildruta (F10)
+Reads the sprite list / the map again (F5)|Läser spritelistan / kartan igen (F5)
+Edit pack (.kmod), patched disc image, BPS or IPS patch|Ändringspaket (.kmod), patchad skivavbild, BPS- eller IPS-patch
+Export all sprites...|Exportera alla sprites...
+Writes every sprite of the list as PNG (+ index.csv) to edit them in another program|Skriver varje sprite i listan som PNG (+ index.csv) så att de kan redigeras i ett annat program
+Import sprite folder...|Importera spritemapp...
+Re-imports the PNG files of an exported folder that were modified since the export|Importerar på nytt de PNG-filer i en exporterad mapp som har ändrats sedan exporten
+Pick on screen|Välj på skärmen
+Then click a sprite or a background in the game window: the editor opens what is drawn there (right click or Esc cancels)|Klicka sedan på en sprite eller bakgrund i spelfönstret: redigeraren öppnar det som ritas där (högerklick eller Esc avbryter)
+Watch folder|Bevaka mapp
+Hot reload: every PNG saved in the last exported folder (sprites, atlas, tile sheet) is imported at once and shows in the game|Hot reload: varje PNG som sparas i den senast exporterade mappen (sprites, atlas, tileblad) importeras direkt och syns i spelet
+Edits are kept every frame and saved with "Save / load edits".|Ändringar behålls varje bildruta och sparas med «Spara / läs in ändringar».
+Recolor %1...|Färga om %1...
+Emulation running|Emuleringen körs
+Runs the game with this window open: the edits show on screen as you draw|Kör spelet medan det här fönstret är öppet: ändringarna syns på skärmen medan du ritar
+Pauses the game|Pausar spelet
+1 edit|1 ändring
+%1 edits|%1 ändringar
+The picture has changes that were not applied to the game. Apply them?|Bilden har ändringar som inte har tillämpats på spelet. Tillämpa dem?
+Start a game to edit its graphics.|Starta ett spel för att redigera dess grafik.
+The sprite clicked|Den klickade spriten
+16 x 16 dots|16 x 16 punkter
+32 x 32 dots|32 x 32 punkter
+64 x 64 dots|64 x 64 punkter
+128 x 128 dots|128 x 128 punkter
+256 x 256 dots|256 x 256 punkter
+Whole bitmap|Hela bitmappen
+1 character|1 tecken
+2 x 2 characters|2 x 2 tecken
+4 x 4 characters|4 x 4 tecken
+8 x 8 characters|8 x 8 tecken
+16 x 16 characters|16 x 16 tecken
+   (not in this frame)|   (inte i den här bildrutan)
+   edited|   redigerad
+%1/%2 colors|%1/%2 färger
+%1 colors|%1 färger
+   4 bpp ok|   4 bpp ok
+CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - used %5 time(s)|CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - använd %5 gång(er)
+%1 of %2 colors used|%1 av %2 färger används
+Can be a 4 bpp sprite: CMDCOLR %1, codes %2-%3|Kan vara en 4 bpp-sprite: CMDCOLR %1, koder %2-%3
+Cannot be a 4 bpp sprite: %1|Kan inte vara en 4 bpp-sprite: %1
+%1 sprite(s) listed|%1 sprite(s) i listan
+VDP2 not ready.|VDP2 är inte redo.
+Layer is OFF (BGON). Its map is shown as the registers describe it.|Lagret är AV (BGON). Dess karta visas som registren beskriver den.
+Bitmap %1 x %2, %3, at %4|Bitmap %1 x %2, %3, vid %4
+Cells: %1x%1 dots, %2, pattern name %3 word(s), plane %4x%5 pages, map %6 x %7|Celler: %1x%1 punkter, %2, mönsternamn %3 ord, plan %4x%5 sidor, karta %6 x %7
+RPMD = 0: the game only uses rotation parameter A.|RPMD = 0: spelet använder bara rotationsparameter A.
+Bitmap %1 x %2|Bitmap %1 x %2
+Map %1 x %2|Karta %1 x %2
+The VDP1 frame: every command assembled at its coordinates. Click a sprite to edit it. (No color calculation, mesh or user clipping.)|VDP1-bildrutan: alla kommandon sammansatta vid sina koordinater. Klicka på en sprite för att redigera den. (Utan färgberäkning, mesh eller användarklippning.)
+%1 command(s) in the frame|%1 kommando(n) i bildrutan
+Nothing to show.|Inget att visa.
+Sprite of command #%1 at %2|Sprite för kommando nr %1 vid %2
+(%1, %2)  command #%3 at %4|(%1, %2)  kommando nr %3 vid %4
+Dot (%1, %2) at %3|Punkt (%1, %2) vid %3
+Dot (%1, %2)  cell (%3, %4)\npattern name %5  character %6  palette %7%8|Punkt (%1, %2)  cell (%3, %4)\nmönsternamn %5  tecken %6  palett %7%8
+  flip %1%2|  spegling %1%2
+Sprite %1 x %2 at %3 (%4)|Sprite %1 x %2 vid %3 (%4)
+%1 cells (%2, %3) - %4 x %5 dots, %6 character(s)|%1 celler (%2, %3) - %4 x %5 punkter, %6 tecken
+%1 bitmap (%2, %3) - %4 x %5 dots|%1 bitmap (%2, %3) - %4 x %5 punkter
+Left button: primary color, right button: secondary. Ctrl+wheel zooms.|Vänster knapp: primärfärg, höger knapp: sekundärfärg. Ctrl+hjul zoomar.
+Nothing changed.|Inget ändrades.
+%1 block(s) written to VRAM|%1 block skrivna till VRAM
+%1 waiting for the game to load the original graphic again|%1 väntar på att spelet ska läsa in originalgrafiken igen
+%1 failed|%1 misslyckades
+Run or step a frame to see it in the game.|Kör eller stega en bildruta för att se det i spelet.
+Not applied yet (Ctrl+Enter).|Inte tillämpat än (Ctrl+Enter).
+%1 edit(s) reverted.|%1 ändring(ar) återställda.
+Open a sprite or a part of a background.|Öppna en sprite eller en del av en bakgrund.
+Transparent (MSB = 0)|Transparent (MSB = 0)
+RGB %1, %2, %3  (code %4)|RGB %1, %2, %3  (kod %4)
+Direct color format: "Any color..." picks a new color. The swatches are the colors used in the picture.|Direktfärgsformat: «Valfri färg...» väljer en ny färg. Färgrutorna är de färger som används i bilden.
+Code %1|Kod %1
+end code: ends the line after the second one (do not paint with it)|slutkod: avslutar raden efter den andra (måla inte med den)
+Color RAM %1 = RGB %2, %3, %4|Color RAM %1 = RGB %2, %3, %4
+RGB color stored in the lookup table|RGB-färg lagrad i uppslagstabellen
+Lookup table at %1 in VDP1 VRAM.|Uppslagstabell vid %1 i VDP1-VRAM.
+Color bank %1 (CMDCOLR), sprite type %2, color RAM offset %3.|Färgbank %1 (CMDCOLR), sprite-typ %2, color RAM-offset %3.
+Some entries are RGB colors stored in the table.|Vissa poster är RGB-färger lagrade i tabellen.
+Palette %1 (color RAM from %2).|Palett %1 (color RAM från %2).
+The area uses several palettes: the one shown is the palette of the last cell you clicked or hovered.|Området använder flera paletter: den som visas är paletten för den senast klickade eller pekade cellen.
+Double-click a color to change it (shared by everything that uses it).|Dubbelklicka på en färg för att ändra den (delas av allt som använder den).
+Primary color|Primärfärg
+Replace color|Ersätt färg
+Color of code %1|Färg för kod %1
+Could not change the color.|Det gick inte att ändra färgen.
+This entry is not read from color RAM.|Den här posten läses inte från color RAM.
+Color changed. It is shared by every sprite and background that uses it.|Färgen ändrad. Den delas av alla sprites och bakgrunder som använder den.
+Dot (%1, %2)|Punkt (%1, %2)
+code %1|kod %1
+(transparent)|(transparent)
+(after the second end code of the line: not drawn)|(efter radens andra slutkod: ritas inte)
+color RAM %1|color RAM %1
+character %1|tecken %1
+RGB %1, %2, %3|RGB %1, %2, %3
+Color mode|Färgläge
+1 (code 0 opaque)|1 (kod 0 ogenomskinlig)
+0 (code 0 transparent)|0 (kod 0 transparent)
+1 (end codes off)|1 (slutkoder av)
+0 (end codes on)|0 (slutkoder på)
+Font|Typsnitt
+%1 bytes at %2|%1 byte vid %2
+Area|Område
+Color format|Färgformat
+Transparent code|Transparent kod
+off (TPON)|av (TPON)
+0|0
+Character size|Teckenstorlek
+Characters|Tecken
+Pattern name|Mönsternamn
+%1 word(s)|%1 ord
+Bitmap|Bitmap
+Color RAM offset|Color RAM-offset
+Edit|Redigera
+Changed in this session|Ändrad under den här sessionen
+With an active edit|Med en aktiv ändring
+Edits in total|Ändringar totalt
+Colors used|Använda färger
+%1 of %2|%1 av %2
+Codes used|Använda koder
+Transparent dots|Transparenta punkter
+no|nej
+End codes|Slutkoder
+Blocks of 16|Block om 16
+none|inga
+As 4 bpp|Som 4 bpp
+possible: color mode 0, CMDCOLR %1, codes %2-%3 become 0-F (same frame-buffer data)|möjligt: färgläge 0, CMDCOLR %1, koderna %2-%3 blir 0-F (samma framebuffer-data)
+not possible: %1|inte möjligt: %1
+%1 colors used|%1 färger används
+4 bpp: yes (CMDCOLR %1, codes %2-%3)|4 bpp: ja (CMDCOLR %1, koder %2-%3)
+4 bpp: no, %1|4 bpp: nej, %1
+As 16 colors|Som 16 färger
+possible: codes %1-%2 = one 16-color palette|möjligt: koderna %1-%2 = en palett med 16 färger
+16 colors: yes (codes %1-%2)|16 färger: ja (koder %1-%2)
+16 colors: no, %1|16 färger: nej, %1
+Export PNG|Exportera PNG
+Import PNG|Importera PNG
+An error occured while reading file.|Ett fel uppstod när filen lästes.
+The picture is %1 x %2, the item is %3 x %4.|Bilden är %1 x %2, objektet är %3 x %4.
+Indexed picture: read by palette index.|Indexerad bild: läses efter palettindex.
+%1 dot(s) used colors that are not in the palette and got the nearest one.|%1 punkt(er) använde färger som inte finns i paletten och fick den närmaste.
+Select output folder for sprites|Välj utmatningsmapp för sprites
+%1 sprite(s) exported to:\n%2\n\nEdit the PNG files (keep their size and colors of the palette), then use "Import sprite folder...".|%1 sprite(s) exporterade till:\n%2\n\nRedigera PNG-filerna (behåll deras storlek och palettens färger) och använd sedan «Importera spritemapp...».
+Select the sprite folder|Välj spritemappen
+index.csv not found in this folder.|index.csv hittades inte i den här mappen.
+This index.csv was not written by this editor (no raw_file column).|Den här index.csv skrevs inte av den här redigeraren (ingen raw_file-kolumn).
+%1 (size differs)|%1 (storleken skiljer sig)
+%1 sprite(s) imported (%2 waiting for the game to load them), %3 unchanged, %4 failed.|%1 sprite(s) importerade (%2 väntar på att spelet ska läsa in dem), %3 oförändrade, %4 misslyckades.
+%1 dot(s) got the nearest palette color.|%1 punkt(er) fick närmaste palettfärg.
+Sprite of the command at %1|Sprite för kommandot vid %1
+Recolor|Färga om
+%1 color(s). The game shows the result at once while it runs.|%1 färg(er). Spelet visar resultatet direkt medan det körs.
+Hue|Nyans
+Saturation|Mättnad
+Lightness|Ljushet
+Colors of the picture shifted.|Bildens färger förskjutna.
+%1 palette color(s) changed. They are shared by everything that uses them.|%1 palettfärg(er) ändrade. De delas av allt som använder dem.
+This picture (%1 x %2 dots)|Den här bilden (%1 x %2 punkter)
+Line of %1 sprites at (%2, %3) - (%4, %5), one letter each|Rad med %1 sprites vid (%2, %3) - (%4, %5), en bokstav var
+Words drawn with one sprite per letter: the text is drawn over the whole line on the screen, and each sprite gets its part in its texture. Spaces between the sprites cannot be drawn.|Ord ritade med en sprite per bokstav: texten ritas över hela raden på skärmen, och varje sprite får sin del i sin textur. Mellanrum mellan spritesen kan inte ritas.
+Write on|Skriv på
+Text to write (several lines allowed)|Text att skriva (flera rader tillåtna)
+ dots| punkter
+Bold|Fet
+Outline (secondary color)|Kontur (sekundärfärg)
+Centered|Centrerad
+Keep the picture|Behåll bilden
+Clear the picture (transparent)|Rensa bilden (transparent)
+Clear the picture (secondary color)|Rensa bilden (sekundärfärg)
+Align|Justering
+Letter spacing|Bokstavsavstånd
+Move X / Y|Flytta X / Y
+Before|Före
+Leave them as they are (safe)|Låt dem vara som de är (säkert)
+Draw on them anyway (every place changes)|Rita på dem ändå (alla platser ändras)
+A character met in several cells of the layer (empty cell, letter used twice) holds one drawing only: changing it changes all its places, in this area and elsewhere on the screen.|Ett tecken som förekommer i flera celler i lagret (tom cell, bokstav som används två gånger) innehåller bara en teckning: ändrar du det ändras alla dess platser, i det här området och på övriga skärmen.
+Shared characters|Delade tecken
+Primary color %1 for the letters, secondary color %2 for the outline / background. The picture (%3 x %4 dots) shows the result while you type, the game too when the edits are applied.|Primärfärg %1 för bokstäverna, sekundärfärg %2 för kontur / bakgrund. Bilden (%3 x %4 punkter) visar resultatet medan du skriver, och spelet också när ändringarna tillämpas.
+Warning: %1 character(s) of this area are used in several places of the layer (%2 also outside this area): the empty cell, a letter met twice... They are left as they are unless you choose to draw on them, and the preview shows what the game will show. When a word needs them, write it where the cells are all different, or keep the new letters inside the cells of the old ones.|Varning: %1 tecken i det här området används på flera ställen i lagret (%2 även utanför området): den tomma cellen, en bokstav som förekommer två gånger... De lämnas som de är om du inte väljer att rita på dem, och förhandsvisningen visar vad spelet kommer att visa. När ett ord behöver dem, skriv det där cellerna alla är olika, eller håll de nya bokstäverna inom de gamlas celler.
+Line of %1 sprites, %2 texture(s). Primary color %3 for the letters, secondary color %4 for the outline / background (codes of each sprite's own colors). The picture above is what the game will show.|Rad med %1 sprites, %2 textur(er). Primärfärg %3 för bokstäverna, sekundärfärg %4 för kontur / bakgrund (koder för varje sprites egna färger). Bilden ovan är vad spelet kommer att visa.
+%1 dot(s) cannot be drawn: a texture used by two sprites of the line (the same letter met twice) holds one drawing only, the first one is kept. Move the text or change it so that these letters get the same part of the new word.|%1 punkt(er) kan inte ritas: en textur som används av två sprites på raden (samma bokstav två gånger) innehåller bara en teckning, den första behålls. Flytta texten eller ändra den så att de bokstäverna får samma del av det nya ordet.
+Warning: %1 texture(s) of this line are also drawn by other sprites of the screen (the same letters elsewhere): they change there too.|Varning: %1 textur(er) på den här raden ritas även av andra sprites på skärmen (samma bokstäver på annat håll): de ändras där också.
+Text written on %1 sprite texture(s)%2%3. Each one is an edit named "%4" (Save / load edits: undo, turn off, save in a pack).|Text skriven på %1 sprite-textur(er)%2%3. Var och en är en ändring med namnet «%4» (Spara / läs in ändringar: ångra, stäng av, spara i ett paket).
+, %1 waiting for the game to load them|, %1 väntar på att spelet ska läsa in dem
+, %1 failed|, %1 misslyckades
+Text written. Apply it to see it in the game (or keep "Apply as you draw" on).|Texten skriven. Tillämpa den för att se den i spelet (eller låt «Tillämpa medan du ritar» vara på).
+%1 x %2 dots copied.|%1 x %2 punkter kopierade.
+The copied dots use codes this picture cannot hold (other color format).|De kopierade punkterna använder koder som den här bilden inte kan rymma (annat färgformat).
+Font at VRAM %1 - %2 glyph(s) of %3 x %4|Typsnitt vid VRAM %1 - %2 glyf(er) om %3 x %4
+Open a font in the VDP2 VRAM|Öppna ett typsnitt i VDP2-VRAM
+VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in.|VRAM-adress för första glyfen (hex). Öppna först en bokstav i typsnittet från dess lager: adressen fylls i.
+Colors of the layer|Lagrets färger
+Address (hex)|Adress (hex)
+Glyphs|Glyfer
+Glyph size|Glyfstorlek
+Glyphs per row|Glyfer per rad
+Palette (x 16 colors)|Palett (x 16 färger)
+This font does not fit in the VRAM, or the address is not hex.|Typsnittet ryms inte i VRAM, eller adressen är inte hexadecimal.
+unknown letter|okänd bokstav
+its base letter is not in this picture|dess grundbokstav finns inte i den här bilden
+its glyph is outside this picture|dess glyf ligger utanför den här bilden
+Open the font first.|Öppna typsnittet först.
+Add accented letters|Lägg till accenttecken
+The letters are found with the character table of the text editor, which gets the new codes.|Bokstäverna hittas med textredigerarens teckentabell, som får de nya koderna.
+The text editor is not open: ASCII table; the new codes can be saved as a .tbl file.|Textredigeraren är inte öppen: ASCII-tabell; de nya koderna kan sparas som en .tbl-fil.
+Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space|Kod (hex) för bildens första glyf, t.ex. 20 när den börjar med mellanslag
+Glyph width|Glyfbredd
+Glyph height|Glyfhöjd
+Code of the first glyph (hex)|Kod för första glyfen (hex)
+Letter|Bokstav
+Code (hex)|Kod (hex)
+Already in the table|Finns redan i tabellen
+%1 letter(s) drawn. Check them: Ctrl+Z removes them.|%1 bokstav/bokstäver ritade. Kontrollera dem: Ctrl+Z tar bort dem.
+Their codes were added to the table of the text editor.|Deras koder lades till i textredigerarens tabell.
+Save the new codes|Spara de nya koderna
+Open the graphics editor from the main window to send the font to the text editor.|Öppna grafikredigeraren från huvudfönstret för att skicka typsnittet till textredigeraren.
+Click a sprite or a background in the game window (right click: cancel).|Klicka på en sprite eller bakgrund i spelfönstret (högerklick: avbryt).
+Sprite %1 x %2 (command #%3 at %4, texture %5)|Sprite %1 x %2 (kommando nr %3 vid %4, textur %5)
+%1 bitmap dot (%2, %3), priority %4|%1 bitmappunkt (%2, %3), prioritet %4
+%1 cell (%2, %3), character %4, priority %5|%1 cell (%2, %3), tecken %4, prioritet %5
+Nothing editable at (%1, %2).|Inget redigerbart vid (%1, %2).
+Rotating backgrounds (RBG0/RBG1) cannot be picked on screen: use their map.|Roterande bakgrunder (RBG0/RBG1) kan inte väljas på skärmen: använd deras karta.
+At (%1, %2)|Vid (%1, %2)
+(RBG0/RBG1 cannot be picked on screen)|(RBG0/RBG1 kan inte väljas på skärmen)
+Picked: %1|Vald: %1
+Hot reload of %1: every PNG saved there is imported at once|Hot reload av %1: varje PNG som sparas där importeras direkt
+Folder to watch (exported sprites, atlas or tile sheet)|Mapp att bevaka (exporterade sprites, atlas eller tileblad)
+Watching %1: save a PNG there to see it in the game.|Bevakar %1: spara en PNG där för att se den i spelet.
+%1 sprite(s) use this palette.|%1 sprite(s) använder den här paletten.
+%1 of %2 sprite(s) in 64/128/256 colors could be 4 bpp sprites (%3 bytes of VDP1 VRAM less).|%1 av %2 sprite(s) med 64/128/256 färger skulle kunna vara 4 bpp-sprites (%3 byte mindre VDP1-VRAM).
+Export atlas|Exportera atlas
+Name of the atlas (for example the character):|Atlasens namn (till exempel figuren):
+Folder of the atlas|Atlasens mapp
+Atlas %1: %2 frame(s) written to %3. Edit %1.atlas.png, then "Import atlas..." or watch the folder.|Atlas %1: %2 bildruta/bildrutor skrivna till %3. Redigera %1.atlas.png, använd sedan «Importera atlas...» eller bevaka mappen.
+Import atlas|Importera atlas
+%1: cannot be read.|%1: kan inte läsas.
+%1 is not an atlas of this editor.|%1 är inte en atlas från den här redigeraren.
+Atlas %1: picture or .raw missing.|Atlas %1: bild eller .raw saknas.
+Atlas %1: %2 frame(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|Atlas %1: %2 bildruta/bildrutor importerade (%3 väntar på att spelet ska läsa in dem), %4 oförändrade, %5 misslyckades.
+Folder of the tile sheet|Tilebladets mapp
+The layer is off, in bitmap mode, or the files could not be written.|Lagret är av, i bitmapläge, eller så kunde filerna inte skrivas.
+%1 character(s) written to %2.|%1 tecken skrivna till %2.
+Import tile sheet|Importera tileblad
+%1 is not a tile sheet of this editor.|%1 är inte ett tileblad från den här redigeraren.
+Tile sheet %1: picture or .raw missing.|Tileblad %1: bild eller .raw saknas.
+Tile sheet %1: %2 character(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|Tileblad %1: %2 tecken importerade (%3 väntar på att spelet ska läsa in dem), %4 oförändrade, %5 misslyckades.
+Text Editor|Textredigerare
+Disc image|Skivavbild
+Open...|Öppna...
+Disc image to read and to patch (.cue, .iso, .bin)|Skivavbild att läsa och patcha (.cue, .iso, .bin)
+Search in:|Sök i:
+LBA|LBA
+The searches and the string dump look in the selected file, unpacked block, or in the whole disc|Sökningarna och strängdumpen tittar i den valda filen, det uppackade blocket eller på hela skivan
+Compressed data|Komprimerad data
+SBL CMP run length|SBL CMP run length
+offset (hex)|offset (hex)
+Offset of the packed data in the selected file (0 = start of the file)|Offset för de packade data i den valda filen (0 = filens början)
+Unpack|Packa upp
+Unpacks the data at this offset of the selected file; the block appears under the file|Packar upp data vid den här offseten i den valda filen; blocket visas under filen
+Find PRS|Hitta PRS
+Looks for every PRS block of the selected file|Söker efter alla PRS-block i den valda filen
+Find CMP|Hitta CMP
+Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)|Söker efter SBL CMP-block i den valda filen (offsets som är multiplar av 4, vinst på minst 10 %)
+Blocks are searched like files and packed again when the image is written.|Block söks igenom som filer och packas om när avbilden skrivs.
+The packed data written again must fit in the room of the old one (plus the 00 padding after it).|De omplackade data måste rymmas i det gamla blockets utrymme (plus 00-utfyllnaden efter det).
+Text drawn as graphics|Text ritad som grafik
+Open in the graphics editor...|Öppna i grafikredigeraren...
+Title screens often draw their words with tiles of a VDP2 layer (NBG0-3) or with VDP1 sprites, e.g. "PRESS START BUTTON". Opens the graphics editor in screen pick mode: click the word in the game, then use its "Text..." tool to write the translation with a font.|Titelskärmar ritar ofta sina ord med tiles från ett VDP2-lager (NBG0-3) eller med VDP1-sprites, t.ex. «PRESS START BUTTON». Öppnar grafikredigeraren i skärmvalsläge: klicka på ordet i spelet och använd sedan verktyget «Text...» för att skriva översättningen med ett typsnitt.
+Text to find (e.g. a word seen in the game)|Text att söka efter (t.ex. ett ord som setts i spelet)
+Text (with the table)|Text (med tabellen)
+Relative search (unknown table)|Relativ sökning (okänd tabell)
+Hex bytes|Hex-byte
+Relative search: finds a word whose codes keep the distances between its letters (A-Z, a-z, 0-9), whatever the table. A space or ? matches any code.|Relativ sökning: hittar ett ord vars koder behåller avstånden mellan bokstäverna (A-Z, a-z, 0-9), oavsett tabell. Ett mellanslag eller ? matchar vilken kod som helst.
+Dump strings|Dumpa strängar
+Lists every string that the table can read in the selected file (or the whole disc)|Listar varje sträng som tabellen kan läsa i den valda filen (eller på hela skivan)
+at least |minst 
+ characters| tecken
+ending with an end code|som slutar med en slutkod
+Add at offset...|Lägg till vid offset...
+Adds the string that starts at a given offset of the disc|Lägger till strängen som börjar vid en given offset på skivan
+Removes the selected strings from the list|Tar bort de valda strängarna från listan
+ID|ID
+Offset|Offset
+Ptrs|Pekare
+Bytes|Byte
+Translation (Enter = new line code of the table, <$XX> = raw byte)|Översättning (Enter = tabellens radbrytningskod, <$XX> = rå byte)
+Game font...|Spelets typsnitt...
+Sheet of the letters of the game: preview of the translation and width of the text box|Blad med spelets bokstäver: förhandsvisning av översättningen och textrutans bredd
+Filter the list (ID, file, original, translation)...|Filtrera listan (ID, fil, original, översättning)...
+All strings|Alla strängar
+Not translated|Inte översatta
+Translated|Översatta
+Problems (too long, refused)|Problem (för långa, avvisade)
+Copy to identical|Kopiera till identiska
+Gives the translation of the selected string to every string with the same original and no translation|Ger den valda strängens översättning till varje sträng med samma original och utan översättning
+Strings|Strängar
+Results of the relative search. Pick the one that reads right, then add its letters to the character table.|Resultat av den relativa sökningen. Välj den som läser bra och lägg sedan till dess bokstäver i teckentabellen.
+First letter|Första bokstav
+Preview with these codes|Förhandsvisning med de här koderna
+Add these letters to the table|Lägg till de här bokstäverna i tabellen
+Relative search|Relativ sökning
+Offset (hex)|Offset (hex)
+Add the string here|Lägg till strängen här
+Hex view|Hexvy
+A translation longer than its original is moved to free space of the same file / block, and the words that point to it are rewritten. 1. dump the strings of the file, 2. guess the base (32-bit: RAM address where the game loads the file; 16-bit: start of a table), 3. find the pointers, 4. give the free space.|En översättning som är längre än sitt original flyttas till ledigt utrymme i samma fil / block, och de ord som pekar på den skrivs om. 1. dumpa filens strängar, 2. gissa basen (32 bit: RAM-adressen där spelet läser in filen; 16 bit: början av en tabell), 3. hitta pekarna, 4. ange det lediga utrymmet.
+Move the texts that do not fit, with these pointers|Flytta texter som inte ryms, med de här pekarna
+Words|Ord
+32 bits|32 bit
+16 bits|16 bit
+big endian (SH-2)|big endian (SH-2)
+little endian|little endian
+Base|Bas
+hex, e.g. 6040000 or -40|hex, t.ex. 6040000 eller -40
+Pointer value = base + offset of the text in its file / block|Pekarvärde = bas + textens offset i sin fil / sitt block
+Guess the base|Gissa basen
+Looks for the base that makes the most words point to the strings found|Söker den bas som får flest ord att peka på de hittade strängarna
+Base from RAM|Bas från RAM
+While the game runs: finds where it has loaded this file in the work RAM (the base of 32-bit pointers)|Medan spelet körs: hittar var det har läst in den här filen i work RAM (basen för 32-bitarspekare)
+Pointers|Pekare
+The pointer table may be in the program (e.g. 1ST_READ.BIN) rather than in the file of the texts|Pekartabellen kan ligga i programmet (t.ex. 1ST_READ.BIN) i stället för i textfilen
+Find the pointers|Hitta pekarna
+Gives each string of this file / block the words that point to it|Ger varje sträng i den här filen / blocket de ord som pekar på den
+Free space|Ledigt utrymme
+offsets in the file / block, e.g. 1F00-1FFF, 3000-30FF|offsets i filen / blocket, t.ex. 1F00-1FFF, 3000-30FF
+Find free space|Hitta ledigt utrymme
+Runs of 32 bytes of 00 or FF at least|Sekvenser om minst 32 byte 00 eller FF
+Reuse the room of the moved texts|Återanvänd utrymmet för de flyttade texterna
+Only if nothing but these pointers reads the old texts|Bara om inget annat än de här pekarna läser de gamla texterna
+Use this base|Använd den här basen
+Character table|Teckentabell
+ASCII|ASCII
+Shift-JIS (Japanese)|Shift-JIS (japanska)
+Empty (build it with the relative search)|Tom (bygg den med den relativa sökningen)
+Custom table|Egen tabell
+Starts the table from a ready-made one (the current table is replaced)|Startar tabellen från en färdig (den nuvarande tabellen ersätts)
+Load .tbl...|Läs in .tbl...
+Save .tbl...|Spara .tbl...
+Kind|Sort
+Kind: empty = character, "end" = end of string, "newline" = new line. \\n in a text is a new line.|Sort: tom = tecken, «end» = slut på sträng, «newline» = radbrytning. \\n i en text är en radbrytning.
+Padding|Utfyllnad
+end code|slutkod
+Bytes (hex) written after a shorter translation and its end code, up to the room of the original. Empty: the end code is repeated.|Byte (hex) som skrivs efter en kortare översättning och dess slutkod, upp till originalets utrymme. Tom: slutkoden upprepas.
+Type a text to see its bytes|Skriv en text för att se dess byte
+Live in game|Live i spelet
+Writes the translations into the work RAM each time the game loads the original text (also the texts of unpacked blocks; moved texts with 32-bit pointers to the work RAM)|Skriver översättningarna till work RAM varje gång spelet läser in originaltexten (även texterna i uppackade block; flyttade texter med 32-bitarspekare till work RAM)
+Save project...|Spara projekt...
+Open project...|Öppna projekt...
+ID, file, offset, original and translation, for a translator or a spreadsheet|ID, fil, offset, original och översättning, för en översättare eller ett kalkylblad
+Import CSV...|Importera CSV...
+Reads the translations back, by ID|Läser in översättningarna igen, via ID
+Write patched image...|Skriv patchad avbild...
+BPS...|BPS...
+IPS...|IPS...
+No data track in this image.|Inget dataspår i den här avbilden.
+No file system found (%1): searches cover the whole track.|Inget filsystem hittades (%1): sökningarna täcker hela spåret.
+(whole disc)|(hela skivan)
+(not on this image)|(inte i den här avbilden)
+Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes|Uppackat block: %1 byte packade vid skivoffset %2, %3 byte uppackade; omplackat kan det ta %4 byte
+the whole disc|hela skivan
+disc|skiva
+The file cannot be read.|Filen kan inte läsas.
+Choose a file or an unpacked block (pointers and free space belong to a file).|Välj en fil eller ett uppackat block (pekare och ledigt utrymme hör till en fil).
+Choose the disc image|Välj skivavbilden
+Open a disc image first.|Öppna först en skivavbild.
+The offset is past the end of the file.|Offseten ligger efter filens slut.
+No %1 data at this offset (%2).|Ingen %1-data vid den här offseten (%2).
+too little data|för lite data
+Already unpacked.|Redan uppackat.
+%1: %2 bytes unpacked from %3 bytes.|%1: %2 byte uppackade från %3 byte.
+Choose a file first.|Välj först en fil.
+Looking for PRS data...|Söker efter PRS-data...
+%1 PRS block(s) found in %2, %3 new.|%1 PRS-block hittade i %2, %3 nya.
+Type the offset in hex.|Skriv offseten i hex.
+No text the table can read at %1.|Ingen text som tabellen kan läsa vid %1.
+Searching %1...|Söker i %1...
+8 bit|8 bit
+16 bit (big endian)|16 bit (big endian)
+16 bit (little endian)|16 bit (little endian)
+%1 place(s) found in %2.|%1 plats(er) hittades i %2.
+Type hex bytes, e.g. 82 A0 82 A2.|Skriv hex-byte, t.ex. 82 A0 82 A2.
+Complete the table, or try the relative search.|Komplettera tabellen eller prova den relativa sökningen.
+%1 occurrence(s) in %2, %3 new string(s) in the list.|%1 förekomst(er) i %2, %3 ny(a) sträng(ar) i listan.
+Reading the strings of %1...|Läser strängarna i %1...
+%1 string(s) in %2, %3 new in the list.|%1 sträng(ar) i %2, %3 nya i listan.
+(stopped at 20000: choose a file)|(stoppade vid 20000: välj en fil)
+Add a string|Lägg till en sträng
+Offset (hex): in the disc (LBA x 0x800 + byte), or in the unpacked block selected on the left:|Offset (hex): på skivan (LBA x 0x800 + byte), eller i det uppackade blocket som är valt till vänster:
+no translation|ingen översättning
+the padding is not hex|utfyllnaden är inte hexadecimal
+The original text is not on the open disc image.|Originaltexten finns inte på den öppna skivavbilden.
+Set the pointers of this file (Pointers tab) to move it.|Ange den här filens pekare (fliken Pekare) för att flytta den.
+No pointer to this text was found.|Ingen pekare till den här texten hittades.
+Not enough free space left (%1 bytes needed).|Inte tillräckligt med ledigt utrymme kvar (%1 byte behövs).
+Room: %1 byte(s), end code %2 byte(s)|Utrymme: %1 byte, slutkod %2 byte
+Fits in place|Ryms på plats
+Moved to offset %1 of %2, %3 pointer(s) rewritten|Flyttad till offset %1 i %2, %3 pekare omskrivna
+%1 at %2 %3 - room: %4 byte(s) + end code %5 byte(s) [%6] - %7 pointer(s)|%1 vid %2 %3 - utrymme: %4 byte + slutkod %5 byte [%6] - %7 pekare
+Translation: fits in place. Bytes written: %1|Översättning: ryms på plats. Skrivna byte: %1
+Translation: moved to %1 (offset in %2), %3 pointer(s) rewritten. Bytes: %4|Översättning: flyttad till %1 (offset i %2), %3 pekare omskrivna. Byte: %4
+disc offset %1|skivoffset %1
+Show the new place in the Hex view|Visa den nya platsen i hexvyn
+Translation: %1|Översättning: %1
+No disc image|Ingen skivavbild
+%1 string(s)|%1 sträng(ar)
+%1 translated, %2 moved|%1 översatta, %2 flyttade
+%1 translated|%1 översatta
+%1 to fix|%1 att rätta
+Nothing to fix|Inget att rätta
+%1 letter(s) added to the table. Add the space, the punctuation and the end code by hand (Hex view), then dump the strings.|%1 bokstav/bokstäver lades till i tabellen. Lägg till mellanslag, skiljetecken och slutkod för hand (hexvyn) och dumpa sedan strängarna.
+Texts of %1|Texter i %1
+Select a string of the list (or a file / unpacked block on the left): pointers and free space belong to its file.|Välj en sträng i listan (eller en fil / ett uppackat block till vänster): pekare och ledigt utrymme hör till dess fil.
+in the same file / block|i samma fil / block
+%1 string(s) of this file / block in the list, %2 with pointers.|%1 sträng(ar) från den här filen / blocket i listan, %2 med pekare.
+Find at least 2 strings of this file / block first (dump its strings).|Hitta först minst 2 strängar i den här filen / blocket (dumpa dess strängar).
+The file of the pointers cannot be read.|Filen med pekarna kan inte läsas.
+No base found: try the other width, byte order, or the file that holds the pointers.|Ingen bas hittades: prova den andra bredden, den andra byteordningen eller filen som innehåller pekarna.
+Best base: %1, it reaches %2 of %3 strings.|Bästa bas: %1, den når %2 av %3 strängar.
+Few strings: this base may be chance. Run the game to where the texts show and use "Base from RAM" (or the strings found are not all real texts, or the game reads them by index).|Få strängar: den här basen kan vara en slump. Kör spelet till där texterna visas och använd «Bas från RAM» (eller så är inte alla hittade strängar riktiga texter, eller så läser spelet dem via index).
+Start the game and go where the texts are shown first.|Starta spelet och gå först dit där texterna visas.
+Nothing to look for in this file.|Inget att söka efter i den här filen.
+This file is not in the work RAM now (not loaded yet, compressed, or loaded elsewhere).|Den här filen finns inte i work RAM just nu (inte inläst än, komprimerad eller inläst på annat håll).
+Loaded at %1 (%2 of %3 pieces found there). Use this base, then Find the pointers.|Inläst vid %1 (%2 av %3 delar hittades där). Använd den här basen och sedan Hitta pekarna.
+%1  -  loaded here (%2 piece(s) found)|%1  -  inläst här (%2 del(ar) hittade)
+%1  -  %2 string(s)|%1  -  %2 sträng(ar)
+%1 of %2 string(s) have pointers (%3 word(s)).|%1 av %2 sträng(ar) har pekare (%3 ord).
+Checked in the work RAM: %1 byte(s) of 00 / FF that the game has changed are left out. Play a little further and search again to check more.|Kontrollerat i work RAM: %1 byte 00 / FF som spelet har ändrat utelämnas. Spela lite längre och sök igen för att kontrollera mer.
+Not checked in RAM (game not running, or the file is not loaded at this base): check the runs in the Hex view.|Inte kontrollerat i RAM (spelet körs inte, eller filen är inte inläst vid den här basen): kontrollera sekvenserna i hexvyn.
+No run of 32 bytes of 00 or FF found: type the free space by hand.|Ingen sekvens om 32 byte 00 eller FF hittades: skriv det lediga utrymmet för hand.
+Runs of 00 / FF found (offsets in the file). They must not be data the game uses.|Hittade sekvenser av 00 / FF (offsets i filen). De får inte vara data som spelet använder.
+%1 entries, codes of %2 byte(s), end code %3|%1 poster, koder på %2 byte, slutkod %3
+%1 row(s) with a bad hex code are ignored|%1 rad(er) med felaktig hexkod ignorerade
+Replace the current table?|Ersätta den nuvarande tabellen?
+%1 cannot be read.|%1 kan inte läsas.
+%1: %2 entries|%1: %2 poster
+%1 line(s) not understood|%1 rad(er) förstods inte
+Load a character table|Läs in en teckentabell
+Save the character table|Spara teckentabellen
+Past the end of the data.|Efter dataslutet.
+Unpacked block %1|Uppackat block %1
+Select a translated string first.|Välj först en översatt sträng.
+Translation copied to %1 identical string(s).|Översättningen kopierad till %1 identisk(a) sträng(ar).
+Game font|Spelets typsnitt
+Load a sheet (PNG)...|Läs in ett blad (PNG)...
+Font sheet|Typsnittsblad
+Proportional (each letter takes its inked width)|Proportionell (varje bokstav tar sin bläckbredd)
+not checked|inte kontrollerat
+Dots between letters|Punkter mellan bokstäverna
+Width of the text box (dots)|Textrutans bredd (punkter)
+Lines of the text box|Textrutans rader
+A translation project was not saved (automatic copy of %1). Open it?|Ett översättningsprojekt sparades inte (automatisk kopia av %1). Öppna det?
+Automatic copy opened: save the project to keep it.|Automatisk kopia öppnad: spara projektet för att behålla den.
+Looking for CMP data...|Söker efter CMP-data...
+%1 CMP block(s) found in %2, %3 new.|%1 CMP-block hittade i %2, %3 nya.
+Live in game stopped.|Live i spelet stoppat.
+Live in game: no game running.|Live i spelet: inget spel körs.
+%1  Live: %2 write(s) into the work RAM.|%1  Live: %2 skrivning(ar) till work RAM.
+The translation project has changes that were not saved. Save them?|Översättningsprojektet har osparade ändringar. Spara dem?
+%1 is not a project of the text editor.|%1 är inte ett projekt från textredigeraren.
+The image of the project was not found (%1): open it with Browse, nothing is lost.|Projektets avbild hittades inte (%1): öppna den med Bläddra, inget går förlorat.
+This project was made for %1, the disc in the drive is %2.|Det här projektet gjordes för %1, skivan i enheten är %2.
+The compressed block at %1 is not on this image: its strings are kept but will not be written.|Det komprimerade blocket vid %1 finns inte i den här avbilden: dess strängar behålls men skrivs inte.
+%1 string(s) are not on this disc image (other image or other version): they will not be written.|%1 sträng(ar) finns inte på den här skivavbilden (annan avbild eller annan version): de skrivs inte.
+Empty file.|Tom fil.
+The first line must name the columns "id" and "translation".|Första raden måste namnge kolumnerna «id» och «translation».
+%1 line(s) left out: no string with this ID, offset and original text.|%1 rad(er) utelämnades: ingen sträng med det här ID:t, den här offseten och den här originaltexten.
+Save the translation project|Spara översättningsprojektet
+Project saved: %1|Projektet sparat: %1
+Open a translation project|Öppna ett översättningsprojekt
+Project opened: %1 string(s)|Projektet öppnat: %1 sträng(ar)
+Export the strings|Exportera strängarna
+%1 string(s) exported.|%1 sträng(ar) exporterade.
+Import the translations|Importera översättningarna
+%1 translation(s) read.|%1 översättning(ar) lästa.
+free space past the end of the block|ledigt utrymme efter blockets slut
+pointer at %1 changed|pekare vid %1 ändrad
+pointer at %1 is not on this image|pekaren vid %1 finns inte i den här avbilden
+%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.|%1: omplackat tar det %2 byte, %3 mer än utrymmet det har (%4); dess %5 text(er) skrivs inte.
+packing check failed, not written|packningskontrollen misslyckades, inte skrivet
+No translation ready to write.|Ingen översättning redo att skrivas.
+%1 translation(s) written (%2 change(s) on the disc).|%1 översättning(ar) skrivna (%2 ändring(ar) på skivan).
+Not written (to fix):|Inte skrivna (att rätta):
+Select an empty output folder (not the folder of the original image)|Välj en tom utmatningsmapp (inte originalavbildens mapp)
+Copying the image...|Kopierar avbilden...
+Patched image written to:\n%1|Patchad avbild skriven till:\n%1
+Save BPS patch|Spara BPS-patch
+Save IPS patch|Spara IPS-patch
+Computing checksums...|Beräknar kontrollsummor...
+Patch written:\n%1|Patch skriven:\n%1
+Open the graphics editor from the menu: Debug > Graphics Editor (VDP1/VDP2).|Öppna grafikredigeraren från menyn: Felsökning > Grafikredigerare (VDP1/VDP2).
+Graphics editor: click the word in the game, then use "Text...".|Grafikredigerare: klicka på ordet i spelet och använd sedan «Text...».

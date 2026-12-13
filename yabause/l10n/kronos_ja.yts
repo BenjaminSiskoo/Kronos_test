@@ -1708,3 +1708,569 @@ Copy as C array|C 配列としてコピー
 Fill selection...|選択範囲を埋める...
 Go to pointer|ポインターへ移動
 Go back|戻る
+the colors are in %1 blocks of 16|色は16色ずつ%1ブロックに並んでいます
+code %1 would become 0, the transparent code|コード%1は透明コードの0になります
+code %1 would become F, the end code|コード%1は終了コードのFになります
+VDP1 sprites|VDP1スプライト
+Sprite layer (VDP1 frame)|スプライトレイヤー(VDP1フレーム)
+RBG0 (rotation parameter B)|RBG0(回転パラメータB)
+What to edit: the sprites drawn by the VDP1, the VDP1 frame as the VDP2 sprite layer shows it, or a VDP2 background|編集対象:VDP1が描画するスプライト、VDP2のスプライトレイヤーが表示するVDP1フレーム、またはVDP2の背景
+Filter (address, size, mode)...|フィルター(アドレス、サイズ、モード)...
+Click a sprite to edit it. Ctrl/Shift+click selects several sprites for an atlas.|スプライトをクリックして編集します。Ctrl/Shift+クリックでアトラス用に複数選択できます。
+Keep sprites seen in earlier frames|以前のフレームで見たスプライトを保持
+Builds a library of every sprite drawn while the game runs (or while you step frames), so animation frames and sprites that are not on screen right now can be edited too|ゲーム実行中(またはフレーム送り中)に描画された全スプライトのライブラリを作成し、アニメーションのコマや現在画面にないスプライトも編集できるようにします
+Clear the library|ライブラリを消去
+Same palette|同じパレット
+Selects every sprite that uses the palette of the current one: usually the frames of one character|現在のスプライトと同じパレットを使うスプライトをすべて選択します。通常は1キャラクターのコマです
+Export atlas...|アトラスを書き出し...
+Writes the selected sprites as one named sheet (PNG, indexed when they share a palette) with a JSON file describing each frame|選択したスプライトを名前付きの1枚のシート(パレットを共有する場合はインデックスPNG)と、各フレームを記述するJSONファイルとして書き出します
+Import atlas...|アトラスを読み込み...
+Reads an edited atlas back by its name (.atlas.json)|編集したアトラスを名前(.atlas.json)で読み戻します
+Fit 4 bpp|4 bppに収まる
+Selects the 64/128/256-color sprites whose colors all fit in one block of 16: they could be stored as 4 bpp sprites (half the VRAM) with the same colors on screen|すべての色が16色の1ブロックに収まる64/128/256色スプライトを選択します。画面上の色はそのままで4 bppスプライト(VRAM半分)として保存できます
+Edit area|編集範囲
+Size of the part of the map opened in the editor when you click it|クリックしたときにエディターで開くマップ部分のサイズ
+Fit the whole map in the view (Ctrl+wheel zooms)|マップ全体をビューに合わせる(Ctrl+ホイールでズーム)
+Click to open that part in the editor. Ctrl+wheel to zoom.|クリックでその部分をエディターで開きます。Ctrl+ホイールでズーム。
+Export tile sheet...|タイルシートを書き出し...
+Writes every character used by the layer once, as it is stored (no flip), in one sheet: a character used in many places is edited once|レイヤーが使う各キャラクターを、保存されたとおり(反転なし)に1回ずつ1枚のシートへ書き出します。多数の場所で使われるキャラクターは1回だけ編集します
+Import tile sheet...|タイルシートを読み込み...
+Follow the game while it runs|ゲーム実行中は追従する
+Refresh this list / view about once a second while the emulation runs|エミュレーション実行中、このリスト/ビューを約1秒ごとに更新します
+Nothing open|何も開いていません
+Pencil|鉛筆
+Pencil (B). Left button: primary color, right button: secondary. Shift+click draws a line from the last point.|鉛筆(B)。左ボタン:メインカラー、右ボタン:サブカラー。Shift+クリックで最後の点から直線を描きます。
+Line|直線
+Line (L)|直線(L)
+Rect|矩形
+Rectangle outline (R)|矩形の枠(R)
+Box|塗りつぶし矩形
+Filled rectangle (Shift+R)|塗りつぶした矩形(Shift+R)
+Flood fill of the touching dots of the same code (F)|同じコードで接している点を塗りつぶす(F)
+Pick|スポイト
+Color picker (I, or Alt+click with any tool)|カラーピッカー(I、または任意のツールでAlt+クリック)
+Erase|消しゴム
+Paints the transparent code (E)|透明コードで描画します(E)
+Select|選択
+Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H and V mirror, Esc deselects.|選択(S):ドラッグで選択、内側をドラッグで移動。Ctrl+C / Ctrl+X / Ctrl+V、Delete、HとVで反転、Escで選択解除。
+Text...|テキスト...
+Writes a text with a font of the computer, in the primary color (outline: secondary color), with a live preview: for the texts drawn as graphics (title screens, PRESS START...)|コンピューターのフォントでメインカラー(輪郭はサブカラー)の文字を書き込みます。ライブプレビュー付き。グラフィックとして描かれた文字(タイトル画面、PRESS STARTなど)用です
+Font...|フォント...
+Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor|ゲームのフォント:VRAMから開く、アクセント付き文字の追加、テキストエディターのプレビューに使用
+Open a font in the VDP2 VRAM...|VDP2 VRAMのフォントを開く...
+Add accented letters...|アクセント付き文字を追加...
+Use as preview font of the text editor...|テキストエディターのプレビューフォントとして使用...
+Brush size of the pencil and the eraser|鉛筆と消しゴムのブラシサイズ
+Undo (Ctrl+Z)|元に戻す(Ctrl+Z)
+Redo (Ctrl+Y)|やり直す(Ctrl+Y)
+Zoom out (Ctrl+wheel, -)|縮小(Ctrl+ホイール、-)
+Zoom in (Ctrl+wheel, +)|拡大(Ctrl+ホイール、+)
+Dot grid|ドットグリッド
+Cell grid|セルグリッド
+Outlines the 8x8 cells (VDP2) / 8-dot columns (VDP1)|8x8セル(VDP2)/8ドット列(VDP1)の枠を表示します
+Colors|色
+Primary color (left button)|メインカラー(左ボタン)
+Secondary color (right button). X swaps them.|サブカラー(右ボタン)。Xで入れ替えます。
+Any color...|任意の色...
+RGB formats: choose any color as the primary color|RGB形式:任意の色をメインカラーとして選びます
+Recolor...|色を変更...
+Shifts the hue, saturation and lightness of the marked colors (Ctrl/Shift+click in the palette; none marked = the whole palette), with a live preview|マークした色(パレットでCtrl/Shift+クリック。マークなし=パレット全体)の色相、彩度、明度をずらします。ライブプレビュー付き
+Item|項目
+Apply to the game|ゲームに適用
+Writes the picture into VRAM (Ctrl+Enter). The edit stays active while the game runs: it is written again each time the game reloads the original graphic.|画像をVRAMに書き込みます(Ctrl+Enter)。編集はゲーム実行中も有効で、ゲームが元のグラフィックを読み込み直すたびに再度書き込まれます。
+Apply after every stroke|ストロークごとに適用
+Revert item|項目を元に戻す
+Puts the original graphic of this item back and forgets its edits|この項目の元のグラフィックに戻し、編集を破棄します
+Import PNG...|PNGを読み込み...
+Loads a picture of the same size; colors are mapped to the nearest color of the palette|同じサイズの画像を読み込みます。色はパレットの最も近い色に割り当てられます
+Next frame|次のフレーム
+Runs the emulation for one frame (F10)|エミュレーションを1フレーム実行します(F10)
+Reads the sprite list / the map again (F5)|スプライトリスト/マップを再読み込みします(F5)
+Edit pack (.kmod), patched disc image, BPS or IPS patch|編集パック(.kmod)、パッチ済みディスクイメージ、BPSまたはIPSパッチ
+Export all sprites...|すべてのスプライトを書き出し...
+Writes every sprite of the list as PNG (+ index.csv) to edit them in another program|リストの各スプライトをPNG(+index.csv)として書き出し、別のプログラムで編集できるようにします
+Import sprite folder...|スプライトフォルダーを読み込み...
+Re-imports the PNG files of an exported folder that were modified since the export|書き出し後に変更された、書き出し済みフォルダー内のPNGファイルを再読み込みします
+Pick on screen|画面上で選択
+Then click a sprite or a background in the game window: the editor opens what is drawn there (right click or Esc cancels)|その後ゲームウィンドウ内のスプライトまたは背景をクリックします。そこに描かれているものをエディターが開きます(右クリックまたはEscで取り消し)
+Watch folder|フォルダーを監視
+Hot reload: every PNG saved in the last exported folder (sprites, atlas, tile sheet) is imported at once and shows in the game|ホットリロード:最後に書き出したフォルダー(スプライト、アトラス、タイルシート)に保存されたPNGは即座に読み込まれ、ゲームに反映されます
+Edits are kept every frame and saved with "Save / load edits".|編集は毎フレーム保持され、「編集を保存 / 読み込み」で保存されます。
+Recolor %1...|%1の色を変更...
+Emulation running|エミュレーション実行中
+Runs the game with this window open: the edits show on screen as you draw|このウィンドウを開いたままゲームを実行します。描くと編集が画面に反映されます
+Pauses the game|ゲームを一時停止します
+1 edit|1件の編集
+%1 edits|%1件の編集
+The picture has changes that were not applied to the game. Apply them?|画像にゲームへ適用されていない変更があります。適用しますか?
+Start a game to edit its graphics.|グラフィックを編集するにはゲームを起動してください。
+The sprite clicked|クリックしたスプライト
+16 x 16 dots|16 x 16 ドット
+32 x 32 dots|32 x 32 ドット
+64 x 64 dots|64 x 64 ドット
+128 x 128 dots|128 x 128 ドット
+256 x 256 dots|256 x 256 ドット
+Whole bitmap|ビットマップ全体
+1 character|1キャラクター
+2 x 2 characters|2 x 2 キャラクター
+4 x 4 characters|4 x 4 キャラクター
+8 x 8 characters|8 x 8 キャラクター
+16 x 16 characters|16 x 16 キャラクター
+   (not in this frame)|   (このフレームにはありません)
+   edited|   編集済み
+%1/%2 colors|%1/%2色
+%1 colors|%1色
+   4 bpp ok|   4 bpp可
+CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - used %5 time(s)|CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - %5回使用
+%1 of %2 colors used|%2色中%1色を使用
+Can be a 4 bpp sprite: CMDCOLR %1, codes %2-%3|4 bppスプライトにできます:CMDCOLR %1、コード%2-%3
+Cannot be a 4 bpp sprite: %1|4 bppスプライトにできません:%1
+%1 sprite(s) listed|%1個のスプライトを一覧表示
+VDP2 not ready.|VDP2の準備ができていません。
+Layer is OFF (BGON). Its map is shown as the registers describe it.|レイヤーはOFFです(BGON)。マップはレジスタの記述どおりに表示されています。
+Bitmap %1 x %2, %3, at %4|ビットマップ %1 x %2、%3、%4
+Cells: %1x%1 dots, %2, pattern name %3 word(s), plane %4x%5 pages, map %6 x %7|セル:%1x%1ドット、%2、パターンネーム%3ワード、プレーン%4x%5ページ、マップ%6 x %7
+RPMD = 0: the game only uses rotation parameter A.|RPMD = 0:ゲームは回転パラメータAのみを使用します。
+Bitmap %1 x %2|ビットマップ %1 x %2
+Map %1 x %2|マップ %1 x %2
+The VDP1 frame: every command assembled at its coordinates. Click a sprite to edit it. (No color calculation, mesh or user clipping.)|VDP1フレーム:全コマンドを各座標に組み立てたもの。スプライトをクリックして編集します。(色演算、メッシュ、ユーザークリッピングなし。)
+%1 command(s) in the frame|フレーム内のコマンド:%1個
+Nothing to show.|表示するものがありません。
+Sprite of command #%1 at %2|コマンド#%1のスプライト(%2)
+(%1, %2)  command #%3 at %4|(%1, %2)  コマンド#%3(%4)
+Dot (%1, %2) at %3|ドット(%1, %2)(%3)
+Dot (%1, %2)  cell (%3, %4)\npattern name %5  character %6  palette %7%8|ドット(%1, %2)  セル(%3, %4)\nパターンネーム%5  キャラクター%6  パレット%7%8
+  flip %1%2|  反転 %1%2
+Sprite %1 x %2 at %3 (%4)|スプライト %1 x %2(%3)(%4)
+%1 cells (%2, %3) - %4 x %5 dots, %6 character(s)|%1セル(%2, %3)- %4 x %5ドット、%6キャラクター
+%1 bitmap (%2, %3) - %4 x %5 dots|%1ビットマップ(%2, %3)- %4 x %5ドット
+Left button: primary color, right button: secondary. Ctrl+wheel zooms.|左ボタン:メインカラー、右ボタン:サブカラー。Ctrl+ホイールでズーム。
+Nothing changed.|変更はありません。
+%1 block(s) written to VRAM|%1ブロックをVRAMに書き込みました
+%1 waiting for the game to load the original graphic again|%1:ゲームが元のグラフィックを再読み込みするのを待機中
+%1 failed|%1:失敗
+Run or step a frame to see it in the game.|ゲームで確認するには、実行するか1フレーム進めてください。
+Not applied yet (Ctrl+Enter).|まだ適用されていません(Ctrl+Enter)。
+%1 edit(s) reverted.|%1件の編集を元に戻しました。
+Open a sprite or a part of a background.|スプライトまたは背景の一部を開いてください。
+Transparent (MSB = 0)|透明(MSB = 0)
+RGB %1, %2, %3  (code %4)|RGB %1, %2, %3  (コード%4)
+Direct color format: "Any color..." picks a new color. The swatches are the colors used in the picture.|ダイレクトカラー形式:「任意の色...」で新しい色を選びます。見本は画像で使われている色です。
+Code %1|コード%1
+end code: ends the line after the second one (do not paint with it)|終了コード:2つ目以降で行を終了します(これで描画しないでください)
+Color RAM %1 = RGB %2, %3, %4|Color RAM %1 = RGB %2, %3, %4
+RGB color stored in the lookup table|ルックアップテーブルに保存されたRGB色
+Lookup table at %1 in VDP1 VRAM.|VDP1 VRAM内%1のルックアップテーブル。
+Color bank %1 (CMDCOLR), sprite type %2, color RAM offset %3.|カラーバンク%1(CMDCOLR)、スプライトタイプ%2、color RAMオフセット%3。
+Some entries are RGB colors stored in the table.|一部のエントリーはテーブルに保存されたRGB色です。
+Palette %1 (color RAM from %2).|パレット%1(color RAM %2から)。
+The area uses several palettes: the one shown is the palette of the last cell you clicked or hovered.|この範囲は複数のパレットを使っています。表示されているのは最後にクリックまたはホバーしたセルのパレットです。
+Double-click a color to change it (shared by everything that uses it).|色をダブルクリックして変更します(その色を使うすべてで共有されます)。
+Primary color|メインカラー
+Replace color|色を置換
+Color of code %1|コード%1の色
+Could not change the color.|色を変更できませんでした。
+This entry is not read from color RAM.|このエントリーはcolor RAMから読み込まれていません。
+Color changed. It is shared by every sprite and background that uses it.|色を変更しました。その色を使うすべてのスプライトと背景で共有されます。
+Dot (%1, %2)|ドット(%1, %2)
+code %1|コード%1
+(transparent)|(透明)
+(after the second end code of the line: not drawn)|(行の2つ目の終了コード以降:描画されません)
+color RAM %1|color RAM %1
+character %1|キャラクター%1
+RGB %1, %2, %3|RGB %1, %2, %3
+Color mode|カラーモード
+1 (code 0 opaque)|1(コード0は不透明)
+0 (code 0 transparent)|0(コード0は透明)
+1 (end codes off)|1(終了コード無効)
+0 (end codes on)|0(終了コード有効)
+Font|フォント
+%1 bytes at %2|%1バイト(%2)
+Area|範囲
+Color format|カラー形式
+Transparent code|透明コード
+off (TPON)|オフ(TPON)
+0|0
+Character size|キャラクターサイズ
+Characters|キャラクター
+Pattern name|パターンネーム
+%1 word(s)|%1ワード
+Bitmap|ビットマップ
+Color RAM offset|Color RAMオフセット
+Edit|編集
+Changed in this session|このセッションで変更
+With an active edit|有効な編集あり
+Edits in total|編集の合計
+Colors used|使用色
+%1 of %2|%2中%1
+Codes used|使用コード
+Transparent dots|透明ドット
+no|なし
+End codes|終了コード
+Blocks of 16|16色ブロック
+none|なし
+As 4 bpp|4 bppとして
+possible: color mode 0, CMDCOLR %1, codes %2-%3 become 0-F (same frame-buffer data)|可能:カラーモード0、CMDCOLR %1、コード%2-%3が0-Fになります(フレームバッファのデータは同じ)
+not possible: %1|不可:%1
+%1 colors used|%1色を使用
+4 bpp: yes (CMDCOLR %1, codes %2-%3)|4 bpp:可(CMDCOLR %1、コード%2-%3)
+4 bpp: no, %1|4 bpp:不可、%1
+As 16 colors|16色として
+possible: codes %1-%2 = one 16-color palette|可能:コード%1-%2 = 16色パレット1つ
+16 colors: yes (codes %1-%2)|16色:可(コード%1-%2)
+16 colors: no, %1|16色:不可、%1
+Export PNG|PNGを書き出し
+Import PNG|PNGを読み込み
+An error occured while reading file.|ファイルの読み込み中にエラーが発生しました。
+The picture is %1 x %2, the item is %3 x %4.|画像は%1 x %2、項目は%3 x %4です。
+Indexed picture: read by palette index.|インデックス画像:パレットインデックスで読み込みます。
+%1 dot(s) used colors that are not in the palette and got the nearest one.|パレットにない色を使っていた%1ドットは、最も近い色になりました。
+Select output folder for sprites|スプライトの出力フォルダーを選択
+%1 sprite(s) exported to:\n%2\n\nEdit the PNG files (keep their size and colors of the palette), then use "Import sprite folder...".|%1個のスプライトを書き出しました:\n%2\n\nPNGファイルを編集し(サイズとパレットの色は維持)、「スプライトフォルダーを読み込み...」を使ってください。
+Select the sprite folder|スプライトフォルダーを選択
+index.csv not found in this folder.|このフォルダーにindex.csvが見つかりません。
+This index.csv was not written by this editor (no raw_file column).|このindex.csvはこのエディターで書き出されたものではありません(raw_file列がありません)。
+%1 (size differs)|%1(サイズが異なります)
+%1 sprite(s) imported (%2 waiting for the game to load them), %3 unchanged, %4 failed.|%1個のスプライトを読み込みました(ゲームの読み込み待ち:%2)、変更なし:%3、失敗:%4。
+%1 dot(s) got the nearest palette color.|%1ドットが最も近いパレット色になりました。
+Sprite of the command at %1|%1のコマンドのスプライト
+Recolor|色を変更
+%1 color(s). The game shows the result at once while it runs.|%1色。ゲーム実行中は結果がすぐに反映されます。
+Hue|色相
+Saturation|彩度
+Lightness|明度
+Colors of the picture shifted.|画像の色をずらしました。
+%1 palette color(s) changed. They are shared by everything that uses them.|パレット色を%1個変更しました。その色を使うすべてで共有されます。
+This picture (%1 x %2 dots)|この画像(%1 x %2ドット)
+Line of %1 sprites at (%2, %3) - (%4, %5), one letter each|(%2, %3)-(%4, %5)の%1スプライトの行、1スプライトにつき1文字
+Words drawn with one sprite per letter: the text is drawn over the whole line on the screen, and each sprite gets its part in its texture. Spaces between the sprites cannot be drawn.|1文字につき1スプライトで描かれた単語:画面上では行全体に文字が描かれ、各スプライトはそのテクスチャ内の担当部分を受け取ります。スプライト間の空白は描けません。
+Write on|書き込み先
+Text to write (several lines allowed)|書き込むテキスト(複数行可)
+ dots| ドット
+Bold|太字
+Outline (secondary color)|輪郭(サブカラー)
+Centered|中央揃え
+Keep the picture|画像を保持
+Clear the picture (transparent)|画像を消去(透明)
+Clear the picture (secondary color)|画像を消去(サブカラー)
+Align|配置
+Letter spacing|文字間隔
+Move X / Y|X / Y移動
+Before|前
+Leave them as they are (safe)|そのままにする(安全)
+Draw on them anyway (every place changes)|それでも上から描く(すべての場所が変わります)
+A character met in several cells of the layer (empty cell, letter used twice) holds one drawing only: changing it changes all its places, in this area and elsewhere on the screen.|レイヤー内の複数のセルに現れるキャラクター(空のセル、2回使われる文字など)は1つの絵しか持ちません。変更すると、この範囲でも画面の他の場所でも、そのすべての場所が変わります。
+Shared characters|共有キャラクター
+Primary color %1 for the letters, secondary color %2 for the outline / background. The picture (%3 x %4 dots) shows the result while you type, the game too when the edits are applied.|文字にはメインカラー%1、輪郭/背景にはサブカラー%2。画像(%3 x %4ドット)は入力中の結果を表示し、編集を適用するとゲームにも反映されます。
+Warning: %1 character(s) of this area are used in several places of the layer (%2 also outside this area): the empty cell, a letter met twice... They are left as they are unless you choose to draw on them, and the preview shows what the game will show. When a word needs them, write it where the cells are all different, or keep the new letters inside the cells of the old ones.|警告:この範囲の%1個のキャラクターがレイヤー内の複数の場所で使われています(範囲外でも使われているもの:%2):空のセル、2回現れる文字など。上から描くことを選ばない限りそのままにされ、プレビューにはゲームの表示が示されます。単語にそれらが必要な場合は、すべてのセルが異なる場所に書くか、新しい文字を古い文字のセル内に収めてください。
+Line of %1 sprites, %2 texture(s). Primary color %3 for the letters, secondary color %4 for the outline / background (codes of each sprite's own colors). The picture above is what the game will show.|%1スプライトの行、テクスチャ%2個。文字にはメインカラー%3、輪郭/背景にはサブカラー%4(各スプライト固有の色のコード)。上の画像がゲームの表示になります。
+%1 dot(s) cannot be drawn: a texture used by two sprites of the line (the same letter met twice) holds one drawing only, the first one is kept. Move the text or change it so that these letters get the same part of the new word.|%1ドットは描けません:行の2つのスプライトで使われるテクスチャ(同じ文字が2回)は1つの絵しか持たず、最初のものが保持されます。これらの文字が新しい単語の同じ部分になるよう、テキストを移動または変更してください。
+Warning: %1 texture(s) of this line are also drawn by other sprites of the screen (the same letters elsewhere): they change there too.|警告:この行の%1個のテクスチャは画面上の他のスプライトにも描かれています(他の場所の同じ文字):そちらも変わります。
+Text written on %1 sprite texture(s)%2%3. Each one is an edit named "%4" (Save / load edits: undo, turn off, save in a pack).|%1個のスプライトテクスチャにテキストを書き込みました%2%3。それぞれ「%4」という名前の編集です(編集を保存 / 読み込み:元に戻す、オフ、パックに保存)。
+, %1 waiting for the game to load them|、ゲームの読み込み待ち:%1
+, %1 failed|、失敗:%1
+Text written. Apply it to see it in the game (or keep "Apply as you draw" on).|テキストを書き込みました。ゲームで確認するには適用してください(または「描画ごとに適用」をオンのままにしてください)。
+%1 x %2 dots copied.|%1 x %2ドットをコピーしました。
+The copied dots use codes this picture cannot hold (other color format).|コピーしたドットには、この画像が保持できないコード(別のカラー形式)が使われています。
+Font at VRAM %1 - %2 glyph(s) of %3 x %4|VRAM %1のフォント - %3 x %4のグリフ%2個
+Open a font in the VDP2 VRAM|VDP2 VRAMのフォントを開く
+VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in.|最初のグリフのVRAMアドレス(16進)。先にフォントの文字をそのレイヤーから開いてください:アドレスが入力されます。
+Colors of the layer|レイヤーの色
+Address (hex)|アドレス(16進)
+Glyphs|グリフ
+Glyph size|グリフサイズ
+Glyphs per row|1行あたりのグリフ数
+Palette (x 16 colors)|パレット(x 16色)
+This font does not fit in the VRAM, or the address is not hex.|このフォントはVRAMに収まらないか、アドレスが16進ではありません。
+unknown letter|不明な文字
+its base letter is not in this picture|ベース文字がこの画像にありません
+its glyph is outside this picture|グリフがこの画像の外にあります
+Open the font first.|先にフォントを開いてください。
+Add accented letters|アクセント付き文字を追加
+The letters are found with the character table of the text editor, which gets the new codes.|文字はテキストエディターの文字テーブルで検索され、新しいコードがそこに追加されます。
+The text editor is not open: ASCII table; the new codes can be saved as a .tbl file.|テキストエディターが開いていません:ASCIIテーブル。新しいコードは.tblファイルとして保存できます。
+Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space|画像の最初のグリフのコード(16進)。スペースで始まる場合は例えば20
+Glyph width|グリフの幅
+Glyph height|グリフの高さ
+Code of the first glyph (hex)|最初のグリフのコード(16進)
+Letter|文字
+Code (hex)|コード(16進)
+Already in the table|テーブルに登録済み
+%1 letter(s) drawn. Check them: Ctrl+Z removes them.|%1文字を描画しました。確認してください:Ctrl+Zで削除できます。
+Their codes were added to the table of the text editor.|それらのコードをテキストエディターのテーブルに追加しました。
+Save the new codes|新しいコードを保存
+Open the graphics editor from the main window to send the font to the text editor.|フォントをテキストエディターに送るには、メインウィンドウからグラフィックエディターを開いてください。
+Click a sprite or a background in the game window (right click: cancel).|ゲームウィンドウ内のスプライトまたは背景をクリックしてください(右クリック:取り消し)。
+Sprite %1 x %2 (command #%3 at %4, texture %5)|スプライト %1 x %2(コマンド#%3、%4、テクスチャ%5)
+%1 bitmap dot (%2, %3), priority %4|%1ビットマップドット(%2, %3)、優先度%4
+%1 cell (%2, %3), character %4, priority %5|%1セル(%2, %3)、キャラクター%4、優先度%5
+Nothing editable at (%1, %2).|(%1, %2)に編集できるものはありません。
+Rotating backgrounds (RBG0/RBG1) cannot be picked on screen: use their map.|回転背景(RBG0/RBG1)は画面上で選択できません。そのマップを使ってください。
+At (%1, %2)|(%1, %2)
+(RBG0/RBG1 cannot be picked on screen)|(RBG0/RBG1は画面上で選択できません)
+Picked: %1|選択:%1
+Hot reload of %1: every PNG saved there is imported at once|%1のホットリロード:そこに保存されたPNGは即座に読み込まれます
+Folder to watch (exported sprites, atlas or tile sheet)|監視するフォルダー(書き出したスプライト、アトラス、タイルシート)
+Watching %1: save a PNG there to see it in the game.|%1を監視中:そこにPNGを保存するとゲームで確認できます。
+%1 sprite(s) use this palette.|このパレットを使うスプライト:%1個。
+%1 of %2 sprite(s) in 64/128/256 colors could be 4 bpp sprites (%3 bytes of VDP1 VRAM less).|64/128/256色のスプライト%2個中%1個は4 bppスプライトにできます(VDP1 VRAMを%3バイト節約)。
+Export atlas|アトラスを書き出し
+Name of the atlas (for example the character):|アトラスの名前(例:キャラクター名):
+Folder of the atlas|アトラスのフォルダー
+Atlas %1: %2 frame(s) written to %3. Edit %1.atlas.png, then "Import atlas..." or watch the folder.|アトラス%1:%2フレームを%3に書き出しました。%1.atlas.pngを編集し、「アトラスを読み込み...」を使うかフォルダーを監視してください。
+Import atlas|アトラスを読み込み
+%1: cannot be read.|%1:読み込めません。
+%1 is not an atlas of this editor.|%1はこのエディターのアトラスではありません。
+Atlas %1: picture or .raw missing.|アトラス%1:画像または.rawがありません。
+Atlas %1: %2 frame(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|アトラス%1:%2フレームを読み込みました(ゲームの読み込み待ち:%3)、変更なし:%4、失敗:%5。
+Folder of the tile sheet|タイルシートのフォルダー
+The layer is off, in bitmap mode, or the files could not be written.|レイヤーがオフかビットマップモードであるか、ファイルを書き込めませんでした。
+%1 character(s) written to %2.|%1キャラクターを%2に書き出しました。
+Import tile sheet|タイルシートを読み込み
+%1 is not a tile sheet of this editor.|%1はこのエディターのタイルシートではありません。
+Tile sheet %1: picture or .raw missing.|タイルシート%1:画像または.rawがありません。
+Tile sheet %1: %2 character(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|タイルシート%1:%2キャラクターを読み込みました(ゲームの読み込み待ち:%3)、変更なし:%4、失敗:%5。
+Text Editor|テキストエディター
+Disc image|ディスクイメージ
+Open...|開く...
+Disc image to read and to patch (.cue, .iso, .bin)|読み込んでパッチを当てるディスクイメージ(.cue、.iso、.bin)
+Search in:|検索範囲:
+LBA|LBA
+The searches and the string dump look in the selected file, unpacked block, or in the whole disc|検索と文字列ダンプは、選択したファイル、展開済みブロック、またはディスク全体を対象にします
+Compressed data|圧縮データ
+SBL CMP run length|SBL CMP run length
+offset (hex)|オフセット(16進)
+Offset of the packed data in the selected file (0 = start of the file)|選択したファイル内の圧縮データのオフセット(0 = ファイルの先頭)
+Unpack|展開
+Unpacks the data at this offset of the selected file; the block appears under the file|選択したファイルのこのオフセットのデータを展開します。ブロックはファイルの下に表示されます
+Find PRS|PRSを検索
+Looks for every PRS block of the selected file|選択したファイルのすべてのPRSブロックを探します
+Find CMP|CMPを検索
+Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)|選択したファイルのSBL CMPブロックを探します(オフセットは4の倍数、10%以上の削減)
+Blocks are searched like files and packed again when the image is written.|ブロックはファイルと同様に検索され、イメージの書き込み時に再圧縮されます。
+The packed data written again must fit in the room of the old one (plus the 00 padding after it).|再圧縮したデータは、古いデータの領域(その後の00パディングを含む)に収まる必要があります。
+Text drawn as graphics|グラフィックとして描かれたテキスト
+Open in the graphics editor...|グラフィックエディターで開く...
+Title screens often draw their words with tiles of a VDP2 layer (NBG0-3) or with VDP1 sprites, e.g. "PRESS START BUTTON". Opens the graphics editor in screen pick mode: click the word in the game, then use its "Text..." tool to write the translation with a font.|タイトル画面では、VDP2レイヤー(NBG0-3)のタイルやVDP1スプライトで単語を描くことがよくあります(例:「PRESS START BUTTON」)。グラフィックエディターを画面選択モードで開きます:ゲーム内の単語をクリックし、「テキスト...」ツールでフォントを使って翻訳を書き込みます。
+Text to find (e.g. a word seen in the game)|検索するテキスト(例:ゲーム内で見た単語)
+Text (with the table)|テキスト(テーブル使用)
+Relative search (unknown table)|相対検索(テーブル不明)
+Hex bytes|16進バイト
+Relative search: finds a word whose codes keep the distances between its letters (A-Z, a-z, 0-9), whatever the table. A space or ? matches any code.|相対検索:テーブルに関係なく、文字間の差(A-Z、a-z、0-9)が保たれるコードの単語を探します。スペースまたは?は任意のコードに一致します。
+Dump strings|文字列をダンプ
+Lists every string that the table can read in the selected file (or the whole disc)|選択したファイル(またはディスク全体)でテーブルが読めるすべての文字列を一覧表示します
+at least |最低 
+ characters| 文字
+ending with an end code|終了コードで終わる
+Add at offset...|オフセットを指定して追加...
+Adds the string that starts at a given offset of the disc|ディスクの指定オフセットから始まる文字列を追加します
+Removes the selected strings from the list|選択した文字列をリストから削除します
+ID|ID
+Offset|オフセット
+Ptrs|ポインター
+Bytes|バイト
+Translation (Enter = new line code of the table, <$XX> = raw byte)|翻訳(Enter = テーブルの改行コード、<$XX> = 生のバイト)
+Game font...|ゲームフォント...
+Sheet of the letters of the game: preview of the translation and width of the text box|ゲームの文字シート:翻訳のプレビューとテキストボックスの幅
+Filter the list (ID, file, original, translation)...|リストを絞り込み(ID、ファイル、原文、翻訳)...
+All strings|すべての文字列
+Not translated|未翻訳
+Translated|翻訳済み
+Problems (too long, refused)|問題あり(長すぎる、拒否)
+Copy to identical|同一文字列にコピー
+Gives the translation of the selected string to every string with the same original and no translation|選択した文字列の翻訳を、原文が同じで翻訳のないすべての文字列に設定します
+Strings|文字列
+Results of the relative search. Pick the one that reads right, then add its letters to the character table.|相対検索の結果。正しく読めるものを選び、その文字を文字テーブルに追加してください。
+First letter|最初の文字
+Preview with these codes|これらのコードでプレビュー
+Add these letters to the table|これらの文字をテーブルに追加
+Relative search|相対検索
+Offset (hex)|オフセット(16進)
+Add the string here|ここに文字列を追加
+Hex view|16進表示
+A translation longer than its original is moved to free space of the same file / block, and the words that point to it are rewritten. 1. dump the strings of the file, 2. guess the base (32-bit: RAM address where the game loads the file; 16-bit: start of a table), 3. find the pointers, 4. give the free space.|原文より長い翻訳は、同じファイル/ブロック内の空き領域に移動され、それを指す語が書き換えられます。1. ファイルの文字列をダンプ、2. ベースを推測(32ビット:ゲームがファイルを読み込むRAMアドレス、16ビット:テーブルの先頭)、3. ポインターを検索、4. 空き領域を指定。
+Move the texts that do not fit, with these pointers|収まらないテキストを、これらのポインターを使って移動
+Words|ワード
+32 bits|32ビット
+16 bits|16ビット
+big endian (SH-2)|ビッグエンディアン(SH-2)
+little endian|リトルエンディアン
+Base|ベース
+hex, e.g. 6040000 or -40|16進、例:6040000 または -40
+Pointer value = base + offset of the text in its file / block|ポインター値 = ベース + ファイル/ブロック内のテキストのオフセット
+Guess the base|ベースを推測
+Looks for the base that makes the most words point to the strings found|見つかった文字列を最も多くの語が指すベースを探します
+Base from RAM|RAMからベースを取得
+While the game runs: finds where it has loaded this file in the work RAM (the base of 32-bit pointers)|ゲーム実行中に、このファイルがwork RAMのどこに読み込まれているか(32ビットポインターのベース)を調べます
+Pointers|ポインター
+The pointer table may be in the program (e.g. 1ST_READ.BIN) rather than in the file of the texts|ポインターテーブルはテキストのファイルではなく、プログラム(例:1ST_READ.BIN)内にある場合があります
+Find the pointers|ポインターを検索
+Gives each string of this file / block the words that point to it|このファイル/ブロックの各文字列に、それを指す語を割り当てます
+Free space|空き領域
+offsets in the file / block, e.g. 1F00-1FFF, 3000-30FF|ファイル/ブロック内のオフセット、例:1F00-1FFF, 3000-30FF
+Find free space|空き領域を検索
+Runs of 32 bytes of 00 or FF at least|32バイト以上の00またはFFの連続
+Reuse the room of the moved texts|移動したテキストの領域を再利用
+Only if nothing but these pointers reads the old texts|これらのポインター以外に古いテキストを読むものがない場合のみ
+Use this base|このベースを使用
+Character table|文字テーブル
+ASCII|ASCII
+Shift-JIS (Japanese)|Shift-JIS(日本語)
+Empty (build it with the relative search)|空(相対検索で作成)
+Custom table|カスタムテーブル
+Starts the table from a ready-made one (the current table is replaced)|既成のテーブルからテーブルを開始します(現在のテーブルは置き換えられます)
+Load .tbl...|.tblを読み込み...
+Save .tbl...|.tblを保存...
+Kind|種類
+Kind: empty = character, "end" = end of string, "newline" = new line. \\n in a text is a new line.|種類:空 = 文字、「end」 = 文字列の終わり、「newline」 = 改行。テキスト中の\\nは改行です。
+Padding|パディング
+end code|終了コード
+Bytes (hex) written after a shorter translation and its end code, up to the room of the original. Empty: the end code is repeated.|短い翻訳とその終了コードの後に、原文の領域まで書き込まれるバイト(16進)。空の場合:終了コードを繰り返します。
+Type a text to see its bytes|テキストを入力するとバイトが表示されます
+Live in game|ゲーム内ライブ
+Writes the translations into the work RAM each time the game loads the original text (also the texts of unpacked blocks; moved texts with 32-bit pointers to the work RAM)|ゲームが原文を読み込むたびに翻訳をwork RAMへ書き込みます(展開済みブロックのテキストや、work RAMへの32ビットポインターで移動したテキストも)
+Save project...|プロジェクトを保存...
+Open project...|プロジェクトを開く...
+ID, file, offset, original and translation, for a translator or a spreadsheet|ID、ファイル、オフセット、原文、翻訳。翻訳者や表計算ソフト向け
+Import CSV...|CSVを読み込み...
+Reads the translations back, by ID|IDで翻訳を読み戻します
+Write patched image...|パッチ済みイメージを書き込み...
+BPS...|BPS...
+IPS...|IPS...
+No data track in this image.|このイメージにデータトラックがありません。
+No file system found (%1): searches cover the whole track.|ファイルシステムが見つかりません(%1):検索はトラック全体が対象です。
+(whole disc)|(ディスク全体)
+(not on this image)|(このイメージにはありません)
+Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes|展開済みブロック:ディスクオフセット%2に%1バイトの圧縮データ、%3バイトに展開。再圧縮すると%4バイトになる可能性があります
+the whole disc|ディスク全体
+disc|ディスク
+The file cannot be read.|ファイルを読み込めません。
+Choose a file or an unpacked block (pointers and free space belong to a file).|ファイルまたは展開済みブロックを選んでください(ポインターと空き領域はファイルに属します)。
+Choose the disc image|ディスクイメージを選択
+Open a disc image first.|先にディスクイメージを開いてください。
+The offset is past the end of the file.|オフセットがファイルの末尾を超えています。
+No %1 data at this offset (%2).|このオフセットに%1データがありません(%2)。
+too little data|データが少なすぎます
+Already unpacked.|すでに展開済みです。
+%1: %2 bytes unpacked from %3 bytes.|%1:%3バイトから%2バイトを展開しました。
+Choose a file first.|先にファイルを選んでください。
+Looking for PRS data...|PRSデータを検索中...
+%1 PRS block(s) found in %2, %3 new.|%2で%1個のPRSブロックを検出、新規%3個。
+Type the offset in hex.|オフセットを16進で入力してください。
+No text the table can read at %1.|%1にテーブルで読めるテキストがありません。
+Searching %1...|%1を検索中...
+8 bit|8ビット
+16 bit (big endian)|16ビット(ビッグエンディアン)
+16 bit (little endian)|16ビット(リトルエンディアン)
+%1 place(s) found in %2.|%2で%1か所見つかりました。
+Type hex bytes, e.g. 82 A0 82 A2.|16進バイトを入力してください。例:82 A0 82 A2。
+Complete the table, or try the relative search.|テーブルを完成させるか、相対検索を試してください。
+%1 occurrence(s) in %2, %3 new string(s) in the list.|%2で%1件、リストに新規文字列%3個。
+Reading the strings of %1...|%1の文字列を読み込み中...
+%1 string(s) in %2, %3 new in the list.|%2で文字列%1個、リストに新規%3個。
+(stopped at 20000: choose a file)|(20000で停止:ファイルを選んでください)
+Add a string|文字列を追加
+Offset (hex): in the disc (LBA x 0x800 + byte), or in the unpacked block selected on the left:|オフセット(16進):ディスク内(LBA x 0x800 + バイト)、または左で選択した展開済みブロック内:
+no translation|翻訳なし
+the padding is not hex|パディングが16進ではありません
+The original text is not on the open disc image.|原文は開いているディスクイメージにありません。
+Set the pointers of this file (Pointers tab) to move it.|移動するには、このファイルのポインター(ポインタータブ)を設定してください。
+No pointer to this text was found.|このテキストを指すポインターが見つかりませんでした。
+Not enough free space left (%1 bytes needed).|空き領域が足りません(%1バイト必要)。
+Room: %1 byte(s), end code %2 byte(s)|領域:%1バイト、終了コード%2バイト
+Fits in place|その場に収まる
+Moved to offset %1 of %2, %3 pointer(s) rewritten|%2のオフセット%1に移動、ポインター%3個を書き換え
+%1 at %2 %3 - room: %4 byte(s) + end code %5 byte(s) [%6] - %7 pointer(s)|%2 %3の%1 - 領域:%4バイト + 終了コード%5バイト [%6] - ポインター%7個
+Translation: fits in place. Bytes written: %1|翻訳:その場に収まります。書き込みバイト数:%1
+Translation: moved to %1 (offset in %2), %3 pointer(s) rewritten. Bytes: %4|翻訳:%1に移動(%2内のオフセット)、ポインター%3個を書き換え。バイト数:%4
+disc offset %1|ディスクオフセット%1
+Show the new place in the Hex view|新しい場所を16進表示で表示
+Translation: %1|翻訳:%1
+No disc image|ディスクイメージなし
+%1 string(s)|文字列%1個
+%1 translated, %2 moved|翻訳済み%1、移動済み%2
+%1 translated|翻訳済み%1
+%1 to fix|要修正%1
+Nothing to fix|修正するものはありません
+%1 letter(s) added to the table. Add the space, the punctuation and the end code by hand (Hex view), then dump the strings.|%1文字をテーブルに追加しました。スペース、句読点、終了コードは手動で追加し(16進表示)、その後文字列をダンプしてください。
+Texts of %1|%1のテキスト
+Select a string of the list (or a file / unpacked block on the left): pointers and free space belong to its file.|リストの文字列(または左のファイル/展開済みブロック)を選んでください:ポインターと空き領域はそのファイルに属します。
+in the same file / block|同じファイル/ブロック内
+%1 string(s) of this file / block in the list, %2 with pointers.|このファイル/ブロックの文字列%1個がリストにあり、ポインター付きは%2個。
+Find at least 2 strings of this file / block first (dump its strings).|先にこのファイル/ブロックの文字列を2個以上見つけてください(文字列をダンプ)。
+The file of the pointers cannot be read.|ポインターのファイルを読み込めません。
+No base found: try the other width, byte order, or the file that holds the pointers.|ベースが見つかりません:別の幅、別のバイト順、またはポインターを含むファイルを試してください。
+Best base: %1, it reaches %2 of %3 strings.|最良のベース:%1。文字列%3個中%2個に届きます。
+Few strings: this base may be chance. Run the game to where the texts show and use "Base from RAM" (or the strings found are not all real texts, or the game reads them by index).|文字列が少ない:このベースは偶然かもしれません。テキストが表示される場面までゲームを進め、「RAMからベースを取得」を使ってください(または見つかった文字列がすべて本物のテキストではない、もしくはゲームがインデックスで読んでいます)。
+Start the game and go where the texts are shown first.|ゲームを起動し、先にテキストが表示される場面へ進んでください。
+Nothing to look for in this file.|このファイルには検索するものがありません。
+This file is not in the work RAM now (not loaded yet, compressed, or loaded elsewhere).|このファイルは現在work RAMにありません(未読み込み、圧縮されている、または別の場所に読み込まれています)。
+Loaded at %1 (%2 of %3 pieces found there). Use this base, then Find the pointers.|%1に読み込まれています(%3個中%2個の断片を発見)。このベースを使用し、ポインターを検索してください。
+%1  -  loaded here (%2 piece(s) found)|%1  -  ここに読み込み済み(断片%2個を発見)
+%1  -  %2 string(s)|%1  -  文字列%2個
+%1 of %2 string(s) have pointers (%3 word(s)).|文字列%2個中%1個にポインターがあります(%3ワード)。
+Checked in the work RAM: %1 byte(s) of 00 / FF that the game has changed are left out. Play a little further and search again to check more.|work RAMで確認:ゲームが変更した00 / FFのバイト(%1)は除外しました。もう少し進めて再検索すると、より多く確認できます。
+Not checked in RAM (game not running, or the file is not loaded at this base): check the runs in the Hex view.|RAMでは未確認(ゲーム停止中、またはファイルがこのベースに読み込まれていません):16進表示で連続領域を確認してください。
+No run of 32 bytes of 00 or FF found: type the free space by hand.|32バイトの00またはFFの連続が見つかりません:空き領域を手で入力してください。
+Runs of 00 / FF found (offsets in the file). They must not be data the game uses.|00 / FFの連続領域が見つかりました(ファイル内オフセット)。ゲームが使うデータであってはいけません。
+%1 entries, codes of %2 byte(s), end code %3|エントリー%1個、コードは%2バイト、終了コード%3
+%1 row(s) with a bad hex code are ignored|不正な16進コードの行%1個を無視しました
+Replace the current table?|現在のテーブルを置き換えますか?
+%1 cannot be read.|%1を読み込めません。
+%1: %2 entries|%1:エントリー%2個
+%1 line(s) not understood|理解できない行:%1個
+Load a character table|文字テーブルを読み込み
+Save the character table|文字テーブルを保存
+Past the end of the data.|データの末尾を超えています。
+Unpacked block %1|展開済みブロック%1
+Select a translated string first.|先に翻訳済みの文字列を選んでください。
+Translation copied to %1 identical string(s).|翻訳を同一文字列%1個にコピーしました。
+Game font|ゲームフォント
+Load a sheet (PNG)...|シートを読み込み(PNG)...
+Font sheet|フォントシート
+Proportional (each letter takes its inked width)|プロポーショナル(各文字がインクの幅を取ります)
+not checked|未確認
+Dots between letters|文字間のドット
+Width of the text box (dots)|テキストボックスの幅(ドット)
+Lines of the text box|テキストボックスの行数
+A translation project was not saved (automatic copy of %1). Open it?|翻訳プロジェクトが保存されていません(%1の自動コピー)。開きますか?
+Automatic copy opened: save the project to keep it.|自動コピーを開きました:保持するにはプロジェクトを保存してください。
+Looking for CMP data...|CMPデータを検索中...
+%1 CMP block(s) found in %2, %3 new.|%2で%1個のCMPブロックを検出、新規%3個。
+Live in game stopped.|ゲーム内ライブを停止しました。
+Live in game: no game running.|ゲーム内ライブ:実行中のゲームがありません。
+%1  Live: %2 write(s) into the work RAM.|%1  ライブ:work RAMへの書き込み%2回。
+The translation project has changes that were not saved. Save them?|翻訳プロジェクトに保存されていない変更があります。保存しますか?
+%1 is not a project of the text editor.|%1はテキストエディターのプロジェクトではありません。
+The image of the project was not found (%1): open it with Browse, nothing is lost.|プロジェクトのイメージが見つかりません(%1):「参照」で開いてください。何も失われていません。
+This project was made for %1, the disc in the drive is %2.|このプロジェクトは%1用に作られましたが、ドライブのディスクは%2です。
+The compressed block at %1 is not on this image: its strings are kept but will not be written.|%1の圧縮ブロックはこのイメージにありません:その文字列は保持されますが書き込まれません。
+%1 string(s) are not on this disc image (other image or other version): they will not be written.|このディスクイメージにない文字列(別のイメージまたはバージョン)%1個:書き込まれません。
+Empty file.|空のファイルです。
+The first line must name the columns "id" and "translation".|最初の行は列名「id」と「translation」にする必要があります。
+%1 line(s) left out: no string with this ID, offset and original text.|%1行を除外しました:このID、オフセット、原文を持つ文字列がありません。
+Save the translation project|翻訳プロジェクトを保存
+Project saved: %1|プロジェクトを保存しました:%1
+Open a translation project|翻訳プロジェクトを開く
+Project opened: %1 string(s)|プロジェクトを開きました:文字列%1個
+Export the strings|文字列を書き出し
+%1 string(s) exported.|文字列%1個を書き出しました。
+Import the translations|翻訳を読み込み
+%1 translation(s) read.|翻訳%1個を読み込みました。
+free space past the end of the block|ブロック末尾の後の空き領域
+pointer at %1 changed|%1のポインターを変更
+pointer at %1 is not on this image|%1のポインターはこのイメージにありません
+%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.|%1:再圧縮すると%2バイトになり、利用可能な領域(%4)より%3バイト大きくなります。テキスト%5個は書き込まれません。
+packing check failed, not written|圧縮の確認に失敗したため、書き込まれません
+No translation ready to write.|書き込める翻訳がありません。
+%1 translation(s) written (%2 change(s) on the disc).|翻訳%1個を書き込みました(ディスク上の変更%2個)。
+Not written (to fix):|書き込まれていません(要修正):
+Select an empty output folder (not the folder of the original image)|空の出力フォルダーを選択してください(元のイメージのフォルダーは不可)
+Copying the image...|イメージをコピー中...
+Patched image written to:\n%1|パッチ済みイメージを書き込みました:\n%1
+Save BPS patch|BPSパッチを保存
+Save IPS patch|IPSパッチを保存
+Computing checksums...|チェックサムを計算中...
+Patch written:\n%1|パッチを書き込みました:\n%1
+Open the graphics editor from the menu: Debug > Graphics Editor (VDP1/VDP2).|メニューからグラフィックエディターを開いてください: デバッグ > グラフィックエディタ (VDP1/VDP2)。
+Graphics editor: click the word in the game, then use "Text...".|グラフィックエディター:ゲーム内の単語をクリックし、「テキスト...」を使ってください。

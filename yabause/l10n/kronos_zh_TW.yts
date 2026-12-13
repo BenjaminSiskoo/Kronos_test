@@ -1708,3 +1708,569 @@ Copy as C array|複製為 C 陣列
 Fill selection...|填滿所選內容...
 Go to pointer|跳至指標
 Go back|返回
+the colors are in %1 blocks of 16|顏色分佈在 %1 個 16 色區塊中
+code %1 would become 0, the transparent code|代碼 %1 將變為 0,即透明代碼
+code %1 would become F, the end code|代碼 %1 將變為 F,即結束代碼
+VDP1 sprites|VDP1 精靈
+Sprite layer (VDP1 frame)|精靈圖層(VDP1 影格)
+RBG0 (rotation parameter B)|RBG0(旋轉參數 B)
+What to edit: the sprites drawn by the VDP1, the VDP1 frame as the VDP2 sprite layer shows it, or a VDP2 background|要編輯的內容:VDP1 繪製的精靈、VDP2 精靈圖層所顯示的 VDP1 影格,或 VDP2 背景
+Filter (address, size, mode)...|篩選(位址、大小、模式)...
+Click a sprite to edit it. Ctrl/Shift+click selects several sprites for an atlas.|點選精靈即可編輯。Ctrl/Shift+點選可為圖集選取多個精靈。
+Keep sprites seen in earlier frames|保留在先前影格中見過的精靈
+Builds a library of every sprite drawn while the game runs (or while you step frames), so animation frames and sprites that are not on screen right now can be edited too|建立遊戲執行(或逐格步進)期間繪製的所有精靈的資料庫,讓動畫影格以及目前不在畫面上的精靈也能編輯
+Clear the library|清空資料庫
+Same palette|相同調色盤
+Selects every sprite that uses the palette of the current one: usually the frames of one character|選取使用目前精靈調色盤的所有精靈:通常是同一角色的各影格
+Export atlas...|匯出圖集...
+Writes the selected sprites as one named sheet (PNG, indexed when they share a palette) with a JSON file describing each frame|將選取的精靈寫成一張具名圖表(共用調色盤時為索引色 PNG),並附上描述每個影格的 JSON 檔
+Import atlas...|匯入圖集...
+Reads an edited atlas back by its name (.atlas.json)|依名稱(.atlas.json)重新讀取編輯過的圖集
+Fit 4 bpp|適合 4 bpp
+Selects the 64/128/256-color sprites whose colors all fit in one block of 16: they could be stored as 4 bpp sprites (half the VRAM) with the same colors on screen|選取所有顏色都能放進一個 16 色區塊的 64/128/256 色精靈:它們可存成 4 bpp 精靈(VRAM 減半),畫面上的顏色不變
+Edit area|編輯區域
+Size of the part of the map opened in the editor when you click it|點選地圖時在編輯器中開啟的部分之大小
+Fit the whole map in the view (Ctrl+wheel zooms)|將整張地圖調整至檢視大小(Ctrl+滾輪縮放)
+Click to open that part in the editor. Ctrl+wheel to zoom.|點選以在編輯器中開啟該部分。Ctrl+滾輪縮放。
+Export tile sheet...|匯出圖塊表...
+Writes every character used by the layer once, as it is stored (no flip), in one sheet: a character used in many places is edited once|將圖層用到的每個字元依儲存形式(不翻轉)各寫一次到一張圖表中:在多處使用的字元只需編輯一次
+Import tile sheet...|匯入圖塊表...
+Follow the game while it runs|遊戲執行時跟隨
+Refresh this list / view about once a second while the emulation runs|模擬執行期間約每秒重新整理一次此清單/檢視
+Nothing open|未開啟任何內容
+Pencil|鉛筆
+Pencil (B). Left button: primary color, right button: secondary. Shift+click draws a line from the last point.|鉛筆(B)。左鍵:主色,右鍵:副色。Shift+點選會從上一個點畫直線。
+Line|直線
+Line (L)|直線(L)
+Rect|矩形
+Rectangle outline (R)|矩形外框(R)
+Box|實心矩形
+Filled rectangle (Shift+R)|實心矩形(Shift+R)
+Flood fill of the touching dots of the same code (F)|填滿相鄰的相同代碼的點(F)
+Pick|滴管
+Color picker (I, or Alt+click with any tool)|檢色器(I,或在任何工具下 Alt+點選)
+Erase|橡皮擦
+Paints the transparent code (E)|以透明代碼繪製(E)
+Select|選取
+Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H and V mirror, Esc deselects.|選取(S):拖曳以選取,在內部拖曳以移動。Ctrl+C / Ctrl+X / Ctrl+V、Delete,H 和 V 翻轉,Esc 取消選取。
+Text...|文字...
+Writes a text with a font of the computer, in the primary color (outline: secondary color), with a live preview: for the texts drawn as graphics (title screens, PRESS START...)|以電腦字型用主色寫入文字(外框用副色),附即時預覽:用於以圖形方式繪製的文字(標題畫面、PRESS START 等)
+Font...|字型...
+Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor|遊戲字型:從 VRAM 開啟、新增帶重音的字母、用於文字編輯器的預覽
+Open a font in the VDP2 VRAM...|在 VDP2 VRAM 中開啟字型...
+Add accented letters...|新增帶重音的字母...
+Use as preview font of the text editor...|用作文字編輯器的預覽字型...
+Brush size of the pencil and the eraser|鉛筆與橡皮擦的筆刷大小
+Undo (Ctrl+Z)|復原(Ctrl+Z)
+Redo (Ctrl+Y)|重做(Ctrl+Y)
+Zoom out (Ctrl+wheel, -)|縮小(Ctrl+滾輪,-)
+Zoom in (Ctrl+wheel, +)|放大(Ctrl+滾輪,+)
+Dot grid|點格線
+Cell grid|儲存格格線
+Outlines the 8x8 cells (VDP2) / 8-dot columns (VDP1)|描繪 8x8 儲存格(VDP2)/ 8 點欄(VDP1)的外框
+Colors|顏色
+Primary color (left button)|主色(左鍵)
+Secondary color (right button). X swaps them.|副色(右鍵)。按 X 互換。
+Any color...|任意顏色...
+RGB formats: choose any color as the primary color|RGB 格式:選擇任意顏色作為主色
+Recolor...|重新上色...
+Shifts the hue, saturation and lightness of the marked colors (Ctrl/Shift+click in the palette; none marked = the whole palette), with a live preview|移動已標記顏色的色相、飽和度和明度(在調色盤中 Ctrl/Shift+點選;未標記 = 整個調色盤),附即時預覽
+Item|項目
+Apply to the game|套用至遊戲
+Writes the picture into VRAM (Ctrl+Enter). The edit stays active while the game runs: it is written again each time the game reloads the original graphic.|將圖片寫入 VRAM(Ctrl+Enter)。編輯在遊戲執行期間保持有效:每次遊戲重新載入原始圖形時都會再次寫入。
+Apply after every stroke|每筆繪製後套用
+Revert item|還原項目
+Puts the original graphic of this item back and forgets its edits|恢復此項目的原始圖形並捨棄其編輯
+Import PNG...|匯入 PNG...
+Loads a picture of the same size; colors are mapped to the nearest color of the palette|載入相同大小的圖片;顏色會對應到調色盤中最接近的顏色
+Next frame|下一個影格
+Runs the emulation for one frame (F10)|執行模擬一個影格(F10)
+Reads the sprite list / the map again (F5)|重新讀取精靈清單/地圖(F5)
+Edit pack (.kmod), patched disc image, BPS or IPS patch|編輯包(.kmod)、已修補的光碟映像檔、BPS 或 IPS 修補檔
+Export all sprites...|匯出所有精靈...
+Writes every sprite of the list as PNG (+ index.csv) to edit them in another program|將清單中的每個精靈寫成 PNG(+ index.csv),以便在其他程式中編輯
+Import sprite folder...|匯入精靈資料夾...
+Re-imports the PNG files of an exported folder that were modified since the export|重新匯入已匯出資料夾中匯出後被修改過的 PNG 檔案
+Pick on screen|在畫面上選取
+Then click a sprite or a background in the game window: the editor opens what is drawn there (right click or Esc cancels)|然後在遊戲視窗中點選精靈或背景:編輯器會開啟該處所繪製的內容(按右鍵或 Esc 取消)
+Watch folder|監看資料夾
+Hot reload: every PNG saved in the last exported folder (sprites, atlas, tile sheet) is imported at once and shows in the game|熱重載:儲存到最近匯出的資料夾(精靈、圖集、圖塊表)中的每個 PNG 都會立即匯入並顯示在遊戲中
+Edits are kept every frame and saved with "Save / load edits".|編輯會在每個影格保留,並透過「儲存 / 載入編輯」儲存。
+Recolor %1...|重新上色 %1...
+Emulation running|模擬執行中
+Runs the game with this window open: the edits show on screen as you draw|在此視窗開啟的情況下執行遊戲:繪製時編輯會顯示在畫面上
+Pauses the game|暫停遊戲
+1 edit|1 項編輯
+%1 edits|%1 項編輯
+The picture has changes that were not applied to the game. Apply them?|圖片有尚未套用到遊戲的變更。要套用嗎?
+Start a game to edit its graphics.|請先啟動遊戲再編輯其圖形。
+The sprite clicked|被點選的精靈
+16 x 16 dots|16 x 16 點
+32 x 32 dots|32 x 32 點
+64 x 64 dots|64 x 64 點
+128 x 128 dots|128 x 128 點
+256 x 256 dots|256 x 256 點
+Whole bitmap|整個點陣圖
+1 character|1 個字元
+2 x 2 characters|2 x 2 個字元
+4 x 4 characters|4 x 4 個字元
+8 x 8 characters|8 x 8 個字元
+16 x 16 characters|16 x 16 個字元
+   (not in this frame)|   (不在此影格中)
+   edited|   已編輯
+%1/%2 colors|%1/%2 色
+%1 colors|%1 色
+   4 bpp ok|   4 bpp 可行
+CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - used %5 time(s)|CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - 使用 %5 次
+%1 of %2 colors used|已使用 %2 色中的 %1 色
+Can be a 4 bpp sprite: CMDCOLR %1, codes %2-%3|可以是 4 bpp 精靈:CMDCOLR %1,代碼 %2-%3
+Cannot be a 4 bpp sprite: %1|不能是 4 bpp 精靈:%1
+%1 sprite(s) listed|已列出 %1 個精靈
+VDP2 not ready.|VDP2 未就緒。
+Layer is OFF (BGON). Its map is shown as the registers describe it.|此圖層已關閉(BGON)。其地圖依暫存器的描述顯示。
+Bitmap %1 x %2, %3, at %4|點陣圖 %1 x %2,%3,位於 %4
+Cells: %1x%1 dots, %2, pattern name %3 word(s), plane %4x%5 pages, map %6 x %7|儲存格:%1x%1 點,%2,圖樣名稱 %3 字,平面 %4x%5 頁,地圖 %6 x %7
+RPMD = 0: the game only uses rotation parameter A.|RPMD = 0:遊戲僅使用旋轉參數 A。
+Bitmap %1 x %2|點陣圖 %1 x %2
+Map %1 x %2|地圖 %1 x %2
+The VDP1 frame: every command assembled at its coordinates. Click a sprite to edit it. (No color calculation, mesh or user clipping.)|VDP1 影格:所有指令依其座標組合而成。點選精靈即可編輯。(不含顏色運算、網格和使用者裁切。)
+%1 command(s) in the frame|影格中有 %1 個指令
+Nothing to show.|沒有可顯示的內容。
+Sprite of command #%1 at %2|指令 #%1 的精靈,位於 %2
+(%1, %2)  command #%3 at %4|(%1, %2)  指令 #%3,位於 %4
+Dot (%1, %2) at %3|點 (%1, %2),位於 %3
+Dot (%1, %2)  cell (%3, %4)\npattern name %5  character %6  palette %7%8|點 (%1, %2)  儲存格 (%3, %4)\n圖樣名稱 %5  字元 %6  調色盤 %7%8
+  flip %1%2|  翻轉 %1%2
+Sprite %1 x %2 at %3 (%4)|精靈 %1 x %2,位於 %3(%4)
+%1 cells (%2, %3) - %4 x %5 dots, %6 character(s)|%1 儲存格 (%2, %3) - %4 x %5 點,%6 個字元
+%1 bitmap (%2, %3) - %4 x %5 dots|%1 點陣圖 (%2, %3) - %4 x %5 點
+Left button: primary color, right button: secondary. Ctrl+wheel zooms.|左鍵:主色,右鍵:副色。Ctrl+滾輪縮放。
+Nothing changed.|沒有任何變更。
+%1 block(s) written to VRAM|已向 VRAM 寫入 %1 個區塊
+%1 waiting for the game to load the original graphic again|%1 等待遊戲重新載入原始圖形
+%1 failed|%1 失敗
+Run or step a frame to see it in the game.|執行或步進一個影格即可在遊戲中看到。
+Not applied yet (Ctrl+Enter).|尚未套用(Ctrl+Enter)。
+%1 edit(s) reverted.|已還原 %1 項編輯。
+Open a sprite or a part of a background.|請開啟一個精靈或背景的一部分。
+Transparent (MSB = 0)|透明(MSB = 0)
+RGB %1, %2, %3  (code %4)|RGB %1, %2, %3  (代碼 %4)
+Direct color format: "Any color..." picks a new color. The swatches are the colors used in the picture.|直接色彩格式:「任意顏色...」用於選取新顏色。色票是圖片中使用的顏色。
+Code %1|代碼 %1
+end code: ends the line after the second one (do not paint with it)|結束代碼:在第二個之後結束該行(不要用它繪製)
+Color RAM %1 = RGB %2, %3, %4|Color RAM %1 = RGB %2, %3, %4
+RGB color stored in the lookup table|儲存在查詢表中的 RGB 顏色
+Lookup table at %1 in VDP1 VRAM.|VDP1 VRAM 中 %1 處的查詢表。
+Color bank %1 (CMDCOLR), sprite type %2, color RAM offset %3.|顏色庫 %1(CMDCOLR),精靈類型 %2,color RAM 位移 %3。
+Some entries are RGB colors stored in the table.|有些項目是儲存在表中的 RGB 顏色。
+Palette %1 (color RAM from %2).|調色盤 %1(color RAM 自 %2 起)。
+The area uses several palettes: the one shown is the palette of the last cell you clicked or hovered.|此區域使用多個調色盤:顯示的是最後點選或停留的儲存格之調色盤。
+Double-click a color to change it (shared by everything that uses it).|按兩下顏色即可變更(使用該顏色的所有內容共用)。
+Primary color|主色
+Replace color|取代顏色
+Color of code %1|代碼 %1 的顏色
+Could not change the color.|無法變更顏色。
+This entry is not read from color RAM.|此項目不是從 color RAM 讀取的。
+Color changed. It is shared by every sprite and background that uses it.|顏色已變更。使用它的所有精靈和背景共用該顏色。
+Dot (%1, %2)|點 (%1, %2)
+code %1|代碼 %1
+(transparent)|(透明)
+(after the second end code of the line: not drawn)|(在該行第二個結束代碼之後:不繪製)
+color RAM %1|color RAM %1
+character %1|字元 %1
+RGB %1, %2, %3|RGB %1, %2, %3
+Color mode|色彩模式
+1 (code 0 opaque)|1(代碼 0 不透明)
+0 (code 0 transparent)|0(代碼 0 透明)
+1 (end codes off)|1(結束代碼關閉)
+0 (end codes on)|0(結束代碼開啟)
+Font|字型
+%1 bytes at %2|%2 處 %1 位元組
+Area|區域
+Color format|色彩格式
+Transparent code|透明代碼
+off (TPON)|關閉(TPON)
+0|0
+Character size|字元大小
+Characters|字元
+Pattern name|圖樣名稱
+%1 word(s)|%1 字
+Bitmap|點陣圖
+Color RAM offset|Color RAM 位移
+Edit|編輯
+Changed in this session|本次工作階段中已變更
+With an active edit|含有效編輯
+Edits in total|編輯總數
+Colors used|已使用顏色
+%1 of %2|%1 / %2
+Codes used|已使用代碼
+Transparent dots|透明點
+no|否
+End codes|結束代碼
+Blocks of 16|16 色區塊
+none|無
+As 4 bpp|以 4 bpp
+possible: color mode 0, CMDCOLR %1, codes %2-%3 become 0-F (same frame-buffer data)|可行:色彩模式 0,CMDCOLR %1,代碼 %2-%3 變為 0-F(影格緩衝區資料相同)
+not possible: %1|不可行:%1
+%1 colors used|已使用 %1 色
+4 bpp: yes (CMDCOLR %1, codes %2-%3)|4 bpp:是(CMDCOLR %1,代碼 %2-%3)
+4 bpp: no, %1|4 bpp:否,%1
+As 16 colors|以 16 色
+possible: codes %1-%2 = one 16-color palette|可行:代碼 %1-%2 = 一個 16 色調色盤
+16 colors: yes (codes %1-%2)|16 色:是(代碼 %1-%2)
+16 colors: no, %1|16 色:否,%1
+Export PNG|匯出 PNG
+Import PNG|匯入 PNG
+An error occured while reading file.|讀取檔案時發生錯誤。
+The picture is %1 x %2, the item is %3 x %4.|圖片為 %1 x %2,項目為 %3 x %4。
+Indexed picture: read by palette index.|索引色圖片:依調色盤索引讀取。
+%1 dot(s) used colors that are not in the palette and got the nearest one.|%1 個點使用了不在調色盤中的顏色,已改用最接近的顏色。
+Select output folder for sprites|選擇精靈的輸出資料夾
+%1 sprite(s) exported to:\n%2\n\nEdit the PNG files (keep their size and colors of the palette), then use "Import sprite folder...".|已匯出 %1 個精靈到:\n%2\n\n請編輯 PNG 檔案(保持其大小和調色盤顏色),然後使用「匯入精靈資料夾...」。
+Select the sprite folder|選擇精靈資料夾
+index.csv not found in this folder.|在此資料夾中找不到 index.csv。
+This index.csv was not written by this editor (no raw_file column).|此 index.csv 不是由本編輯器寫入的(沒有 raw_file 欄)。
+%1 (size differs)|%1(大小不同)
+%1 sprite(s) imported (%2 waiting for the game to load them), %3 unchanged, %4 failed.|已匯入 %1 個精靈(%2 個等待遊戲載入),%3 個未變更,%4 個失敗。
+%1 dot(s) got the nearest palette color.|%1 個點已改用最接近的調色盤顏色。
+Sprite of the command at %1|位於 %1 的指令的精靈
+Recolor|重新上色
+%1 color(s). The game shows the result at once while it runs.|%1 種顏色。遊戲執行時會立即顯示結果。
+Hue|色相
+Saturation|飽和度
+Lightness|明度
+Colors of the picture shifted.|圖片的顏色已移動。
+%1 palette color(s) changed. They are shared by everything that uses them.|已變更 %1 種調色盤顏色。使用它們的所有內容共用這些顏色。
+This picture (%1 x %2 dots)|此圖片(%1 x %2 點)
+Line of %1 sprites at (%2, %3) - (%4, %5), one letter each|位於 (%2, %3) - (%4, %5) 的 %1 個精靈組成的一行,每個一個字母
+Words drawn with one sprite per letter: the text is drawn over the whole line on the screen, and each sprite gets its part in its texture. Spaces between the sprites cannot be drawn.|每個字母用一個精靈繪製的單字:文字在畫面上繪製在整行上,每個精靈在其紋理中取得自己的部分。精靈之間的空格無法繪製。
+Write on|寫入到
+Text to write (several lines allowed)|要寫入的文字(允許多行)
+ dots| 點
+Bold|粗體
+Outline (secondary color)|外框(副色)
+Centered|置中
+Keep the picture|保留圖片
+Clear the picture (transparent)|清除圖片(透明)
+Clear the picture (secondary color)|清除圖片(副色)
+Align|對齊
+Letter spacing|字母間距
+Move X / Y|移動 X / Y
+Before|之前
+Leave them as they are (safe)|保持原樣(安全)
+Draw on them anyway (every place changes)|仍然在其上繪製(所有位置都會改變)
+A character met in several cells of the layer (empty cell, letter used twice) holds one drawing only: changing it changes all its places, in this area and elsewhere on the screen.|在圖層的多個儲存格中出現的字元(空儲存格、使用兩次的字母)只含一幅圖案:變更它會改變它的所有位置,包括此區域和畫面上的其他位置。
+Shared characters|共用字元
+Primary color %1 for the letters, secondary color %2 for the outline / background. The picture (%3 x %4 dots) shows the result while you type, the game too when the edits are applied.|字母用主色 %1,外框 / 背景用副色 %2。圖片(%3 x %4 點)會在你輸入時顯示結果,套用編輯後遊戲中也會顯示。
+Warning: %1 character(s) of this area are used in several places of the layer (%2 also outside this area): the empty cell, a letter met twice... They are left as they are unless you choose to draw on them, and the preview shows what the game will show. When a word needs them, write it where the cells are all different, or keep the new letters inside the cells of the old ones.|警告:此區域有 %1 個字元在圖層的多個位置使用(其中 %2 個也在此區域之外):空儲存格、出現兩次的字母等。除非你選擇在其上繪製,否則它們保持原樣,預覽顯示遊戲將顯示的內容。當單字需要它們時,請把單字寫在所有儲存格都不同的地方,或讓新字母保持在舊字母的儲存格內。
+Line of %1 sprites, %2 texture(s). Primary color %3 for the letters, secondary color %4 for the outline / background (codes of each sprite's own colors). The picture above is what the game will show.|%1 個精靈組成的一行,%2 個紋理。字母用主色 %3,外框 / 背景用副色 %4(各精靈自身顏色的代碼)。上方圖片即遊戲將顯示的內容。
+%1 dot(s) cannot be drawn: a texture used by two sprites of the line (the same letter met twice) holds one drawing only, the first one is kept. Move the text or change it so that these letters get the same part of the new word.|%1 個點無法繪製:該行中被兩個精靈使用的紋理(同一字母出現兩次)只含一幅圖案,保留第一個。請移動或變更文字,使這些字母取得新單字的相同部分。
+Warning: %1 texture(s) of this line are also drawn by other sprites of the screen (the same letters elsewhere): they change there too.|警告:此行的 %1 個紋理也被畫面上的其他精靈繪製(其他位置的相同字母):它們在那裡也會改變。
+Text written on %1 sprite texture(s)%2%3. Each one is an edit named "%4" (Save / load edits: undo, turn off, save in a pack).|已將文字寫入 %1 個精靈紋理%2%3。每個都是名為「%4」的編輯(儲存 / 載入編輯:復原、關閉、儲存到包中)。
+, %1 waiting for the game to load them|,%1 個等待遊戲載入
+, %1 failed|,%1 個失敗
+Text written. Apply it to see it in the game (or keep "Apply as you draw" on).|文字已寫入。請套用以在遊戲中檢視(或保持「繪製時套用」開啟)。
+%1 x %2 dots copied.|已複製 %1 x %2 點。
+The copied dots use codes this picture cannot hold (other color format).|複製的點使用了此圖片無法容納的代碼(其他色彩格式)。
+Font at VRAM %1 - %2 glyph(s) of %3 x %4|VRAM %1 處的字型 - %2 個 %3 x %4 的字形
+Open a font in the VDP2 VRAM|在 VDP2 VRAM 中開啟字型
+VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in.|第一個字形的 VRAM 位址(十六進位)。請先從其圖層中開啟該字型的一個字母:其位址將自動填入。
+Colors of the layer|圖層的顏色
+Address (hex)|位址(十六進位)
+Glyphs|字形
+Glyph size|字形大小
+Glyphs per row|每列字形數
+Palette (x 16 colors)|調色盤(x 16 色)
+This font does not fit in the VRAM, or the address is not hex.|此字型無法放入 VRAM,或位址不是十六進位。
+unknown letter|未知字母
+its base letter is not in this picture|其基礎字母不在此圖片中
+its glyph is outside this picture|其字形在此圖片之外
+Open the font first.|請先開啟字型。
+Add accented letters|新增帶重音的字母
+The letters are found with the character table of the text editor, which gets the new codes.|字母透過文字編輯器的字元表尋找,新代碼將加入該表。
+The text editor is not open: ASCII table; the new codes can be saved as a .tbl file.|文字編輯器未開啟:使用 ASCII 表;新代碼可儲存為 .tbl 檔。
+Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space|圖片第一個字形的代碼(十六進位),例如以空格開頭時為 20
+Glyph width|字形寬度
+Glyph height|字形高度
+Code of the first glyph (hex)|第一個字形的代碼(十六進位)
+Letter|字母
+Code (hex)|代碼(十六進位)
+Already in the table|已在表中
+%1 letter(s) drawn. Check them: Ctrl+Z removes them.|已繪製 %1 個字母。請檢查:Ctrl+Z 可刪除它們。
+Their codes were added to the table of the text editor.|它們的代碼已加入文字編輯器的表中。
+Save the new codes|儲存新代碼
+Open the graphics editor from the main window to send the font to the text editor.|請在主視窗中開啟圖形編輯器,以將字型傳送到文字編輯器。
+Click a sprite or a background in the game window (right click: cancel).|在遊戲視窗中點選精靈或背景(按右鍵:取消)。
+Sprite %1 x %2 (command #%3 at %4, texture %5)|精靈 %1 x %2(指令 #%3,位於 %4,紋理 %5)
+%1 bitmap dot (%2, %3), priority %4|%1 點陣圖點 (%2, %3),優先順序 %4
+%1 cell (%2, %3), character %4, priority %5|%1 儲存格 (%2, %3),字元 %4,優先順序 %5
+Nothing editable at (%1, %2).|(%1, %2) 處沒有可編輯的內容。
+Rotating backgrounds (RBG0/RBG1) cannot be picked on screen: use their map.|旋轉背景(RBG0/RBG1)無法在畫面上選取:請使用它們的地圖。
+At (%1, %2)|位於 (%1, %2)
+(RBG0/RBG1 cannot be picked on screen)|(RBG0/RBG1 無法在畫面上選取)
+Picked: %1|已選取:%1
+Hot reload of %1: every PNG saved there is imported at once|%1 的熱重載:儲存到那裡的每個 PNG 都會立即匯入
+Folder to watch (exported sprites, atlas or tile sheet)|要監看的資料夾(已匯出的精靈、圖集或圖塊表)
+Watching %1: save a PNG there to see it in the game.|正在監看 %1:在那裡儲存 PNG 即可在遊戲中看到。
+%1 sprite(s) use this palette.|有 %1 個精靈使用此調色盤。
+%1 of %2 sprite(s) in 64/128/256 colors could be 4 bpp sprites (%3 bytes of VDP1 VRAM less).|64/128/256 色的 %2 個精靈中有 %1 個可以成為 4 bpp 精靈(少用 %3 位元組 VDP1 VRAM)。
+Export atlas|匯出圖集
+Name of the atlas (for example the character):|圖集名稱(例如角色名稱):
+Folder of the atlas|圖集資料夾
+Atlas %1: %2 frame(s) written to %3. Edit %1.atlas.png, then "Import atlas..." or watch the folder.|圖集 %1:已將 %2 個影格寫入 %3。請編輯 %1.atlas.png,然後使用「匯入圖集...」或監看該資料夾。
+Import atlas|匯入圖集
+%1: cannot be read.|%1:無法讀取。
+%1 is not an atlas of this editor.|%1 不是本編輯器的圖集。
+Atlas %1: picture or .raw missing.|圖集 %1:缺少圖片或 .raw。
+Atlas %1: %2 frame(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|圖集 %1:已匯入 %2 個影格(%3 個等待遊戲載入),%4 個未變更,%5 個失敗。
+Folder of the tile sheet|圖塊表資料夾
+The layer is off, in bitmap mode, or the files could not be written.|圖層已關閉、處於點陣圖模式,或無法寫入檔案。
+%1 character(s) written to %2.|已將 %1 個字元寫入 %2。
+Import tile sheet|匯入圖塊表
+%1 is not a tile sheet of this editor.|%1 不是本編輯器的圖塊表。
+Tile sheet %1: picture or .raw missing.|圖塊表 %1:缺少圖片或 .raw。
+Tile sheet %1: %2 character(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|圖塊表 %1:已匯入 %2 個字元(%3 個等待遊戲載入),%4 個未變更,%5 個失敗。
+Text Editor|文字編輯器
+Disc image|光碟映像檔
+Open...|開啟...
+Disc image to read and to patch (.cue, .iso, .bin)|要讀取和修補的光碟映像檔(.cue、.iso、.bin)
+Search in:|搜尋範圍:
+LBA|LBA
+The searches and the string dump look in the selected file, unpacked block, or in the whole disc|搜尋和字串傾印會在所選檔案、已解壓縮的區塊或整張光碟中進行
+Compressed data|壓縮資料
+SBL CMP run length|SBL CMP run length
+offset (hex)|位移(十六進位)
+Offset of the packed data in the selected file (0 = start of the file)|所選檔案中壓縮資料的位移(0 = 檔案開頭)
+Unpack|解壓縮
+Unpacks the data at this offset of the selected file; the block appears under the file|解壓縮所選檔案此位移處的資料;該區塊會顯示在檔案下方
+Find PRS|尋找 PRS
+Looks for every PRS block of the selected file|尋找所選檔案中的所有 PRS 區塊
+Find CMP|尋找 CMP
+Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)|尋找所選檔案中的 SBL CMP 區塊(位移為 4 的倍數,至少節省 10 %)
+Blocks are searched like files and packed again when the image is written.|區塊像檔案一樣被搜尋,並在寫入映像檔時重新壓縮。
+The packed data written again must fit in the room of the old one (plus the 00 padding after it).|重新壓縮的資料必須放得進舊資料的空間(加上其後的 00 填補)。
+Text drawn as graphics|以圖形方式繪製的文字
+Open in the graphics editor...|在圖形編輯器中開啟...
+Title screens often draw their words with tiles of a VDP2 layer (NBG0-3) or with VDP1 sprites, e.g. "PRESS START BUTTON". Opens the graphics editor in screen pick mode: click the word in the game, then use its "Text..." tool to write the translation with a font.|標題畫面常用 VDP2 圖層(NBG0-3)的圖塊或 VDP1 精靈來繪製文字,例如「PRESS START BUTTON」。在畫面取點模式下開啟圖形編輯器:在遊戲中點選該單字,然後使用其「文字...」工具以字型寫入翻譯。
+Text to find (e.g. a word seen in the game)|要尋找的文字(例如遊戲中看到的單字)
+Text (with the table)|文字(使用字元表)
+Relative search (unknown table)|相對搜尋(字元表未知)
+Hex bytes|十六進位位元組
+Relative search: finds a word whose codes keep the distances between its letters (A-Z, a-z, 0-9), whatever the table. A space or ? matches any code.|相對搜尋:無論使用何種字元表,尋找其代碼保持字母間距(A-Z、a-z、0-9)的單字。空格或 ? 符合任何代碼。
+Dump strings|傾印字串
+Lists every string that the table can read in the selected file (or the whole disc)|列出字元表在所選檔案(或整張光碟)中能讀取的每個字串
+at least |至少 
+ characters| 個字元
+ending with an end code|以結束代碼結尾
+Add at offset...|在位移處新增...
+Adds the string that starts at a given offset of the disc|新增從光碟指定位移處開始的字串
+Removes the selected strings from the list|從清單中移除所選字串
+ID|ID
+Offset|位移
+Ptrs|指標
+Bytes|位元組
+Translation (Enter = new line code of the table, <$XX> = raw byte)|翻譯(Enter = 字元表的換行代碼,<$XX> = 原始位元組)
+Game font...|遊戲字型...
+Sheet of the letters of the game: preview of the translation and width of the text box|遊戲字母表:翻譯預覽和文字方塊寬度
+Filter the list (ID, file, original, translation)...|篩選清單(ID、檔案、原文、翻譯)...
+All strings|所有字串
+Not translated|未翻譯
+Translated|已翻譯
+Problems (too long, refused)|問題(過長、被拒絕)
+Copy to identical|複製到相同項目
+Gives the translation of the selected string to every string with the same original and no translation|將所選字串的翻譯賦予所有原文相同且無翻譯的字串
+Strings|字串
+Results of the relative search. Pick the one that reads right, then add its letters to the character table.|相對搜尋的結果。請選擇讀起來正確的一項,然後把它的字母加入字元表。
+First letter|第一個字母
+Preview with these codes|以這些代碼預覽
+Add these letters to the table|將這些字母加入字元表
+Relative search|相對搜尋
+Offset (hex)|位移(十六進位)
+Add the string here|在此新增字串
+Hex view|十六進位檢視
+A translation longer than its original is moved to free space of the same file / block, and the words that point to it are rewritten. 1. dump the strings of the file, 2. guess the base (32-bit: RAM address where the game loads the file; 16-bit: start of a table), 3. find the pointers, 4. give the free space.|比原文長的翻譯會被移到同一檔案 / 區塊的可用空間,指向它的字也會被重寫。1. 傾印檔案的字串,2. 猜測基底(32 位元:遊戲載入該檔案的 RAM 位址;16 位元:表的起始),3. 尋找指標,4. 指定可用空間。
+Move the texts that do not fit, with these pointers|用這些指標移動放不下的文字
+Words|字
+32 bits|32 位元
+16 bits|16 位元
+big endian (SH-2)|大端序(SH-2)
+little endian|小端序
+Base|基底
+hex, e.g. 6040000 or -40|十六進位,例如 6040000 或 -40
+Pointer value = base + offset of the text in its file / block|指標值 = 基底 + 文字在其檔案 / 區塊中的位移
+Guess the base|猜測基底
+Looks for the base that makes the most words point to the strings found|尋找使最多的字指向已找到字串的基底
+Base from RAM|從 RAM 取得基底
+While the game runs: finds where it has loaded this file in the work RAM (the base of 32-bit pointers)|遊戲執行時:找出它把此檔案載入 work RAM 的位置(32 位元指標的基底)
+Pointers|指標
+The pointer table may be in the program (e.g. 1ST_READ.BIN) rather than in the file of the texts|指標表可能位於程式(例如 1ST_READ.BIN)中,而不是文字檔中
+Find the pointers|尋找指標
+Gives each string of this file / block the words that point to it|為此檔案 / 區塊的每個字串找出指向它的字
+Free space|可用空間
+offsets in the file / block, e.g. 1F00-1FFF, 3000-30FF|檔案 / 區塊中的位移,例如 1F00-1FFF, 3000-30FF
+Find free space|尋找可用空間
+Runs of 32 bytes of 00 or FF at least|至少 32 位元組的 00 或 FF 連續區
+Reuse the room of the moved texts|重複使用被移動文字的空間
+Only if nothing but these pointers reads the old texts|僅當除這些指標外沒有其他內容讀取舊文字時
+Use this base|使用此基底
+Character table|字元表
+ASCII|ASCII
+Shift-JIS (Japanese)|Shift-JIS(日語)
+Empty (build it with the relative search)|空(用相對搜尋建立)
+Custom table|自訂表
+Starts the table from a ready-made one (the current table is replaced)|從現成的表開始建表(目前的表將被取代)
+Load .tbl...|載入 .tbl...
+Save .tbl...|儲存 .tbl...
+Kind|類型
+Kind: empty = character, "end" = end of string, "newline" = new line. \\n in a text is a new line.|類型:空 = 字元,「end」 = 字串結束,「newline」 = 換行。文字中的 \\n 是換行。
+Padding|填補
+end code|結束代碼
+Bytes (hex) written after a shorter translation and its end code, up to the room of the original. Empty: the end code is repeated.|在較短的翻譯及其結束代碼之後寫入的位元組(十六進位),直到原文的空間。空:重複結束代碼。
+Type a text to see its bytes|輸入文字以檢視其位元組
+Live in game|遊戲中即時
+Writes the translations into the work RAM each time the game loads the original text (also the texts of unpacked blocks; moved texts with 32-bit pointers to the work RAM)|每當遊戲載入原始文字時,將翻譯寫入 work RAM(也包括已解壓縮區塊的文字;使用指向 work RAM 的 32 位元指標移動的文字)
+Save project...|儲存專案...
+Open project...|開啟專案...
+ID, file, offset, original and translation, for a translator or a spreadsheet|ID、檔案、位移、原文和翻譯,供翻譯人員或試算表使用
+Import CSV...|匯入 CSV...
+Reads the translations back, by ID|依 ID 重新讀取翻譯
+Write patched image...|寫入已修補的映像檔...
+BPS...|BPS...
+IPS...|IPS...
+No data track in this image.|此映像檔中沒有資料軌。
+No file system found (%1): searches cover the whole track.|找不到檔案系統(%1):搜尋涵蓋整個軌道。
+(whole disc)|(整張光碟)
+(not on this image)|(不在此映像檔中)
+Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes|已解壓縮區塊:在光碟位移 %2 處有 %1 位元組壓縮資料,解壓縮後 %3 位元組;重新壓縮後可能佔 %4 位元組
+the whole disc|整張光碟
+disc|光碟
+The file cannot be read.|無法讀取該檔案。
+Choose a file or an unpacked block (pointers and free space belong to a file).|請選擇檔案或已解壓縮的區塊(指標和可用空間屬於某個檔案)。
+Choose the disc image|選擇光碟映像檔
+Open a disc image first.|請先開啟光碟映像檔。
+The offset is past the end of the file.|位移超出檔案結尾。
+No %1 data at this offset (%2).|此位移處沒有 %1 資料(%2)。
+too little data|資料太少
+Already unpacked.|已解壓縮。
+%1: %2 bytes unpacked from %3 bytes.|%1:從 %3 位元組解壓縮出 %2 位元組。
+Choose a file first.|請先選擇檔案。
+Looking for PRS data...|正在尋找 PRS 資料...
+%1 PRS block(s) found in %2, %3 new.|在 %2 中找到 %1 個 PRS 區塊,%3 個為新增。
+Type the offset in hex.|請以十六進位輸入位移。
+No text the table can read at %1.|%1 處沒有字元表可讀取的文字。
+Searching %1...|正在 %1 中搜尋...
+8 bit|8 位元
+16 bit (big endian)|16 位元(大端序)
+16 bit (little endian)|16 位元(小端序)
+%1 place(s) found in %2.|在 %2 中找到 %1 處。
+Type hex bytes, e.g. 82 A0 82 A2.|請輸入十六進位位元組,例如 82 A0 82 A2。
+Complete the table, or try the relative search.|請補全字元表,或嘗試相對搜尋。
+%1 occurrence(s) in %2, %3 new string(s) in the list.|%2 中有 %1 處符合,清單中新增 %3 個字串。
+Reading the strings of %1...|正在讀取 %1 的字串...
+%1 string(s) in %2, %3 new in the list.|%2 中有 %1 個字串,清單中新增 %3 個。
+(stopped at 20000: choose a file)|(在 20000 處停止:請選擇檔案)
+Add a string|新增字串
+Offset (hex): in the disc (LBA x 0x800 + byte), or in the unpacked block selected on the left:|位移(十六進位):在光碟中(LBA x 0x800 + 位元組),或在左側選取的已解壓縮區塊中:
+no translation|無翻譯
+the padding is not hex|填補不是十六進位
+The original text is not on the open disc image.|原文不在開啟的光碟映像檔上。
+Set the pointers of this file (Pointers tab) to move it.|請設定此檔案的指標(「指標」索引標籤)以便移動它。
+No pointer to this text was found.|找不到指向此文字的指標。
+Not enough free space left (%1 bytes needed).|剩餘可用空間不足(需要 %1 位元組)。
+Room: %1 byte(s), end code %2 byte(s)|空間:%1 位元組,結束代碼 %2 位元組
+Fits in place|原地放得下
+Moved to offset %1 of %2, %3 pointer(s) rewritten|已移到 %2 的位移 %1,重寫了 %3 個指標
+%1 at %2 %3 - room: %4 byte(s) + end code %5 byte(s) [%6] - %7 pointer(s)|%2 %3 處的 %1 - 空間:%4 位元組 + 結束代碼 %5 位元組 [%6] - %7 個指標
+Translation: fits in place. Bytes written: %1|翻譯:原地放得下。寫入的位元組:%1
+Translation: moved to %1 (offset in %2), %3 pointer(s) rewritten. Bytes: %4|翻譯:已移到 %1(%2 中的位移),重寫了 %3 個指標。位元組:%4
+disc offset %1|光碟位移 %1
+Show the new place in the Hex view|在十六進位檢視中顯示新位置
+Translation: %1|翻譯:%1
+No disc image|沒有光碟映像檔
+%1 string(s)|%1 個字串
+%1 translated, %2 moved|已翻譯 %1,已移動 %2
+%1 translated|已翻譯 %1
+%1 to fix|%1 個待修正
+Nothing to fix|沒有需要修正的內容
+%1 letter(s) added to the table. Add the space, the punctuation and the end code by hand (Hex view), then dump the strings.|已向字元表加入 %1 個字母。請手動加入空格、標點和結束代碼(十六進位檢視),然後傾印字串。
+Texts of %1|%1 的文字
+Select a string of the list (or a file / unpacked block on the left): pointers and free space belong to its file.|請選擇清單中的字串(或左側的檔案 / 已解壓縮區塊):指標和可用空間屬於其所在檔案。
+in the same file / block|在同一檔案 / 區塊中
+%1 string(s) of this file / block in the list, %2 with pointers.|清單中此檔案 / 區塊的字串有 %1 個,其中 %2 個有指標。
+Find at least 2 strings of this file / block first (dump its strings).|請先找到此檔案 / 區塊的至少 2 個字串(傾印其字串)。
+The file of the pointers cannot be read.|無法讀取指標所在的檔案。
+No base found: try the other width, byte order, or the file that holds the pointers.|找不到基底:請嘗試另一種寬度、另一種位元組順序,或包含指標的檔案。
+Best base: %1, it reaches %2 of %3 strings.|最佳基底:%1,涵蓋 %3 個字串中的 %2 個。
+Few strings: this base may be chance. Run the game to where the texts show and use "Base from RAM" (or the strings found are not all real texts, or the game reads them by index).|字串很少:此基底可能是巧合。請讓遊戲執行到顯示文字的位置,並使用「從 RAM 取得基底」(或者找到的字串並非都是真正的文字,或遊戲依索引讀取它們)。
+Start the game and go where the texts are shown first.|請啟動遊戲,並先前往顯示文字的位置。
+Nothing to look for in this file.|此檔案中沒有可尋找的內容。
+This file is not in the work RAM now (not loaded yet, compressed, or loaded elsewhere).|此檔案目前不在 work RAM 中(尚未載入、已壓縮,或載入在別處)。
+Loaded at %1 (%2 of %3 pieces found there). Use this base, then Find the pointers.|載入於 %1(在那裡找到 %3 塊中的 %2 塊)。請使用此基底,然後「尋找指標」。
+%1  -  loaded here (%2 piece(s) found)|%1  -  載入於此(找到 %2 塊)
+%1  -  %2 string(s)|%1  -  %2 個字串
+%1 of %2 string(s) have pointers (%3 word(s)).|%2 個字串中有 %1 個有指標(%3 個字)。
+Checked in the work RAM: %1 byte(s) of 00 / FF that the game has changed are left out. Play a little further and search again to check more.|已在 work RAM 中檢查:遊戲變更過的 %1 位元組 00 / FF 已排除。請再玩一會兒並重新搜尋以檢查更多。
+Not checked in RAM (game not running, or the file is not loaded at this base): check the runs in the Hex view.|未在 RAM 中檢查(遊戲未執行,或檔案未載入到此基底):請在十六進位檢視中檢查這些連續區。
+No run of 32 bytes of 00 or FF found: type the free space by hand.|找不到 32 位元組的 00 或 FF 連續區:請手動輸入可用空間。
+Runs of 00 / FF found (offsets in the file). They must not be data the game uses.|找到的 00 / FF 連續區(檔案中的位移)。它們不能是遊戲使用的資料。
+%1 entries, codes of %2 byte(s), end code %3|%1 個項目,代碼 %2 位元組,結束代碼 %3
+%1 row(s) with a bad hex code are ignored|已忽略 %1 列含錯誤十六進位代碼的列
+Replace the current table?|要取代目前的字元表嗎?
+%1 cannot be read.|無法讀取 %1。
+%1: %2 entries|%1:%2 個項目
+%1 line(s) not understood|%1 行無法理解
+Load a character table|載入字元表
+Save the character table|儲存字元表
+Past the end of the data.|超出資料結尾。
+Unpacked block %1|已解壓縮區塊 %1
+Select a translated string first.|請先選擇一個已翻譯的字串。
+Translation copied to %1 identical string(s).|翻譯已複製到 %1 個相同字串。
+Game font|遊戲字型
+Load a sheet (PNG)...|載入圖表(PNG)...
+Font sheet|字型圖表
+Proportional (each letter takes its inked width)|等比例字型(每個字母佔其墨跡寬度)
+not checked|未檢查
+Dots between letters|字母間的點數
+Width of the text box (dots)|文字方塊寬度(點)
+Lines of the text box|文字方塊列數
+A translation project was not saved (automatic copy of %1). Open it?|有一個翻譯專案未儲存(%1 的自動備份)。要開啟嗎?
+Automatic copy opened: save the project to keep it.|已開啟自動備份:請儲存專案以保留它。
+Looking for CMP data...|正在尋找 CMP 資料...
+%1 CMP block(s) found in %2, %3 new.|在 %2 中找到 %1 個 CMP 區塊,%3 個為新增。
+Live in game stopped.|「遊戲中即時」已停止。
+Live in game: no game running.|遊戲中即時:沒有正在執行的遊戲。
+%1  Live: %2 write(s) into the work RAM.|%1  即時:向 work RAM 寫入 %2 次。
+The translation project has changes that were not saved. Save them?|翻譯專案有未儲存的變更。要儲存嗎?
+%1 is not a project of the text editor.|%1 不是文字編輯器的專案。
+The image of the project was not found (%1): open it with Browse, nothing is lost.|找不到專案的映像檔(%1):請用「瀏覽」開啟它,不會遺失任何內容。
+This project was made for %1, the disc in the drive is %2.|此專案是為 %1 製作的,光碟機中的光碟是 %2。
+The compressed block at %1 is not on this image: its strings are kept but will not be written.|%1 處的壓縮區塊不在此映像檔中:其字串會保留,但不會被寫入。
+%1 string(s) are not on this disc image (other image or other version): they will not be written.|有 %1 個字串不在此光碟映像檔中(其他映像檔或其他版本):它們不會被寫入。
+Empty file.|空檔案。
+The first line must name the columns "id" and "translation".|第一列必須將各欄命名為「id」和「translation」。
+%1 line(s) left out: no string with this ID, offset and original text.|已略過 %1 列:沒有具有此 ID、位移和原文的字串。
+Save the translation project|儲存翻譯專案
+Project saved: %1|專案已儲存:%1
+Open a translation project|開啟翻譯專案
+Project opened: %1 string(s)|專案已開啟:%1 個字串
+Export the strings|匯出字串
+%1 string(s) exported.|已匯出 %1 個字串。
+Import the translations|匯入翻譯
+%1 translation(s) read.|已讀取 %1 筆翻譯。
+free space past the end of the block|區塊結尾之後的可用空間
+pointer at %1 changed|%1 處的指標已變更
+pointer at %1 is not on this image|%1 處的指標不在此映像檔中
+%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.|%1:重新壓縮後佔 %2 位元組,比可用空間(%4)多 %3 位元組;其 %5 個文字不會被寫入。
+packing check failed, not written|壓縮檢查失敗,未寫入
+No translation ready to write.|沒有可寫入的翻譯。
+%1 translation(s) written (%2 change(s) on the disc).|已寫入 %1 筆翻譯(光碟上有 %2 處變更)。
+Not written (to fix):|未寫入(待修正):
+Select an empty output folder (not the folder of the original image)|請選擇一個空的輸出資料夾(不是原始映像檔所在的資料夾)
+Copying the image...|正在複製映像檔...
+Patched image written to:\n%1|已將修補後的映像檔寫入:\n%1
+Save BPS patch|儲存 BPS 修補檔
+Save IPS patch|儲存 IPS 修補檔
+Computing checksums...|正在計算檢查碼...
+Patch written:\n%1|修補檔已寫入:\n%1
+Open the graphics editor from the menu: Debug > Graphics Editor (VDP1/VDP2).|請從選單開啟圖形編輯器: 除錯 > 圖形編輯器 (VDP1/VDP2)。
+Graphics editor: click the word in the game, then use "Text...".|圖形編輯器:在遊戲中點選該單字,然後使用「文字...」。

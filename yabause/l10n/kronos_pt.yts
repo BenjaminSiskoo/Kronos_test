@@ -1708,3 +1708,569 @@ Copy as C array|Copiar como matriz C
 Fill selection...|Preencher a seleção...
 Go to pointer|Ir para o ponteiro
 Go back|Voltar
+the colors are in %1 blocks of 16|as cores estão em %1 blocos de 16
+code %1 would become 0, the transparent code|o código %1 viraria 0, o código transparente
+code %1 would become F, the end code|o código %1 viraria F, o código de fim
+VDP1 sprites|Sprites do VDP1
+Sprite layer (VDP1 frame)|Camada de sprites (fotograma do VDP1)
+RBG0 (rotation parameter B)|RBG0 (parâmetro de rotação B)
+What to edit: the sprites drawn by the VDP1, the VDP1 frame as the VDP2 sprite layer shows it, or a VDP2 background|O que editar: os sprites desenhados pelo VDP1, o fotograma do VDP1 como a camada de sprites do VDP2 o mostra, ou um fundo do VDP2
+Filter (address, size, mode)...|Filtro (endereço, tamanho, modo)...
+Click a sprite to edit it. Ctrl/Shift+click selects several sprites for an atlas.|Clique em um sprite para editá-lo. Ctrl/Shift+clique seleciona vários sprites para um atlas.
+Keep sprites seen in earlier frames|Manter os sprites vistos em fotogramas anteriores
+Builds a library of every sprite drawn while the game runs (or while you step frames), so animation frames and sprites that are not on screen right now can be edited too|Cria uma biblioteca de todos os sprites desenhados enquanto o jogo corre (ou enquanto avança fotograma a fotograma), para que também os fotogramas de animação e os sprites que não estão na ecrã agora possam ser editados
+Clear the library|Limpar a biblioteca
+Same palette|Mesma paleta
+Selects every sprite that uses the palette of the current one: usually the frames of one character|Seleciona todos os sprites que usam a paleta do atual: normalmente os fotogramas de um personagem
+Export atlas...|Exportar atlas...
+Writes the selected sprites as one named sheet (PNG, indexed when they share a palette) with a JSON file describing each frame|Grava os sprites selecionados como uma folha com nome (PNG, indexado se compartilham uma paleta) com um ficheiro JSON que descreve cada fotograma
+Import atlas...|Importar atlas...
+Reads an edited atlas back by its name (.atlas.json)|Lê de volta um atlas editado pelo nome dele (.atlas.json)
+Fit 4 bpp|Cabe em 4 bpp
+Selects the 64/128/256-color sprites whose colors all fit in one block of 16: they could be stored as 4 bpp sprites (half the VRAM) with the same colors on screen|Seleciona os sprites de 64/128/256 cores cujas cores cabem todas em um bloco de 16: eles poderiam ser armazenados como sprites de 4 bpp (metade da VRAM) com as mesmas cores na ecrã
+Edit area|Área de edição
+Size of the part of the map opened in the editor when you click it|Tamanho da parte do mapa aberta no editor quando você clica nela
+Fit the whole map in the view (Ctrl+wheel zooms)|Ajustar o mapa inteiro à pré-visualização (Ctrl+roda dá zoom)
+Click to open that part in the editor. Ctrl+wheel to zoom.|Clique para abrir essa parte no editor. Ctrl+roda para dar zoom.
+Export tile sheet...|Exportar folha de tiles...
+Writes every character used by the layer once, as it is stored (no flip), in one sheet: a character used in many places is edited once|Grava cada caractere usado pela camada uma vez, como está armazenado (sem espelhamento), em uma folha: um caractere usado em muitos lugares é editado uma só vez
+Import tile sheet...|Importar folha de tiles...
+Follow the game while it runs|Acompanhar o jogo enquanto ele roda
+Refresh this list / view about once a second while the emulation runs|Atualizar esta lista / pré-visualização cerca de uma vez por segundo enquanto a emulação roda
+Nothing open|Nada aberto
+Pencil|Lápis
+Pencil (B). Left button: primary color, right button: secondary. Shift+click draws a line from the last point.|Lápis (B). Botão esquerdo: cor primária, botão direito: cor secundária. Shift+clique desenha uma linha a partir do último ponto.
+Line|Linha
+Line (L)|Linha (L)
+Rect|Ret.
+Rectangle outline (R)|Contorno de retângulo (R)
+Box|Ret. cheio
+Filled rectangle (Shift+R)|Retângulo preenchido (Shift+R)
+Flood fill of the touching dots of the same code (F)|Preenchimento dos pontos adjacentes com o mesmo código (F)
+Pick|Conta-gotas
+Color picker (I, or Alt+click with any tool)|Seletor de cor (I, ou Alt+clique com qualquer ferramenta)
+Erase|Borracha
+Paints the transparent code (E)|Pinta com o código transparente (E)
+Select|Seleção
+Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H and V mirror, Esc deselects.|Seleção (S): arraste para selecionar, arraste por dentro para mover. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H e V espelham, Esc desfaz a seleção.
+Text...|Texto...
+Writes a text with a font of the computer, in the primary color (outline: secondary color), with a live preview: for the texts drawn as graphics (title screens, PRESS START...)|Escreve um texto com uma fonte do computador, na cor primária (contorno: cor secundária), com pré-visualização em direto: para textos desenhados como gráficos (ecrãs de título, PRESS START...)
+Font...|Fonte...
+Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor|Fonte do jogo: abra-a a partir da VRAM, adicione letras acentuadas, use-a na pré-visualização do editor de texto
+Open a font in the VDP2 VRAM...|Abrir uma fonte na VRAM do VDP2...
+Add accented letters...|Adicionar letras acentuadas...
+Use as preview font of the text editor...|Usar como fonte de pré-visualização do editor de texto...
+Brush size of the pencil and the eraser|Tamanho do pincel do lápis e da borracha
+Undo (Ctrl+Z)|Desfazer (Ctrl+Z)
+Redo (Ctrl+Y)|Refazer (Ctrl+Y)
+Zoom out (Ctrl+wheel, -)|Diminuir zoom (Ctrl+roda, -)
+Zoom in (Ctrl+wheel, +)|Aumentar zoom (Ctrl+roda, +)
+Dot grid|Grade de pontos
+Cell grid|Grade de células
+Outlines the 8x8 cells (VDP2) / 8-dot columns (VDP1)|Contorna as células 8x8 (VDP2) / colunas de 8 pontos (VDP1)
+Colors|Cores
+Primary color (left button)|Cor primária (botão esquerdo)
+Secondary color (right button). X swaps them.|Cor secundária (botão direito). X troca uma pela outra.
+Any color...|Qualquer cor...
+RGB formats: choose any color as the primary color|Formatos RGB: escolha qualquer cor como cor primária
+Recolor...|Recolorir...
+Shifts the hue, saturation and lightness of the marked colors (Ctrl/Shift+click in the palette; none marked = the whole palette), with a live preview|Desloca matiz, saturação e luminosidade das cores marcadas (Ctrl/Shift+clique na paleta; nenhuma marcada = a paleta inteira), com pré-visualização em direto
+Item|Item
+Apply to the game|Aplicar ao jogo
+Writes the picture into VRAM (Ctrl+Enter). The edit stays active while the game runs: it is written again each time the game reloads the original graphic.|Grava a imagem na VRAM (Ctrl+Enter). A edição continua ativa enquanto o jogo corre: ela é gravada de novo toda vez que o jogo recarrega o gráfico original.
+Apply after every stroke|Aplicar após cada traço
+Revert item|Reverter item
+Puts the original graphic of this item back and forgets its edits|Recoloca o gráfico original deste item e esquece suas edições
+Import PNG...|Importar PNG...
+Loads a picture of the same size; colors are mapped to the nearest color of the palette|Carrega uma imagem do mesmo tamanho; as cores são mapeadas para a cor mais próxima da paleta
+Next frame|Fotograma seguinte
+Runs the emulation for one frame (F10)|Executa a emulação por um fotograma (F10)
+Reads the sprite list / the map again (F5)|Lê de novo a lista de sprites / o mapa (F5)
+Edit pack (.kmod), patched disc image, BPS or IPS patch|Pacote de edições (.kmod), imagem de disco com patch, patch BPS ou IPS
+Export all sprites...|Exportar todos os sprites...
+Writes every sprite of the list as PNG (+ index.csv) to edit them in another program|Grava cada sprite da lista como PNG (+ index.csv) para editá-los em outro programa
+Import sprite folder...|Importar pasta de sprites...
+Re-imports the PNG files of an exported folder that were modified since the export|Reimporta os ficheiros PNG de uma pasta exportada que foram modificados desde a exportação
+Pick on screen|Escolher na ecrã
+Then click a sprite or a background in the game window: the editor opens what is drawn there (right click or Esc cancels)|Depois clique em um sprite ou fundo na janela do jogo: o editor abre o que está desenhado ali (clique com o botão direito ou Esc cancela)
+Watch folder|Monitorizar pasta
+Hot reload: every PNG saved in the last exported folder (sprites, atlas, tile sheet) is imported at once and shows in the game|Hot reload: cada PNG guardado na última pasta exportada (sprites, atlas, folha de tiles) é importado na hora e aparece no jogo
+Edits are kept every frame and saved with "Save / load edits".|As edições são mantidas a cada fotograma e guardadas com «Guardar / carregar edições».
+Recolor %1...|Recolorir %1...
+Emulation running|Emulação em execução
+Runs the game with this window open: the edits show on screen as you draw|Executa o jogo com esta janela aberta: as edições aparecem na ecrã enquanto desenha
+Pauses the game|Pausa o jogo
+1 edit|1 edição
+%1 edits|%1 edições
+The picture has changes that were not applied to the game. Apply them?|A imagem tem alterações que não foram aplicadas ao jogo. Aplicá-las?
+Start a game to edit its graphics.|Inicie um jogo para editar seus gráficos.
+The sprite clicked|O sprite clicado
+16 x 16 dots|16 x 16 pontos
+32 x 32 dots|32 x 32 pontos
+64 x 64 dots|64 x 64 pontos
+128 x 128 dots|128 x 128 pontos
+256 x 256 dots|256 x 256 pontos
+Whole bitmap|Bitmap inteiro
+1 character|1 caractere
+2 x 2 characters|2 x 2 caracteres
+4 x 4 characters|4 x 4 caracteres
+8 x 8 characters|8 x 8 caracteres
+16 x 16 characters|16 x 16 caracteres
+   (not in this frame)|   (não está neste fotograma)
+   edited|   editado
+%1/%2 colors|%1/%2 cores
+%1 colors|%1 cores
+   4 bpp ok|   4 bpp ok
+CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - used %5 time(s)|CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - usado %5 vez(es)
+%1 of %2 colors used|%1 de %2 cores usadas
+Can be a 4 bpp sprite: CMDCOLR %1, codes %2-%3|Pode ser um sprite de 4 bpp: CMDCOLR %1, códigos %2-%3
+Cannot be a 4 bpp sprite: %1|Não pode ser um sprite de 4 bpp: %1
+%1 sprite(s) listed|%1 sprite(s) listado(s)
+VDP2 not ready.|VDP2 não está pronto.
+Layer is OFF (BGON). Its map is shown as the registers describe it.|A camada está DESLIGADA (BGON). Seu mapa é mostrado como os registradores o descrevem.
+Bitmap %1 x %2, %3, at %4|Bitmap %1 x %2, %3, em %4
+Cells: %1x%1 dots, %2, pattern name %3 word(s), plane %4x%5 pages, map %6 x %7|Células: %1x%1 pontos, %2, nome de padrão %3 palavra(s), plano %4x%5 páginas, mapa %6 x %7
+RPMD = 0: the game only uses rotation parameter A.|RPMD = 0: o jogo usa apenas o parâmetro de rotação A.
+Bitmap %1 x %2|Bitmap %1 x %2
+Map %1 x %2|Mapa %1 x %2
+The VDP1 frame: every command assembled at its coordinates. Click a sprite to edit it. (No color calculation, mesh or user clipping.)|O fotograma do VDP1: todos os comandos montados em suas coordenadas. Clique em um sprite para editá-lo. (Sem cálculo de cor, mesh nem recorte de utilizador.)
+%1 command(s) in the frame|%1 comando(s) no fotograma
+Nothing to show.|Nada para mostrar.
+Sprite of command #%1 at %2|Sprite do comando nº %1 em %2
+(%1, %2)  command #%3 at %4|(%1, %2)  comando nº %3 em %4
+Dot (%1, %2) at %3|Ponto (%1, %2) em %3
+Dot (%1, %2)  cell (%3, %4)\npattern name %5  character %6  palette %7%8|Ponto (%1, %2)  célula (%3, %4)\nnome de padrão %5  caractere %6  paleta %7%8
+  flip %1%2|  espelhamento %1%2
+Sprite %1 x %2 at %3 (%4)|Sprite %1 x %2 em %3 (%4)
+%1 cells (%2, %3) - %4 x %5 dots, %6 character(s)|%1 células (%2, %3) - %4 x %5 pontos, %6 caractere(s)
+%1 bitmap (%2, %3) - %4 x %5 dots|%1 bitmap (%2, %3) - %4 x %5 pontos
+Left button: primary color, right button: secondary. Ctrl+wheel zooms.|Botão esquerdo: cor primária, botão direito: cor secundária. Ctrl+roda dá zoom.
+Nothing changed.|Nada mudou.
+%1 block(s) written to VRAM|%1 bloco(s) gravado(s) na VRAM
+%1 waiting for the game to load the original graphic again|%1 aguardando o jogo carregar o gráfico original de novo
+%1 failed|%1 com falha
+Run or step a frame to see it in the game.|Execute ou avance um fotograma para ver no jogo.
+Not applied yet (Ctrl+Enter).|Ainda não aplicado (Ctrl+Enter).
+%1 edit(s) reverted.|%1 edição(ões) revertida(s).
+Open a sprite or a part of a background.|Abra um sprite ou uma parte de um fundo.
+Transparent (MSB = 0)|Transparente (MSB = 0)
+RGB %1, %2, %3  (code %4)|RGB %1, %2, %3  (código %4)
+Direct color format: "Any color..." picks a new color. The swatches are the colors used in the picture.|Formato de cor direta: «Qualquer cor...» escolhe uma cor nova. As amostras são as cores usadas na imagem.
+Code %1|Código %1
+end code: ends the line after the second one (do not paint with it)|código de fim: termina a linha depois do segundo (não pinte com ele)
+Color RAM %1 = RGB %2, %3, %4|Color RAM %1 = RGB %2, %3, %4
+RGB color stored in the lookup table|Cor RGB armazenada na tabela de consulta
+Lookup table at %1 in VDP1 VRAM.|Tabela de consulta em %1 na VRAM do VDP1.
+Color bank %1 (CMDCOLR), sprite type %2, color RAM offset %3.|Banco de cores %1 (CMDCOLR), tipo de sprite %2, deslocamento da color RAM %3.
+Some entries are RGB colors stored in the table.|Algumas entradas são cores RGB armazenadas na tabela.
+Palette %1 (color RAM from %2).|Paleta %1 (color RAM a partir de %2).
+The area uses several palettes: the one shown is the palette of the last cell you clicked or hovered.|A área usa várias paletas: a mostrada é a paleta da última célula clicada ou sobrevoada.
+Double-click a color to change it (shared by everything that uses it).|Faça duplo clique em uma cor para mudá-la (compartilhada por tudo que a usa).
+Primary color|Cor primária
+Replace color|Substituir cor
+Color of code %1|Cor do código %1
+Could not change the color.|Não foi possível mudar a cor.
+This entry is not read from color RAM.|Esta entrada não é lida da color RAM.
+Color changed. It is shared by every sprite and background that uses it.|Cor alterada. Ela é compartilhada por todos os sprites e fundos que a usam.
+Dot (%1, %2)|Ponto (%1, %2)
+code %1|código %1
+(transparent)|(transparente)
+(after the second end code of the line: not drawn)|(depois do segundo código de fim da linha: não desenhado)
+color RAM %1|color RAM %1
+character %1|caractere %1
+RGB %1, %2, %3|RGB %1, %2, %3
+Color mode|Modo de cor
+1 (code 0 opaque)|1 (código 0 opaco)
+0 (code 0 transparent)|0 (código 0 transparente)
+1 (end codes off)|1 (códigos de fim desligados)
+0 (end codes on)|0 (códigos de fim ligados)
+Font|Fonte
+%1 bytes at %2|%1 bytes em %2
+Area|Área
+Color format|Formato de cor
+Transparent code|Código transparente
+off (TPON)|desligado (TPON)
+0|0
+Character size|Tamanho do caractere
+Characters|Caracteres
+Pattern name|Nome de padrão
+%1 word(s)|%1 palavra(s)
+Bitmap|Bitmap
+Color RAM offset|Deslocamento da color RAM
+Edit|Editar
+Changed in this session|Alterado nesta sessão
+With an active edit|Com uma edição ativa
+Edits in total|Edições no total
+Colors used|Cores usadas
+%1 of %2|%1 de %2
+Codes used|Códigos usados
+Transparent dots|Pontos transparentes
+no|não
+End codes|Códigos de fim
+Blocks of 16|Blocos de 16
+none|nenhum
+As 4 bpp|Como 4 bpp
+possible: color mode 0, CMDCOLR %1, codes %2-%3 become 0-F (same frame-buffer data)|possível: modo de cor 0, CMDCOLR %1, os códigos %2-%3 viram 0-F (mesmos dados do frame buffer)
+not possible: %1|não é possível: %1
+%1 colors used|%1 cores usadas
+4 bpp: yes (CMDCOLR %1, codes %2-%3)|4 bpp: sim (CMDCOLR %1, códigos %2-%3)
+4 bpp: no, %1|4 bpp: não, %1
+As 16 colors|Como 16 cores
+possible: codes %1-%2 = one 16-color palette|possível: códigos %1-%2 = uma paleta de 16 cores
+16 colors: yes (codes %1-%2)|16 cores: sim (códigos %1-%2)
+16 colors: no, %1|16 cores: não, %1
+Export PNG|Exportar PNG
+Import PNG|Importar PNG
+An error occured while reading file.|Ocorreu um erro ao ler o ficheiro.
+The picture is %1 x %2, the item is %3 x %4.|A imagem tem %1 x %2, o item tem %3 x %4.
+Indexed picture: read by palette index.|Imagem indexada: lida pelo índice da paleta.
+%1 dot(s) used colors that are not in the palette and got the nearest one.|%1 ponto(s) usavam cores que não estão na paleta e receberam a mais próxima.
+Select output folder for sprites|Escolha a pasta de saída dos sprites
+%1 sprite(s) exported to:\n%2\n\nEdit the PNG files (keep their size and colors of the palette), then use "Import sprite folder...".|%1 sprite(s) exportado(s) para:\n%2\n\nEdite os ficheiros PNG (mantenha o tamanho e as cores da paleta) e depois use «Importar pasta de sprites...».
+Select the sprite folder|Escolha a pasta de sprites
+index.csv not found in this folder.|index.csv não encontrado nesta pasta.
+This index.csv was not written by this editor (no raw_file column).|Este index.csv não foi gravado por este editor (sem coluna raw_file).
+%1 (size differs)|%1 (tamanho diferente)
+%1 sprite(s) imported (%2 waiting for the game to load them), %3 unchanged, %4 failed.|%1 sprite(s) importado(s) (%2 aguardando o jogo carregá-los), %3 inalterado(s), %4 com falha.
+%1 dot(s) got the nearest palette color.|%1 ponto(s) receberam a cor de paleta mais próxima.
+Sprite of the command at %1|Sprite do comando em %1
+Recolor|Recolorir
+%1 color(s). The game shows the result at once while it runs.|%1 cor(es). O jogo mostra o resultado na hora enquanto roda.
+Hue|Matiz
+Saturation|Saturação
+Lightness|Luminosidade
+Colors of the picture shifted.|Cores da imagem deslocadas.
+%1 palette color(s) changed. They are shared by everything that uses them.|%1 cor(es) de paleta alterada(s). Elas são compartilhadas por tudo que as usa.
+This picture (%1 x %2 dots)|Esta imagem (%1 x %2 pontos)
+Line of %1 sprites at (%2, %3) - (%4, %5), one letter each|Linha de %1 sprites em (%2, %3) - (%4, %5), uma letra cada
+Words drawn with one sprite per letter: the text is drawn over the whole line on the screen, and each sprite gets its part in its texture. Spaces between the sprites cannot be drawn.|Palavras desenhadas com um sprite por letra: o texto é desenhado sobre a linha inteira na ecrã, e cada sprite recebe sua parte em sua textura. Os espaços entre os sprites não podem ser desenhados.
+Write on|Escrever em
+Text to write (several lines allowed)|Texto a escrever (várias linhas permitidas)
+ dots| pontos
+Bold|Negrito
+Outline (secondary color)|Contorno (cor secundária)
+Centered|Centralizado
+Keep the picture|Manter a imagem
+Clear the picture (transparent)|Limpar a imagem (transparente)
+Clear the picture (secondary color)|Limpar a imagem (cor secundária)
+Align|Alinhamento
+Letter spacing|Espaçamento entre letras
+Move X / Y|Mover X / Y
+Before|Antes
+Leave them as they are (safe)|Deixá-los como estão (seguro)
+Draw on them anyway (every place changes)|Desenhar neles mesmo assim (todos os lugares mudam)
+A character met in several cells of the layer (empty cell, letter used twice) holds one drawing only: changing it changes all its places, in this area and elsewhere on the screen.|Um caractere presente em várias células da camada (célula vazia, letra usada duas vezes) contém um único desenho: mudá-lo muda todos os seus lugares, nesta área e no resto da ecrã.
+Shared characters|Caracteres compartilhados
+Primary color %1 for the letters, secondary color %2 for the outline / background. The picture (%3 x %4 dots) shows the result while you type, the game too when the edits are applied.|Cor primária %1 para as letras, cor secundária %2 para o contorno / fundo. A imagem (%3 x %4 pontos) mostra o resultado enquanto escreve, e o jogo também quando as edições são aplicadas.
+Warning: %1 character(s) of this area are used in several places of the layer (%2 also outside this area): the empty cell, a letter met twice... They are left as they are unless you choose to draw on them, and the preview shows what the game will show. When a word needs them, write it where the cells are all different, or keep the new letters inside the cells of the old ones.|Atenção: %1 caractere(s) desta área são usados em vários lugares da camada (%2 também fora desta área): a célula vazia, uma letra que aparece duas vezes... Eles ficam como estão, a menos que você escolha desenhar neles, e a pré-visualização mostra o que o jogo vai mostrar. Quando uma palavra precisar deles, escreva-a onde as células sejam todas diferentes, ou mantenha as letras novas dentro das células das antigas.
+Line of %1 sprites, %2 texture(s). Primary color %3 for the letters, secondary color %4 for the outline / background (codes of each sprite's own colors). The picture above is what the game will show.|Linha de %1 sprites, %2 textura(s). Cor primária %3 para as letras, cor secundária %4 para o contorno / fundo (códigos das cores próprias de cada sprite). A imagem acima é o que o jogo vai mostrar.
+%1 dot(s) cannot be drawn: a texture used by two sprites of the line (the same letter met twice) holds one drawing only, the first one is kept. Move the text or change it so that these letters get the same part of the new word.|%1 ponto(s) não podem ser desenhados: uma textura usada por dois sprites da linha (a mesma letra duas vezes) contém um único desenho, o primeiro é mantido. Mova o texto ou mude-o para que essas letras recebam a mesma parte da nova palavra.
+Warning: %1 texture(s) of this line are also drawn by other sprites of the screen (the same letters elsewhere): they change there too.|Atenção: %1 textura(s) desta linha também são desenhadas por outros sprites da ecrã (as mesmas letras em outro lugar): elas também mudam lá.
+Text written on %1 sprite texture(s)%2%3. Each one is an edit named "%4" (Save / load edits: undo, turn off, save in a pack).|Texto escrito em %1 textura(s) de sprite%2%3. Cada uma é uma edição chamada «%4» (Guardar / carregar edições: desfazer, desligar, guardar em um pacote).
+, %1 waiting for the game to load them|, %1 aguardando o jogo carregá-los
+, %1 failed|, %1 com falha
+Text written. Apply it to see it in the game (or keep "Apply as you draw" on).|Texto escrito. Aplique-o para vê-lo no jogo (ou deixe «Aplicar ao desenhar» ligado).
+%1 x %2 dots copied.|%1 x %2 pontos copiados.
+The copied dots use codes this picture cannot hold (other color format).|Os pontos copiados usam códigos que esta imagem não consegue conter (outro formato de cor).
+Font at VRAM %1 - %2 glyph(s) of %3 x %4|Fonte na VRAM %1 - %2 glifo(s) de %3 x %4
+Open a font in the VDP2 VRAM|Abrir uma fonte na VRAM do VDP2
+VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in.|Endereço VRAM do primeiro glifo (hex). Abra primeiro uma letra da fonte a partir da camada dela: o endereço é preenchido.
+Colors of the layer|Cores da camada
+Address (hex)|Endereço (hex)
+Glyphs|Glifos
+Glyph size|Tamanho do glifo
+Glyphs per row|Glifos por linha
+Palette (x 16 colors)|Paleta (x 16 cores)
+This font does not fit in the VRAM, or the address is not hex.|Esta fonte não cabe na VRAM, ou o endereço não é hexadecimal.
+unknown letter|letra desconhecida
+its base letter is not in this picture|a letra base dela não está nesta imagem
+its glyph is outside this picture|o glifo dela está fora desta imagem
+Open the font first.|Abra a fonte primeiro.
+Add accented letters|Adicionar letras acentuadas
+The letters are found with the character table of the text editor, which gets the new codes.|As letras são encontradas com a tabela de caracteres do editor de texto, que recebe os novos códigos.
+The text editor is not open: ASCII table; the new codes can be saved as a .tbl file.|O editor de texto não está aberto: tabela ASCII; os novos códigos podem ser guardados como ficheiro .tbl.
+Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space|Código (hex) do primeiro glifo da imagem, p. ex. 20 quando ela começa com o espaço
+Glyph width|Largura do glifo
+Glyph height|Altura do glifo
+Code of the first glyph (hex)|Código do primeiro glifo (hex)
+Letter|Letra
+Code (hex)|Código (hex)
+Already in the table|Já está na tabela
+%1 letter(s) drawn. Check them: Ctrl+Z removes them.|%1 letra(s) desenhada(s). Confira-as: Ctrl+Z as remove.
+Their codes were added to the table of the text editor.|Os códigos delas foram adicionados à tabela do editor de texto.
+Save the new codes|Guardar os novos códigos
+Open the graphics editor from the main window to send the font to the text editor.|Abra o editor gráfico a partir da janela principal para enviar a fonte ao editor de texto.
+Click a sprite or a background in the game window (right click: cancel).|Clique em um sprite ou fundo na janela do jogo (clique com o botão direito: cancelar).
+Sprite %1 x %2 (command #%3 at %4, texture %5)|Sprite %1 x %2 (comando nº %3 em %4, textura %5)
+%1 bitmap dot (%2, %3), priority %4|%1 ponto de bitmap (%2, %3), prioridade %4
+%1 cell (%2, %3), character %4, priority %5|%1 célula (%2, %3), caractere %4, prioridade %5
+Nothing editable at (%1, %2).|Nada editável em (%1, %2).
+Rotating backgrounds (RBG0/RBG1) cannot be picked on screen: use their map.|Fundos rotativos (RBG0/RBG1) não podem ser escolhidos na ecrã: use o mapa deles.
+At (%1, %2)|Em (%1, %2)
+(RBG0/RBG1 cannot be picked on screen)|(RBG0/RBG1 não podem ser escolhidos na ecrã)
+Picked: %1|Escolhido: %1
+Hot reload of %1: every PNG saved there is imported at once|Hot reload de %1: cada PNG guardado ali é importado na hora
+Folder to watch (exported sprites, atlas or tile sheet)|Pasta a monitorar (sprites exportados, atlas ou folha de tiles)
+Watching %1: save a PNG there to see it in the game.|A monitorizar %1: guarde um PNG ali para vê-lo no jogo.
+%1 sprite(s) use this palette.|%1 sprite(s) usam esta paleta.
+%1 of %2 sprite(s) in 64/128/256 colors could be 4 bpp sprites (%3 bytes of VDP1 VRAM less).|%1 de %2 sprite(s) de 64/128/256 cores poderiam ser sprites de 4 bpp (%3 bytes a menos de VRAM do VDP1).
+Export atlas|Exportar atlas
+Name of the atlas (for example the character):|Nome do atlas (por exemplo, o personagem):
+Folder of the atlas|Pasta do atlas
+Atlas %1: %2 frame(s) written to %3. Edit %1.atlas.png, then "Import atlas..." or watch the folder.|Atlas %1: %2 fotograma(s) gravado(s) em %3. Edite %1.atlas.png e depois «Importar atlas...» ou monitore a pasta.
+Import atlas|Importar atlas
+%1: cannot be read.|%1: não pode ser lido.
+%1 is not an atlas of this editor.|%1 não é um atlas deste editor.
+Atlas %1: picture or .raw missing.|Atlas %1: imagem ou .raw ausente.
+Atlas %1: %2 frame(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|Atlas %1: %2 fotograma(s) importado(s) (%3 aguardando o jogo carregá-los), %4 inalterado(s), %5 com falha.
+Folder of the tile sheet|Pasta da folha de tiles
+The layer is off, in bitmap mode, or the files could not be written.|A camada está desligada, em modo bitmap, ou os ficheiros não puderam ser gravados.
+%1 character(s) written to %2.|%1 caractere(s) gravado(s) em %2.
+Import tile sheet|Importar folha de tiles
+%1 is not a tile sheet of this editor.|%1 não é uma folha de tiles deste editor.
+Tile sheet %1: picture or .raw missing.|Folha de tiles %1: imagem ou .raw ausente.
+Tile sheet %1: %2 character(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|Folha de tiles %1: %2 caractere(s) importado(s) (%3 aguardando o jogo carregá-los), %4 inalterado(s), %5 com falha.
+Text Editor|Editor de texto
+Disc image|Imagem de disco
+Open...|Abrir...
+Disc image to read and to patch (.cue, .iso, .bin)|Imagem de disco a ler e a aplicar patch (.cue, .iso, .bin)
+Search in:|Procurar em:
+LBA|LBA
+The searches and the string dump look in the selected file, unpacked block, or in the whole disc|As buscas e o extração de strings olham no ficheiro selecionado, no bloco descompactado ou no disco inteiro
+Compressed data|Dados compactados
+SBL CMP run length|SBL CMP run length
+offset (hex)|offset (hex)
+Offset of the packed data in the selected file (0 = start of the file)|Offset dos dados compactados no ficheiro selecionado (0 = início do ficheiro)
+Unpack|Descompactar
+Unpacks the data at this offset of the selected file; the block appears under the file|Descompacta os dados neste offset do ficheiro selecionado; o bloco aparece sob o ficheiro
+Find PRS|Achar PRS
+Looks for every PRS block of the selected file|Procura todos os blocos PRS do ficheiro selecionado
+Find CMP|Achar CMP
+Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)|Procura os blocos SBL CMP do ficheiro selecionado (offsets múltiplos de 4, ganho de pelo menos 10 %)
+Blocks are searched like files and packed again when the image is written.|Os blocos são procurados como ficheiros e compactados de novo quando a imagem é gravada.
+The packed data written again must fit in the room of the old one (plus the 00 padding after it).|Os dados compactados de novo precisam caber no espaço do antigo (mais o preenchimento 00 depois dele).
+Text drawn as graphics|Texto desenhado como gráfico
+Open in the graphics editor...|Abrir no editor gráfico...
+Title screens often draw their words with tiles of a VDP2 layer (NBG0-3) or with VDP1 sprites, e.g. "PRESS START BUTTON". Opens the graphics editor in screen pick mode: click the word in the game, then use its "Text..." tool to write the translation with a font.|As ecrãs de título muitas vezes desenham suas palavras com tiles de uma camada do VDP2 (NBG0-3) ou com sprites do VDP1, p. ex. «PRESS START BUTTON». Abre o editor gráfico em modo de seleção na ecrã: clique na palavra no jogo e use a ferramenta «Texto...» dele para escrever a tradução com uma fonte.
+Text to find (e.g. a word seen in the game)|Texto a procurar (p. ex. uma palavra vista no jogo)
+Text (with the table)|Texto (com a tabela)
+Relative search (unknown table)|Busca relativa (tabela desconhecida)
+Hex bytes|Bytes hex
+Relative search: finds a word whose codes keep the distances between its letters (A-Z, a-z, 0-9), whatever the table. A space or ? matches any code.|Busca relativa: encontra uma palavra cujos códigos mantêm as distâncias entre as letras (A-Z, a-z, 0-9), seja qual for a tabela. Um espaço ou ? corresponde a qualquer código.
+Dump strings|Extrair strings
+Lists every string that the table can read in the selected file (or the whole disc)|Lista todas as strings que a tabela consegue ler no ficheiro selecionado (ou no disco inteiro)
+at least |pelo menos 
+ characters| caracteres
+ending with an end code|terminando com um código de fim
+Add at offset...|Adicionar no offset...
+Adds the string that starts at a given offset of the disc|Adiciona a string que começa em um dado offset do disco
+Removes the selected strings from the list|Remove da lista as strings selecionadas
+ID|ID
+Offset|Offset
+Ptrs|Ponteiros
+Bytes|Bytes
+Translation (Enter = new line code of the table, <$XX> = raw byte)|Tradução (Enter = código de nova linha da tabela, <$XX> = byte bruto)
+Game font...|Fonte do jogo...
+Sheet of the letters of the game: preview of the translation and width of the text box|Folha das letras do jogo: pré-visualização da tradução e largura da caixa de texto
+Filter the list (ID, file, original, translation)...|Filtrar a lista (ID, ficheiro, original, tradução)...
+All strings|Todas as strings
+Not translated|Não traduzidas
+Translated|Traduzidas
+Problems (too long, refused)|Problemas (muito longas, recusadas)
+Copy to identical|Copiar para as idênticas
+Gives the translation of the selected string to every string with the same original and no translation|Dá a tradução da string selecionada a toda string com o mesmo original e sem tradução
+Strings|Strings
+Results of the relative search. Pick the one that reads right, then add its letters to the character table.|Resultados da busca relativa. Escolha o que lê bem e depois adicione as letras dele à tabela de caracteres.
+First letter|Primeira letra
+Preview with these codes|Pré-visualização com estes códigos
+Add these letters to the table|Adicionar estas letras à tabela
+Relative search|Busca relativa
+Offset (hex)|Offset (hex)
+Add the string here|Adicionar a string aqui
+Hex view|Vista hexadecimal
+A translation longer than its original is moved to free space of the same file / block, and the words that point to it are rewritten. 1. dump the strings of the file, 2. guess the base (32-bit: RAM address where the game loads the file; 16-bit: start of a table), 3. find the pointers, 4. give the free space.|Uma tradução mais longa que o original é movida para espaço livre do mesmo ficheiro / bloco, e as palavras que apontam para ela são reescritas. 1. extraia as strings do ficheiro, 2. descubra a base (32 bits: endereço da RAM onde o jogo carrega o ficheiro; 16 bits: início de uma tabela), 3. ache os ponteiros, 4. informe o espaço livre.
+Move the texts that do not fit, with these pointers|Mover os textos que não cabem, com estes ponteiros
+Words|Palavras
+32 bits|32 bits
+16 bits|16 bits
+big endian (SH-2)|big endian (SH-2)
+little endian|little endian
+Base|Base
+hex, e.g. 6040000 or -40|hex, p. ex. 6040000 ou -40
+Pointer value = base + offset of the text in its file / block|Valor do ponteiro = base + offset do texto no seu ficheiro / bloco
+Guess the base|Descobrir a base
+Looks for the base that makes the most words point to the strings found|Procura a base com a qual mais palavras apontam para as strings encontradas
+Base from RAM|Base a partir da RAM
+While the game runs: finds where it has loaded this file in the work RAM (the base of 32-bit pointers)|Enquanto o jogo corre: descobre onde ele carregou este ficheiro na work RAM (a base dos ponteiros de 32 bits)
+Pointers|Ponteiros
+The pointer table may be in the program (e.g. 1ST_READ.BIN) rather than in the file of the texts|A tabela de ponteiros pode estar no programa (p. ex. 1ST_READ.BIN) em vez de no ficheiro dos textos
+Find the pointers|Achar os ponteiros
+Gives each string of this file / block the words that point to it|Dá a cada string deste ficheiro / bloco as palavras que apontam para ela
+Free space|Espaço livre
+offsets in the file / block, e.g. 1F00-1FFF, 3000-30FF|offsets no ficheiro / bloco, p. ex. 1F00-1FFF, 3000-30FF
+Find free space|Achar espaço livre
+Runs of 32 bytes of 00 or FF at least|Sequências de pelo menos 32 bytes de 00 ou FF
+Reuse the room of the moved texts|Reaproveitar o espaço dos textos movidos
+Only if nothing but these pointers reads the old texts|Somente se nada além destes ponteiros ler os textos antigos
+Use this base|Usar esta base
+Character table|Tabela de caracteres
+ASCII|ASCII
+Shift-JIS (Japanese)|Shift-JIS (japonês)
+Empty (build it with the relative search)|Vazia (monte-a com a busca relativa)
+Custom table|Tabela personalizada
+Starts the table from a ready-made one (the current table is replaced)|Inicia a tabela a partir de uma pronta (a tabela atual é substituída)
+Load .tbl...|Carregar .tbl...
+Save .tbl...|Guardar .tbl...
+Kind|Tipo
+Kind: empty = character, "end" = end of string, "newline" = new line. \\n in a text is a new line.|Tipo: vazio = caractere, «end» = fim da string, «newline» = nova linha. \\n em um texto é uma nova linha.
+Padding|Preenchimento
+end code|código de fim
+Bytes (hex) written after a shorter translation and its end code, up to the room of the original. Empty: the end code is repeated.|Bytes (hex) gravados depois de uma tradução mais curta e do código de fim dela, até o espaço do original. Vazio: o código de fim é repetido.
+Type a text to see its bytes|Escreva um texto para ver os bytes dele
+Live in game|Em direto no jogo
+Writes the translations into the work RAM each time the game loads the original text (also the texts of unpacked blocks; moved texts with 32-bit pointers to the work RAM)|Grava as traduções na work RAM toda vez que o jogo carrega o texto original (também os textos de blocos descompactados; textos movidos com ponteiros de 32 bits para a work RAM)
+Save project...|Guardar projeto...
+Open project...|Abrir projeto...
+ID, file, offset, original and translation, for a translator or a spreadsheet|ID, ficheiro, offset, original e tradução, para um tradutor ou uma folha de cálculo
+Import CSV...|Importar CSV...
+Reads the translations back, by ID|Lê as traduções de volta, pelo ID
+Write patched image...|Gravar imagem com patch...
+BPS...|BPS...
+IPS...|IPS...
+No data track in this image.|Nenhuma trilha de dados nesta imagem.
+No file system found (%1): searches cover the whole track.|Nenhum sistema de ficheiros encontrado (%1): as buscas cobrem a trilha inteira.
+(whole disc)|(disco inteiro)
+(not on this image)|(não está nesta imagem)
+Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes|Bloco descompactado: %1 bytes compactados no offset de disco %2, %3 bytes descompactados; compactado de novo pode ocupar %4 bytes
+the whole disc|o disco inteiro
+disc|disco
+The file cannot be read.|O ficheiro não pode ser lido.
+Choose a file or an unpacked block (pointers and free space belong to a file).|Escolha um ficheiro ou um bloco descompactado (ponteiros e espaço livre pertencem a um ficheiro).
+Choose the disc image|Escolha a imagem de disco
+Open a disc image first.|Abra primeiro uma imagem de disco.
+The offset is past the end of the file.|O offset está além do fim do ficheiro.
+No %1 data at this offset (%2).|Nenhum dado %1 neste offset (%2).
+too little data|poucos dados
+Already unpacked.|Já descompactado.
+%1: %2 bytes unpacked from %3 bytes.|%1: %2 bytes descompactados de %3 bytes.
+Choose a file first.|Escolha primeiro um ficheiro.
+Looking for PRS data...|A procurar dados PRS...
+%1 PRS block(s) found in %2, %3 new.|%1 bloco(s) PRS encontrado(s) em %2, %3 novo(s).
+Type the offset in hex.|Escreva o offset em hexadecimal.
+No text the table can read at %1.|Nenhum texto que a tabela consiga ler em %1.
+Searching %1...|A procurar em %1...
+8 bit|8 bits
+16 bit (big endian)|16 bits (big endian)
+16 bit (little endian)|16 bits (little endian)
+%1 place(s) found in %2.|%1 local(is) encontrado(s) em %2.
+Type hex bytes, e.g. 82 A0 82 A2.|Escreva bytes hex, p. ex. 82 A0 82 A2.
+Complete the table, or try the relative search.|Complete a tabela ou tente a busca relativa.
+%1 occurrence(s) in %2, %3 new string(s) in the list.|%1 ocorrência(s) em %2, %3 string(s) nova(s) na lista.
+Reading the strings of %1...|A ler as strings de %1...
+%1 string(s) in %2, %3 new in the list.|%1 string(s) em %2, %3 nova(s) na lista.
+(stopped at 20000: choose a file)|(parado em 20000: escolha um ficheiro)
+Add a string|Adicionar uma string
+Offset (hex): in the disc (LBA x 0x800 + byte), or in the unpacked block selected on the left:|Offset (hex): no disco (LBA x 0x800 + byte), ou no bloco descompactado selecionado à esquerda:
+no translation|sem tradução
+the padding is not hex|o preenchimento não é hexadecimal
+The original text is not on the open disc image.|O texto original não está na imagem de disco aberta.
+Set the pointers of this file (Pointers tab) to move it.|Defina os ponteiros deste ficheiro (separador Ponteiros) para movê-lo.
+No pointer to this text was found.|Nenhum ponteiro para este texto foi encontrado.
+Not enough free space left (%1 bytes needed).|Espaço livre insuficiente (%1 bytes necessários).
+Room: %1 byte(s), end code %2 byte(s)|Espaço: %1 byte(s), código de fim %2 byte(s)
+Fits in place|Cabe no lugar
+Moved to offset %1 of %2, %3 pointer(s) rewritten|Movido para o offset %1 de %2, %3 ponteiro(s) reescrito(s)
+%1 at %2 %3 - room: %4 byte(s) + end code %5 byte(s) [%6] - %7 pointer(s)|%1 em %2 %3 - espaço: %4 byte(s) + código de fim %5 byte(s) [%6] - %7 ponteiro(s)
+Translation: fits in place. Bytes written: %1|Tradução: cabe no lugar. Bytes gravados: %1
+Translation: moved to %1 (offset in %2), %3 pointer(s) rewritten. Bytes: %4|Tradução: movida para %1 (offset em %2), %3 ponteiro(s) reescrito(s). Bytes: %4
+disc offset %1|offset de disco %1
+Show the new place in the Hex view|Mostrar o novo lugar na vista hexadecimal
+Translation: %1|Tradução: %1
+No disc image|Nenhuma imagem de disco
+%1 string(s)|%1 string(s)
+%1 translated, %2 moved|%1 traduzida(s), %2 movida(s)
+%1 translated|%1 traduzida(s)
+%1 to fix|%1 a corrigir
+Nothing to fix|Nada a corrigir
+%1 letter(s) added to the table. Add the space, the punctuation and the end code by hand (Hex view), then dump the strings.|%1 letra(s) adicionada(s) à tabela. Adicione à mão o espaço, a pontuação e o código de fim (vista hexadecimal) e depois extraia as strings.
+Texts of %1|Textos de %1
+Select a string of the list (or a file / unpacked block on the left): pointers and free space belong to its file.|Selecione uma string da lista (ou um ficheiro / bloco descompactado à esquerda): ponteiros e espaço livre pertencem ao ficheiro dela.
+in the same file / block|no mesmo ficheiro / bloco
+%1 string(s) of this file / block in the list, %2 with pointers.|%1 string(s) deste ficheiro / bloco na lista, %2 com ponteiros.
+Find at least 2 strings of this file / block first (dump its strings).|Ache primeiro pelo menos 2 strings deste ficheiro / bloco (extraia as strings dele).
+The file of the pointers cannot be read.|O ficheiro dos ponteiros não pode ser lido.
+No base found: try the other width, byte order, or the file that holds the pointers.|Nenhuma base encontrada: tente a outra largura, a outra ordem de bytes ou o ficheiro que contém os ponteiros.
+Best base: %1, it reaches %2 of %3 strings.|Melhor base: %1, ela alcança %2 de %3 strings.
+Few strings: this base may be chance. Run the game to where the texts show and use "Base from RAM" (or the strings found are not all real texts, or the game reads them by index).|Poucas strings: esta base pode ser coincidência. Execute o jogo até onde os textos aparecem e use «Base a partir da RAM» (ou as strings encontradas nem todas são textos reais, ou o jogo as lê por índice).
+Start the game and go where the texts are shown first.|Inicie o jogo e vá primeiro até onde os textos são mostrados.
+Nothing to look for in this file.|Nada a procurar neste ficheiro.
+This file is not in the work RAM now (not loaded yet, compressed, or loaded elsewhere).|Este ficheiro não está na work RAM agora (ainda não carregado, compactado ou carregado em outro lugar).
+Loaded at %1 (%2 of %3 pieces found there). Use this base, then Find the pointers.|Carregado em %1 (%2 de %3 peças encontradas ali). Use esta base e depois Achar os ponteiros.
+%1  -  loaded here (%2 piece(s) found)|%1  -  carregado aqui (%2 peça(s) encontrada(s))
+%1  -  %2 string(s)|%1  -  %2 string(s)
+%1 of %2 string(s) have pointers (%3 word(s)).|%1 de %2 string(s) têm ponteiros (%3 palavra(s)).
+Checked in the work RAM: %1 byte(s) of 00 / FF that the game has changed are left out. Play a little further and search again to check more.|Verificado na work RAM: %1 byte(s) de 00 / FF que o jogo alterou ficam de fora. Jogue mais um pouco e busque de novo para verificar mais.
+Not checked in RAM (game not running, or the file is not loaded at this base): check the runs in the Hex view.|Não verificado na RAM (jogo parado, ou o ficheiro não está carregado nesta base): confira as sequências na vista hexadecimal.
+No run of 32 bytes of 00 or FF found: type the free space by hand.|Nenhuma sequência de 32 bytes de 00 ou FF encontrada: escreva o espaço livre à mão.
+Runs of 00 / FF found (offsets in the file). They must not be data the game uses.|Sequências de 00 / FF encontradas (offsets no ficheiro). Elas não podem ser dados que o jogo usa.
+%1 entries, codes of %2 byte(s), end code %3|%1 entradas, códigos de %2 byte(s), código de fim %3
+%1 row(s) with a bad hex code are ignored|%1 linha(s) com código hexadecimal inválido ignorada(s)
+Replace the current table?|Substituir a tabela atual?
+%1 cannot be read.|%1 não pode ser lido.
+%1: %2 entries|%1: %2 entradas
+%1 line(s) not understood|%1 linha(s) não entendida(s)
+Load a character table|Carregar uma tabela de caracteres
+Save the character table|Guardar a tabela de caracteres
+Past the end of the data.|Além do fim dos dados.
+Unpacked block %1|Bloco descompactado %1
+Select a translated string first.|Selecione primeiro uma string traduzida.
+Translation copied to %1 identical string(s).|Tradução copiada para %1 string(s) idêntica(s).
+Game font|Fonte do jogo
+Load a sheet (PNG)...|Carregar uma folha (PNG)...
+Font sheet|Folha da fonte
+Proportional (each letter takes its inked width)|Proporcional (cada letra ocupa a largura da sua tinta)
+not checked|não verificado
+Dots between letters|Pontos entre as letras
+Width of the text box (dots)|Largura da caixa de texto (pontos)
+Lines of the text box|Linhas da caixa de texto
+A translation project was not saved (automatic copy of %1). Open it?|Um projeto de tradução não foi guardado (cópia automática de %1). Abri-lo?
+Automatic copy opened: save the project to keep it.|Cópia automática aberta: guarde o projeto para mantê-la.
+Looking for CMP data...|A procurar dados CMP...
+%1 CMP block(s) found in %2, %3 new.|%1 bloco(s) CMP encontrado(s) em %2, %3 novo(s).
+Live in game stopped.|«Em direto no jogo» parado.
+Live in game: no game running.|Em direto no jogo: nenhum jogo em execução.
+%1  Live: %2 write(s) into the work RAM.|%1  Em direto: %2 gravação(ões) na work RAM.
+The translation project has changes that were not saved. Save them?|O projeto de tradução tem alterações não guardadas. Salvá-las?
+%1 is not a project of the text editor.|%1 não é um projeto do editor de texto.
+The image of the project was not found (%1): open it with Browse, nothing is lost.|A imagem do projeto não foi encontrada (%1): abra-a com Procurar, nada se perde.
+This project was made for %1, the disc in the drive is %2.|Este projeto foi feito para %1, o disco na unidade é %2.
+The compressed block at %1 is not on this image: its strings are kept but will not be written.|O bloco compactado em %1 não está nesta imagem: as strings dele são mantidas mas não serão gravadas.
+%1 string(s) are not on this disc image (other image or other version): they will not be written.|%1 string(s) não estão nesta imagem de disco (outra imagem ou outra versão): não serão gravadas.
+Empty file.|Ficheiro vazio.
+The first line must name the columns "id" and "translation".|A primeira linha deve nomear as colunas «id» e «translation».
+%1 line(s) left out: no string with this ID, offset and original text.|%1 linha(s) deixada(s) de fora: nenhuma string com este ID, offset e texto original.
+Save the translation project|Guardar o projeto de tradução
+Project saved: %1|Projeto guardado: %1
+Open a translation project|Abrir um projeto de tradução
+Project opened: %1 string(s)|Projeto aberto: %1 string(s)
+Export the strings|Exportar as strings
+%1 string(s) exported.|%1 string(s) exportada(s).
+Import the translations|Importar as traduções
+%1 translation(s) read.|%1 tradução(ões) lida(s).
+free space past the end of the block|espaço livre além do fim do bloco
+pointer at %1 changed|ponteiro em %1 alterado
+pointer at %1 is not on this image|o ponteiro em %1 não está nesta imagem
+%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.|%1: compactado de novo ocupa %2 bytes, %3 a mais que o espaço que tem (%4); os %5 texto(s) dele não são gravados.
+packing check failed, not written|verificação da compactação falhou, não gravado
+No translation ready to write.|Nenhuma tradução pronta para gravar.
+%1 translation(s) written (%2 change(s) on the disc).|%1 tradução(ões) gravada(s) (%2 alteração(ões) no disco).
+Not written (to fix):|Não gravadas (a corrigir):
+Select an empty output folder (not the folder of the original image)|Escolha uma pasta de saída vazia (não a pasta da imagem original)
+Copying the image...|A copiar a imagem...
+Patched image written to:\n%1|Imagem com patch gravada em:\n%1
+Save BPS patch|Guardar patch BPS
+Save IPS patch|Guardar patch IPS
+Computing checksums...|A calcular checksums...
+Patch written:\n%1|Patch gravado:\n%1
+Open the graphics editor from the menu: Debug > Graphics Editor (VDP1/VDP2).|Abra o editor gráfico pelo menu: Depuração > Editor gráfico (VDP1/VDP2).
+Graphics editor: click the word in the game, then use "Text...".|Editor gráfico: clique na palavra no jogo e use «Texto...».

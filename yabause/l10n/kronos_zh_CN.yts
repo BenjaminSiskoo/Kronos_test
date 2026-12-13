@@ -1708,3 +1708,569 @@ Copy as C array|复制为 C 数组
 Fill selection...|填充所选内容...
 Go to pointer|跳转到指针
 Go back|返回
+the colors are in %1 blocks of 16|颜色分布在 %1 个 16 色块中
+code %1 would become 0, the transparent code|代码 %1 将变为 0,即透明代码
+code %1 would become F, the end code|代码 %1 将变为 F,即结束代码
+VDP1 sprites|VDP1 精灵
+Sprite layer (VDP1 frame)|精灵图层(VDP1 帧)
+RBG0 (rotation parameter B)|RBG0(旋转参数 B)
+What to edit: the sprites drawn by the VDP1, the VDP1 frame as the VDP2 sprite layer shows it, or a VDP2 background|要编辑的内容:VDP1 绘制的精灵、VDP2 精灵图层所显示的 VDP1 帧,或 VDP2 背景
+Filter (address, size, mode)...|筛选(地址、大小、模式)...
+Click a sprite to edit it. Ctrl/Shift+click selects several sprites for an atlas.|点击精灵即可编辑。Ctrl/Shift+点击可为图集选择多个精灵。
+Keep sprites seen in earlier frames|保留在之前帧中见过的精灵
+Builds a library of every sprite drawn while the game runs (or while you step frames), so animation frames and sprites that are not on screen right now can be edited too|建立游戏运行(或逐帧步进)期间绘制的所有精灵的库,这样动画帧以及当前不在屏幕上的精灵也可以编辑
+Clear the library|清空库
+Same palette|相同调色板
+Selects every sprite that uses the palette of the current one: usually the frames of one character|选中使用当前精灵调色板的所有精灵:通常是同一角色的各帧
+Export atlas...|导出图集...
+Writes the selected sprites as one named sheet (PNG, indexed when they share a palette) with a JSON file describing each frame|将选中的精灵写成一张命名的图表(共用调色板时为索引色 PNG),并附带描述每一帧的 JSON 文件
+Import atlas...|导入图集...
+Reads an edited atlas back by its name (.atlas.json)|按名称(.atlas.json)重新读取编辑过的图集
+Fit 4 bpp|适合 4 bpp
+Selects the 64/128/256-color sprites whose colors all fit in one block of 16: they could be stored as 4 bpp sprites (half the VRAM) with the same colors on screen|选中所有颜色都能放进一个 16 色块的 64/128/256 色精灵:它们可存为 4 bpp 精灵(VRAM 减半),屏幕上的颜色不变
+Edit area|编辑区域
+Size of the part of the map opened in the editor when you click it|点击地图时在编辑器中打开的部分的大小
+Fit the whole map in the view (Ctrl+wheel zooms)|将整张地图适应视图(Ctrl+滚轮缩放)
+Click to open that part in the editor. Ctrl+wheel to zoom.|点击以在编辑器中打开该部分。Ctrl+滚轮缩放。
+Export tile sheet...|导出图块表...
+Writes every character used by the layer once, as it is stored (no flip), in one sheet: a character used in many places is edited once|将图层用到的每个字符按存储形式(不翻转)各写一次到一张图表中:在多处使用的字符只需编辑一次
+Import tile sheet...|导入图块表...
+Follow the game while it runs|游戏运行时跟随
+Refresh this list / view about once a second while the emulation runs|模拟运行期间约每秒刷新一次此列表/视图
+Nothing open|未打开任何内容
+Pencil|铅笔
+Pencil (B). Left button: primary color, right button: secondary. Shift+click draws a line from the last point.|铅笔(B)。左键:主色,右键:副色。Shift+点击从上一个点画直线。
+Line|直线
+Line (L)|直线(L)
+Rect|矩形
+Rectangle outline (R)|矩形轮廓(R)
+Box|实心矩形
+Filled rectangle (Shift+R)|实心矩形(Shift+R)
+Flood fill of the touching dots of the same code (F)|填充相邻的相同代码的点(F)
+Pick|取色
+Color picker (I, or Alt+click with any tool)|取色器(I,或在任意工具下 Alt+点击)
+Erase|橡皮擦
+Paints the transparent code (E)|用透明代码绘制(E)
+Select|选择
+Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H and V mirror, Esc deselects.|选择(S):拖动以选择,在内部拖动以移动。Ctrl+C / Ctrl+X / Ctrl+V、Delete,H 和 V 翻转,Esc 取消选择。
+Text...|文字...
+Writes a text with a font of the computer, in the primary color (outline: secondary color), with a live preview: for the texts drawn as graphics (title screens, PRESS START...)|用计算机字体以主色写入文字(轮廓用副色),带实时预览:用于以图形方式绘制的文字(标题画面、PRESS START 等)
+Font...|字体...
+Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor|游戏字体:从 VRAM 打开、添加带重音的字母、用于文本编辑器的预览
+Open a font in the VDP2 VRAM...|在 VDP2 VRAM 中打开字体...
+Add accented letters...|添加带重音的字母...
+Use as preview font of the text editor...|用作文本编辑器的预览字体...
+Brush size of the pencil and the eraser|铅笔和橡皮擦的笔刷大小
+Undo (Ctrl+Z)|撤销(Ctrl+Z)
+Redo (Ctrl+Y)|重做(Ctrl+Y)
+Zoom out (Ctrl+wheel, -)|缩小(Ctrl+滚轮,-)
+Zoom in (Ctrl+wheel, +)|放大(Ctrl+滚轮,+)
+Dot grid|点网格
+Cell grid|单元格网格
+Outlines the 8x8 cells (VDP2) / 8-dot columns (VDP1)|勾勒 8x8 单元格(VDP2)/ 8 点列(VDP1)
+Colors|颜色
+Primary color (left button)|主色(左键)
+Secondary color (right button). X swaps them.|副色(右键)。按 X 互换。
+Any color...|任意颜色...
+RGB formats: choose any color as the primary color|RGB 格式:选择任意颜色作为主色
+Recolor...|重新着色...
+Shifts the hue, saturation and lightness of the marked colors (Ctrl/Shift+click in the palette; none marked = the whole palette), with a live preview|移动已标记颜色的色相、饱和度和明度(在调色板中 Ctrl/Shift+点击;未标记 = 整个调色板),带实时预览
+Item|项目
+Apply to the game|应用到游戏
+Writes the picture into VRAM (Ctrl+Enter). The edit stays active while the game runs: it is written again each time the game reloads the original graphic.|将图片写入 VRAM(Ctrl+Enter)。编辑在游戏运行期间保持有效:每次游戏重新加载原始图形时都会再次写入。
+Apply after every stroke|每笔绘制后应用
+Revert item|还原项目
+Puts the original graphic of this item back and forgets its edits|恢复此项目的原始图形并丢弃其编辑
+Import PNG...|导入 PNG...
+Loads a picture of the same size; colors are mapped to the nearest color of the palette|载入相同大小的图片;颜色会映射到调色板中最接近的颜色
+Next frame|下一帧
+Runs the emulation for one frame (F10)|运行模拟一帧(F10)
+Reads the sprite list / the map again (F5)|重新读取精灵列表/地图(F5)
+Edit pack (.kmod), patched disc image, BPS or IPS patch|编辑包(.kmod)、已打补丁的光盘镜像、BPS 或 IPS 补丁
+Export all sprites...|导出所有精灵...
+Writes every sprite of the list as PNG (+ index.csv) to edit them in another program|将列表中的每个精灵写成 PNG(+ index.csv),以便在其他程序中编辑
+Import sprite folder...|导入精灵文件夹...
+Re-imports the PNG files of an exported folder that were modified since the export|重新导入已导出文件夹中导出后被修改过的 PNG 文件
+Pick on screen|在屏幕上选取
+Then click a sprite or a background in the game window: the editor opens what is drawn there (right click or Esc cancels)|然后在游戏窗口中点击精灵或背景:编辑器会打开该处所绘制的内容(右键或 Esc 取消)
+Watch folder|监视文件夹
+Hot reload: every PNG saved in the last exported folder (sprites, atlas, tile sheet) is imported at once and shows in the game|热重载:保存到最近导出的文件夹(精灵、图集、图块表)中的每个 PNG 都会立即导入并显示在游戏中
+Edits are kept every frame and saved with "Save / load edits".|编辑会在每一帧保持,并通过“保存 / 加载编辑”保存。
+Recolor %1...|重新着色 %1...
+Emulation running|模拟运行中
+Runs the game with this window open: the edits show on screen as you draw|在此窗口打开的情况下运行游戏:绘制时编辑会显示在屏幕上
+Pauses the game|暂停游戏
+1 edit|1 项编辑
+%1 edits|%1 项编辑
+The picture has changes that were not applied to the game. Apply them?|图片有尚未应用到游戏的更改。要应用吗?
+Start a game to edit its graphics.|请先启动游戏再编辑其图形。
+The sprite clicked|被点击的精灵
+16 x 16 dots|16 x 16 点
+32 x 32 dots|32 x 32 点
+64 x 64 dots|64 x 64 点
+128 x 128 dots|128 x 128 点
+256 x 256 dots|256 x 256 点
+Whole bitmap|整个位图
+1 character|1 个字符
+2 x 2 characters|2 x 2 个字符
+4 x 4 characters|4 x 4 个字符
+8 x 8 characters|8 x 8 个字符
+16 x 16 characters|16 x 16 个字符
+   (not in this frame)|   (不在此帧中)
+   edited|   已编辑
+%1/%2 colors|%1/%2 色
+%1 colors|%1 色
+   4 bpp ok|   4 bpp 可行
+CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - used %5 time(s)|CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - 使用 %5 次
+%1 of %2 colors used|已使用 %2 色中的 %1 色
+Can be a 4 bpp sprite: CMDCOLR %1, codes %2-%3|可以是 4 bpp 精灵:CMDCOLR %1,代码 %2-%3
+Cannot be a 4 bpp sprite: %1|不能是 4 bpp 精灵:%1
+%1 sprite(s) listed|已列出 %1 个精灵
+VDP2 not ready.|VDP2 未就绪。
+Layer is OFF (BGON). Its map is shown as the registers describe it.|该图层已关闭(BGON)。其地图按寄存器的描述显示。
+Bitmap %1 x %2, %3, at %4|位图 %1 x %2,%3,位于 %4
+Cells: %1x%1 dots, %2, pattern name %3 word(s), plane %4x%5 pages, map %6 x %7|单元格:%1x%1 点,%2,图案名称 %3 字,平面 %4x%5 页,地图 %6 x %7
+RPMD = 0: the game only uses rotation parameter A.|RPMD = 0:游戏仅使用旋转参数 A。
+Bitmap %1 x %2|位图 %1 x %2
+Map %1 x %2|地图 %1 x %2
+The VDP1 frame: every command assembled at its coordinates. Click a sprite to edit it. (No color calculation, mesh or user clipping.)|VDP1 帧:所有命令按其坐标组合而成。点击精灵即可编辑。(不含颜色计算、网格和用户裁剪。)
+%1 command(s) in the frame|帧中有 %1 条命令
+Nothing to show.|没有可显示的内容。
+Sprite of command #%1 at %2|命令 #%1 的精灵,位于 %2
+(%1, %2)  command #%3 at %4|(%1, %2)  命令 #%3,位于 %4
+Dot (%1, %2) at %3|点 (%1, %2),位于 %3
+Dot (%1, %2)  cell (%3, %4)\npattern name %5  character %6  palette %7%8|点 (%1, %2)  单元格 (%3, %4)\n图案名称 %5  字符 %6  调色板 %7%8
+  flip %1%2|  翻转 %1%2
+Sprite %1 x %2 at %3 (%4)|精灵 %1 x %2,位于 %3(%4)
+%1 cells (%2, %3) - %4 x %5 dots, %6 character(s)|%1 单元格 (%2, %3) - %4 x %5 点,%6 个字符
+%1 bitmap (%2, %3) - %4 x %5 dots|%1 位图 (%2, %3) - %4 x %5 点
+Left button: primary color, right button: secondary. Ctrl+wheel zooms.|左键:主色,右键:副色。Ctrl+滚轮缩放。
+Nothing changed.|没有任何更改。
+%1 block(s) written to VRAM|已向 VRAM 写入 %1 个块
+%1 waiting for the game to load the original graphic again|%1 等待游戏重新加载原始图形
+%1 failed|%1 失败
+Run or step a frame to see it in the game.|运行或步进一帧即可在游戏中看到。
+Not applied yet (Ctrl+Enter).|尚未应用(Ctrl+Enter)。
+%1 edit(s) reverted.|已还原 %1 项编辑。
+Open a sprite or a part of a background.|请打开一个精灵或背景的一部分。
+Transparent (MSB = 0)|透明(MSB = 0)
+RGB %1, %2, %3  (code %4)|RGB %1, %2, %3  (代码 %4)
+Direct color format: "Any color..." picks a new color. The swatches are the colors used in the picture.|直接颜色格式:“任意颜色...”用于选取新颜色。色块是图片中使用的颜色。
+Code %1|代码 %1
+end code: ends the line after the second one (do not paint with it)|结束代码:在第二个之后结束该行(不要用它绘制)
+Color RAM %1 = RGB %2, %3, %4|Color RAM %1 = RGB %2, %3, %4
+RGB color stored in the lookup table|存储在查找表中的 RGB 颜色
+Lookup table at %1 in VDP1 VRAM.|VDP1 VRAM 中 %1 处的查找表。
+Color bank %1 (CMDCOLR), sprite type %2, color RAM offset %3.|颜色库 %1(CMDCOLR),精灵类型 %2,color RAM 偏移 %3。
+Some entries are RGB colors stored in the table.|有些条目是存储在表中的 RGB 颜色。
+Palette %1 (color RAM from %2).|调色板 %1(color RAM 自 %2 起)。
+The area uses several palettes: the one shown is the palette of the last cell you clicked or hovered.|该区域使用多个调色板:显示的是最后点击或悬停的单元格的调色板。
+Double-click a color to change it (shared by everything that uses it).|双击颜色即可更改(使用该颜色的所有内容共享)。
+Primary color|主色
+Replace color|替换颜色
+Color of code %1|代码 %1 的颜色
+Could not change the color.|无法更改颜色。
+This entry is not read from color RAM.|此条目不是从 color RAM 读取的。
+Color changed. It is shared by every sprite and background that uses it.|颜色已更改。使用它的所有精灵和背景共享该颜色。
+Dot (%1, %2)|点 (%1, %2)
+code %1|代码 %1
+(transparent)|(透明)
+(after the second end code of the line: not drawn)|(在该行第二个结束代码之后:不绘制)
+color RAM %1|color RAM %1
+character %1|字符 %1
+RGB %1, %2, %3|RGB %1, %2, %3
+Color mode|颜色模式
+1 (code 0 opaque)|1(代码 0 不透明)
+0 (code 0 transparent)|0(代码 0 透明)
+1 (end codes off)|1(结束代码关闭)
+0 (end codes on)|0(结束代码开启)
+Font|字体
+%1 bytes at %2|%2 处 %1 字节
+Area|区域
+Color format|颜色格式
+Transparent code|透明代码
+off (TPON)|关闭(TPON)
+0|0
+Character size|字符大小
+Characters|字符
+Pattern name|图案名称
+%1 word(s)|%1 字
+Bitmap|位图
+Color RAM offset|Color RAM 偏移
+Edit|编辑
+Changed in this session|本次会话中已更改
+With an active edit|含有效编辑
+Edits in total|编辑总数
+Colors used|已使用颜色
+%1 of %2|%1 / %2
+Codes used|已使用代码
+Transparent dots|透明点
+no|否
+End codes|结束代码
+Blocks of 16|16 色块
+none|无
+As 4 bpp|按 4 bpp
+possible: color mode 0, CMDCOLR %1, codes %2-%3 become 0-F (same frame-buffer data)|可行:颜色模式 0,CMDCOLR %1,代码 %2-%3 变为 0-F(帧缓冲数据相同)
+not possible: %1|不可行:%1
+%1 colors used|已使用 %1 色
+4 bpp: yes (CMDCOLR %1, codes %2-%3)|4 bpp:是(CMDCOLR %1,代码 %2-%3)
+4 bpp: no, %1|4 bpp:否,%1
+As 16 colors|按 16 色
+possible: codes %1-%2 = one 16-color palette|可行:代码 %1-%2 = 一个 16 色调色板
+16 colors: yes (codes %1-%2)|16 色:是(代码 %1-%2)
+16 colors: no, %1|16 色:否,%1
+Export PNG|导出 PNG
+Import PNG|导入 PNG
+An error occured while reading file.|读取文件时出错。
+The picture is %1 x %2, the item is %3 x %4.|图片为 %1 x %2,项目为 %3 x %4。
+Indexed picture: read by palette index.|索引色图片:按调色板索引读取。
+%1 dot(s) used colors that are not in the palette and got the nearest one.|%1 个点使用了不在调色板中的颜色,已改用最接近的颜色。
+Select output folder for sprites|选择精灵的输出文件夹
+%1 sprite(s) exported to:\n%2\n\nEdit the PNG files (keep their size and colors of the palette), then use "Import sprite folder...".|已导出 %1 个精灵到:\n%2\n\n请编辑 PNG 文件(保持其大小和调色板颜色),然后使用“导入精灵文件夹...”。
+Select the sprite folder|选择精灵文件夹
+index.csv not found in this folder.|在此文件夹中未找到 index.csv。
+This index.csv was not written by this editor (no raw_file column).|此 index.csv 不是由本编辑器写入的(没有 raw_file 列)。
+%1 (size differs)|%1(大小不同)
+%1 sprite(s) imported (%2 waiting for the game to load them), %3 unchanged, %4 failed.|已导入 %1 个精灵(%2 个等待游戏加载),%3 个未更改,%4 个失败。
+%1 dot(s) got the nearest palette color.|%1 个点已改用最接近的调色板颜色。
+Sprite of the command at %1|位于 %1 的命令的精灵
+Recolor|重新着色
+%1 color(s). The game shows the result at once while it runs.|%1 种颜色。游戏运行时会立即显示结果。
+Hue|色相
+Saturation|饱和度
+Lightness|明度
+Colors of the picture shifted.|图片的颜色已移动。
+%1 palette color(s) changed. They are shared by everything that uses them.|已更改 %1 种调色板颜色。使用它们的所有内容共享这些颜色。
+This picture (%1 x %2 dots)|此图片(%1 x %2 点)
+Line of %1 sprites at (%2, %3) - (%4, %5), one letter each|位于 (%2, %3) - (%4, %5) 的 %1 个精灵组成的一行,每个一个字母
+Words drawn with one sprite per letter: the text is drawn over the whole line on the screen, and each sprite gets its part in its texture. Spaces between the sprites cannot be drawn.|每个字母用一个精灵绘制的单词:文字在屏幕上绘制在整行上,每个精灵在其纹理中获得自己的部分。精灵之间的空格无法绘制。
+Write on|写入到
+Text to write (several lines allowed)|要写入的文字(允许多行)
+ dots| 点
+Bold|粗体
+Outline (secondary color)|轮廓(副色)
+Centered|居中
+Keep the picture|保留图片
+Clear the picture (transparent)|清除图片(透明)
+Clear the picture (secondary color)|清除图片(副色)
+Align|对齐
+Letter spacing|字母间距
+Move X / Y|移动 X / Y
+Before|之前
+Leave them as they are (safe)|保持原样(安全)
+Draw on them anyway (every place changes)|仍然在其上绘制(所有位置都会改变)
+A character met in several cells of the layer (empty cell, letter used twice) holds one drawing only: changing it changes all its places, in this area and elsewhere on the screen.|在图层的多个单元格中出现的字符(空单元格、使用两次的字母)只含一幅图案:更改它会改变它的所有位置,包括此区域和屏幕上的其他位置。
+Shared characters|共享字符
+Primary color %1 for the letters, secondary color %2 for the outline / background. The picture (%3 x %4 dots) shows the result while you type, the game too when the edits are applied.|字母用主色 %1,轮廓 / 背景用副色 %2。图片(%3 x %4 点)会在你输入时显示结果,应用编辑后游戏中也会显示。
+Warning: %1 character(s) of this area are used in several places of the layer (%2 also outside this area): the empty cell, a letter met twice... They are left as they are unless you choose to draw on them, and the preview shows what the game will show. When a word needs them, write it where the cells are all different, or keep the new letters inside the cells of the old ones.|警告:此区域有 %1 个字符在图层的多个位置使用(其中 %2 个也在此区域之外):空单元格、出现两次的字母等。除非你选择在其上绘制,否则它们保持原样,预览显示游戏将显示的内容。当单词需要它们时,请把单词写在所有单元格都不同的地方,或让新字母保持在旧字母的单元格内。
+Line of %1 sprites, %2 texture(s). Primary color %3 for the letters, secondary color %4 for the outline / background (codes of each sprite's own colors). The picture above is what the game will show.|%1 个精灵组成的一行,%2 个纹理。字母用主色 %3,轮廓 / 背景用副色 %4(各精灵自身颜色的代码)。上方图片即游戏将显示的内容。
+%1 dot(s) cannot be drawn: a texture used by two sprites of the line (the same letter met twice) holds one drawing only, the first one is kept. Move the text or change it so that these letters get the same part of the new word.|%1 个点无法绘制:该行中被两个精灵使用的纹理(同一字母出现两次)只含一幅图案,保留第一个。请移动或更改文字,使这些字母获得新单词的相同部分。
+Warning: %1 texture(s) of this line are also drawn by other sprites of the screen (the same letters elsewhere): they change there too.|警告:此行的 %1 个纹理也被屏幕上的其他精灵绘制(其他位置的相同字母):它们在那里也会改变。
+Text written on %1 sprite texture(s)%2%3. Each one is an edit named "%4" (Save / load edits: undo, turn off, save in a pack).|已将文字写入 %1 个精灵纹理%2%3。每个都是名为“%4”的编辑(保存 / 加载编辑:撤销、关闭、保存到包中)。
+, %1 waiting for the game to load them|,%1 个等待游戏加载
+, %1 failed|,%1 个失败
+Text written. Apply it to see it in the game (or keep "Apply as you draw" on).|文字已写入。请应用以在游戏中查看(或保持“绘制时应用”开启)。
+%1 x %2 dots copied.|已复制 %1 x %2 点。
+The copied dots use codes this picture cannot hold (other color format).|复制的点使用了此图片无法容纳的代码(其他颜色格式)。
+Font at VRAM %1 - %2 glyph(s) of %3 x %4|VRAM %1 处的字体 - %2 个 %3 x %4 的字形
+Open a font in the VDP2 VRAM|在 VDP2 VRAM 中打开字体
+VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in.|第一个字形的 VRAM 地址(十六进制)。请先从其图层中打开该字体的一个字母:其地址将自动填入。
+Colors of the layer|图层的颜色
+Address (hex)|地址(十六进制)
+Glyphs|字形
+Glyph size|字形大小
+Glyphs per row|每行字形数
+Palette (x 16 colors)|调色板(x 16 色)
+This font does not fit in the VRAM, or the address is not hex.|此字体无法放入 VRAM,或地址不是十六进制。
+unknown letter|未知字母
+its base letter is not in this picture|其基础字母不在此图片中
+its glyph is outside this picture|其字形在此图片之外
+Open the font first.|请先打开字体。
+Add accented letters|添加带重音的字母
+The letters are found with the character table of the text editor, which gets the new codes.|字母通过文本编辑器的字符表查找,新代码将添加到该表中。
+The text editor is not open: ASCII table; the new codes can be saved as a .tbl file.|文本编辑器未打开:使用 ASCII 表;新代码可保存为 .tbl 文件。
+Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space|图片第一个字形的代码(十六进制),例如以空格开头时为 20
+Glyph width|字形宽度
+Glyph height|字形高度
+Code of the first glyph (hex)|第一个字形的代码(十六进制)
+Letter|字母
+Code (hex)|代码(十六进制)
+Already in the table|已在表中
+%1 letter(s) drawn. Check them: Ctrl+Z removes them.|已绘制 %1 个字母。请检查:Ctrl+Z 可删除它们。
+Their codes were added to the table of the text editor.|它们的代码已添加到文本编辑器的表中。
+Save the new codes|保存新代码
+Open the graphics editor from the main window to send the font to the text editor.|请在主窗口中打开图形编辑器,以将字体发送到文本编辑器。
+Click a sprite or a background in the game window (right click: cancel).|在游戏窗口中点击精灵或背景(右键:取消)。
+Sprite %1 x %2 (command #%3 at %4, texture %5)|精灵 %1 x %2(命令 #%3,位于 %4,纹理 %5)
+%1 bitmap dot (%2, %3), priority %4|%1 位图点 (%2, %3),优先级 %4
+%1 cell (%2, %3), character %4, priority %5|%1 单元格 (%2, %3),字符 %4,优先级 %5
+Nothing editable at (%1, %2).|(%1, %2) 处没有可编辑的内容。
+Rotating backgrounds (RBG0/RBG1) cannot be picked on screen: use their map.|旋转背景(RBG0/RBG1)无法在屏幕上选取:请使用它们的地图。
+At (%1, %2)|位于 (%1, %2)
+(RBG0/RBG1 cannot be picked on screen)|(RBG0/RBG1 无法在屏幕上选取)
+Picked: %1|已选取:%1
+Hot reload of %1: every PNG saved there is imported at once|%1 的热重载:保存到那里的每个 PNG 都会立即导入
+Folder to watch (exported sprites, atlas or tile sheet)|要监视的文件夹(已导出的精灵、图集或图块表)
+Watching %1: save a PNG there to see it in the game.|正在监视 %1:在那里保存 PNG 即可在游戏中看到。
+%1 sprite(s) use this palette.|有 %1 个精灵使用此调色板。
+%1 of %2 sprite(s) in 64/128/256 colors could be 4 bpp sprites (%3 bytes of VDP1 VRAM less).|64/128/256 色的 %2 个精灵中有 %1 个可以成为 4 bpp 精灵(少用 %3 字节 VDP1 VRAM)。
+Export atlas|导出图集
+Name of the atlas (for example the character):|图集名称(例如角色名):
+Folder of the atlas|图集文件夹
+Atlas %1: %2 frame(s) written to %3. Edit %1.atlas.png, then "Import atlas..." or watch the folder.|图集 %1:已将 %2 帧写入 %3。请编辑 %1.atlas.png,然后使用“导入图集...”或监视该文件夹。
+Import atlas|导入图集
+%1: cannot be read.|%1:无法读取。
+%1 is not an atlas of this editor.|%1 不是本编辑器的图集。
+Atlas %1: picture or .raw missing.|图集 %1:缺少图片或 .raw。
+Atlas %1: %2 frame(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|图集 %1:已导入 %2 帧(%3 个等待游戏加载),%4 个未更改,%5 个失败。
+Folder of the tile sheet|图块表文件夹
+The layer is off, in bitmap mode, or the files could not be written.|图层已关闭、处于位图模式,或无法写入文件。
+%1 character(s) written to %2.|已将 %1 个字符写入 %2。
+Import tile sheet|导入图块表
+%1 is not a tile sheet of this editor.|%1 不是本编辑器的图块表。
+Tile sheet %1: picture or .raw missing.|图块表 %1:缺少图片或 .raw。
+Tile sheet %1: %2 character(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|图块表 %1:已导入 %2 个字符(%3 个等待游戏加载),%4 个未更改,%5 个失败。
+Text Editor|文本编辑器
+Disc image|光盘镜像
+Open...|打开...
+Disc image to read and to patch (.cue, .iso, .bin)|要读取和打补丁的光盘镜像(.cue、.iso、.bin)
+Search in:|搜索范围:
+LBA|LBA
+The searches and the string dump look in the selected file, unpacked block, or in the whole disc|搜索和字符串转储在所选文件、已解压的块或整张光盘中进行
+Compressed data|压缩数据
+SBL CMP run length|SBL CMP run length
+offset (hex)|偏移(十六进制)
+Offset of the packed data in the selected file (0 = start of the file)|所选文件中压缩数据的偏移(0 = 文件开头)
+Unpack|解压
+Unpacks the data at this offset of the selected file; the block appears under the file|解压所选文件此偏移处的数据;该块会显示在文件下方
+Find PRS|查找 PRS
+Looks for every PRS block of the selected file|查找所选文件中的所有 PRS 块
+Find CMP|查找 CMP
+Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)|查找所选文件中的 SBL CMP 块(偏移为 4 的倍数,至少节省 10 %)
+Blocks are searched like files and packed again when the image is written.|块像文件一样被搜索,并在写入镜像时重新压缩。
+The packed data written again must fit in the room of the old one (plus the 00 padding after it).|重新压缩的数据必须放得进旧数据的空间(加上其后的 00 填充)。
+Text drawn as graphics|以图形方式绘制的文字
+Open in the graphics editor...|在图形编辑器中打开...
+Title screens often draw their words with tiles of a VDP2 layer (NBG0-3) or with VDP1 sprites, e.g. "PRESS START BUTTON". Opens the graphics editor in screen pick mode: click the word in the game, then use its "Text..." tool to write the translation with a font.|标题画面常用 VDP2 图层(NBG0-3)的图块或 VDP1 精灵来绘制文字,例如“PRESS START BUTTON”。在屏幕取点模式下打开图形编辑器:在游戏中点击该单词,然后使用其“文字...”工具用字体写入翻译。
+Text to find (e.g. a word seen in the game)|要查找的文字(例如游戏中看到的单词)
+Text (with the table)|文字(使用字符表)
+Relative search (unknown table)|相对搜索(字符表未知)
+Hex bytes|十六进制字节
+Relative search: finds a word whose codes keep the distances between its letters (A-Z, a-z, 0-9), whatever the table. A space or ? matches any code.|相对搜索:无论使用何种字符表,查找其代码保持字母间距(A-Z、a-z、0-9)的单词。空格或 ? 匹配任意代码。
+Dump strings|转储字符串
+Lists every string that the table can read in the selected file (or the whole disc)|列出字符表在所选文件(或整张光盘)中能读取的每个字符串
+at least |至少 
+ characters| 个字符
+ending with an end code|以结束代码结尾
+Add at offset...|在偏移处添加...
+Adds the string that starts at a given offset of the disc|添加从光盘指定偏移处开始的字符串
+Removes the selected strings from the list|从列表中删除所选字符串
+ID|ID
+Offset|偏移
+Ptrs|指针
+Bytes|字节
+Translation (Enter = new line code of the table, <$XX> = raw byte)|翻译(Enter = 字符表的换行代码,<$XX> = 原始字节)
+Game font...|游戏字体...
+Sheet of the letters of the game: preview of the translation and width of the text box|游戏字母表:翻译预览和文本框宽度
+Filter the list (ID, file, original, translation)...|筛选列表(ID、文件、原文、翻译)...
+All strings|所有字符串
+Not translated|未翻译
+Translated|已翻译
+Problems (too long, refused)|问题(过长、被拒绝)
+Copy to identical|复制到相同项
+Gives the translation of the selected string to every string with the same original and no translation|将所选字符串的翻译赋予所有原文相同且无翻译的字符串
+Strings|字符串
+Results of the relative search. Pick the one that reads right, then add its letters to the character table.|相对搜索的结果。请选择读起来正确的一项,然后把它的字母添加到字符表。
+First letter|第一个字母
+Preview with these codes|用这些代码预览
+Add these letters to the table|将这些字母添加到字符表
+Relative search|相对搜索
+Offset (hex)|偏移(十六进制)
+Add the string here|在此添加字符串
+Hex view|十六进制视图
+A translation longer than its original is moved to free space of the same file / block, and the words that point to it are rewritten. 1. dump the strings of the file, 2. guess the base (32-bit: RAM address where the game loads the file; 16-bit: start of a table), 3. find the pointers, 4. give the free space.|比原文长的翻译会被移到同一文件 / 块的空闲空间,指向它的字也会被重写。1. 转储文件的字符串,2. 猜测基址(32 位:游戏加载该文件的 RAM 地址;16 位:表的起始),3. 查找指针,4. 指定空闲空间。
+Move the texts that do not fit, with these pointers|用这些指针移动放不下的文本
+Words|字
+32 bits|32 位
+16 bits|16 位
+big endian (SH-2)|大端(SH-2)
+little endian|小端
+Base|基址
+hex, e.g. 6040000 or -40|十六进制,例如 6040000 或 -40
+Pointer value = base + offset of the text in its file / block|指针值 = 基址 + 文本在其文件 / 块中的偏移
+Guess the base|猜测基址
+Looks for the base that makes the most words point to the strings found|查找使最多的字指向已找到字符串的基址
+Base from RAM|从 RAM 获取基址
+While the game runs: finds where it has loaded this file in the work RAM (the base of 32-bit pointers)|游戏运行时:找出它把此文件加载到 work RAM 的位置(32 位指针的基址)
+Pointers|指针
+The pointer table may be in the program (e.g. 1ST_READ.BIN) rather than in the file of the texts|指针表可能位于程序(例如 1ST_READ.BIN)中,而不是文本文件中
+Find the pointers|查找指针
+Gives each string of this file / block the words that point to it|为此文件 / 块的每个字符串找出指向它的字
+Free space|空闲空间
+offsets in the file / block, e.g. 1F00-1FFF, 3000-30FF|文件 / 块中的偏移,例如 1F00-1FFF, 3000-30FF
+Find free space|查找空闲空间
+Runs of 32 bytes of 00 or FF at least|至少 32 字节的 00 或 FF 连续区
+Reuse the room of the moved texts|重用被移动文本的空间
+Only if nothing but these pointers reads the old texts|仅当除这些指针外没有其他内容读取旧文本时
+Use this base|使用此基址
+Character table|字符表
+ASCII|ASCII
+Shift-JIS (Japanese)|Shift-JIS(日语)
+Empty (build it with the relative search)|空(用相对搜索构建)
+Custom table|自定义表
+Starts the table from a ready-made one (the current table is replaced)|从现成的表开始建表(当前表将被替换)
+Load .tbl...|加载 .tbl...
+Save .tbl...|保存 .tbl...
+Kind|类型
+Kind: empty = character, "end" = end of string, "newline" = new line. \\n in a text is a new line.|类型:空 = 字符,“end” = 字符串结束,“newline” = 换行。文本中的 \\n 是换行。
+Padding|填充
+end code|结束代码
+Bytes (hex) written after a shorter translation and its end code, up to the room of the original. Empty: the end code is repeated.|在较短的翻译及其结束代码之后写入的字节(十六进制),直到原文的空间。空:重复结束代码。
+Type a text to see its bytes|输入文字以查看其字节
+Live in game|游戏中实时
+Writes the translations into the work RAM each time the game loads the original text (also the texts of unpacked blocks; moved texts with 32-bit pointers to the work RAM)|每当游戏加载原始文本时,将翻译写入 work RAM(也包括已解压块的文本;使用指向 work RAM 的 32 位指针移动的文本)
+Save project...|保存项目...
+Open project...|打开项目...
+ID, file, offset, original and translation, for a translator or a spreadsheet|ID、文件、偏移、原文和翻译,供翻译人员或电子表格使用
+Import CSV...|导入 CSV...
+Reads the translations back, by ID|按 ID 重新读取翻译
+Write patched image...|写入已打补丁的镜像...
+BPS...|BPS...
+IPS...|IPS...
+No data track in this image.|此镜像中没有数据轨道。
+No file system found (%1): searches cover the whole track.|未找到文件系统(%1):搜索覆盖整个轨道。
+(whole disc)|(整张光盘)
+(not on this image)|(不在此镜像中)
+Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes|已解压块:在光盘偏移 %2 处有 %1 字节压缩数据,解压后 %3 字节;重新压缩后可能占 %4 字节
+the whole disc|整张光盘
+disc|光盘
+The file cannot be read.|无法读取该文件。
+Choose a file or an unpacked block (pointers and free space belong to a file).|请选择文件或已解压的块(指针和空闲空间属于某个文件)。
+Choose the disc image|选择光盘镜像
+Open a disc image first.|请先打开光盘镜像。
+The offset is past the end of the file.|偏移超出文件末尾。
+No %1 data at this offset (%2).|此偏移处没有 %1 数据(%2)。
+too little data|数据太少
+Already unpacked.|已解压。
+%1: %2 bytes unpacked from %3 bytes.|%1:从 %3 字节解压出 %2 字节。
+Choose a file first.|请先选择文件。
+Looking for PRS data...|正在查找 PRS 数据...
+%1 PRS block(s) found in %2, %3 new.|在 %2 中找到 %1 个 PRS 块,%3 个为新增。
+Type the offset in hex.|请以十六进制输入偏移。
+No text the table can read at %1.|%1 处没有字符表可读取的文本。
+Searching %1...|正在 %1 中搜索...
+8 bit|8 位
+16 bit (big endian)|16 位(大端)
+16 bit (little endian)|16 位(小端)
+%1 place(s) found in %2.|在 %2 中找到 %1 处。
+Type hex bytes, e.g. 82 A0 82 A2.|请输入十六进制字节,例如 82 A0 82 A2。
+Complete the table, or try the relative search.|请补全字符表,或尝试相对搜索。
+%1 occurrence(s) in %2, %3 new string(s) in the list.|%2 中有 %1 处匹配,列表中新增 %3 个字符串。
+Reading the strings of %1...|正在读取 %1 的字符串...
+%1 string(s) in %2, %3 new in the list.|%2 中有 %1 个字符串,列表中新增 %3 个。
+(stopped at 20000: choose a file)|(在 20000 处停止:请选择文件)
+Add a string|添加字符串
+Offset (hex): in the disc (LBA x 0x800 + byte), or in the unpacked block selected on the left:|偏移(十六进制):在光盘中(LBA x 0x800 + 字节),或在左侧选中的已解压块中:
+no translation|无翻译
+the padding is not hex|填充不是十六进制
+The original text is not on the open disc image.|原文不在打开的光盘镜像上。
+Set the pointers of this file (Pointers tab) to move it.|请设置此文件的指针(“指针”选项卡)以便移动它。
+No pointer to this text was found.|未找到指向此文本的指针。
+Not enough free space left (%1 bytes needed).|剩余空闲空间不足(需要 %1 字节)。
+Room: %1 byte(s), end code %2 byte(s)|空间:%1 字节,结束代码 %2 字节
+Fits in place|原地放得下
+Moved to offset %1 of %2, %3 pointer(s) rewritten|已移到 %2 的偏移 %1,重写了 %3 个指针
+%1 at %2 %3 - room: %4 byte(s) + end code %5 byte(s) [%6] - %7 pointer(s)|%2 %3 处的 %1 - 空间:%4 字节 + 结束代码 %5 字节 [%6] - %7 个指针
+Translation: fits in place. Bytes written: %1|翻译:原地放得下。写入的字节:%1
+Translation: moved to %1 (offset in %2), %3 pointer(s) rewritten. Bytes: %4|翻译:已移到 %1(%2 中的偏移),重写了 %3 个指针。字节:%4
+disc offset %1|光盘偏移 %1
+Show the new place in the Hex view|在十六进制视图中显示新位置
+Translation: %1|翻译:%1
+No disc image|没有光盘镜像
+%1 string(s)|%1 个字符串
+%1 translated, %2 moved|已翻译 %1,已移动 %2
+%1 translated|已翻译 %1
+%1 to fix|%1 个待修正
+Nothing to fix|没有需要修正的内容
+%1 letter(s) added to the table. Add the space, the punctuation and the end code by hand (Hex view), then dump the strings.|已向字符表添加 %1 个字母。请手动添加空格、标点和结束代码(十六进制视图),然后转储字符串。
+Texts of %1|%1 的文本
+Select a string of the list (or a file / unpacked block on the left): pointers and free space belong to its file.|请选择列表中的字符串(或左侧的文件 / 已解压块):指针和空闲空间属于其所在文件。
+in the same file / block|在同一文件 / 块中
+%1 string(s) of this file / block in the list, %2 with pointers.|列表中此文件 / 块的字符串有 %1 个,其中 %2 个有指针。
+Find at least 2 strings of this file / block first (dump its strings).|请先找到此文件 / 块的至少 2 个字符串(转储其字符串)。
+The file of the pointers cannot be read.|无法读取指针所在的文件。
+No base found: try the other width, byte order, or the file that holds the pointers.|未找到基址:请尝试另一种宽度、另一种字节序,或包含指针的文件。
+Best base: %1, it reaches %2 of %3 strings.|最佳基址:%1,覆盖 %3 个字符串中的 %2 个。
+Few strings: this base may be chance. Run the game to where the texts show and use "Base from RAM" (or the strings found are not all real texts, or the game reads them by index).|字符串很少:此基址可能是巧合。请让游戏运行到显示文本的位置,并使用“从 RAM 获取基址”(或者找到的字符串并非都是真正的文本,或游戏按索引读取它们)。
+Start the game and go where the texts are shown first.|请启动游戏,并先前往显示文本的位置。
+Nothing to look for in this file.|此文件中没有可查找的内容。
+This file is not in the work RAM now (not loaded yet, compressed, or loaded elsewhere).|此文件当前不在 work RAM 中(尚未加载、已压缩,或加载在别处)。
+Loaded at %1 (%2 of %3 pieces found there). Use this base, then Find the pointers.|加载于 %1(在那里找到 %3 块中的 %2 块)。请使用此基址,然后“查找指针”。
+%1  -  loaded here (%2 piece(s) found)|%1  -  加载于此(找到 %2 块)
+%1  -  %2 string(s)|%1  -  %2 个字符串
+%1 of %2 string(s) have pointers (%3 word(s)).|%2 个字符串中有 %1 个有指针(%3 个字)。
+Checked in the work RAM: %1 byte(s) of 00 / FF that the game has changed are left out. Play a little further and search again to check more.|已在 work RAM 中检查:游戏更改过的 %1 字节 00 / FF 已排除。请再玩一会儿并重新搜索以检查更多。
+Not checked in RAM (game not running, or the file is not loaded at this base): check the runs in the Hex view.|未在 RAM 中检查(游戏未运行,或文件未加载到此基址):请在十六进制视图中检查这些连续区。
+No run of 32 bytes of 00 or FF found: type the free space by hand.|未找到 32 字节的 00 或 FF 连续区:请手动输入空闲空间。
+Runs of 00 / FF found (offsets in the file). They must not be data the game uses.|找到的 00 / FF 连续区(文件中的偏移)。它们不能是游戏使用的数据。
+%1 entries, codes of %2 byte(s), end code %3|%1 个条目,代码 %2 字节,结束代码 %3
+%1 row(s) with a bad hex code are ignored|已忽略 %1 行含错误十六进制代码的行
+Replace the current table?|要替换当前的字符表吗?
+%1 cannot be read.|无法读取 %1。
+%1: %2 entries|%1:%2 个条目
+%1 line(s) not understood|%1 行无法理解
+Load a character table|加载字符表
+Save the character table|保存字符表
+Past the end of the data.|超出数据末尾。
+Unpacked block %1|已解压块 %1
+Select a translated string first.|请先选择一个已翻译的字符串。
+Translation copied to %1 identical string(s).|翻译已复制到 %1 个相同字符串。
+Game font|游戏字体
+Load a sheet (PNG)...|加载图表(PNG)...
+Font sheet|字体图表
+Proportional (each letter takes its inked width)|比例字体(每个字母占其墨迹宽度)
+not checked|未检查
+Dots between letters|字母间的点数
+Width of the text box (dots)|文本框宽度(点)
+Lines of the text box|文本框行数
+A translation project was not saved (automatic copy of %1). Open it?|有一个翻译项目未保存(%1 的自动副本)。要打开吗?
+Automatic copy opened: save the project to keep it.|已打开自动副本:请保存项目以保留它。
+Looking for CMP data...|正在查找 CMP 数据...
+%1 CMP block(s) found in %2, %3 new.|在 %2 中找到 %1 个 CMP 块,%3 个为新增。
+Live in game stopped.|“游戏中实时”已停止。
+Live in game: no game running.|游戏中实时:没有正在运行的游戏。
+%1  Live: %2 write(s) into the work RAM.|%1  实时:向 work RAM 写入 %2 次。
+The translation project has changes that were not saved. Save them?|翻译项目有未保存的更改。要保存吗?
+%1 is not a project of the text editor.|%1 不是文本编辑器的项目。
+The image of the project was not found (%1): open it with Browse, nothing is lost.|未找到项目的镜像(%1):请用“浏览”打开它,不会丢失任何内容。
+This project was made for %1, the disc in the drive is %2.|此项目是为 %1 制作的,驱动器中的光盘是 %2。
+The compressed block at %1 is not on this image: its strings are kept but will not be written.|%1 处的压缩块不在此镜像中:其字符串会保留,但不会被写入。
+%1 string(s) are not on this disc image (other image or other version): they will not be written.|有 %1 个字符串不在此光盘镜像中(其他镜像或其他版本):它们不会被写入。
+Empty file.|空文件。
+The first line must name the columns "id" and "translation".|第一行必须将各列命名为“id”和“translation”。
+%1 line(s) left out: no string with this ID, offset and original text.|已略过 %1 行:没有具有此 ID、偏移和原文的字符串。
+Save the translation project|保存翻译项目
+Project saved: %1|项目已保存:%1
+Open a translation project|打开翻译项目
+Project opened: %1 string(s)|项目已打开:%1 个字符串
+Export the strings|导出字符串
+%1 string(s) exported.|已导出 %1 个字符串。
+Import the translations|导入翻译
+%1 translation(s) read.|已读取 %1 条翻译。
+free space past the end of the block|块末尾之后的空闲空间
+pointer at %1 changed|%1 处的指针已更改
+pointer at %1 is not on this image|%1 处的指针不在此镜像中
+%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.|%1:重新压缩后占 %2 字节,比可用空间(%4)多 %3 字节;其 %5 个文本不会被写入。
+packing check failed, not written|压缩检查失败,未写入
+No translation ready to write.|没有可写入的翻译。
+%1 translation(s) written (%2 change(s) on the disc).|已写入 %1 条翻译(光盘上有 %2 处更改)。
+Not written (to fix):|未写入(待修正):
+Select an empty output folder (not the folder of the original image)|请选择一个空的输出文件夹(不是原始镜像所在的文件夹)
+Copying the image...|正在复制镜像...
+Patched image written to:\n%1|已将打补丁的镜像写入:\n%1
+Save BPS patch|保存 BPS 补丁
+Save IPS patch|保存 IPS 补丁
+Computing checksums...|正在计算校验和...
+Patch written:\n%1|补丁已写入:\n%1
+Open the graphics editor from the menu: Debug > Graphics Editor (VDP1/VDP2).|请从菜单打开图形编辑器: 调试 > 图形编辑器 (VDP1/VDP2)。
+Graphics editor: click the word in the game, then use "Text...".|图形编辑器:在游戏中点击该单词,然后使用“文字...”。

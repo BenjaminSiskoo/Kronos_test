@@ -1708,3 +1708,569 @@ Copy as C array|نسخ كمصفوفة C
 Fill selection...|ملء التحديد...
 Go to pointer|الانتقال إلى المؤشر
 Go back|رجوع
+the colors are in %1 blocks of 16|الألوان موجودة في %1 كتل من 16
+code %1 would become 0, the transparent code|الرمز %1 سيصبح 0، أي الرمز الشفاف
+code %1 would become F, the end code|الرمز %1 سيصبح F، أي رمز النهاية
+VDP1 sprites|سبرايتات VDP1
+Sprite layer (VDP1 frame)|طبقة السبرايت (إطار VDP1)
+RBG0 (rotation parameter B)|RBG0 (معامل الدوران B)
+What to edit: the sprites drawn by the VDP1, the VDP1 frame as the VDP2 sprite layer shows it, or a VDP2 background|ما سيتم تحريره: السبرايتات التي يرسمها VDP1، أو إطار VDP1 كما تعرضه طبقة السبرايت في VDP2، أو خلفية VDP2
+Filter (address, size, mode)...|عامل التصفية (العنوان، الحجم، الوضع)...
+Click a sprite to edit it. Ctrl/Shift+click selects several sprites for an atlas.|انقر على سبرايت لتحريره. Ctrl/Shift+نقر يحدد عدة سبرايتات لأطلس.
+Keep sprites seen in earlier frames|الاحتفاظ بالسبرايتات التي شوهدت في الإطارات السابقة
+Builds a library of every sprite drawn while the game runs (or while you step frames), so animation frames and sprites that are not on screen right now can be edited too|ينشئ مكتبة بكل السبرايتات المرسومة أثناء تشغيل اللعبة (أو أثناء التقدم إطارًا بإطار)، بحيث يمكن تحرير إطارات الحركة والسبرايتات غير الظاهرة على الشاشة حاليًا أيضًا
+Clear the library|مسح المكتبة
+Same palette|اللوحة نفسها
+Selects every sprite that uses the palette of the current one: usually the frames of one character|يحدد كل السبرايتات التي تستخدم لوحة السبرايت الحالي: عادةً إطارات شخصية واحدة
+Export atlas...|تصدير الأطلس...
+Writes the selected sprites as one named sheet (PNG, indexed when they share a palette) with a JSON file describing each frame|يكتب السبرايتات المحددة كورقة واحدة مسماة (PNG مفهرس إذا كانت تتشارك لوحة) مع ملف JSON يصف كل إطار
+Import atlas...|استيراد الأطلس...
+Reads an edited atlas back by its name (.atlas.json)|يقرأ أطلسًا محررًا من جديد باسمه (.atlas.json)
+Fit 4 bpp|يناسب 4 bpp
+Selects the 64/128/256-color sprites whose colors all fit in one block of 16: they could be stored as 4 bpp sprites (half the VRAM) with the same colors on screen|يحدد سبرايتات 64/128/256 لونًا التي تتسع ألوانها كلها في كتلة واحدة من 16: يمكن تخزينها كسبرايتات 4 bpp (نصف VRAM) بالألوان نفسها على الشاشة
+Edit area|منطقة التحرير
+Size of the part of the map opened in the editor when you click it|حجم الجزء من الخريطة الذي يُفتح في المحرر عند النقر عليه
+Fit the whole map in the view (Ctrl+wheel zooms)|احتواء الخريطة كاملة في العرض (Ctrl+العجلة للتكبير)
+Click to open that part in the editor. Ctrl+wheel to zoom.|انقر لفتح ذلك الجزء في المحرر. Ctrl+العجلة للتكبير.
+Export tile sheet...|تصدير ورقة البلاطات...
+Writes every character used by the layer once, as it is stored (no flip), in one sheet: a character used in many places is edited once|يكتب كل حرف تستخدمه الطبقة مرة واحدة كما هو مخزن (دون قلب) في ورقة واحدة: الحرف المستخدم في أماكن كثيرة يُحرَّر مرة واحدة فقط
+Import tile sheet...|استيراد ورقة البلاطات...
+Follow the game while it runs|متابعة اللعبة أثناء تشغيلها
+Refresh this list / view about once a second while the emulation runs|تحديث هذه القائمة / العرض نحو مرة كل ثانية أثناء تشغيل المحاكاة
+Nothing open|لا شيء مفتوح
+Pencil|قلم رصاص
+Pencil (B). Left button: primary color, right button: secondary. Shift+click draws a line from the last point.|قلم رصاص (B). الزر الأيسر: اللون الأساسي، الزر الأيمن: اللون الثانوي. Shift+نقر يرسم خطًا من آخر نقطة.
+Line|خط
+Line (L)|خط (L)
+Rect|مستطيل
+Rectangle outline (R)|حدود مستطيل (R)
+Box|مستطيل ممتلئ
+Filled rectangle (Shift+R)|مستطيل ممتلئ (Shift+R)
+Flood fill of the touching dots of the same code (F)|تعبئة النقاط المتلامسة ذات الرمز نفسه (F)
+Pick|ماصة
+Color picker (I, or Alt+click with any tool)|منتقي اللون (I، أو Alt+نقر مع أي أداة)
+Erase|ممحاة
+Paints the transparent code (E)|يرسم بالرمز الشفاف (E)
+Select|تحديد
+Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H and V mirror, Esc deselects.|تحديد (S): اسحب للتحديد، اسحب من الداخل للتحريك. Ctrl+C / Ctrl+X / Ctrl+V، Delete، H و V للقلب، Esc لإلغاء التحديد.
+Text...|نص...
+Writes a text with a font of the computer, in the primary color (outline: secondary color), with a live preview: for the texts drawn as graphics (title screens, PRESS START...)|يكتب نصًا بخط من الحاسوب باللون الأساسي (الحدود باللون الثانوي) مع معاينة حية: للنصوص المرسومة كرسومات (شاشات العنوان، PRESS START...)
+Font...|خط...
+Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor|خط اللعبة: افتحه من VRAM، أضف أحرفًا مشكّلة، استخدمه لمعاينة محرر النصوص
+Open a font in the VDP2 VRAM...|فتح خط في VRAM الخاص بـ VDP2...
+Add accented letters...|إضافة أحرف مشكّلة...
+Use as preview font of the text editor...|استخدامه كخط معاينة لمحرر النصوص...
+Brush size of the pencil and the eraser|حجم فرشاة القلم والممحاة
+Undo (Ctrl+Z)|تراجع (Ctrl+Z)
+Redo (Ctrl+Y)|إعادة (Ctrl+Y)
+Zoom out (Ctrl+wheel, -)|تصغير (Ctrl+العجلة، -)
+Zoom in (Ctrl+wheel, +)|تكبير (Ctrl+العجلة، +)
+Dot grid|شبكة النقاط
+Cell grid|شبكة الخلايا
+Outlines the 8x8 cells (VDP2) / 8-dot columns (VDP1)|يحدد الخلايا 8x8 (VDP2) / أعمدة 8 نقاط (VDP1)
+Colors|الألوان
+Primary color (left button)|اللون الأساسي (الزر الأيسر)
+Secondary color (right button). X swaps them.|اللون الثانوي (الزر الأيمن). X يبدّل بينهما.
+Any color...|أي لون...
+RGB formats: choose any color as the primary color|صيغ RGB: اختر أي لون كلون أساسي
+Recolor...|إعادة التلوين...
+Shifts the hue, saturation and lightness of the marked colors (Ctrl/Shift+click in the palette; none marked = the whole palette), with a live preview|يزيح تدرج اللون والتشبع والإضاءة للألوان المعلَّمة (Ctrl/Shift+نقر في اللوحة؛ لا شيء معلَّم = اللوحة كلها)، مع معاينة حية
+Item|العنصر
+Apply to the game|تطبيق على اللعبة
+Writes the picture into VRAM (Ctrl+Enter). The edit stays active while the game runs: it is written again each time the game reloads the original graphic.|يكتب الصورة في VRAM (Ctrl+Enter). يبقى التحرير فعالًا أثناء تشغيل اللعبة: يُكتب من جديد كلما أعادت اللعبة تحميل الرسم الأصلي.
+Apply after every stroke|تطبيق بعد كل ضربة
+Revert item|استعادة العنصر
+Puts the original graphic of this item back and forgets its edits|يعيد الرسم الأصلي لهذا العنصر وينسى تعديلاته
+Import PNG...|استيراد PNG...
+Loads a picture of the same size; colors are mapped to the nearest color of the palette|يحمّل صورة بالحجم نفسه؛ تُقابَل الألوان بأقرب لون في اللوحة
+Next frame|الإطار التالي
+Runs the emulation for one frame (F10)|يشغّل المحاكاة لإطار واحد (F10)
+Reads the sprite list / the map again (F5)|يعيد قراءة قائمة السبرايتات / الخريطة (F5)
+Edit pack (.kmod), patched disc image, BPS or IPS patch|حزمة تعديلات (.kmod)، أو صورة قرص مُرقَّعة، أو رقعة BPS أو IPS
+Export all sprites...|تصدير كل السبرايتات...
+Writes every sprite of the list as PNG (+ index.csv) to edit them in another program|يكتب كل سبرايت في القائمة بصيغة PNG (+ index.csv) لتحريرها في برنامج آخر
+Import sprite folder...|استيراد مجلد السبرايتات...
+Re-imports the PNG files of an exported folder that were modified since the export|يعيد استيراد ملفات PNG في مجلد مُصدَّر التي عُدّلت منذ التصدير
+Pick on screen|اختيار على الشاشة
+Then click a sprite or a background in the game window: the editor opens what is drawn there (right click or Esc cancels)|ثم انقر على سبرايت أو خلفية في نافذة اللعبة: يفتح المحرر ما هو مرسوم هناك (النقر بالزر الأيمن أو Esc يلغي)
+Watch folder|مراقبة المجلد
+Hot reload: every PNG saved in the last exported folder (sprites, atlas, tile sheet) is imported at once and shows in the game|إعادة تحميل فورية: كل PNG يُحفظ في آخر مجلد مُصدَّر (سبرايتات، أطلس، ورقة بلاطات) يُستورد فورًا ويظهر في اللعبة
+Edits are kept every frame and saved with "Save / load edits".|تُحفظ التعديلات في كل إطار وتُخزَّن عبر «حفظ / تحميل التعديلات».
+Recolor %1...|إعادة تلوين %1...
+Emulation running|المحاكاة تعمل
+Runs the game with this window open: the edits show on screen as you draw|يشغّل اللعبة والنافذة مفتوحة: تظهر التعديلات على الشاشة أثناء الرسم
+Pauses the game|يوقف اللعبة مؤقتًا
+1 edit|تعديل واحد
+%1 edits|%1 تعديلات
+The picture has changes that were not applied to the game. Apply them?|في الصورة تغييرات لم تُطبَّق على اللعبة. هل تريد تطبيقها؟
+Start a game to edit its graphics.|شغّل لعبة لتحرير رسوماتها.
+The sprite clicked|السبرايت الذي تم النقر عليه
+16 x 16 dots|16 x 16 نقطة
+32 x 32 dots|32 x 32 نقطة
+64 x 64 dots|64 x 64 نقطة
+128 x 128 dots|128 x 128 نقطة
+256 x 256 dots|256 x 256 نقطة
+Whole bitmap|الصورة النقطية كاملة
+1 character|حرف واحد
+2 x 2 characters|2 x 2 حرف
+4 x 4 characters|4 x 4 أحرف
+8 x 8 characters|8 x 8 أحرف
+16 x 16 characters|16 x 16 حرفًا
+   (not in this frame)|   (غير موجود في هذا الإطار)
+   edited|   معدَّل
+%1/%2 colors|%1/%2 لونًا
+%1 colors|%1 لونًا
+   4 bpp ok|   4 bpp مناسب
+CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - used %5 time(s)|CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - استُخدم %5 مرة
+%1 of %2 colors used|استُخدم %1 من %2 لونًا
+Can be a 4 bpp sprite: CMDCOLR %1, codes %2-%3|يمكن أن يكون سبرايت 4 bpp: CMDCOLR %1، الرموز %2-%3
+Cannot be a 4 bpp sprite: %1|لا يمكن أن يكون سبرايت 4 bpp: %1
+%1 sprite(s) listed|عدد السبرايتات المعروضة: %1
+VDP2 not ready.|VDP2 غير جاهز.
+Layer is OFF (BGON). Its map is shown as the registers describe it.|الطبقة متوقفة (BGON). تُعرض خريطتها كما تصفها السجلات.
+Bitmap %1 x %2, %3, at %4|صورة نقطية %1 x %2، %3، عند %4
+Cells: %1x%1 dots, %2, pattern name %3 word(s), plane %4x%5 pages, map %6 x %7|الخلايا: %1x%1 نقطة، %2، اسم النمط %3 كلمة، المستوى %4x%5 صفحات، الخريطة %6 x %7
+RPMD = 0: the game only uses rotation parameter A.|RPMD = 0: تستخدم اللعبة معامل الدوران A فقط.
+Bitmap %1 x %2|صورة نقطية %1 x %2
+Map %1 x %2|خريطة %1 x %2
+The VDP1 frame: every command assembled at its coordinates. Click a sprite to edit it. (No color calculation, mesh or user clipping.)|إطار VDP1: كل الأوامر مجمّعة عند إحداثياتها. انقر على سبرايت لتحريره. (دون حساب الألوان أو mesh أو القص الذي يحدده المستخدم.)
+%1 command(s) in the frame|عدد الأوامر في الإطار: %1
+Nothing to show.|لا شيء للعرض.
+Sprite of command #%1 at %2|سبرايت الأمر رقم %1 عند %2
+(%1, %2)  command #%3 at %4|(%1, %2)  الأمر رقم %3 عند %4
+Dot (%1, %2) at %3|النقطة (%1, %2) عند %3
+Dot (%1, %2)  cell (%3, %4)\npattern name %5  character %6  palette %7%8|النقطة (%1, %2)  الخلية (%3, %4)\nاسم النمط %5  الحرف %6  اللوحة %7%8
+  flip %1%2|  قلب %1%2
+Sprite %1 x %2 at %3 (%4)|سبرايت %1 x %2 عند %3 (%4)
+%1 cells (%2, %3) - %4 x %5 dots, %6 character(s)|%1 خلايا (%2, %3) - %4 x %5 نقطة، %6 حرفًا
+%1 bitmap (%2, %3) - %4 x %5 dots|%1 صورة نقطية (%2, %3) - %4 x %5 نقطة
+Left button: primary color, right button: secondary. Ctrl+wheel zooms.|الزر الأيسر: اللون الأساسي، الزر الأيمن: اللون الثانوي. Ctrl+العجلة للتكبير.
+Nothing changed.|لم يتغير شيء.
+%1 block(s) written to VRAM|كُتبت %1 كتل في VRAM
+%1 waiting for the game to load the original graphic again|%1 في انتظار أن تعيد اللعبة تحميل الرسم الأصلي
+%1 failed|%1 فشل
+Run or step a frame to see it in the game.|شغّل أو تقدّم إطارًا واحدًا لرؤيته في اللعبة.
+Not applied yet (Ctrl+Enter).|لم يُطبَّق بعد (Ctrl+Enter).
+%1 edit(s) reverted.|تمت استعادة %1 تعديلات.
+Open a sprite or a part of a background.|افتح سبرايت أو جزءًا من خلفية.
+Transparent (MSB = 0)|شفاف (MSB = 0)
+RGB %1, %2, %3  (code %4)|RGB %1، %2، %3  (الرمز %4)
+Direct color format: "Any color..." picks a new color. The swatches are the colors used in the picture.|صيغة اللون المباشر: «أي لون...» يختار لونًا جديدًا. العينات هي الألوان المستخدمة في الصورة.
+Code %1|الرمز %1
+end code: ends the line after the second one (do not paint with it)|رمز النهاية: ينهي السطر بعد الثاني (لا ترسم به)
+Color RAM %1 = RGB %2, %3, %4|Color RAM %1 = RGB %2، %3، %4
+RGB color stored in the lookup table|لون RGB مخزَّن في جدول البحث
+Lookup table at %1 in VDP1 VRAM.|جدول البحث عند %1 في VRAM الخاص بـ VDP1.
+Color bank %1 (CMDCOLR), sprite type %2, color RAM offset %3.|بنك الألوان %1 (CMDCOLR)، نوع السبرايت %2، إزاحة color RAM %3.
+Some entries are RGB colors stored in the table.|بعض المدخلات ألوان RGB مخزَّنة في الجدول.
+Palette %1 (color RAM from %2).|اللوحة %1 (color RAM من %2).
+The area uses several palettes: the one shown is the palette of the last cell you clicked or hovered.|تستخدم المنطقة عدة لوحات: المعروضة هي لوحة آخر خلية نُقر عليها أو مُرّر فوقها.
+Double-click a color to change it (shared by everything that uses it).|انقر نقرًا مزدوجًا على لون لتغييره (يشترك فيه كل ما يستخدمه).
+Primary color|اللون الأساسي
+Replace color|استبدال اللون
+Color of code %1|لون الرمز %1
+Could not change the color.|تعذّر تغيير اللون.
+This entry is not read from color RAM.|هذا المدخل لا يُقرأ من color RAM.
+Color changed. It is shared by every sprite and background that uses it.|تم تغيير اللون. يشترك فيه كل سبرايت وخلفية تستخدمه.
+Dot (%1, %2)|النقطة (%1, %2)
+code %1|الرمز %1
+(transparent)|(شفاف)
+(after the second end code of the line: not drawn)|(بعد رمز النهاية الثاني في السطر: لا يُرسم)
+color RAM %1|color RAM %1
+character %1|الحرف %1
+RGB %1, %2, %3|RGB %1، %2، %3
+Color mode|وضع الألوان
+1 (code 0 opaque)|1 (الرمز 0 معتم)
+0 (code 0 transparent)|0 (الرمز 0 شفاف)
+1 (end codes off)|1 (رموز النهاية معطلة)
+0 (end codes on)|0 (رموز النهاية مفعلة)
+Font|الخط
+%1 bytes at %2|%1 بايت عند %2
+Area|المنطقة
+Color format|صيغة اللون
+Transparent code|الرمز الشفاف
+off (TPON)|متوقف (TPON)
+0|0
+Character size|حجم الحرف
+Characters|الأحرف
+Pattern name|اسم النمط
+%1 word(s)|%1 كلمة
+Bitmap|صورة نقطية
+Color RAM offset|إزاحة color RAM
+Edit|تحرير
+Changed in this session|تغيّر في هذه الجلسة
+With an active edit|مع تعديل نشط
+Edits in total|إجمالي التعديلات
+Colors used|الألوان المستخدمة
+%1 of %2|%1 من %2
+Codes used|الرموز المستخدمة
+Transparent dots|النقاط الشفافة
+no|لا
+End codes|رموز النهاية
+Blocks of 16|كتل من 16
+none|لا شيء
+As 4 bpp|كـ 4 bpp
+possible: color mode 0, CMDCOLR %1, codes %2-%3 become 0-F (same frame-buffer data)|ممكن: وضع الألوان 0، CMDCOLR %1، الرموز %2-%3 تصبح 0-F (بيانات frame buffer نفسها)
+not possible: %1|غير ممكن: %1
+%1 colors used|استُخدم %1 لونًا
+4 bpp: yes (CMDCOLR %1, codes %2-%3)|4 bpp: نعم (CMDCOLR %1، الرموز %2-%3)
+4 bpp: no, %1|4 bpp: لا، %1
+As 16 colors|كـ 16 لونًا
+possible: codes %1-%2 = one 16-color palette|ممكن: الرموز %1-%2 = لوحة واحدة من 16 لونًا
+16 colors: yes (codes %1-%2)|16 لونًا: نعم (الرموز %1-%2)
+16 colors: no, %1|16 لونًا: لا، %1
+Export PNG|تصدير PNG
+Import PNG|استيراد PNG
+An error occured while reading file.|حدث خطأ أثناء قراءة الملف.
+The picture is %1 x %2, the item is %3 x %4.|الصورة %1 x %2، والعنصر %3 x %4.
+Indexed picture: read by palette index.|صورة مفهرسة: تُقرأ حسب فهرس اللوحة.
+%1 dot(s) used colors that are not in the palette and got the nearest one.|عدد النقاط التي استخدمت ألوانًا غير موجودة في اللوحة وحصلت على الأقرب: %1.
+Select output folder for sprites|اختر مجلد إخراج السبرايتات
+%1 sprite(s) exported to:\n%2\n\nEdit the PNG files (keep their size and colors of the palette), then use "Import sprite folder...".|تم تصدير %1 سبرايت إلى:\n%2\n\nحرّر ملفات PNG (مع الحفاظ على حجمها وألوان اللوحة) ثم استخدم «استيراد مجلد السبرايتات...».
+Select the sprite folder|اختر مجلد السبرايتات
+index.csv not found in this folder.|لم يُعثر على index.csv في هذا المجلد.
+This index.csv was not written by this editor (no raw_file column).|لم يكتب هذا المحرر ملف index.csv هذا (لا يوجد عمود raw_file).
+%1 (size differs)|%1 (الحجم مختلف)
+%1 sprite(s) imported (%2 waiting for the game to load them), %3 unchanged, %4 failed.|تم استيراد %1 سبرايت (%2 في انتظار أن تحمّلها اللعبة)، %3 دون تغيير، %4 فشل.
+%1 dot(s) got the nearest palette color.|عدد النقاط التي حصلت على أقرب لون في اللوحة: %1.
+Sprite of the command at %1|سبرايت الأمر عند %1
+Recolor|إعادة التلوين
+%1 color(s). The game shows the result at once while it runs.|%1 لونًا. تعرض اللعبة النتيجة فورًا أثناء تشغيلها.
+Hue|تدرج اللون
+Saturation|التشبع
+Lightness|الإضاءة
+Colors of the picture shifted.|أُزيحت ألوان الصورة.
+%1 palette color(s) changed. They are shared by everything that uses them.|تم تغيير %1 لونًا في اللوحة. يشترك فيها كل ما يستخدمها.
+This picture (%1 x %2 dots)|هذه الصورة (%1 x %2 نقطة)
+Line of %1 sprites at (%2, %3) - (%4, %5), one letter each|سطر من %1 سبرايتات عند (%2, %3) - (%4, %5)، حرف لكل سبرايت
+Words drawn with one sprite per letter: the text is drawn over the whole line on the screen, and each sprite gets its part in its texture. Spaces between the sprites cannot be drawn.|كلمات مرسومة بسبرايت لكل حرف: يُرسم النص على السطر كله على الشاشة، وينال كل سبرايت جزأه في نسيجه. لا يمكن رسم المسافات بين السبرايتات.
+Write on|الكتابة على
+Text to write (several lines allowed)|النص المراد كتابته (يُسمح بعدة أسطر)
+ dots| نقطة
+Bold|غامق
+Outline (secondary color)|حدود (اللون الثانوي)
+Centered|توسيط
+Keep the picture|الاحتفاظ بالصورة
+Clear the picture (transparent)|مسح الصورة (شفاف)
+Clear the picture (secondary color)|مسح الصورة (اللون الثانوي)
+Align|المحاذاة
+Letter spacing|تباعد الأحرف
+Move X / Y|تحريك X / Y
+Before|قبل
+Leave them as they are (safe)|تركها كما هي (آمن)
+Draw on them anyway (every place changes)|الرسم عليها على أي حال (تتغير كل الأماكن)
+A character met in several cells of the layer (empty cell, letter used twice) holds one drawing only: changing it changes all its places, in this area and elsewhere on the screen.|الحرف الذي يظهر في عدة خلايا من الطبقة (خلية فارغة، حرف مستخدم مرتين) يحمل رسمًا واحدًا فقط: تغييره يغيّر كل أماكنه، في هذه المنطقة وفي أي مكان آخر على الشاشة.
+Shared characters|أحرف مشتركة
+Primary color %1 for the letters, secondary color %2 for the outline / background. The picture (%3 x %4 dots) shows the result while you type, the game too when the edits are applied.|اللون الأساسي %1 للأحرف، واللون الثانوي %2 للحدود / الخلفية. تعرض الصورة (%3 x %4 نقطة) النتيجة أثناء الكتابة، وكذلك اللعبة عند تطبيق التعديلات.
+Warning: %1 character(s) of this area are used in several places of the layer (%2 also outside this area): the empty cell, a letter met twice... They are left as they are unless you choose to draw on them, and the preview shows what the game will show. When a word needs them, write it where the cells are all different, or keep the new letters inside the cells of the old ones.|تحذير: يُستخدم %1 حرفًا من هذه المنطقة في عدة أماكن من الطبقة (%2 منها خارج هذه المنطقة أيضًا): الخلية الفارغة، حرف يظهر مرتين... تُترك كما هي ما لم تختر الرسم عليها، وتعرض المعاينة ما ستعرضه اللعبة. عندما تحتاجها كلمة ما، اكتبها حيث تكون كل الخلايا مختلفة، أو أبقِ الأحرف الجديدة داخل خلايا الأحرف القديمة.
+Line of %1 sprites, %2 texture(s). Primary color %3 for the letters, secondary color %4 for the outline / background (codes of each sprite's own colors). The picture above is what the game will show.|سطر من %1 سبرايتات، %2 نسيج. اللون الأساسي %3 للأحرف، واللون الثانوي %4 للحدود / الخلفية (رموز ألوان كل سبرايت الخاصة). الصورة أعلاه هي ما ستعرضه اللعبة.
+%1 dot(s) cannot be drawn: a texture used by two sprites of the line (the same letter met twice) holds one drawing only, the first one is kept. Move the text or change it so that these letters get the same part of the new word.|لا يمكن رسم %1 نقطة: النسيج الذي يستخدمه سبرايتان في السطر (الحرف نفسه مرتين) يحمل رسمًا واحدًا فقط، ويُحتفظ بالأول. حرّك النص أو غيّره بحيث تنال هذه الأحرف الجزء نفسه من الكلمة الجديدة.
+Warning: %1 texture(s) of this line are also drawn by other sprites of the screen (the same letters elsewhere): they change there too.|تحذير: يُرسم %1 نسيج من هذا السطر بواسطة سبرايتات أخرى على الشاشة (الأحرف نفسها في مكان آخر): ستتغير هناك أيضًا.
+Text written on %1 sprite texture(s)%2%3. Each one is an edit named "%4" (Save / load edits: undo, turn off, save in a pack).|كُتب النص على %1 نسيج سبرايت%2%3. كل واحد منها تعديل باسم «%4» (حفظ / تحميل التعديلات: تراجع، إيقاف، حفظ في حزمة).
+, %1 waiting for the game to load them|، %1 في انتظار أن تحمّلها اللعبة
+, %1 failed|، %1 فشل
+Text written. Apply it to see it in the game (or keep "Apply as you draw" on).|كُتب النص. طبّقه لرؤيته في اللعبة (أو أبقِ «تطبيق أثناء الرسم» مفعلًا).
+%1 x %2 dots copied.|نُسخت %1 x %2 نقطة.
+The copied dots use codes this picture cannot hold (other color format).|تستخدم النقاط المنسوخة رموزًا لا تستوعبها هذه الصورة (صيغة ألوان أخرى).
+Font at VRAM %1 - %2 glyph(s) of %3 x %4|الخط عند VRAM %1 - %2 رمز من %3 x %4
+Open a font in the VDP2 VRAM|فتح خط في VRAM الخاص بـ VDP2
+VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in.|عنوان VRAM لأول رمز (سداسي عشري). افتح أولًا حرفًا من الخط من طبقته: يُملأ عنوانه تلقائيًا.
+Colors of the layer|ألوان الطبقة
+Address (hex)|العنوان (سداسي عشري)
+Glyphs|الرموز
+Glyph size|حجم الرمز
+Glyphs per row|الرموز في كل صف
+Palette (x 16 colors)|اللوحة (x 16 لونًا)
+This font does not fit in the VRAM, or the address is not hex.|لا يتسع هذا الخط في VRAM، أو أن العنوان ليس سداسيًا عشريًا.
+unknown letter|حرف غير معروف
+its base letter is not in this picture|حرفه الأساسي غير موجود في هذه الصورة
+its glyph is outside this picture|رمزه خارج هذه الصورة
+Open the font first.|افتح الخط أولًا.
+Add accented letters|إضافة أحرف مشكّلة
+The letters are found with the character table of the text editor, which gets the new codes.|تُوجد الأحرف باستخدام جدول أحرف محرر النصوص، الذي يتلقى الرموز الجديدة.
+The text editor is not open: ASCII table; the new codes can be saved as a .tbl file.|محرر النصوص غير مفتوح: جدول ASCII؛ يمكن حفظ الرموز الجديدة كملف .tbl.
+Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space|رمز (سداسي عشري) أول رمز في الصورة، مثلًا 20 عندما تبدأ بالمسافة
+Glyph width|عرض الرمز
+Glyph height|ارتفاع الرمز
+Code of the first glyph (hex)|رمز أول رمز (سداسي عشري)
+Letter|الحرف
+Code (hex)|الرمز (سداسي عشري)
+Already in the table|موجود في الجدول مسبقًا
+%1 letter(s) drawn. Check them: Ctrl+Z removes them.|رُسم %1 حرفًا. تحقق منها: Ctrl+Z يزيلها.
+Their codes were added to the table of the text editor.|أُضيفت رموزها إلى جدول محرر النصوص.
+Save the new codes|حفظ الرموز الجديدة
+Open the graphics editor from the main window to send the font to the text editor.|افتح محرر الرسوميات من النافذة الرئيسية لإرسال الخط إلى محرر النصوص.
+Click a sprite or a background in the game window (right click: cancel).|انقر على سبرايت أو خلفية في نافذة اللعبة (النقر بالزر الأيمن: إلغاء).
+Sprite %1 x %2 (command #%3 at %4, texture %5)|سبرايت %1 x %2 (الأمر رقم %3 عند %4، النسيج %5)
+%1 bitmap dot (%2, %3), priority %4|%1 نقطة صورة نقطية (%2, %3)، الأولوية %4
+%1 cell (%2, %3), character %4, priority %5|%1 خلية (%2, %3)، الحرف %4، الأولوية %5
+Nothing editable at (%1, %2).|لا شيء قابل للتحرير عند (%1, %2).
+Rotating backgrounds (RBG0/RBG1) cannot be picked on screen: use their map.|لا يمكن اختيار الخلفيات الدوّارة (RBG0/RBG1) على الشاشة: استخدم خريطتها.
+At (%1, %2)|عند (%1, %2)
+(RBG0/RBG1 cannot be picked on screen)|(لا يمكن اختيار RBG0/RBG1 على الشاشة)
+Picked: %1|المختار: %1
+Hot reload of %1: every PNG saved there is imported at once|إعادة تحميل فورية لـ %1: كل PNG يُحفظ هناك يُستورد فورًا
+Folder to watch (exported sprites, atlas or tile sheet)|المجلد المراد مراقبته (سبرايتات مُصدَّرة، أطلس أو ورقة بلاطات)
+Watching %1: save a PNG there to see it in the game.|جارٍ مراقبة %1: احفظ PNG هناك لرؤيته في اللعبة.
+%1 sprite(s) use this palette.|عدد السبرايتات التي تستخدم هذه اللوحة: %1.
+%1 of %2 sprite(s) in 64/128/256 colors could be 4 bpp sprites (%3 bytes of VDP1 VRAM less).|%1 من %2 سبرايت بـ 64/128/256 لونًا يمكن أن تكون سبرايتات 4 bpp (توفير %3 بايت من VRAM الخاص بـ VDP1).
+Export atlas|تصدير الأطلس
+Name of the atlas (for example the character):|اسم الأطلس (مثلًا الشخصية):
+Folder of the atlas|مجلد الأطلس
+Atlas %1: %2 frame(s) written to %3. Edit %1.atlas.png, then "Import atlas..." or watch the folder.|الأطلس %1: كُتب %2 إطار في %3. حرّر %1.atlas.png ثم استخدم «استيراد الأطلس...» أو راقب المجلد.
+Import atlas|استيراد الأطلس
+%1: cannot be read.|%1: تعذّرت القراءة.
+%1 is not an atlas of this editor.|%1 ليس أطلسًا من هذا المحرر.
+Atlas %1: picture or .raw missing.|الأطلس %1: الصورة أو .raw مفقود.
+Atlas %1: %2 frame(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|الأطلس %1: استُورد %2 إطار (%3 في انتظار أن تحمّلها اللعبة)، %4 دون تغيير، %5 فشل.
+Folder of the tile sheet|مجلد ورقة البلاطات
+The layer is off, in bitmap mode, or the files could not be written.|الطبقة متوقفة أو في وضع الصورة النقطية، أو تعذّرت كتابة الملفات.
+%1 character(s) written to %2.|كُتب %1 حرف في %2.
+Import tile sheet|استيراد ورقة البلاطات
+%1 is not a tile sheet of this editor.|%1 ليس ورقة بلاطات من هذا المحرر.
+Tile sheet %1: picture or .raw missing.|ورقة البلاطات %1: الصورة أو .raw مفقود.
+Tile sheet %1: %2 character(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|ورقة البلاطات %1: استُورد %2 حرف (%3 في انتظار أن تحمّلها اللعبة)، %4 دون تغيير، %5 فشل.
+Text Editor|محرر النصوص
+Disc image|صورة القرص
+Open...|فتح...
+Disc image to read and to patch (.cue, .iso, .bin)|صورة القرص المراد قراءتها ورقعها (.cue، .iso، .bin)
+Search in:|البحث في:
+LBA|LBA
+The searches and the string dump look in the selected file, unpacked block, or in the whole disc|تجري عمليات البحث وتفريغ السلاسل في الملف المحدد أو الكتلة المفكوكة أو القرص كله
+Compressed data|بيانات مضغوطة
+SBL CMP run length|SBL CMP run length
+offset (hex)|الإزاحة (سداسي عشري)
+Offset of the packed data in the selected file (0 = start of the file)|إزاحة البيانات المضغوطة في الملف المحدد (0 = بداية الملف)
+Unpack|فك الضغط
+Unpacks the data at this offset of the selected file; the block appears under the file|يفك ضغط البيانات عند هذه الإزاحة من الملف المحدد؛ تظهر الكتلة تحت الملف
+Find PRS|بحث عن PRS
+Looks for every PRS block of the selected file|يبحث عن كل كتل PRS في الملف المحدد
+Find CMP|بحث عن CMP
+Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)|يبحث عن كتل SBL CMP في الملف المحدد (إزاحات من مضاعفات 4، ربح 10 % على الأقل)
+Blocks are searched like files and packed again when the image is written.|يُبحث في الكتل كما في الملفات وتُضغط من جديد عند كتابة الصورة.
+The packed data written again must fit in the room of the old one (plus the 00 padding after it).|يجب أن تتسع البيانات المضغوطة من جديد في مساحة القديمة (إضافةً إلى حشو 00 الذي يليها).
+Text drawn as graphics|نص مرسوم كرسومات
+Open in the graphics editor...|فتح في محرر الرسوميات...
+Title screens often draw their words with tiles of a VDP2 layer (NBG0-3) or with VDP1 sprites, e.g. "PRESS START BUTTON". Opens the graphics editor in screen pick mode: click the word in the game, then use its "Text..." tool to write the translation with a font.|غالبًا ما ترسم شاشات العنوان كلماتها ببلاطات طبقة VDP2 (NBG0-3) أو بسبرايتات VDP1، مثل «PRESS START BUTTON». يفتح محرر الرسوميات في وضع الاختيار على الشاشة: انقر على الكلمة في اللعبة ثم استخدم أداة «نص...» فيه لكتابة الترجمة بخط.
+Text to find (e.g. a word seen in the game)|النص المراد البحث عنه (مثل كلمة شوهدت في اللعبة)
+Text (with the table)|نص (مع الجدول)
+Relative search (unknown table)|بحث نسبي (جدول مجهول)
+Hex bytes|بايتات سداسية عشرية
+Relative search: finds a word whose codes keep the distances between its letters (A-Z, a-z, 0-9), whatever the table. A space or ? matches any code.|بحث نسبي: يجد كلمة تحافظ رموزها على المسافات بين أحرفها (A-Z وa-z و0-9) أيًّا كان الجدول. المسافة أو ? تطابق أي رمز.
+Dump strings|تفريغ السلاسل
+Lists every string that the table can read in the selected file (or the whole disc)|يسرد كل سلسلة يستطيع الجدول قراءتها في الملف المحدد (أو القرص كله)
+at least |على الأقل 
+ characters| حرفًا
+ending with an end code|تنتهي برمز نهاية
+Add at offset...|إضافة عند الإزاحة...
+Adds the string that starts at a given offset of the disc|يضيف السلسلة التي تبدأ عند إزاحة معينة من القرص
+Removes the selected strings from the list|يزيل السلاسل المحددة من القائمة
+ID|المعرّف
+Offset|الإزاحة
+Ptrs|المؤشرات
+Bytes|البايتات
+Translation (Enter = new line code of the table, <$XX> = raw byte)|الترجمة (Enter = رمز السطر الجديد في الجدول، <$XX> = بايت خام)
+Game font...|خط اللعبة...
+Sheet of the letters of the game: preview of the translation and width of the text box|ورقة أحرف اللعبة: معاينة الترجمة وعرض مربع النص
+Filter the list (ID, file, original, translation)...|تصفية القائمة (المعرّف، الملف، الأصل، الترجمة)...
+All strings|كل السلاسل
+Not translated|غير المترجمة
+Translated|المترجمة
+Problems (too long, refused)|مشكلات (طويلة جدًا، مرفوضة)
+Copy to identical|نسخ إلى المتطابقة
+Gives the translation of the selected string to every string with the same original and no translation|يمنح ترجمة السلسلة المحددة لكل سلسلة لها الأصل نفسه وبلا ترجمة
+Strings|السلاسل
+Results of the relative search. Pick the one that reads right, then add its letters to the character table.|نتائج البحث النسبي. اختر ما يُقرأ جيدًا ثم أضف أحرفه إلى جدول الأحرف.
+First letter|الحرف الأول
+Preview with these codes|معاينة بهذه الرموز
+Add these letters to the table|إضافة هذه الأحرف إلى الجدول
+Relative search|بحث نسبي
+Offset (hex)|الإزاحة (سداسي عشري)
+Add the string here|إضافة السلسلة هنا
+Hex view|عرض سداسي عشري
+A translation longer than its original is moved to free space of the same file / block, and the words that point to it are rewritten. 1. dump the strings of the file, 2. guess the base (32-bit: RAM address where the game loads the file; 16-bit: start of a table), 3. find the pointers, 4. give the free space.|الترجمة الأطول من أصلها تُنقل إلى مساحة خالية في الملف / الكتلة نفسها، وتُعاد كتابة الكلمات التي تشير إليها. 1. فرّغ سلاسل الملف، 2. خمّن القاعدة (32 بت: عنوان RAM الذي تحمّل اللعبة الملف عنده؛ 16 بت: بداية جدول)، 3. اعثر على المؤشرات، 4. حدد المساحة الخالية.
+Move the texts that do not fit, with these pointers|نقل النصوص التي لا تتسع، مع هذه المؤشرات
+Words|الكلمات
+32 bits|32 بت
+16 bits|16 بت
+big endian (SH-2)|big endian (SH-2)
+little endian|little endian
+Base|القاعدة
+hex, e.g. 6040000 or -40|سداسي عشري، مثل 6040000 أو -40
+Pointer value = base + offset of the text in its file / block|قيمة المؤشر = القاعدة + إزاحة النص في ملفه / كتلته
+Guess the base|تخمين القاعدة
+Looks for the base that makes the most words point to the strings found|يبحث عن القاعدة التي تجعل أكبر عدد من الكلمات يشير إلى السلاسل التي عُثر عليها
+Base from RAM|القاعدة من RAM
+While the game runs: finds where it has loaded this file in the work RAM (the base of 32-bit pointers)|أثناء تشغيل اللعبة: يجد أين حمّلت هذا الملف في work RAM (قاعدة مؤشرات 32 بت)
+Pointers|المؤشرات
+The pointer table may be in the program (e.g. 1ST_READ.BIN) rather than in the file of the texts|قد يكون جدول المؤشرات في البرنامج (مثل 1ST_READ.BIN) وليس في ملف النصوص
+Find the pointers|البحث عن المؤشرات
+Gives each string of this file / block the words that point to it|يمنح كل سلسلة في هذا الملف / الكتلة الكلمات التي تشير إليها
+Free space|مساحة خالية
+offsets in the file / block, e.g. 1F00-1FFF, 3000-30FF|إزاحات في الملف / الكتلة، مثل 1F00-1FFF, 3000-30FF
+Find free space|البحث عن مساحة خالية
+Runs of 32 bytes of 00 or FF at least|سلاسل متصلة من 32 بايت على الأقل من 00 أو FF
+Reuse the room of the moved texts|إعادة استخدام مساحة النصوص المنقولة
+Only if nothing but these pointers reads the old texts|فقط إذا لم يقرأ النصوص القديمة سوى هذه المؤشرات
+Use this base|استخدام هذه القاعدة
+Character table|جدول الأحرف
+ASCII|ASCII
+Shift-JIS (Japanese)|Shift-JIS (ياباني)
+Empty (build it with the relative search)|فارغ (ابنِه بالبحث النسبي)
+Custom table|جدول مخصص
+Starts the table from a ready-made one (the current table is replaced)|يبدأ الجدول من جدول جاهز (يُستبدل الجدول الحالي)
+Load .tbl...|تحميل .tbl...
+Save .tbl...|حفظ .tbl...
+Kind|النوع
+Kind: empty = character, "end" = end of string, "newline" = new line. \\n in a text is a new line.|النوع: فارغ = حرف، «end» = نهاية سلسلة، «newline» = سطر جديد. \\n في النص هو سطر جديد.
+Padding|الحشو
+end code|رمز النهاية
+Bytes (hex) written after a shorter translation and its end code, up to the room of the original. Empty: the end code is repeated.|بايتات (سداسي عشري) تُكتب بعد ترجمة أقصر ورمز نهايتها حتى مساحة الأصل. فارغ: يتكرر رمز النهاية.
+Type a text to see its bytes|اكتب نصًا لرؤية بايتاته
+Live in game|مباشر في اللعبة
+Writes the translations into the work RAM each time the game loads the original text (also the texts of unpacked blocks; moved texts with 32-bit pointers to the work RAM)|يكتب الترجمات في work RAM كلما حمّلت اللعبة النص الأصلي (وكذلك نصوص الكتل المفكوكة؛ والنصوص المنقولة بمؤشرات 32 بت إلى work RAM)
+Save project...|حفظ المشروع...
+Open project...|فتح مشروع...
+ID, file, offset, original and translation, for a translator or a spreadsheet|المعرّف والملف والإزاحة والأصل والترجمة، لمترجم أو جدول بيانات
+Import CSV...|استيراد CSV...
+Reads the translations back, by ID|يعيد قراءة الترجمات حسب المعرّف
+Write patched image...|كتابة الصورة المرقّعة...
+BPS...|BPS...
+IPS...|IPS...
+No data track in this image.|لا يوجد مسار بيانات في هذه الصورة.
+No file system found (%1): searches cover the whole track.|لم يُعثر على نظام ملفات (%1): تغطي عمليات البحث المسار كله.
+(whole disc)|(القرص كله)
+(not on this image)|(غير موجود في هذه الصورة)
+Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes|كتلة مفكوكة: %1 بايت مضغوطة عند إزاحة القرص %2، و%3 بايت بعد فك الضغط؛ بعد إعادة الضغط قد تشغل %4 بايت
+the whole disc|القرص كله
+disc|القرص
+The file cannot be read.|تعذّرت قراءة الملف.
+Choose a file or an unpacked block (pointers and free space belong to a file).|اختر ملفًا أو كتلة مفكوكة (المؤشرات والمساحة الخالية تخص ملفًا).
+Choose the disc image|اختر صورة القرص
+Open a disc image first.|افتح صورة قرص أولًا.
+The offset is past the end of the file.|الإزاحة بعد نهاية الملف.
+No %1 data at this offset (%2).|لا توجد بيانات %1 عند هذه الإزاحة (%2).
+too little data|بيانات قليلة جدًا
+Already unpacked.|مفكوكة مسبقًا.
+%1: %2 bytes unpacked from %3 bytes.|%1: فُكّ ضغط %2 بايت من %3 بايت.
+Choose a file first.|اختر ملفًا أولًا.
+Looking for PRS data...|جارٍ البحث عن بيانات PRS...
+%1 PRS block(s) found in %2, %3 new.|عُثر على %1 كتلة PRS في %2، منها %3 جديدة.
+Type the offset in hex.|اكتب الإزاحة بالنظام السداسي عشري.
+No text the table can read at %1.|لا يوجد نص يستطيع الجدول قراءته عند %1.
+Searching %1...|جارٍ البحث في %1...
+8 bit|8 بت
+16 bit (big endian)|16 بت (big endian)
+16 bit (little endian)|16 بت (little endian)
+%1 place(s) found in %2.|عُثر على %1 موضع في %2.
+Type hex bytes, e.g. 82 A0 82 A2.|اكتب بايتات سداسية عشرية، مثل 82 A0 82 A2.
+Complete the table, or try the relative search.|أكمل الجدول، أو جرّب البحث النسبي.
+%1 occurrence(s) in %2, %3 new string(s) in the list.|%1 تطابق في %2، و%3 سلسلة جديدة في القائمة.
+Reading the strings of %1...|جارٍ قراءة سلاسل %1...
+%1 string(s) in %2, %3 new in the list.|%1 سلسلة في %2، و%3 جديدة في القائمة.
+(stopped at 20000: choose a file)|(توقف عند 20000: اختر ملفًا)
+Add a string|إضافة سلسلة
+Offset (hex): in the disc (LBA x 0x800 + byte), or in the unpacked block selected on the left:|الإزاحة (سداسي عشري): في القرص (LBA x 0x800 + بايت)، أو في الكتلة المفكوكة المحددة على اليسار:
+no translation|لا توجد ترجمة
+the padding is not hex|الحشو ليس سداسيًا عشريًا
+The original text is not on the open disc image.|النص الأصلي غير موجود في صورة القرص المفتوحة.
+Set the pointers of this file (Pointers tab) to move it.|حدّد مؤشرات هذا الملف (علامة تبويب المؤشرات) لنقله.
+No pointer to this text was found.|لم يُعثر على مؤشر إلى هذا النص.
+Not enough free space left (%1 bytes needed).|لا تكفي المساحة الخالية المتبقية (مطلوب %1 بايت).
+Room: %1 byte(s), end code %2 byte(s)|المساحة: %1 بايت، رمز النهاية %2 بايت
+Fits in place|يتسع في مكانه
+Moved to offset %1 of %2, %3 pointer(s) rewritten|نُقل إلى الإزاحة %1 في %2، وأُعيدت كتابة %3 مؤشرات
+%1 at %2 %3 - room: %4 byte(s) + end code %5 byte(s) [%6] - %7 pointer(s)|%1 عند %2 %3 - المساحة: %4 بايت + رمز النهاية %5 بايت [%6] - %7 مؤشرات
+Translation: fits in place. Bytes written: %1|الترجمة: تتسع في مكانها. البايتات المكتوبة: %1
+Translation: moved to %1 (offset in %2), %3 pointer(s) rewritten. Bytes: %4|الترجمة: نُقلت إلى %1 (إزاحة في %2)، وأُعيدت كتابة %3 مؤشرات. البايتات: %4
+disc offset %1|إزاحة القرص %1
+Show the new place in the Hex view|إظهار المكان الجديد في العرض السداسي عشري
+Translation: %1|الترجمة: %1
+No disc image|لا توجد صورة قرص
+%1 string(s)|%1 سلسلة
+%1 translated, %2 moved|تُرجم %1، ونُقل %2
+%1 translated|تُرجم %1
+%1 to fix|%1 تحتاج إلى إصلاح
+Nothing to fix|لا شيء للإصلاح
+%1 letter(s) added to the table. Add the space, the punctuation and the end code by hand (Hex view), then dump the strings.|أُضيف %1 حرف إلى الجدول. أضف المسافة وعلامات الترقيم ورمز النهاية يدويًا (العرض السداسي عشري) ثم فرّغ السلاسل.
+Texts of %1|نصوص %1
+Select a string of the list (or a file / unpacked block on the left): pointers and free space belong to its file.|اختر سلسلة من القائمة (أو ملفًا / كتلة مفكوكة على اليسار): المؤشرات والمساحة الخالية تخص ملفها.
+in the same file / block|في الملف / الكتلة نفسها
+%1 string(s) of this file / block in the list, %2 with pointers.|%1 سلسلة من هذا الملف / الكتلة في القائمة، %2 منها لها مؤشرات.
+Find at least 2 strings of this file / block first (dump its strings).|اعثر أولًا على سلسلتين على الأقل من هذا الملف / الكتلة (فرّغ سلاسله).
+The file of the pointers cannot be read.|تعذّرت قراءة ملف المؤشرات.
+No base found: try the other width, byte order, or the file that holds the pointers.|لم يُعثر على قاعدة: جرّب العرض الآخر أو ترتيب البايتات الآخر أو الملف الذي يحتوي على المؤشرات.
+Best base: %1, it reaches %2 of %3 strings.|أفضل قاعدة: %1، تصل إلى %2 من %3 سلسلة.
+Few strings: this base may be chance. Run the game to where the texts show and use "Base from RAM" (or the strings found are not all real texts, or the game reads them by index).|سلاسل قليلة: قد تكون هذه القاعدة مصادفة. شغّل اللعبة حتى تظهر النصوص واستخدم «القاعدة من RAM» (أو أن السلاسل التي عُثر عليها ليست كلها نصوصًا حقيقية، أو أن اللعبة تقرؤها بالفهرس).
+Start the game and go where the texts are shown first.|شغّل اللعبة واذهب أولًا إلى حيث تظهر النصوص.
+Nothing to look for in this file.|لا شيء للبحث عنه في هذا الملف.
+This file is not in the work RAM now (not loaded yet, compressed, or loaded elsewhere).|هذا الملف ليس في work RAM الآن (لم يُحمَّل بعد، أو مضغوط، أو محمَّل في مكان آخر).
+Loaded at %1 (%2 of %3 pieces found there). Use this base, then Find the pointers.|محمَّل عند %1 (عُثر هناك على %2 من %3 قطعة). استخدم هذه القاعدة ثم «البحث عن المؤشرات».
+%1  -  loaded here (%2 piece(s) found)|%1  -  محمَّل هنا (عُثر على %2 قطعة)
+%1  -  %2 string(s)|%1  -  %2 سلسلة
+%1 of %2 string(s) have pointers (%3 word(s)).|%1 من %2 سلسلة لها مؤشرات (%3 كلمة).
+Checked in the work RAM: %1 byte(s) of 00 / FF that the game has changed are left out. Play a little further and search again to check more.|تم الفحص في work RAM: استُبعد %1 بايت من 00 / FF غيّرتها اللعبة. العب قليلًا ثم ابحث من جديد لفحص المزيد.
+Not checked in RAM (game not running, or the file is not loaded at this base): check the runs in the Hex view.|لم يُفحص في RAM (اللعبة لا تعمل، أو أن الملف غير محمَّل عند هذه القاعدة): افحص السلاسل المتصلة في العرض السداسي عشري.
+No run of 32 bytes of 00 or FF found: type the free space by hand.|لم يُعثر على سلسلة متصلة من 32 بايت من 00 أو FF: اكتب المساحة الخالية يدويًا.
+Runs of 00 / FF found (offsets in the file). They must not be data the game uses.|سلاسل متصلة من 00 / FF عُثر عليها (إزاحات في الملف). يجب ألا تكون بيانات تستخدمها اللعبة.
+%1 entries, codes of %2 byte(s), end code %3|%1 مدخلات، رموز من %2 بايت، رمز النهاية %3
+%1 row(s) with a bad hex code are ignored|تم تجاهل %1 صف برمز سداسي عشري خاطئ
+Replace the current table?|هل تريد استبدال الجدول الحالي؟
+%1 cannot be read.|تعذّرت قراءة %1.
+%1: %2 entries|%1: %2 مدخلات
+%1 line(s) not understood|%1 سطر غير مفهوم
+Load a character table|تحميل جدول أحرف
+Save the character table|حفظ جدول الأحرف
+Past the end of the data.|بعد نهاية البيانات.
+Unpacked block %1|كتلة مفكوكة %1
+Select a translated string first.|اختر أولًا سلسلة مترجمة.
+Translation copied to %1 identical string(s).|نُسخت الترجمة إلى %1 سلسلة متطابقة.
+Game font|خط اللعبة
+Load a sheet (PNG)...|تحميل ورقة (PNG)...
+Font sheet|ورقة الخط
+Proportional (each letter takes its inked width)|متناسب (يأخذ كل حرف عرض حبره)
+not checked|لم يُفحص
+Dots between letters|نقاط بين الأحرف
+Width of the text box (dots)|عرض مربع النص (نقاط)
+Lines of the text box|أسطر مربع النص
+A translation project was not saved (automatic copy of %1). Open it?|لم يُحفظ مشروع ترجمة (نسخة تلقائية من %1). هل تريد فتحه؟
+Automatic copy opened: save the project to keep it.|فُتحت النسخة التلقائية: احفظ المشروع للاحتفاظ بها.
+Looking for CMP data...|جارٍ البحث عن بيانات CMP...
+%1 CMP block(s) found in %2, %3 new.|عُثر على %1 كتلة CMP في %2، منها %3 جديدة.
+Live in game stopped.|توقف «مباشر في اللعبة».
+Live in game: no game running.|مباشر في اللعبة: لا توجد لعبة قيد التشغيل.
+%1  Live: %2 write(s) into the work RAM.|%1  مباشر: %2 عملية كتابة في work RAM.
+The translation project has changes that were not saved. Save them?|في مشروع الترجمة تغييرات غير محفوظة. هل تريد حفظها؟
+%1 is not a project of the text editor.|%1 ليس مشروعًا لمحرر النصوص.
+The image of the project was not found (%1): open it with Browse, nothing is lost.|لم يُعثر على صورة المشروع (%1): افتحها بالتصفح، لم يضع شيء.
+This project was made for %1, the disc in the drive is %2.|صُنع هذا المشروع لـ %1، والقرص في المشغّل هو %2.
+The compressed block at %1 is not on this image: its strings are kept but will not be written.|الكتلة المضغوطة عند %1 ليست في هذه الصورة: تُحفظ سلاسلها لكنها لن تُكتب.
+%1 string(s) are not on this disc image (other image or other version): they will not be written.|%1 سلسلة ليست في صورة القرص هذه (صورة أخرى أو إصدار آخر): لن تُكتب.
+Empty file.|ملف فارغ.
+The first line must name the columns "id" and "translation".|يجب أن يسمّي السطر الأول العمودين «id» و«translation».
+%1 line(s) left out: no string with this ID, offset and original text.|تم تخطي %1 سطر: لا توجد سلسلة بهذا المعرّف وهذه الإزاحة وهذا النص الأصلي.
+Save the translation project|حفظ مشروع الترجمة
+Project saved: %1|حُفظ المشروع: %1
+Open a translation project|فتح مشروع ترجمة
+Project opened: %1 string(s)|فُتح المشروع: %1 سلسلة
+Export the strings|تصدير السلاسل
+%1 string(s) exported.|صُدّرت %1 سلسلة.
+Import the translations|استيراد الترجمات
+%1 translation(s) read.|قُرئت %1 ترجمة.
+free space past the end of the block|مساحة خالية بعد نهاية الكتلة
+pointer at %1 changed|تغيّر المؤشر عند %1
+pointer at %1 is not on this image|المؤشر عند %1 ليس في هذه الصورة
+%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.|%1: بعد إعادة الضغط تشغل %2 بايت، أي %3 أكثر من المساحة المتاحة (%4)؛ ولن تُكتب نصوصها (%5).
+packing check failed, not written|فشل التحقق من الضغط، لم تُكتب
+No translation ready to write.|لا توجد ترجمة جاهزة للكتابة.
+%1 translation(s) written (%2 change(s) on the disc).|كُتبت %1 ترجمة (%2 تغيير على القرص).
+Not written (to fix):|لم تُكتب (تحتاج إلى إصلاح):
+Select an empty output folder (not the folder of the original image)|اختر مجلد إخراج فارغًا (وليس مجلد الصورة الأصلية)
+Copying the image...|جارٍ نسخ الصورة...
+Patched image written to:\n%1|كُتبت الصورة المرقّعة في:\n%1
+Save BPS patch|حفظ رقعة BPS
+Save IPS patch|حفظ رقعة IPS
+Computing checksums...|جارٍ حساب المجاميع الاختبارية...
+Patch written:\n%1|كُتبت الرقعة:\n%1
+Open the graphics editor from the menu: Debug > Graphics Editor (VDP1/VDP2).|افتح محرر الرسوميات من القائمة: التنقيح > محرر الرسوميات (VDP1/VDP2).
+Graphics editor: click the word in the game, then use "Text...".|محرر الرسوميات: انقر على الكلمة في اللعبة ثم استخدم «نص...».

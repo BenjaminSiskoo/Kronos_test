@@ -1708,3 +1708,569 @@ Copy as C array|Kopiëren als C-array
 Fill selection...|Selectie vullen...
 Go to pointer|Naar pointer gaan
 Go back|Terug
+the colors are in %1 blocks of 16|de kleuren staan in %1 blokken van 16
+code %1 would become 0, the transparent code|code %1 zou 0 worden, de transparante code
+code %1 would become F, the end code|code %1 zou F worden, de eindcode
+VDP1 sprites|VDP1-sprites
+Sprite layer (VDP1 frame)|Spritelaag (VDP1-frame)
+RBG0 (rotation parameter B)|RBG0 (rotatieparameter B)
+What to edit: the sprites drawn by the VDP1, the VDP1 frame as the VDP2 sprite layer shows it, or a VDP2 background|Wat te bewerken: de door de VDP1 getekende sprites, het VDP1-frame zoals de VDP2-spritelaag het toont, of een VDP2-achtergrond
+Filter (address, size, mode)...|Filter (adres, grootte, modus)...
+Click a sprite to edit it. Ctrl/Shift+click selects several sprites for an atlas.|Klik op een sprite om hem te bewerken. Ctrl/Shift+klik selecteert meerdere sprites voor een atlas.
+Keep sprites seen in earlier frames|Sprites uit eerdere frames bewaren
+Builds a library of every sprite drawn while the game runs (or while you step frames), so animation frames and sprites that are not on screen right now can be edited too|Bouwt een bibliotheek van alle sprites die worden getekend terwijl het spel draait (of terwijl u frame voor frame stapt), zodat ook animatieframes en sprites die nu niet in beeld zijn bewerkt kunnen worden
+Clear the library|Bibliotheek wissen
+Same palette|Zelfde palet
+Selects every sprite that uses the palette of the current one: usually the frames of one character|Selecteert alle sprites die het palet van de huidige gebruiken: meestal de frames van één personage
+Export atlas...|Atlas exporteren...
+Writes the selected sprites as one named sheet (PNG, indexed when they share a palette) with a JSON file describing each frame|Schrijft de geselecteerde sprites als één benoemd blad (PNG, geïndexeerd als ze een palet delen) met een JSON-bestand dat elk frame beschrijft
+Import atlas...|Atlas importeren...
+Reads an edited atlas back by its name (.atlas.json)|Leest een bewerkte atlas opnieuw in via zijn naam (.atlas.json)
+Fit 4 bpp|Past in 4 bpp
+Selects the 64/128/256-color sprites whose colors all fit in one block of 16: they could be stored as 4 bpp sprites (half the VRAM) with the same colors on screen|Selecteert de sprites met 64/128/256 kleuren waarvan alle kleuren in één blok van 16 passen: ze kunnen als 4-bpp-sprites worden opgeslagen (half zoveel VRAM) met dezelfde kleuren op het scherm
+Edit area|Bewerkingsgebied
+Size of the part of the map opened in the editor when you click it|Grootte van het deel van de kaart dat in de editor wordt geopend als u erop klikt
+Fit the whole map in the view (Ctrl+wheel zooms)|De hele kaart in de weergave passen (Ctrl+wiel zoomt)
+Click to open that part in the editor. Ctrl+wheel to zoom.|Klik om dat deel in de editor te openen. Ctrl+wiel om te zoomen.
+Export tile sheet...|Tilesheet exporteren...
+Writes every character used by the layer once, as it is stored (no flip), in one sheet: a character used in many places is edited once|Schrijft elk door de laag gebruikt teken één keer, zoals het is opgeslagen (zonder spiegeling), in één blad: een teken dat op veel plaatsen wordt gebruikt, wordt maar één keer bewerkt
+Import tile sheet...|Tilesheet importeren...
+Follow the game while it runs|Het spel volgen terwijl het draait
+Refresh this list / view about once a second while the emulation runs|Deze lijst / weergave ongeveer eens per seconde vernieuwen terwijl de emulatie draait
+Nothing open|Niets geopend
+Pencil|Potlood
+Pencil (B). Left button: primary color, right button: secondary. Shift+click draws a line from the last point.|Potlood (B). Linkerknop: primaire kleur, rechterknop: secundaire kleur. Shift+klik tekent een lijn vanaf het laatste punt.
+Line|Lijn
+Line (L)|Lijn (L)
+Rect|Rechth.
+Rectangle outline (R)|Omtrek van rechthoek (R)
+Box|Gevuld
+Filled rectangle (Shift+R)|Gevulde rechthoek (Shift+R)
+Flood fill of the touching dots of the same code (F)|Vulling van de aangrenzende punten met dezelfde code (F)
+Pick|Pipet
+Color picker (I, or Alt+click with any tool)|Kleurkiezer (I, of Alt+klik met elk gereedschap)
+Erase|Gum
+Paints the transparent code (E)|Tekent met de transparante code (E)
+Select|Selectie
+Selection (S): drag to select, drag inside to move. Ctrl+C / Ctrl+X / Ctrl+V, Delete, H and V mirror, Esc deselects.|Selectie (S): sleep om te selecteren, sleep binnenin om te verplaatsen. Ctrl+C / Ctrl+X / Ctrl+V, Del, H en V spiegelen, Esc heft de selectie op.
+Text...|Tekst...
+Writes a text with a font of the computer, in the primary color (outline: secondary color), with a live preview: for the texts drawn as graphics (title screens, PRESS START...)|Schrijft een tekst met een lettertype van de computer, in de primaire kleur (omtrek: secundaire kleur), met live voorbeeld: voor teksten die als afbeelding zijn getekend (titelschermen, PRESS START...)
+Font...|Lettertype...
+Font of the game: open it from the VRAM, add accented letters, use it for the preview of the text editor|Lettertype van het spel: open het uit het VRAM, voeg letters met accent toe, gebruik het voor het voorbeeld van de teksteditor
+Open a font in the VDP2 VRAM...|Een lettertype openen in het VDP2-VRAM...
+Add accented letters...|Letters met accent toevoegen...
+Use as preview font of the text editor...|Gebruiken als voorbeeldlettertype van de teksteditor...
+Brush size of the pencil and the eraser|Penseelgrootte van potlood en gum
+Undo (Ctrl+Z)|Ongedaan maken (Ctrl+Z)
+Redo (Ctrl+Y)|Opnieuw (Ctrl+Y)
+Zoom out (Ctrl+wheel, -)|Uitzoomen (Ctrl+wiel, -)
+Zoom in (Ctrl+wheel, +)|Inzoomen (Ctrl+wiel, +)
+Dot grid|Puntenraster
+Cell grid|Celraster
+Outlines the 8x8 cells (VDP2) / 8-dot columns (VDP1)|Omlijnt de 8x8-cellen (VDP2) / kolommen van 8 punten (VDP1)
+Colors|Kleuren
+Primary color (left button)|Primaire kleur (linkerknop)
+Secondary color (right button). X swaps them.|Secundaire kleur (rechterknop). X wisselt ze om.
+Any color...|Willekeurige kleur...
+RGB formats: choose any color as the primary color|RGB-formaten: kies een willekeurige kleur als primaire kleur
+Recolor...|Herkleuren...
+Shifts the hue, saturation and lightness of the marked colors (Ctrl/Shift+click in the palette; none marked = the whole palette), with a live preview|Verschuift tint, verzadiging en helderheid van de gemarkeerde kleuren (Ctrl/Shift+klik in het palet; geen gemarkeerd = het hele palet), met live voorbeeld
+Item|Item
+Apply to the game|Toepassen op het spel
+Writes the picture into VRAM (Ctrl+Enter). The edit stays active while the game runs: it is written again each time the game reloads the original graphic.|Schrijft de afbeelding naar het VRAM (Ctrl+Enter). De bewerking blijft actief terwijl het spel draait: ze wordt opnieuw geschreven telkens wanneer het spel de originele afbeelding herlaadt.
+Apply after every stroke|Toepassen na elke streek
+Revert item|Item terugzetten
+Puts the original graphic of this item back and forgets its edits|Zet de originele afbeelding van dit item terug en vergeet de bewerkingen
+Import PNG...|PNG importeren...
+Loads a picture of the same size; colors are mapped to the nearest color of the palette|Laadt een afbeelding van dezelfde grootte; kleuren worden gekoppeld aan de dichtstbijzijnde kleur van het palet
+Next frame|Volgend frame
+Runs the emulation for one frame (F10)|Laat de emulatie één frame draaien (F10)
+Reads the sprite list / the map again (F5)|Leest de spritelijst / de kaart opnieuw (F5)
+Edit pack (.kmod), patched disc image, BPS or IPS patch|Bewerkingspakket (.kmod), gepatcht schijfimage, BPS- of IPS-patch
+Export all sprites...|Alle sprites exporteren...
+Writes every sprite of the list as PNG (+ index.csv) to edit them in another program|Schrijft elke sprite van de lijst als PNG (+ index.csv) om ze in een ander programma te bewerken
+Import sprite folder...|Spritemap importeren...
+Re-imports the PNG files of an exported folder that were modified since the export|Importeert de PNG-bestanden van een geëxporteerde map die sinds de export zijn gewijzigd opnieuw
+Pick on screen|Op het scherm kiezen
+Then click a sprite or a background in the game window: the editor opens what is drawn there (right click or Esc cancels)|Klik daarna op een sprite of achtergrond in het spelvenster: de editor opent wat daar is getekend (rechtsklik of Esc annuleert)
+Watch folder|Map bewaken
+Hot reload: every PNG saved in the last exported folder (sprites, atlas, tile sheet) is imported at once and shows in the game|Hot reload: elke PNG die in de laatst geëxporteerde map (sprites, atlas, tilesheet) wordt opgeslagen, wordt direct geïmporteerd en verschijnt in het spel
+Edits are kept every frame and saved with "Save / load edits".|Bewerkingen blijven bij elk frame behouden en worden opgeslagen met «Bewerkingen opslaan / laden».
+Recolor %1...|%1 herkleuren...
+Emulation running|Emulatie actief
+Runs the game with this window open: the edits show on screen as you draw|Laat het spel draaien terwijl dit venster open is: de bewerkingen verschijnen op het scherm terwijl u tekent
+Pauses the game|Zet het spel op pauze
+1 edit|1 bewerking
+%1 edits|%1 bewerkingen
+The picture has changes that were not applied to the game. Apply them?|De afbeelding heeft wijzigingen die niet op het spel zijn toegepast. Toepassen?
+Start a game to edit its graphics.|Start een spel om de afbeeldingen ervan te bewerken.
+The sprite clicked|De aangeklikte sprite
+16 x 16 dots|16 x 16 punten
+32 x 32 dots|32 x 32 punten
+64 x 64 dots|64 x 64 punten
+128 x 128 dots|128 x 128 punten
+256 x 256 dots|256 x 256 punten
+Whole bitmap|Hele bitmap
+1 character|1 teken
+2 x 2 characters|2 x 2 tekens
+4 x 4 characters|4 x 4 tekens
+8 x 8 characters|8 x 8 tekens
+16 x 16 characters|16 x 16 tekens
+   (not in this frame)|   (niet in dit frame)
+   edited|   bewerkt
+%1/%2 colors|%1/%2 kleuren
+%1 colors|%1 kleuren
+   4 bpp ok|   4 bpp ok
+CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - used %5 time(s)|CMDPMOD %1  CMDCOLR %2  CMDSRCA %3  CMDSIZE %4  - %5 keer gebruikt
+%1 of %2 colors used|%1 van %2 kleuren gebruikt
+Can be a 4 bpp sprite: CMDCOLR %1, codes %2-%3|Kan een 4-bpp-sprite zijn: CMDCOLR %1, codes %2-%3
+Cannot be a 4 bpp sprite: %1|Kan geen 4-bpp-sprite zijn: %1
+%1 sprite(s) listed|%1 sprite(s) in de lijst
+VDP2 not ready.|VDP2 niet gereed.
+Layer is OFF (BGON). Its map is shown as the registers describe it.|De laag staat UIT (BGON). Haar kaart wordt getoond zoals de registers haar beschrijven.
+Bitmap %1 x %2, %3, at %4|Bitmap %1 x %2, %3, op %4
+Cells: %1x%1 dots, %2, pattern name %3 word(s), plane %4x%5 pages, map %6 x %7|Cellen: %1x%1 punten, %2, patroonnaam %3 woord(en), plane %4x%5 pagina's, kaart %6 x %7
+RPMD = 0: the game only uses rotation parameter A.|RPMD = 0: het spel gebruikt alleen rotatieparameter A.
+Bitmap %1 x %2|Bitmap %1 x %2
+Map %1 x %2|Kaart %1 x %2
+The VDP1 frame: every command assembled at its coordinates. Click a sprite to edit it. (No color calculation, mesh or user clipping.)|Het VDP1-frame: alle commando's samengesteld op hun coördinaten. Klik op een sprite om hem te bewerken. (Zonder kleurberekening, mesh of gebruikersclipping.)
+%1 command(s) in the frame|%1 commando('s) in het frame
+Nothing to show.|Niets om te tonen.
+Sprite of command #%1 at %2|Sprite van commando nr. %1 op %2
+(%1, %2)  command #%3 at %4|(%1, %2)  commando nr. %3 op %4
+Dot (%1, %2) at %3|Punt (%1, %2) op %3
+Dot (%1, %2)  cell (%3, %4)\npattern name %5  character %6  palette %7%8|Punt (%1, %2)  cel (%3, %4)\npatroonnaam %5  teken %6  palet %7%8
+  flip %1%2|  spiegeling %1%2
+Sprite %1 x %2 at %3 (%4)|Sprite %1 x %2 op %3 (%4)
+%1 cells (%2, %3) - %4 x %5 dots, %6 character(s)|%1 cellen (%2, %3) - %4 x %5 punten, %6 teken(s)
+%1 bitmap (%2, %3) - %4 x %5 dots|%1 bitmap (%2, %3) - %4 x %5 punten
+Left button: primary color, right button: secondary. Ctrl+wheel zooms.|Linkerknop: primaire kleur, rechterknop: secundaire kleur. Ctrl+wiel zoomt.
+Nothing changed.|Niets gewijzigd.
+%1 block(s) written to VRAM|%1 blok(ken) naar het VRAM geschreven
+%1 waiting for the game to load the original graphic again|%1 wacht tot het spel de originele afbeelding opnieuw laadt
+%1 failed|%1 mislukt
+Run or step a frame to see it in the game.|Laat het spel draaien of stap een frame om het in het spel te zien.
+Not applied yet (Ctrl+Enter).|Nog niet toegepast (Ctrl+Enter).
+%1 edit(s) reverted.|%1 bewerking(en) teruggezet.
+Open a sprite or a part of a background.|Open een sprite of een deel van een achtergrond.
+Transparent (MSB = 0)|Transparant (MSB = 0)
+RGB %1, %2, %3  (code %4)|RGB %1, %2, %3  (code %4)
+Direct color format: "Any color..." picks a new color. The swatches are the colors used in the picture.|Directkleurformaat: «Willekeurige kleur...» kiest een nieuwe kleur. De stalen zijn de kleuren die in de afbeelding worden gebruikt.
+Code %1|Code %1
+end code: ends the line after the second one (do not paint with it)|eindcode: beëindigt de regel na de tweede (niet mee tekenen)
+Color RAM %1 = RGB %2, %3, %4|Color RAM %1 = RGB %2, %3, %4
+RGB color stored in the lookup table|RGB-kleur opgeslagen in de opzoektabel
+Lookup table at %1 in VDP1 VRAM.|Opzoektabel op %1 in het VDP1-VRAM.
+Color bank %1 (CMDCOLR), sprite type %2, color RAM offset %3.|Kleurbank %1 (CMDCOLR), spritetype %2, color RAM-offset %3.
+Some entries are RGB colors stored in the table.|Sommige items zijn RGB-kleuren die in de tabel zijn opgeslagen.
+Palette %1 (color RAM from %2).|Palet %1 (color RAM vanaf %2).
+The area uses several palettes: the one shown is the palette of the last cell you clicked or hovered.|Het gebied gebruikt meerdere paletten: het getoonde is het palet van de laatst aangeklikte of aangewezen cel.
+Double-click a color to change it (shared by everything that uses it).|Dubbelklik op een kleur om hem te wijzigen (gedeeld door alles wat hem gebruikt).
+Primary color|Primaire kleur
+Replace color|Kleur vervangen
+Color of code %1|Kleur van code %1
+Could not change the color.|De kleur kon niet worden gewijzigd.
+This entry is not read from color RAM.|Dit item wordt niet uit de color RAM gelezen.
+Color changed. It is shared by every sprite and background that uses it.|Kleur gewijzigd. Ze wordt gedeeld door alle sprites en achtergronden die haar gebruiken.
+Dot (%1, %2)|Punt (%1, %2)
+code %1|code %1
+(transparent)|(transparant)
+(after the second end code of the line: not drawn)|(na de tweede eindcode van de regel: niet getekend)
+color RAM %1|color RAM %1
+character %1|teken %1
+RGB %1, %2, %3|RGB %1, %2, %3
+Color mode|Kleurmodus
+1 (code 0 opaque)|1 (code 0 ondoorzichtig)
+0 (code 0 transparent)|0 (code 0 transparant)
+1 (end codes off)|1 (eindcodes uit)
+0 (end codes on)|0 (eindcodes aan)
+Font|Lettertype
+%1 bytes at %2|%1 bytes op %2
+Area|Gebied
+Color format|Kleurformaat
+Transparent code|Transparante code
+off (TPON)|uit (TPON)
+0|0
+Character size|Tekengrootte
+Characters|Tekens
+Pattern name|Patroonnaam
+%1 word(s)|%1 woord(en)
+Bitmap|Bitmap
+Color RAM offset|Color RAM-offset
+Edit|Bewerken
+Changed in this session|Gewijzigd in deze sessie
+With an active edit|Met een actieve bewerking
+Edits in total|Bewerkingen in totaal
+Colors used|Gebruikte kleuren
+%1 of %2|%1 van %2
+Codes used|Gebruikte codes
+Transparent dots|Transparante punten
+no|nee
+End codes|Eindcodes
+Blocks of 16|Blokken van 16
+none|geen
+As 4 bpp|Als 4 bpp
+possible: color mode 0, CMDCOLR %1, codes %2-%3 become 0-F (same frame-buffer data)|mogelijk: kleurmodus 0, CMDCOLR %1, codes %2-%3 worden 0-F (dezelfde framebuffergegevens)
+not possible: %1|niet mogelijk: %1
+%1 colors used|%1 kleuren gebruikt
+4 bpp: yes (CMDCOLR %1, codes %2-%3)|4 bpp: ja (CMDCOLR %1, codes %2-%3)
+4 bpp: no, %1|4 bpp: nee, %1
+As 16 colors|Als 16 kleuren
+possible: codes %1-%2 = one 16-color palette|mogelijk: codes %1-%2 = één palet van 16 kleuren
+16 colors: yes (codes %1-%2)|16 kleuren: ja (codes %1-%2)
+16 colors: no, %1|16 kleuren: nee, %1
+Export PNG|PNG exporteren
+Import PNG|PNG importeren
+An error occured while reading file.|Er is een fout opgetreden bij het lezen van het bestand.
+The picture is %1 x %2, the item is %3 x %4.|De afbeelding is %1 x %2, het item is %3 x %4.
+Indexed picture: read by palette index.|Geïndexeerde afbeelding: gelezen op paletindex.
+%1 dot(s) used colors that are not in the palette and got the nearest one.|%1 punt(en) gebruikten kleuren die niet in het palet staan en kregen de dichtstbijzijnde.
+Select output folder for sprites|Kies de uitvoermap voor sprites
+%1 sprite(s) exported to:\n%2\n\nEdit the PNG files (keep their size and colors of the palette), then use "Import sprite folder...".|%1 sprite(s) geëxporteerd naar:\n%2\n\nBewerk de PNG-bestanden (behoud hun grootte en de kleuren van het palet) en gebruik dan «Spritemap importeren...».
+Select the sprite folder|Kies de spritemap
+index.csv not found in this folder.|index.csv niet gevonden in deze map.
+This index.csv was not written by this editor (no raw_file column).|Deze index.csv is niet door deze editor geschreven (geen kolom raw_file).
+%1 (size differs)|%1 (grootte wijkt af)
+%1 sprite(s) imported (%2 waiting for the game to load them), %3 unchanged, %4 failed.|%1 sprite(s) geïmporteerd (%2 wachten tot het spel ze laadt), %3 ongewijzigd, %4 mislukt.
+%1 dot(s) got the nearest palette color.|%1 punt(en) kregen de dichtstbijzijnde palletkleur.
+Sprite of the command at %1|Sprite van het commando op %1
+Recolor|Herkleuren
+%1 color(s). The game shows the result at once while it runs.|%1 kleur(en). Het spel toont het resultaat meteen terwijl het draait.
+Hue|Tint
+Saturation|Verzadiging
+Lightness|Helderheid
+Colors of the picture shifted.|Kleuren van de afbeelding verschoven.
+%1 palette color(s) changed. They are shared by everything that uses them.|%1 palletkleur(en) gewijzigd. Ze worden gedeeld door alles wat ze gebruikt.
+This picture (%1 x %2 dots)|Deze afbeelding (%1 x %2 punten)
+Line of %1 sprites at (%2, %3) - (%4, %5), one letter each|Regel van %1 sprites op (%2, %3) - (%4, %5), elk één letter
+Words drawn with one sprite per letter: the text is drawn over the whole line on the screen, and each sprite gets its part in its texture. Spaces between the sprites cannot be drawn.|Woorden getekend met één sprite per letter: de tekst wordt op het scherm over de hele regel getekend, en elke sprite krijgt zijn deel in zijn textuur. Ruimtes tussen de sprites kunnen niet worden getekend.
+Write on|Schrijven op
+Text to write (several lines allowed)|Te schrijven tekst (meerdere regels toegestaan)
+ dots| punten
+Bold|Vet
+Outline (secondary color)|Omtrek (secundaire kleur)
+Centered|Gecentreerd
+Keep the picture|Afbeelding behouden
+Clear the picture (transparent)|Afbeelding wissen (transparant)
+Clear the picture (secondary color)|Afbeelding wissen (secundaire kleur)
+Align|Uitlijning
+Letter spacing|Letterafstand
+Move X / Y|X / Y verplaatsen
+Before|Vooraf
+Leave them as they are (safe)|Laten zoals ze zijn (veilig)
+Draw on them anyway (every place changes)|Er toch op tekenen (alle plaatsen veranderen)
+A character met in several cells of the layer (empty cell, letter used twice) holds one drawing only: changing it changes all its places, in this area and elsewhere on the screen.|Een teken dat in meerdere cellen van de laag voorkomt (lege cel, tweemaal gebruikte letter) bevat maar één tekening: wijzigen wijzigt al zijn plaatsen, in dit gebied en elders op het scherm.
+Shared characters|Gedeelde tekens
+Primary color %1 for the letters, secondary color %2 for the outline / background. The picture (%3 x %4 dots) shows the result while you type, the game too when the edits are applied.|Primaire kleur %1 voor de letters, secundaire kleur %2 voor de omtrek / achtergrond. De afbeelding (%3 x %4 punten) toont het resultaat terwijl u typt, het spel ook zodra de bewerkingen worden toegepast.
+Warning: %1 character(s) of this area are used in several places of the layer (%2 also outside this area): the empty cell, a letter met twice... They are left as they are unless you choose to draw on them, and the preview shows what the game will show. When a word needs them, write it where the cells are all different, or keep the new letters inside the cells of the old ones.|Let op: %1 teken(s) van dit gebied worden op meerdere plaatsen van de laag gebruikt (%2 ook buiten dit gebied): de lege cel, een tweemaal voorkomende letter... Ze blijven zoals ze zijn tenzij u ervoor kiest erop te tekenen, en het voorbeeld toont wat het spel zal tonen. Als een woord ze nodig heeft, schrijf het dan waar alle cellen verschillend zijn, of houd de nieuwe letters binnen de cellen van de oude.
+Line of %1 sprites, %2 texture(s). Primary color %3 for the letters, secondary color %4 for the outline / background (codes of each sprite's own colors). The picture above is what the game will show.|Regel van %1 sprites, %2 textu(u)r(en). Primaire kleur %3 voor de letters, secundaire kleur %4 voor de omtrek / achtergrond (codes van de eigen kleuren van elke sprite). De afbeelding hierboven is wat het spel zal tonen.
+%1 dot(s) cannot be drawn: a texture used by two sprites of the line (the same letter met twice) holds one drawing only, the first one is kept. Move the text or change it so that these letters get the same part of the new word.|%1 punt(en) kunnen niet worden getekend: een textuur die door twee sprites van de regel wordt gebruikt (dezelfde letter tweemaal) bevat maar één tekening, de eerste blijft behouden. Verplaats de tekst of wijzig hem zodat deze letters hetzelfde deel van het nieuwe woord krijgen.
+Warning: %1 texture(s) of this line are also drawn by other sprites of the screen (the same letters elsewhere): they change there too.|Let op: %1 textu(u)r(en) van deze regel worden ook door andere sprites op het scherm getekend (dezelfde letters elders): ze veranderen daar ook.
+Text written on %1 sprite texture(s)%2%3. Each one is an edit named "%4" (Save / load edits: undo, turn off, save in a pack).|Tekst geschreven op %1 spritetextu(u)r(en)%2%3. Elk is een bewerking met de naam «%4» (Bewerkingen opslaan / laden: ongedaan maken, uitschakelen, in een pakket opslaan).
+, %1 waiting for the game to load them|, %1 wachten tot het spel ze laadt
+, %1 failed|, %1 mislukt
+Text written. Apply it to see it in the game (or keep "Apply as you draw" on).|Tekst geschreven. Pas hem toe om hem in het spel te zien (of laat «Toepassen tijdens het tekenen» aan).
+%1 x %2 dots copied.|%1 x %2 punten gekopieerd.
+The copied dots use codes this picture cannot hold (other color format).|De gekopieerde punten gebruiken codes die deze afbeelding niet kan bevatten (ander kleurformaat).
+Font at VRAM %1 - %2 glyph(s) of %3 x %4|Lettertype op VRAM %1 - %2 glyph(s) van %3 x %4
+Open a font in the VDP2 VRAM|Een lettertype openen in het VDP2-VRAM
+VRAM address of the first glyph (hex). Open a letter of the font from its layer first: its address is filled in.|VRAM-adres van de eerste glyph (hex). Open eerst een letter van het lettertype vanuit zijn laag: zijn adres wordt ingevuld.
+Colors of the layer|Kleuren van de laag
+Address (hex)|Adres (hex)
+Glyphs|Glyphs
+Glyph size|Glyphgrootte
+Glyphs per row|Glyphs per rij
+Palette (x 16 colors)|Palet (x 16 kleuren)
+This font does not fit in the VRAM, or the address is not hex.|Dit lettertype past niet in het VRAM, of het adres is niet hexadecimaal.
+unknown letter|onbekende letter
+its base letter is not in this picture|de basisletter staat niet in deze afbeelding
+its glyph is outside this picture|de glyph valt buiten deze afbeelding
+Open the font first.|Open eerst het lettertype.
+Add accented letters|Letters met accent toevoegen
+The letters are found with the character table of the text editor, which gets the new codes.|De letters worden gevonden met de tekentabel van de teksteditor, die de nieuwe codes krijgt.
+The text editor is not open: ASCII table; the new codes can be saved as a .tbl file.|De teksteditor is niet geopend: ASCII-tabel; de nieuwe codes kunnen als .tbl-bestand worden opgeslagen.
+Code (hex) of the first glyph of the picture, e.g. 20 when it starts with the space|Code (hex) van de eerste glyph van de afbeelding, bv. 20 als die met de spatie begint
+Glyph width|Glyphbreedte
+Glyph height|Glyphhoogte
+Code of the first glyph (hex)|Code van de eerste glyph (hex)
+Letter|Letter
+Code (hex)|Code (hex)
+Already in the table|Al in de tabel
+%1 letter(s) drawn. Check them: Ctrl+Z removes them.|%1 letter(s) getekend. Controleer ze: Ctrl+Z verwijdert ze.
+Their codes were added to the table of the text editor.|Hun codes zijn toegevoegd aan de tabel van de teksteditor.
+Save the new codes|De nieuwe codes opslaan
+Open the graphics editor from the main window to send the font to the text editor.|Open de grafische editor vanuit het hoofdvenster om het lettertype naar de teksteditor te sturen.
+Click a sprite or a background in the game window (right click: cancel).|Klik op een sprite of achtergrond in het spelvenster (rechtsklik: annuleren).
+Sprite %1 x %2 (command #%3 at %4, texture %5)|Sprite %1 x %2 (commando nr. %3 op %4, textuur %5)
+%1 bitmap dot (%2, %3), priority %4|%1 bitmappunt (%2, %3), prioriteit %4
+%1 cell (%2, %3), character %4, priority %5|%1 cel (%2, %3), teken %4, prioriteit %5
+Nothing editable at (%1, %2).|Niets te bewerken op (%1, %2).
+Rotating backgrounds (RBG0/RBG1) cannot be picked on screen: use their map.|Roterende achtergronden (RBG0/RBG1) kunnen niet op het scherm worden gekozen: gebruik hun kaart.
+At (%1, %2)|Op (%1, %2)
+(RBG0/RBG1 cannot be picked on screen)|(RBG0/RBG1 kunnen niet op het scherm worden gekozen)
+Picked: %1|Gekozen: %1
+Hot reload of %1: every PNG saved there is imported at once|Hot reload van %1: elke PNG die daar wordt opgeslagen, wordt direct geïmporteerd
+Folder to watch (exported sprites, atlas or tile sheet)|Te bewaken map (geëxporteerde sprites, atlas of tilesheet)
+Watching %1: save a PNG there to see it in the game.|%1 wordt bewaakt: sla daar een PNG op om hem in het spel te zien.
+%1 sprite(s) use this palette.|%1 sprite(s) gebruiken dit palet.
+%1 of %2 sprite(s) in 64/128/256 colors could be 4 bpp sprites (%3 bytes of VDP1 VRAM less).|%1 van %2 sprite(s) met 64/128/256 kleuren kunnen 4-bpp-sprites zijn (%3 bytes minder VDP1-VRAM).
+Export atlas|Atlas exporteren
+Name of the atlas (for example the character):|Naam van de atlas (bijvoorbeeld het personage):
+Folder of the atlas|Map van de atlas
+Atlas %1: %2 frame(s) written to %3. Edit %1.atlas.png, then "Import atlas..." or watch the folder.|Atlas %1: %2 frame(s) geschreven naar %3. Bewerk %1.atlas.png en gebruik dan «Atlas importeren...» of bewaak de map.
+Import atlas|Atlas importeren
+%1: cannot be read.|%1: kan niet worden gelezen.
+%1 is not an atlas of this editor.|%1 is geen atlas van deze editor.
+Atlas %1: picture or .raw missing.|Atlas %1: afbeelding of .raw ontbreekt.
+Atlas %1: %2 frame(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|Atlas %1: %2 frame(s) geïmporteerd (%3 wachten tot het spel ze laadt), %4 ongewijzigd, %5 mislukt.
+Folder of the tile sheet|Map van het tilesheet
+The layer is off, in bitmap mode, or the files could not be written.|De laag staat uit, in bitmapmodus, of de bestanden konden niet worden geschreven.
+%1 character(s) written to %2.|%1 teken(s) geschreven naar %2.
+Import tile sheet|Tilesheet importeren
+%1 is not a tile sheet of this editor.|%1 is geen tilesheet van deze editor.
+Tile sheet %1: picture or .raw missing.|Tilesheet %1: afbeelding of .raw ontbreekt.
+Tile sheet %1: %2 character(s) imported (%3 waiting for the game to load them), %4 unchanged, %5 failed.|Tilesheet %1: %2 teken(s) geïmporteerd (%3 wachten tot het spel ze laadt), %4 ongewijzigd, %5 mislukt.
+Text Editor|Teksteditor
+Disc image|Schijfimage
+Open...|Openen...
+Disc image to read and to patch (.cue, .iso, .bin)|Te lezen en te patchen schijfimage (.cue, .iso, .bin)
+Search in:|Zoeken in:
+LBA|LBA
+The searches and the string dump look in the selected file, unpacked block, or in the whole disc|De zoekopdrachten en de stringdump kijken in het geselecteerde bestand, het uitgepakte blok of op de hele schijf
+Compressed data|Gecomprimeerde gegevens
+SBL CMP run length|SBL CMP run length
+offset (hex)|offset (hex)
+Offset of the packed data in the selected file (0 = start of the file)|Offset van de gepakte gegevens in het geselecteerde bestand (0 = begin van het bestand)
+Unpack|Uitpakken
+Unpacks the data at this offset of the selected file; the block appears under the file|Pakt de gegevens op deze offset van het geselecteerde bestand uit; het blok verschijnt onder het bestand
+Find PRS|PRS zoeken
+Looks for every PRS block of the selected file|Zoekt alle PRS-blokken van het geselecteerde bestand
+Find CMP|CMP zoeken
+Looks for the SBL CMP blocks of the selected file (offsets multiple of 4, gain of 10 % at least)|Zoekt de SBL CMP-blokken van het geselecteerde bestand (offsets in veelvouden van 4, winst van minstens 10 %)
+Blocks are searched like files and packed again when the image is written.|Blokken worden doorzocht als bestanden en opnieuw ingepakt wanneer de image wordt geschreven.
+The packed data written again must fit in the room of the old one (plus the 00 padding after it).|De opnieuw ingepakte gegevens moeten passen in de ruimte van het oude blok (plus de 00-padding erna).
+Text drawn as graphics|Tekst getekend als afbeelding
+Open in the graphics editor...|Openen in de grafische editor...
+Title screens often draw their words with tiles of a VDP2 layer (NBG0-3) or with VDP1 sprites, e.g. "PRESS START BUTTON". Opens the graphics editor in screen pick mode: click the word in the game, then use its "Text..." tool to write the translation with a font.|Titelschermen tekenen hun woorden vaak met tiles van een VDP2-laag (NBG0-3) of met VDP1-sprites, bv. «PRESS START BUTTON». Opent de grafische editor in schermkiesmodus: klik op het woord in het spel en gebruik dan het gereedschap «Tekst...» om de vertaling met een lettertype te schrijven.
+Text to find (e.g. a word seen in the game)|Te zoeken tekst (bv. een woord uit het spel)
+Text (with the table)|Tekst (met de tabel)
+Relative search (unknown table)|Relatief zoeken (onbekende tabel)
+Hex bytes|Hex-bytes
+Relative search: finds a word whose codes keep the distances between its letters (A-Z, a-z, 0-9), whatever the table. A space or ? matches any code.|Relatief zoeken: vindt een woord waarvan de codes de afstanden tussen de letters (A-Z, a-z, 0-9) behouden, welke tabel ook. Een spatie of ? komt overeen met elke code.
+Dump strings|Strings dumpen
+Lists every string that the table can read in the selected file (or the whole disc)|Toont elke string die de tabel kan lezen in het geselecteerde bestand (of de hele schijf)
+at least |minstens 
+ characters| tekens
+ending with an end code|eindigend met een eindcode
+Add at offset...|Toevoegen op offset...
+Adds the string that starts at a given offset of the disc|Voegt de string toe die begint op een gegeven offset van de schijf
+Removes the selected strings from the list|Verwijdert de geselecteerde strings uit de lijst
+ID|ID
+Offset|Offset
+Ptrs|Pointers
+Bytes|Bytes
+Translation (Enter = new line code of the table, <$XX> = raw byte)|Vertaling (Enter = nieuweregelcode van de tabel, <$XX> = ruwe byte)
+Game font...|Spellettertype...
+Sheet of the letters of the game: preview of the translation and width of the text box|Blad met de letters van het spel: voorbeeld van de vertaling en breedte van het tekstvak
+Filter the list (ID, file, original, translation)...|Lijst filteren (ID, bestand, origineel, vertaling)...
+All strings|Alle strings
+Not translated|Niet vertaald
+Translated|Vertaald
+Problems (too long, refused)|Problemen (te lang, geweigerd)
+Copy to identical|Kopiëren naar identieke
+Gives the translation of the selected string to every string with the same original and no translation|Geeft de vertaling van de geselecteerde string aan elke string met hetzelfde origineel en zonder vertaling
+Strings|Strings
+Results of the relative search. Pick the one that reads right, then add its letters to the character table.|Resultaten van het relatieve zoeken. Kies degene die goed leest en voeg dan zijn letters toe aan de tekentabel.
+First letter|Eerste letter
+Preview with these codes|Voorbeeld met deze codes
+Add these letters to the table|Deze letters aan de tabel toevoegen
+Relative search|Relatief zoeken
+Offset (hex)|Offset (hex)
+Add the string here|String hier toevoegen
+Hex view|Hexweergave
+A translation longer than its original is moved to free space of the same file / block, and the words that point to it are rewritten. 1. dump the strings of the file, 2. guess the base (32-bit: RAM address where the game loads the file; 16-bit: start of a table), 3. find the pointers, 4. give the free space.|Een vertaling die langer is dan haar origineel wordt verplaatst naar vrije ruimte van hetzelfde bestand / blok, en de woorden die ernaar wijzen worden herschreven. 1. dump de strings van het bestand, 2. raad de basis (32-bit: RAM-adres waar het spel het bestand laadt; 16-bit: begin van een tabel), 3. vind de pointers, 4. geef de vrije ruimte op.
+Move the texts that do not fit, with these pointers|De teksten die niet passen verplaatsen, met deze pointers
+Words|Woorden
+32 bits|32 bits
+16 bits|16 bits
+big endian (SH-2)|big endian (SH-2)
+little endian|little endian
+Base|Basis
+hex, e.g. 6040000 or -40|hex, bv. 6040000 of -40
+Pointer value = base + offset of the text in its file / block|Pointerwaarde = basis + offset van de tekst in zijn bestand / blok
+Guess the base|Basis raden
+Looks for the base that makes the most words point to the strings found|Zoekt de basis waarmee de meeste woorden naar de gevonden strings wijzen
+Base from RAM|Basis uit RAM
+While the game runs: finds where it has loaded this file in the work RAM (the base of 32-bit pointers)|Terwijl het spel draait: vindt waar het dit bestand in het work-RAM heeft geladen (de basis van 32-bit pointers)
+Pointers|Pointers
+The pointer table may be in the program (e.g. 1ST_READ.BIN) rather than in the file of the texts|De pointertabel kan in het programma staan (bv. 1ST_READ.BIN) in plaats van in het tekstbestand
+Find the pointers|Pointers zoeken
+Gives each string of this file / block the words that point to it|Geeft elke string van dit bestand / blok de woorden die ernaar wijzen
+Free space|Vrije ruimte
+offsets in the file / block, e.g. 1F00-1FFF, 3000-30FF|offsets in het bestand / blok, bv. 1F00-1FFF, 3000-30FF
+Find free space|Vrije ruimte zoeken
+Runs of 32 bytes of 00 or FF at least|Reeksen van minstens 32 bytes 00 of FF
+Reuse the room of the moved texts|De ruimte van de verplaatste teksten hergebruiken
+Only if nothing but these pointers reads the old texts|Alleen als niets anders dan deze pointers de oude teksten leest
+Use this base|Deze basis gebruiken
+Character table|Tekentabel
+ASCII|ASCII
+Shift-JIS (Japanese)|Shift-JIS (Japans)
+Empty (build it with the relative search)|Leeg (bouw hem met het relatieve zoeken)
+Custom table|Eigen tabel
+Starts the table from a ready-made one (the current table is replaced)|Start de tabel vanuit een kant-en-klare (de huidige tabel wordt vervangen)
+Load .tbl...|.tbl laden...
+Save .tbl...|.tbl opslaan...
+Kind|Soort
+Kind: empty = character, "end" = end of string, "newline" = new line. \\n in a text is a new line.|Soort: leeg = teken, «end» = einde van string, «newline» = nieuwe regel. \\n in een tekst is een nieuwe regel.
+Padding|Padding
+end code|eindcode
+Bytes (hex) written after a shorter translation and its end code, up to the room of the original. Empty: the end code is repeated.|Bytes (hex) die na een kortere vertaling en haar eindcode worden geschreven, tot de ruimte van het origineel. Leeg: de eindcode wordt herhaald.
+Type a text to see its bytes|Typ een tekst om zijn bytes te zien
+Live in game|Live in het spel
+Writes the translations into the work RAM each time the game loads the original text (also the texts of unpacked blocks; moved texts with 32-bit pointers to the work RAM)|Schrijft de vertalingen in het work-RAM telkens wanneer het spel de originele tekst laadt (ook de teksten van uitgepakte blokken; verplaatste teksten met 32-bit pointers naar het work-RAM)
+Save project...|Project opslaan...
+Open project...|Project openen...
+ID, file, offset, original and translation, for a translator or a spreadsheet|ID, bestand, offset, origineel en vertaling, voor een vertaler of een spreadsheet
+Import CSV...|CSV importeren...
+Reads the translations back, by ID|Leest de vertalingen opnieuw in, via ID
+Write patched image...|Gepatchte image schrijven...
+BPS...|BPS...
+IPS...|IPS...
+No data track in this image.|Geen datatrack in deze image.
+No file system found (%1): searches cover the whole track.|Geen bestandssysteem gevonden (%1): de zoekopdrachten omvatten de hele track.
+(whole disc)|(hele schijf)
+(not on this image)|(niet op deze image)
+Unpacked block: %1 bytes packed at disc offset %2, %3 bytes unpacked; packed again it may take %4 bytes|Uitgepakt blok: %1 bytes gepakt op schijfoffset %2, %3 bytes uitgepakt; opnieuw gepakt kan het %4 bytes innemen
+the whole disc|de hele schijf
+disc|schijf
+The file cannot be read.|Het bestand kan niet worden gelezen.
+Choose a file or an unpacked block (pointers and free space belong to a file).|Kies een bestand of een uitgepakt blok (pointers en vrije ruimte horen bij een bestand).
+Choose the disc image|Kies de schijfimage
+Open a disc image first.|Open eerst een schijfimage.
+The offset is past the end of the file.|De offset ligt voorbij het einde van het bestand.
+No %1 data at this offset (%2).|Geen %1-gegevens op deze offset (%2).
+too little data|te weinig gegevens
+Already unpacked.|Al uitgepakt.
+%1: %2 bytes unpacked from %3 bytes.|%1: %2 bytes uitgepakt uit %3 bytes.
+Choose a file first.|Kies eerst een bestand.
+Looking for PRS data...|Zoeken naar PRS-gegevens...
+%1 PRS block(s) found in %2, %3 new.|%1 PRS-blok(ken) gevonden in %2, %3 nieuw.
+Type the offset in hex.|Typ de offset in hex.
+No text the table can read at %1.|Geen tekst die de tabel kan lezen op %1.
+Searching %1...|Zoeken in %1...
+8 bit|8 bits
+16 bit (big endian)|16 bits (big endian)
+16 bit (little endian)|16 bits (little endian)
+%1 place(s) found in %2.|%1 plaats(en) gevonden in %2.
+Type hex bytes, e.g. 82 A0 82 A2.|Typ hex-bytes, bv. 82 A0 82 A2.
+Complete the table, or try the relative search.|Maak de tabel compleet, of probeer het relatieve zoeken.
+%1 occurrence(s) in %2, %3 new string(s) in the list.|%1 voorkomen(s) in %2, %3 nieuwe string(s) in de lijst.
+Reading the strings of %1...|Strings van %1 lezen...
+%1 string(s) in %2, %3 new in the list.|%1 string(s) in %2, %3 nieuw in de lijst.
+(stopped at 20000: choose a file)|(gestopt bij 20000: kies een bestand)
+Add a string|Een string toevoegen
+Offset (hex): in the disc (LBA x 0x800 + byte), or in the unpacked block selected on the left:|Offset (hex): op de schijf (LBA x 0x800 + byte), of in het links geselecteerde uitgepakte blok:
+no translation|geen vertaling
+the padding is not hex|de padding is niet hexadecimaal
+The original text is not on the open disc image.|De originele tekst staat niet op de geopende schijfimage.
+Set the pointers of this file (Pointers tab) to move it.|Stel de pointers van dit bestand in (tabblad Pointers) om het te verplaatsen.
+No pointer to this text was found.|Er is geen pointer naar deze tekst gevonden.
+Not enough free space left (%1 bytes needed).|Niet genoeg vrije ruimte over (%1 bytes nodig).
+Room: %1 byte(s), end code %2 byte(s)|Ruimte: %1 byte(s), eindcode %2 byte(s)
+Fits in place|Past op zijn plaats
+Moved to offset %1 of %2, %3 pointer(s) rewritten|Verplaatst naar offset %1 van %2, %3 pointer(s) herschreven
+%1 at %2 %3 - room: %4 byte(s) + end code %5 byte(s) [%6] - %7 pointer(s)|%1 op %2 %3 - ruimte: %4 byte(s) + eindcode %5 byte(s) [%6] - %7 pointer(s)
+Translation: fits in place. Bytes written: %1|Vertaling: past op zijn plaats. Geschreven bytes: %1
+Translation: moved to %1 (offset in %2), %3 pointer(s) rewritten. Bytes: %4|Vertaling: verplaatst naar %1 (offset in %2), %3 pointer(s) herschreven. Bytes: %4
+disc offset %1|schijfoffset %1
+Show the new place in the Hex view|De nieuwe plaats tonen in de hexweergave
+Translation: %1|Vertaling: %1
+No disc image|Geen schijfimage
+%1 string(s)|%1 string(s)
+%1 translated, %2 moved|%1 vertaald, %2 verplaatst
+%1 translated|%1 vertaald
+%1 to fix|%1 te corrigeren
+Nothing to fix|Niets te corrigeren
+%1 letter(s) added to the table. Add the space, the punctuation and the end code by hand (Hex view), then dump the strings.|%1 letter(s) aan de tabel toegevoegd. Voeg de spatie, de interpunctie en de eindcode met de hand toe (hexweergave) en dump dan de strings.
+Texts of %1|Teksten van %1
+Select a string of the list (or a file / unpacked block on the left): pointers and free space belong to its file.|Selecteer een string uit de lijst (of links een bestand / uitgepakt blok): pointers en vrije ruimte horen bij zijn bestand.
+in the same file / block|in hetzelfde bestand / blok
+%1 string(s) of this file / block in the list, %2 with pointers.|%1 string(s) van dit bestand / blok in de lijst, %2 met pointers.
+Find at least 2 strings of this file / block first (dump its strings).|Vind eerst minstens 2 strings van dit bestand / blok (dump zijn strings).
+The file of the pointers cannot be read.|Het bestand met de pointers kan niet worden gelezen.
+No base found: try the other width, byte order, or the file that holds the pointers.|Geen basis gevonden: probeer de andere breedte, de andere bytevolgorde, of het bestand dat de pointers bevat.
+Best base: %1, it reaches %2 of %3 strings.|Beste basis: %1, hij bereikt %2 van %3 strings.
+Few strings: this base may be chance. Run the game to where the texts show and use "Base from RAM" (or the strings found are not all real texts, or the game reads them by index).|Weinig strings: deze basis kan toeval zijn. Laat het spel draaien tot waar de teksten verschijnen en gebruik «Basis uit RAM» (of de gevonden strings zijn niet allemaal echte teksten, of het spel leest ze via een index).
+Start the game and go where the texts are shown first.|Start het spel en ga eerst naar waar de teksten worden getoond.
+Nothing to look for in this file.|Niets te zoeken in dit bestand.
+This file is not in the work RAM now (not loaded yet, compressed, or loaded elsewhere).|Dit bestand staat nu niet in het work-RAM (nog niet geladen, gecomprimeerd, of elders geladen).
+Loaded at %1 (%2 of %3 pieces found there). Use this base, then Find the pointers.|Geladen op %1 (%2 van %3 stukken daar gevonden). Gebruik deze basis en dan Pointers zoeken.
+%1  -  loaded here (%2 piece(s) found)|%1  -  hier geladen (%2 stuk(ken) gevonden)
+%1  -  %2 string(s)|%1  -  %2 string(s)
+%1 of %2 string(s) have pointers (%3 word(s)).|%1 van %2 string(s) hebben pointers (%3 woord(en)).
+Checked in the work RAM: %1 byte(s) of 00 / FF that the game has changed are left out. Play a little further and search again to check more.|Gecontroleerd in het work-RAM: %1 byte(s) 00 / FF die het spel heeft gewijzigd worden weggelaten. Speel een stukje verder en zoek opnieuw om meer te controleren.
+Not checked in RAM (game not running, or the file is not loaded at this base): check the runs in the Hex view.|Niet gecontroleerd in het RAM (spel draait niet, of het bestand is niet op deze basis geladen): controleer de reeksen in de hexweergave.
+No run of 32 bytes of 00 or FF found: type the free space by hand.|Geen reeks van 32 bytes 00 of FF gevonden: typ de vrije ruimte met de hand.
+Runs of 00 / FF found (offsets in the file). They must not be data the game uses.|Gevonden reeksen 00 / FF (offsets in het bestand). Het mogen geen gegevens zijn die het spel gebruikt.
+%1 entries, codes of %2 byte(s), end code %3|%1 items, codes van %2 byte(s), eindcode %3
+%1 row(s) with a bad hex code are ignored|%1 rij(en) met een foute hexcode genegeerd
+Replace the current table?|De huidige tabel vervangen?
+%1 cannot be read.|%1 kan niet worden gelezen.
+%1: %2 entries|%1: %2 items
+%1 line(s) not understood|%1 regel(s) niet begrepen
+Load a character table|Een tekentabel laden
+Save the character table|De tekentabel opslaan
+Past the end of the data.|Voorbij het einde van de gegevens.
+Unpacked block %1|Uitgepakt blok %1
+Select a translated string first.|Selecteer eerst een vertaalde string.
+Translation copied to %1 identical string(s).|Vertaling gekopieerd naar %1 identieke string(s).
+Game font|Spellettertype
+Load a sheet (PNG)...|Een blad laden (PNG)...
+Font sheet|Lettertypeblad
+Proportional (each letter takes its inked width)|Proportioneel (elke letter neemt zijn inktbreedte)
+not checked|niet gecontroleerd
+Dots between letters|Punten tussen letters
+Width of the text box (dots)|Breedte van het tekstvak (punten)
+Lines of the text box|Regels van het tekstvak
+A translation project was not saved (automatic copy of %1). Open it?|Een vertaalproject is niet opgeslagen (automatische kopie van %1). Openen?
+Automatic copy opened: save the project to keep it.|Automatische kopie geopend: sla het project op om haar te bewaren.
+Looking for CMP data...|Zoeken naar CMP-gegevens...
+%1 CMP block(s) found in %2, %3 new.|%1 CMP-blok(ken) gevonden in %2, %3 nieuw.
+Live in game stopped.|Live in het spel gestopt.
+Live in game: no game running.|Live in het spel: geen spel actief.
+%1  Live: %2 write(s) into the work RAM.|%1  Live: %2 schrijfactie(s) in het work-RAM.
+The translation project has changes that were not saved. Save them?|Het vertaalproject heeft niet-opgeslagen wijzigingen. Opslaan?
+%1 is not a project of the text editor.|%1 is geen project van de teksteditor.
+The image of the project was not found (%1): open it with Browse, nothing is lost.|De image van het project is niet gevonden (%1): open hem met Bladeren, er gaat niets verloren.
+This project was made for %1, the disc in the drive is %2.|Dit project is gemaakt voor %1, de schijf in het station is %2.
+The compressed block at %1 is not on this image: its strings are kept but will not be written.|Het gecomprimeerde blok op %1 staat niet op deze image: zijn strings blijven bewaard maar worden niet geschreven.
+%1 string(s) are not on this disc image (other image or other version): they will not be written.|%1 string(s) staan niet op deze schijfimage (andere image of andere versie): ze worden niet geschreven.
+Empty file.|Leeg bestand.
+The first line must name the columns "id" and "translation".|De eerste regel moet de kolommen «id» en «translation» noemen.
+%1 line(s) left out: no string with this ID, offset and original text.|%1 regel(s) weggelaten: geen string met deze ID, offset en originele tekst.
+Save the translation project|Het vertaalproject opslaan
+Project saved: %1|Project opgeslagen: %1
+Open a translation project|Een vertaalproject openen
+Project opened: %1 string(s)|Project geopend: %1 string(s)
+Export the strings|De strings exporteren
+%1 string(s) exported.|%1 string(s) geëxporteerd.
+Import the translations|De vertalingen importeren
+%1 translation(s) read.|%1 vertaling(en) gelezen.
+free space past the end of the block|vrije ruimte voorbij het einde van het blok
+pointer at %1 changed|pointer op %1 gewijzigd
+pointer at %1 is not on this image|pointer op %1 staat niet op deze image
+%1: packed again it takes %2 bytes, %3 more than the room it has (%4); its %5 text(s) are not written.|%1: opnieuw gepakt neemt het %2 bytes in, %3 meer dan de beschikbare ruimte (%4); zijn %5 tekst(en) worden niet geschreven.
+packing check failed, not written|pakcontrole mislukt, niet geschreven
+No translation ready to write.|Geen vertaling klaar om te schrijven.
+%1 translation(s) written (%2 change(s) on the disc).|%1 vertaling(en) geschreven (%2 wijziging(en) op de schijf).
+Not written (to fix):|Niet geschreven (te corrigeren):
+Select an empty output folder (not the folder of the original image)|Kies een lege uitvoermap (niet de map van de originele image)
+Copying the image...|De image wordt gekopieerd...
+Patched image written to:\n%1|Gepatchte image geschreven naar:\n%1
+Save BPS patch|BPS-patch opslaan
+Save IPS patch|IPS-patch opslaan
+Computing checksums...|Controlesommen worden berekend...
+Patch written:\n%1|Patch geschreven:\n%1
+Open the graphics editor from the menu: Debug > Graphics Editor (VDP1/VDP2).|Open de grafische editor via het menu: Debug > Grafische editor (VDP1/VDP2).
+Graphics editor: click the word in the game, then use "Text...".|Grafische editor: klik op het woord in het spel en gebruik dan «Tekst...».
