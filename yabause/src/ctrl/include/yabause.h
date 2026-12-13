@@ -70,6 +70,7 @@ typedef struct
    int resolution_mode;
    int extend_backup;
    int usecache;
+   int sh2_fast_timing; // 0 = timing SH-2 precis (defaut)
    int skipframe; //This should be used for real frame skip mechanism
    int wireframe_mode;
    int stv_favorite_region;

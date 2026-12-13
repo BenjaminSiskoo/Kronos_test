@@ -675,6 +675,8 @@ static void YabauseApplyTimingDBForCode(const char *game_code)
    pour le changement de disque : YabauseApplyDiscTimingDB() n'a pas la
    structure d'initialisation. */
 static int userUseCache = 0;
+/* Idem pour le reglage "timing SH-2 rapide" (sh2_fast_timing). */
+static int userSH2FastTiming = 0;
 
 /* Emulation du cache SH-2 pour le jeu 'game_code' : reglage de l'utilisateur,
    force a 1 pour les jeux de SH2CacheDBList.
@@ -696,6 +698,12 @@ static void YabauseApplySH2CacheForCode(const char *game_code)
       yabsys.usecache = 1;
       YuiMsg("SH2 cache emulation enabled for this game (game database)\n");
    }
+
+   SH2SetFastTiming(userSH2FastTiming && !yabsys.usecache &&
+                    !DBLookupNeedsAccurateSH2TimingForCode(game_code));
+   if (userSH2FastTiming)
+      YuiMsg(SH2FastTiming ? "Fast SH2 timing enabled\n"
+                           : "Accurate SH2 timing kept for this game or with SH2 cache emulation\n");
 
    cpu[0] = MSH2;
    cpu[1] = SSH2;
@@ -738,6 +746,7 @@ void YabauseApplyDiscTimingDB(void)
 static void YabauseApplySH2CacheDB(yabauseinit_struct *init)
 {
    userUseCache = init->usecache;
+   userSH2FastTiming = init->sh2_fast_timing;
    Cs2GetIP(0);
    YabauseApplySH2CacheForCode(Cs2GetCurrentGmaecode());
    /* Reglages de temps du jeu (SH2LegacyFetchDBList, SH2LegacyFetchOnlyDBList,

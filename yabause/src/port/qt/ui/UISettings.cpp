@@ -933,6 +933,7 @@ void UISettings::loadSettings()
 	leBiosSettings->setText( s->value( "General/BiosSettings" ).toString() );
 	cbEnableBiosEmulation->setChecked( s->value( "General/EnableEmulatedBios" ).toBool() );
 	cbUseCache->setChecked( s->value( "General/SH2Cache" ).toBool() );
+	cbSH2AccurateTiming->setChecked( s->value( "General/SH2AccurateTiming", true ).toBool() );
 	cbCdRom->setCurrentIndex( cbCdRom->findData( s->value( "General/CdRom", QtYabause::defaultCDCore().id ).toInt() ) );
 	leCdRom->setText( s->value( "General/CdRomISO" ).toString() );
 	QtYabause::updateTitle();
@@ -1101,6 +1102,7 @@ void UISettings::saveSettings()
 	s->setValue( "General/BiosSettings", leBiosSettings->text() );
 	s->setValue( "General/EnableEmulatedBios", cbEnableBiosEmulation->isChecked() );
 	s->setValue( "General/SH2Cache", cbUseCache->isChecked() );
+	s->setValue( "General/SH2AccurateTiming", cbSH2AccurateTiming->isChecked() );
 	s->setValue( "General/CdRom", cbCdRom->itemData( cbCdRom->currentIndex() ).toInt() );
 	CDInterface* core = QtYabause::getCDCore( cbCdRom->itemData( cbCdRom->currentIndex() ).toInt() );
 	if ( core && core->id == CDCORE_ARCH )

@@ -780,6 +780,7 @@ void YabauseThread::reloadSettings()
 	showFPS = vs->value( "General/ShowFPS", false ).toBool();
 	mYabauseConf.vsyncon = vs->value("General/EnableVSync", true).toBool();
 	mYabauseConf.usecache = vs->value("General/SH2Cache", false).toBool();
+	mYabauseConf.sh2_fast_timing = !vs->value("General/SH2AccurateTiming", true).toBool();
 	{
 		/* Meme valeur par defaut que la fenetre de reglages (UISettings.cpp,
 		   "Memory/Path" = <donnees>/bkram.bin). Ici la valeur par defaut etait

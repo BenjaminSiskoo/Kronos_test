@@ -79,6 +79,17 @@ struct retro_core_option_definition option_defs_us[] = {
    },
 #endif
    {
+      "kronos_sh2_timing",
+      "SH-2 timing",
+      "Fast gives more speed but some games may misbehave. Ignored with SH-2 cache and for games known to need accurate timing. Requires a restart.",
+      {
+         { "accurate", NULL },
+         { "fast", NULL },
+         { NULL, NULL},
+      },
+      "accurate"
+   },
+   {
       "kronos_use_beetle_saves",
       "Share saves with beetle",
       "Use the same path as beetle-saturn for savefiles. Requires a restart.",

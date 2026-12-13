@@ -87,6 +87,7 @@ static int out_height = 0;
 static int g_skipframe = 0;
 static int g_videoformattype = -1;
 static int g_usecache = 0;
+static int g_sh2_fast_timing = 0;
 static int resolution_mode = RES_ORIGINAL;
 static int initial_resolution_mode = 0;
 static int force_downsampling = 0;
@@ -1097,6 +1098,11 @@ void check_variables(void)
    }
 #endif
 
+   var.key = "kronos_sh2_timing";
+   var.value = NULL;
+   if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+      g_sh2_fast_timing = (strcmp(var.value, "fast") == 0);
+
    var.key = "kronos_force_hle_bios";
    var.value = NULL;
    if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
@@ -1808,6 +1814,7 @@ bool retro_load_game_common(void)
    yinit.usethreads              = 1;
    yinit.numthreads              = numthreads;
    yinit.usecache                = g_usecache;
+   yinit.sh2_fast_timing         = g_sh2_fast_timing;
    yinit.skip_load               = 0;
    yinit.stretch                 = 2; //Always ask Kronos core to return a integer scaling
    yinit.extend_backup           = 0;

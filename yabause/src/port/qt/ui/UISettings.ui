@@ -529,6 +529,11 @@ QToolTip { background:#ffffff; color:#1f2937; border:1px solid #c9d3e3; padding:
           <string>Use SH2 cache - Experimental</string>
          </property>
         </widget>
+       </item><item row="3" column="0" rowspan="1" colspan="3"><widget class="QCheckBox" name="cbSH2AccurateTiming">
+         <property name="text">
+          <string>Accurate SH2 timing (slower)</string>
+         </property>
+        </widget>
        </item></layout></widget></item><item><spacer name="pgAdvanced_sp"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>20</height></size></property></spacer></item></layout></widget></widget></item></layout></widget><widget class="QWidget" name="tab"><attribute name="title"><string>Shortcuts</string></attribute><layout class="QVBoxLayout" name="pgShortcuts_vl"><property name="spacing"><number>12</number></property><property name="leftMargin"><number>24</number></property><property name="topMargin"><number>22</number></property><property name="rightMargin"><number>24</number></property><property name="bottomMargin"><number>22</number></property><item><widget class="QLabel" name="lShortcutsHint"><property name="text"><string>Double-click the Shortcut column of an action, then press the new key combination. Leave it empty to remove the shortcut.</string></property><property name="wordWrap"><bool>true</bool></property><property name="role" stdset="0"><string notr="true">hint</string></property></widget></item><item><widget class="UIShortcutManager" name="twShortcuts">
          <property name="tabKeyNavigation">
           <bool>false</bool>

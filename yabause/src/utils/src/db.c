@@ -351,6 +351,15 @@ int DBLookupLegacySH2FetchTiming(void)
    return DBLookupLegacySH2FetchTimingForCode(Cs2GetCurrentGmaecode());
 }
 
+/* Retourne 1 si le timing SH-2 rapide est refuse pour 'game_code' : jeux qui
+   ont deja un reglage de temps ou de cache dans les listes ci-dessus. */
+int DBLookupNeedsAccurateSH2TimingForCode(const char *game_code)
+{
+   return DBLookupLegacySH2FetchTimingForCode(game_code)
+       || DBLookupLegacySmpcIntbackTimingForCode(game_code)
+       || DBListHasCode(SH2CacheDBList, game_code);
+}
+
 /* Retourne 1 si 'game_code' figure dans SH2CacheDBList. */
 int DBLookupForceSH2CacheForCode(const char *game_code)
 {

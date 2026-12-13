@@ -1556,6 +1556,17 @@ static u8  SH2FetchCacheMRU[2][64];
 static int SH2FetchCacheReady = 0;
 static int SH2LegacyFetchTiming = 0;
 
+/* Timing SH-2 rapide (reglage utilisateur, desactive par defaut) : ni fetch
+   facture par instruction (sh2int.c) ni modele de cache, comme la 2.7.5.
+   yabause.c le refuse quand le cache est emule ou pour les jeux de
+   DBLookupNeedsAccurateSH2TimingForCode() (utils/src/db.c). */
+int SH2FastTiming = 0;
+
+void SH2SetFastTiming(int on)
+{
+   SH2FastTiming = on;
+}
+
 static void SH2FetchCacheClear(int cpu)
 {
    int l, w;
@@ -1629,7 +1640,12 @@ void SH2SetLegacyBusTiming(int on)
  * presente dans deux voies (une ligne n'est chargee que si aucune des 4
  * voies ne la porte) : si la voie MRU porte l'etiquette, c'est la seule
  * correspondance. */
-static int SH2FetchCacheAccess(SH2_struct *context, u32 addr, int noReplace)
+#ifdef _MSC_VER
+#define SH2_NOINLINE __declspec(noinline)
+#else
+#define SH2_NOINLINE __attribute__((noinline))
+#endif
+static SH2_NOINLINE int SH2FetchCacheAccessSlow(SH2_struct *context, u32 addr, int noReplace)
 {
    const int cpu = (context == SSH2) ? 1 : 0;
    const int line = (addr >> 4) & 0x3F;
@@ -1667,12 +1683,26 @@ static int SH2FetchCacheAccess(SH2_struct *context, u32 addr, int noReplace)
    return 0;
 }
 
+/* Cas le plus frequent traite sur place (un appel par instruction et par
+ * lecture de donnee) : succes sur la voie la plus recente, qui ne change
+ * aucun age (raccourci MRU decrit plus haut). Le reste passe par
+ * SH2FetchCacheAccessSlow(), qui refait le test. */
+static INLINE int SH2FetchCacheAccess(SH2_struct *context, u32 addr, int noReplace)
+{
+   const int cpu = (context == SSH2) ? 1 : 0;
+   const int line = (addr >> 4) & 0x3F;
+   if (SH2FetchCacheReady &&
+       (SH2FetchCacheTag[cpu][line][SH2FetchCacheMRU[cpu][line]] == ((addr >> 10) & 0x7FFFF)))
+      return 1;
+   return SH2FetchCacheAccessSlow(context, addr, noReplace);
+}
+
 /* Lecture de donnees dans le meme modele (cache unifie) : voir le
  * commentaire avant SH2MappedMemoryReadByte(). */
 static int SH2UnemulatedCacheDataPath(SH2_struct *context, u32 addr)
 {
    u32 page;
-   if ((context == NULL) || yabsys.usecache || SH2LegacyFetchTiming) return 0;
+   if ((context == NULL) || yabsys.usecache || SH2LegacyFetchTiming || SH2FastTiming) return 0;
    if ((addr >> 29) != 0) return 0;
    if ((context->onchip.CCR & 0x01) == 0) return 0;
    if (context->bp.nummemorybreakpoints != 0) return 0;
@@ -1742,7 +1772,7 @@ u16 FASTCALL SH2FetchWord(SH2_struct *context, u32 addr)
     * cache, etait facture comme un acces externe. Les autres cas (cache
     * emule, CE = 0, zone cache-through, BIOS, cartouche) et les jeux de la
     * liste SH2LegacyFetchDBList restent sur le chemin normal. */
-   if ((context != NULL) && !SH2LegacyFetchTiming && (yabsys.usecache == 0) &&
+   if ((context != NULL) && !SH2LegacyFetchTiming && !SH2FastTiming && (yabsys.usecache == 0) &&
        ((addr >> 29) == 0) && (context->onchip.CCR & 0x01)) {
       const u32 page = (addr >> 16) & 0xFFF;
       const int region = ((page >= 0x600) && (page <= 0x7FF)) ? 1 :

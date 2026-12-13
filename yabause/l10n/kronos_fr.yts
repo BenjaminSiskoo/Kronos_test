@@ -163,6 +163,8 @@ Frame &advance|&Avancer d'une image
 Frame advance|Avance image par image
 Frame advance goes on until a frame where the game reads the controllers|L'avance continue jusqu'à une image où le jeu lit les manettes
 Full framebuffer|Framebuffer complet
+Screen aspect ratio|Proportions écran
+VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|Couches VDP2 : affiche les pixels avec leur forme à l'écran (les modes hi-res 640\nsont étirés deux fois en hauteur). Les images enregistrées ou modifiées ne changent pas.
 Function|Fonction
 Functions|Fonctions
 Game &library...|&Bibliothèque de jeux...
@@ -1304,6 +1306,7 @@ Up_P2|Haut Joueur 2
 Upload|Envoyer
 Upscale Filter :|Filtre D'Interpolation :
 Use SH2 cache - Experimental|Utiliser le Cache SH2 - Expérimental
+Accurate SH2 timing (slower)|Timing SH2 précis (plus lent)
 Use System Locale|Utiliser les paramètres régionaux
 Use Vdp1 Cache|Utiliser le Cache VDP1
 User Interface Translation|Traduction de l'Interface Utilisateur :

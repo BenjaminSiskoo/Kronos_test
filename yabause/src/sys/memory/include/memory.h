@@ -368,6 +368,9 @@ extern "C" {
   void SH2FetchCachePurge(SH2_struct *context);
   void SH2SetLegacyFetchTiming(int on);
   void SH2SetLegacyBusTiming(int on);
+  /* Timing SH-2 rapide : voir memory.c. */
+  extern int SH2FastTiming;
+  void SH2SetFastTiming(int on);
   u32 FASTCALL SH2MappedMemoryReadLong(SH2_struct *context, u32 addr);
   void FASTCALL SH2MappedMemoryWriteByte(SH2_struct *context, u32 addr, u8 val);
   void FASTCALL SH2MappedMemoryWriteWord(SH2_struct *context, u32 addr, u16 val);

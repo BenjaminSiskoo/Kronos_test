@@ -825,7 +825,7 @@ FASTCALL void SH2KronosInterpreterExec(SH2_struct *context, u32 cycles)
       /* Le modele de pipeline a besoin de l'instruction : lecture meme si
          KRONOS_NO_FETCH_COST est positionne. */
       SH2PipelineBefore(context, krfetchlist[page](context, context->regs.PC));
-    } else if (chargeFetch) (void)krfetchlist[page](context, context->regs.PC);
+    } else if (chargeFetch && !SH2FastTiming) (void)krfetchlist[page](context, context->regs.PC);
     cacheCode[context->isslave][id][(context->regs.PC >> 1) & cacheMask[id]](context);
   }
   context->target_cycles = 0;
