@@ -1686,3 +1686,25 @@ Adaptive V-Sync|アダプティブ V-Sync
 Widescreen 16:9 (stretched, black bars)|ワイドスクリーン 16:9（引き伸ばし、黒帯あり）
 Widescreen 16:10 (stretched, black bars)|ワイドスクリーン 16:10（引き伸ばし、黒帯あり）
 Ultrawide 21:9 (stretched, black bars)|ウルトラワイド 21:9（引き伸ばし、黒帯あり）
+Find Next|次を検索
+Load at Cursor|カーソル位置に読み込み
+Group (bytes):|グループ（バイト）:
+Bytes per line:|1 行あたりのバイト数:
+unmapped|未割り当て
+Cache-through address: %1|キャッシュスルーアドレス: %1
+Selected: %1 bytes (%2-%3)|選択: %1 バイト（%2-%3）
+Edited bytes: %1|変更されたバイト: %1
+Register area: shown from the emulator's copy, a real read would have side effects.|レジスタ領域: エミュレーター内のコピーを表示しています。実際に読み出すと副作用が起こります。
+Select the bytes to save first.|先に保存するバイトを選択してください。
+Can't write the file.|ファイルを書き込めません。
+Choose a file to load into memory|メモリに読み込むファイルを選択
+Binary Files (*.bin);;All Files (*)|バイナリファイル (*.bin);;すべてのファイル (*)
+Only the first %1 bytes of the file fit and were loaded.|ファイルの先頭 %1 バイトのみ収まったため、その分だけ読み込みました。
+The search value is not valid.|検索値が正しくありません。
+Redo|やり直し
+Copy as hex|16 進数でコピー
+Copy as text|テキストでコピー
+Copy as C array|C 配列としてコピー
+Fill selection...|選択範囲を埋める...
+Go to pointer|ポインターへ移動
+Go back|戻る

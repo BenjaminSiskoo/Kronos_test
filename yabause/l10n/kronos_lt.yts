@@ -1686,3 +1686,25 @@ Adaptive V-Sync|Prisitaikanti V-Sync
 Widescreen 16:9 (stretched, black bars)|Plačiaekranis 16:9 (ištemptas, juodos juostos)
 Widescreen 16:10 (stretched, black bars)|Plačiaekranis 16:10 (ištemptas, juodos juostos)
 Ultrawide 21:9 (stretched, black bars)|Itin plačiaekranis 21:9 (ištemptas, juodos juostos)
+Find Next|Ieškoti toliau
+Load at Cursor|Įkelti žymeklio vietoje
+Group (bytes):|Grupė (baitai):
+Bytes per line:|Baitų eilutėje:
+unmapped|nesusieta
+Cache-through address: %1|Cache-through adresas: %1
+Selected: %1 bytes (%2-%3)|Pažymėta: %1 baitų (%2-%3)
+Edited bytes: %1|Pakeisti baitai: %1
+Register area: shown from the emulator's copy, a real read would have side effects.|Registrų sritis: rodoma iš emuliatoriaus kopijos, tikras nuskaitymas turėtų šalutinį poveikį.
+Select the bytes to save first.|Pirmiausia pažymėkite įrašytinus baitus.
+Can't write the file.|Nepavyksta įrašyti failo.
+Choose a file to load into memory|Pasirinkite failą įkelti į atmintį
+Binary Files (*.bin);;All Files (*)|Dvejetainiai failai (*.bin);;Visi failai (*)
+Only the first %1 bytes of the file fit and were loaded.|Tilpo ir buvo įkelti tik pirmieji %1 failo baitai.
+The search value is not valid.|Ieškomoji reikšmė netinkama.
+Redo|Perdaryti
+Copy as hex|Kopijuoti šešioliktainiu formatu
+Copy as text|Kopijuoti kaip tekstą
+Copy as C array|Kopijuoti kaip C masyvą
+Fill selection...|Užpildyti žymėjimą...
+Go to pointer|Pereiti prie rodyklės
+Go back|Grįžti atgal

@@ -1686,3 +1686,25 @@ Adaptive V-Sync|V-Sync متكيف
 Widescreen 16:9 (stretched, black bars)|شاشة عريضة 16:9 (ممتدة، أشرطة سوداء)
 Widescreen 16:10 (stretched, black bars)|شاشة عريضة 16:10 (ممتدة، أشرطة سوداء)
 Ultrawide 21:9 (stretched, black bars)|شاشة فائقة العرض 21:9 (ممتدة، أشرطة سوداء)
+Find Next|بحث عن التالي
+Load at Cursor|تحميل عند المؤشر
+Group (bytes):|المجموعة (بايت):
+Bytes per line:|البايتات في السطر:
+unmapped|غير معيّنة
+Cache-through address: %1|عنوان تجاوز الذاكرة المخبئية: %1
+Selected: %1 bytes (%2-%3)|المحدد: %1 بايت (%2-%3)
+Edited bytes: %1|البايتات المعدلة: %1
+Register area: shown from the emulator's copy, a real read would have side effects.|منطقة السجلات: تُعرض من نسخة المحاكي، فالقراءة الفعلية لها آثار جانبية.
+Select the bytes to save first.|حدّد البايتات المراد حفظها أولاً.
+Can't write the file.|تعذّرت كتابة الملف.
+Choose a file to load into memory|اختر ملفاً لتحميله في الذاكرة
+Binary Files (*.bin);;All Files (*)|ملفات ثنائية (*.bin);;كل الملفات (*)
+Only the first %1 bytes of the file fit and were loaded.|تمّ تحميل أول %1 بايت فقط من الملف لأنها وحدها التي تتسع.
+The search value is not valid.|قيمة البحث غير صالحة.
+Redo|إعادة
+Copy as hex|نسخ كسداسي عشري
+Copy as text|نسخ كنص
+Copy as C array|نسخ كمصفوفة C
+Fill selection...|ملء التحديد...
+Go to pointer|الانتقال إلى المؤشر
+Go back|رجوع

@@ -103,7 +103,10 @@ void UIMemorySearch::adjustSearchValueQValidator()
    switch (data)
    {
       case SEARCHHEX:
-         setValueValidator(leValue, new HexValidator(0x00000000, 0xFFFFFFFF, leValue));
+         // any number of bytes: "DE AD BE EF", "0xDEAD,0xBEEF" or "dead".
+         // The field used to take a single 32-bit number, which the search
+         // then compared with one byte.
+         setValueValidator(leValue, new QRegExpValidator(QRegExp("[0-9A-Fa-fxX ,;:-]*"), leValue));
          leValue->setText("");
          break;
       case SEARCHSTRING:

@@ -1637,3 +1637,25 @@ Adaptive V-Sync|V-Sync adattiva
 Widescreen 16:9 (stretched, black bars)|Widescreen 16:9 (allungato, bande nere)
 Widescreen 16:10 (stretched, black bars)|Widescreen 16:10 (allungato, bande nere)
 Ultrawide 21:9 (stretched, black bars)|Ultrawide 21:9 (allungato, bande nere)
+Find Next|Trova successivo
+Load at Cursor|Carica al cursore
+Group (bytes):|Gruppo (byte):
+Bytes per line:|Byte per riga:
+unmapped|non mappata
+Cache-through address: %1|Indirizzo cache-through: %1
+Selected: %1 bytes (%2-%3)|Selezionati: %1 byte (%2-%3)
+Edited bytes: %1|Byte modificati: %1
+Register area: shown from the emulator's copy, a real read would have side effects.|Area dei registri: mostrata dalla copia dell'emulatore, una lettura reale avrebbe effetti collaterali.
+Select the bytes to save first.|Seleziona prima i byte da salvare.
+Can't write the file.|Impossibile scrivere il file.
+Choose a file to load into memory|Scegli un file da caricare in memoria
+Binary Files (*.bin);;All Files (*)|File binari (*.bin);;Tutti i file (*)
+Only the first %1 bytes of the file fit and were loaded.|Solo i primi %1 byte del file stavano nello spazio disponibile e sono stati caricati.
+The search value is not valid.|Il valore di ricerca non è valido.
+Redo|Ripeti
+Copy as hex|Copia come esadecimale
+Copy as text|Copia come testo
+Copy as C array|Copia come array C
+Fill selection...|Riempi la selezione...
+Go to pointer|Vai al puntatore
+Go back|Torna indietro

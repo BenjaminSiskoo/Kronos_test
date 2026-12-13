@@ -20,19 +20,34 @@
 #define UIMEMORYEDITOR_H
 
 #include "ui_UIMemoryEditor.h"
+#include <QByteArray>
 #include <QProgressDialog>
+#include <QVector>
 #include "../YabauseThread.h"
 #include "../QtYabause.h"
 #include "UIDebugCPU.h"
 
+struct MemorySearchParams
+{
+   MemorySearchParams() : type( 0 ), start( 0 ), end( 0 ) {}
+   int type;          // SEARCH* flags of memory.h
+   QString text;
+   u32 start;         // first address a match may start at
+   u32 end;           // last address a match may cover
+};
+
+/* Searches the editor's memory, one 64 KiB chunk per timer tick, with the
+   side-effect free reads of the hex editor. A match straddling two chunks is
+   found (the chunk read goes past its end by the length of the pattern). */
 class MemorySearch : public QObject
 {
    Q_OBJECT
 
 public:
-   MemorySearch( class UIMemorySearch *memorySearch, QObject* owner = 0 );
+   MemorySearch( const MemorySearchParams &params, QObject* owner = 0 );
    ~MemorySearch();
-   void setStartAddress( u32 address );
+   bool isValid() const { return valid; }
+   u32 matchLength() const { return matchLen; }
    void setRange( u32 start, u32 end );
    void start();
 
@@ -46,11 +61,16 @@ signals:
    void searchResult(bool found, bool cancel, u32 address);
 
 private:
+   bool matchesAt( const char *p ) const;
+
    int steps;
    QTimer *timer;
-   u32 searchSize;
-   int searchType;
-   QString searchString;
+   bool valid;
+   QByteArray pattern;       // exact bytes (hex, text, values)
+   QVector<int> rel;         // values of a relative search
+   int relWidth;             // 1 or 2 bytes per value
+   u32 matchLen;
+   u32 step;                 // alignment of a match
    u32 curAddress, startAddress, endAddress;
 };
 
@@ -60,11 +80,12 @@ class UIMemoryEditor : public QDialog, public Ui::UIMemoryEditor
 public:
    UIMemoryEditor( enum UIDebugCPU::PROCTYPE context, YabauseThread *mYabauseThread, QWidget* p );
 private:
+   void runSearch();
+   void saveGeometryState();
    u32 gotoAddress;
-   int searchType;
-   QString searchString;
-   u32 searchStartAddress;
-   u32 searchEndAddress;
+   MemorySearchParams mSearch;     // last search, start moves after each hit
+   int mSearchTab;                 // tab the range belongs to
+   u32 mMatchLen;
    enum UIDebugCPU::PROCTYPE proc;
    bool mWrapRequested = false;  // the user asked to continue from the beginning
    bool mWrapPass = false;       // second pass of a search
@@ -85,6 +106,12 @@ protected slots:
    void on_pbSaveSelected_clicked();
    void on_pbSaveTab_clicked();
    void on_pbSearchMemory_clicked();
+   void on_pbFindNext_clicked();
+   void on_pbLoadFile_clicked();
+   void on_cbGroup_currentIndexChanged(int index);
+   void on_cbLine_currentIndexChanged(int index);
+   void goBack();
+   void updateInfo();
    void searchResult(bool found, bool cancel, u32 address);
 };
 

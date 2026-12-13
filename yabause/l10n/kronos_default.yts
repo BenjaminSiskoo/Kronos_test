@@ -2294,3 +2294,24 @@ Adaptive V-Sync|
 Widescreen 16:9 (stretched, black bars)|
 Widescreen 16:10 (stretched, black bars)|
 Ultrawide 21:9 (stretched, black bars)|
+Find Next|
+Load at Cursor|
+Group (bytes):|
+Bytes per line:|
+unmapped|
+Cache-through address: %1|
+Selected: %1 bytes (%2-%3)|
+Edited bytes: %1|
+Register area: shown from the emulator's copy, a real read would have side effects.|
+Select the bytes to save first.|
+Can't write the file.|
+Choose a file to load into memory|
+Binary Files (*.bin);;All Files (*)|
+Only the first %1 bytes of the file fit and were loaded.|
+The search value is not valid.|
+Copy as hex|
+Copy as text|
+Copy as C array|
+Fill selection...|
+Go to pointer|
+Go back|

@@ -1686,3 +1686,25 @@ Adaptive V-Sync|自適應 V-Sync
 Widescreen 16:9 (stretched, black bars)|寬螢幕 16:9（拉伸，帶黑邊）
 Widescreen 16:10 (stretched, black bars)|寬螢幕 16:10（拉伸，帶黑邊）
 Ultrawide 21:9 (stretched, black bars)|超寬螢幕 21:9（拉伸，帶黑邊）
+Find Next|尋找下一個
+Load at Cursor|載入到游標處
+Group (bytes):|分組（位元組）：
+Bytes per line:|每行位元組數：
+unmapped|未對應
+Cache-through address: %1|快取穿透位址：%1
+Selected: %1 bytes (%2-%3)|已選取：%1 位元組（%2-%3）
+Edited bytes: %1|已修改位元組：%1
+Register area: shown from the emulator's copy, a real read would have side effects.|暫存器區域：顯示的是模擬器內的副本，實際讀取會產生副作用。
+Select the bytes to save first.|請先選取要儲存的位元組。
+Can't write the file.|無法寫入檔案。
+Choose a file to load into memory|選擇要載入記憶體的檔案
+Binary Files (*.bin);;All Files (*)|二進位檔案 (*.bin);;所有檔案 (*)
+Only the first %1 bytes of the file fit and were loaded.|檔案只有前 %1 位元組放得下，已載入這部分。
+The search value is not valid.|搜尋值無效。
+Redo|重做
+Copy as hex|複製為十六進位
+Copy as text|複製為文字
+Copy as C array|複製為 C 陣列
+Fill selection...|填滿所選內容...
+Go to pointer|跳至指標
+Go back|返回

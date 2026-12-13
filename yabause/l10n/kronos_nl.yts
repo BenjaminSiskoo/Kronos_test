@@ -1686,3 +1686,25 @@ Adaptive V-Sync|Adaptieve V-Sync
 Widescreen 16:9 (stretched, black bars)|Breedbeeld 16:9 (uitgerekt, zwarte balken)
 Widescreen 16:10 (stretched, black bars)|Breedbeeld 16:10 (uitgerekt, zwarte balken)
 Ultrawide 21:9 (stretched, black bars)|Ultrabreed 21:9 (uitgerekt, zwarte balken)
+Find Next|Volgende zoeken
+Load at Cursor|Laden bij cursor
+Group (bytes):|Groep (bytes):
+Bytes per line:|Bytes per regel:
+unmapped|niet toegewezen
+Cache-through address: %1|Cache-through-adres: %1
+Selected: %1 bytes (%2-%3)|Geselecteerd: %1 bytes (%2-%3)
+Edited bytes: %1|Gewijzigde bytes: %1
+Register area: shown from the emulator's copy, a real read would have side effects.|Registergebied: getoond vanuit de kopie van de emulator, een echte leesactie zou bijwerkingen hebben.
+Select the bytes to save first.|Selecteer eerst de bytes die u wilt opslaan.
+Can't write the file.|Het bestand kan niet worden geschreven.
+Choose a file to load into memory|Kies een bestand om in het geheugen te laden
+Binary Files (*.bin);;All Files (*)|Binaire bestanden (*.bin);;Alle bestanden (*)
+Only the first %1 bytes of the file fit and were loaded.|Alleen de eerste %1 bytes van het bestand pasten en zijn geladen.
+The search value is not valid.|De zoekwaarde is ongeldig.
+Redo|Opnieuw
+Copy as hex|Kopiëren als hex
+Copy as text|Kopiëren als tekst
+Copy as C array|Kopiëren als C-array
+Fill selection...|Selectie vullen...
+Go to pointer|Naar pointer gaan
+Go back|Terug

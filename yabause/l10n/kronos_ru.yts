@@ -1686,3 +1686,25 @@ Adaptive V-Sync|Адаптивная V-Sync
 Widescreen 16:9 (stretched, black bars)|Широкоэкранный 16:9 (растянуто, чёрные полосы)
 Widescreen 16:10 (stretched, black bars)|Широкоэкранный 16:10 (растянуто, чёрные полосы)
 Ultrawide 21:9 (stretched, black bars)|Ультраширокий 21:9 (растянуто, чёрные полосы)
+Find Next|Найти далее
+Load at Cursor|Загрузить по курсору
+Group (bytes):|Группа (байты):
+Bytes per line:|Байт в строке:
+unmapped|не отображена
+Cache-through address: %1|Адрес в обход кэша: %1
+Selected: %1 bytes (%2-%3)|Выделено: %1 байт (%2-%3)
+Edited bytes: %1|Изменено байт: %1
+Register area: shown from the emulator's copy, a real read would have side effects.|Область регистров: показана копия эмулятора, настоящее чтение имело бы побочные эффекты.
+Select the bytes to save first.|Сначала выделите байты для сохранения.
+Can't write the file.|Не удаётся записать файл.
+Choose a file to load into memory|Выберите файл для загрузки в память
+Binary Files (*.bin);;All Files (*)|Двоичные файлы (*.bin);;Все файлы (*)
+Only the first %1 bytes of the file fit and were loaded.|Поместились и были загружены только первые %1 байт файла.
+The search value is not valid.|Недопустимое значение поиска.
+Redo|Повторить
+Copy as hex|Копировать как hex
+Copy as text|Копировать как текст
+Copy as C array|Копировать как массив C
+Fill selection...|Заполнить выделение...
+Go to pointer|Перейти по указателю
+Go back|Назад

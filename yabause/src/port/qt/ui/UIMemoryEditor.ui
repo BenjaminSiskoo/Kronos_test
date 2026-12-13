@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>800</width>
-    <height>600</height>
+    <width>860</width>
+    <height>640</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -28,12 +28,6 @@
        <height>0</height>
       </size>
      </property>
-     <property name="font">
-      <font>
-       <family>Courier New</family>
-       <pointsize>9</pointsize>
-      </font>
-     </property>
      <property name="focusPolicy">
       <enum>Qt::StrongFocus</enum>
      </property>
@@ -43,7 +37,20 @@
     </widget>
    </item>
    <item>
-    <layout class="QHBoxLayout" name="horizontalLayout_7" stretch="0,0,0,0,0,0">
+    <widget class="QLabel" name="lInfo">
+     <property name="text">
+      <string/>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+     <property name="textInteractionFlags">
+      <set>Qt::LinksAccessibleByMouse|Qt::TextSelectableByMouse</set>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="horizontalLayout_7">
      <property name="sizeConstraint">
       <enum>QLayout::SetDefaultConstraint</enum>
      </property>
@@ -57,6 +64,26 @@
        </property>
        <property name="text">
         <string>Goto Address</string>
+       </property>
+       <property name="autoDefault">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="pbSearchMemory">
+       <property name="text">
+        <string>Search Memory</string>
+       </property>
+       <property name="autoDefault">
+        <bool>false</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="pbFindNext">
+       <property name="text">
+        <string>Find Next</string>
        </property>
        <property name="autoDefault">
         <bool>false</bool>
@@ -78,12 +105,15 @@
        <property name="text">
         <string>Save Tab</string>
        </property>
+       <property name="autoDefault">
+        <bool>false</bool>
+       </property>
       </widget>
      </item>
      <item>
-      <widget class="QPushButton" name="pbSearchMemory">
+      <widget class="QPushButton" name="pbLoadFile">
        <property name="text">
-        <string>Search Memory</string>
+        <string>Load at Cursor</string>
        </property>
        <property name="autoDefault">
         <bool>false</bool>
@@ -92,6 +122,49 @@
      </item>
      <item>
       <spacer name="horizontalSpacer_3">
+       <property name="orientation">
+        <enum>Qt::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="horizontalLayout_8">
+     <item>
+      <widget class="QLabel" name="lGroup">
+       <property name="text">
+        <string>Group (bytes):</string>
+       </property>
+       <property name="buddy">
+        <cstring>cbGroup</cstring>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="cbGroup"/>
+     </item>
+     <item>
+      <widget class="QLabel" name="lLine">
+       <property name="text">
+        <string>Bytes per line:</string>
+       </property>
+       <property name="buddy">
+        <cstring>cbLine</cstring>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QComboBox" name="cbLine"/>
+     </item>
+     <item>
+      <spacer name="horizontalSpacer_4">
        <property name="orientation">
         <enum>Qt::Horizontal</enum>
        </property>

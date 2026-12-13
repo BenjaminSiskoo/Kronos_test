@@ -1686,3 +1686,25 @@ Adaptive V-Sync|Adaptiv V-Sync
 Widescreen 16:9 (stretched, black bars)|Bredbild 16:9 (utsträckt, svarta fält)
 Widescreen 16:10 (stretched, black bars)|Bredbild 16:10 (utsträckt, svarta fält)
 Ultrawide 21:9 (stretched, black bars)|Ultrabred 21:9 (utsträckt, svarta fält)
+Find Next|Sök nästa
+Load at Cursor|Läs in vid markör
+Group (bytes):|Grupp (byte):
+Bytes per line:|Byte per rad:
+unmapped|ej mappad
+Cache-through address: %1|Cache-through-adress: %1
+Selected: %1 bytes (%2-%3)|Markerat: %1 byte (%2-%3)
+Edited bytes: %1|Ändrade byte: %1
+Register area: shown from the emulator's copy, a real read would have side effects.|Registerområde: visas från emulatorns kopia, en riktig läsning skulle ha biverkningar.
+Select the bytes to save first.|Markera först de byte som ska sparas.
+Can't write the file.|Det går inte att skriva filen.
+Choose a file to load into memory|Välj en fil att läsa in i minnet
+Binary Files (*.bin);;All Files (*)|Binärfiler (*.bin);;Alla filer (*)
+Only the first %1 bytes of the file fit and were loaded.|Bara de första %1 byten av filen fick plats och lästes in.
+The search value is not valid.|Sökvärdet är ogiltigt.
+Redo|Gör om
+Copy as hex|Kopiera som hex
+Copy as text|Kopiera som text
+Copy as C array|Kopiera som C-array
+Fill selection...|Fyll markeringen...
+Go to pointer|Gå till pekare
+Go back|Gå tillbaka
