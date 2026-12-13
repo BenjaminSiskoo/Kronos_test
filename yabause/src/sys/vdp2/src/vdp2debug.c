@@ -158,6 +158,24 @@ static void CalcWindowCoordinates(int num, int *hstart, int *vstart, int *hend, 
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* STTECH37 #5: with normal windows in interlaced high resolution mode, a
+ * vertical end coordinate register (WPEY0/WPEY1) value from 1FCH to 1FFH makes
+ * the window invalid. */
+static INLINE char *AddWindowEndWarning(char *outstring, u16 wpey)
+{
+   const int interlaced = ((Vdp2Regs->TVMD >> 6) & 0x3) >= 2;
+   const int hires = (Vdp2Regs->TVMD & 0x2) != 0;   /* HRESO 640 / 704 */
+   const u16 v = wpey & 0x3FF;
+
+   if (interlaced && hires && v >= 0x1FC && v <= 0x1FF)
+   {
+      AddString(outstring, "Warning: vertical end %03X in interlaced high resolution makes the window invalid (STTECH37 #5)\r\n", v);
+   }
+   return outstring;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
 static INLINE char *AddWindowInfoString(char *outstring, int wctl, int issprite)
 {
    if (wctl & 0x2)
@@ -180,6 +198,7 @@ static INLINE char *AddWindowInfoString(char *outstring, int wctl, int issprite)
          AddString(outstring, "Vertical start = %d\r\n", vstart);
          AddString(outstring, "Horizontal end = %d\r\n", hend);
          AddString(outstring, "Vertical end = %d\r\n", vend);
+         outstring = AddWindowEndWarning(outstring, Vdp2Regs->WPEY0);
       }
 
       AddString(outstring, "Valid area of Window is %s\r\n", (wctl & 0x1) ? "outside" : "inside");
@@ -205,6 +224,7 @@ static INLINE char *AddWindowInfoString(char *outstring, int wctl, int issprite)
          AddString(outstring, "Vertical start = %d\r\n", vstart);
          AddString(outstring, "Horizontal end = %d\r\n", hend);
          AddString(outstring, "Vertical end = %d\r\n", vend);
+         outstring = AddWindowEndWarning(outstring, Vdp2Regs->WPEY1);
       }
 
       AddString(outstring, "Valid area of Window is %s\r\n", (wctl & 0x4) ? "outside" : "inside");
@@ -381,13 +401,13 @@ static INLINE char *AddSpecialPriorityInfo(char *outstring, u16 spriority)
       switch (spriority & 0x3)
       {
          case 1:
-            AddString(outstring, "(per tile)\r\n");
+            AddString(outstring, " (per tile)\r\n");
             break;
          case 2:
-            AddString(outstring, "(per pixel)\r\n");
+            AddString(outstring, " (per pixel)\r\n");
             break;
          case 3:
-            AddString(outstring, "(undocumented)\r\n");
+            AddString(outstring, " (undocumented)\r\n");
             break;
          default: break;
       }
@@ -529,6 +549,19 @@ static char *AddLineScrollString(char *outstring, u16 reg, u32 lsta)
    return outstring;
 }
 
+/* RPRCTL (1800B2H) : bits 0-2 = RAXSTRE / RAYSTRE / RAKASTRE (jeu A),
+ * bits 8-10 = RBXSTRE / RBYSTRE / RBKASTRE (jeu B) ; meme disposition que
+ * celle deja decodee par la page RBG1 pour le jeu B. */
+static char *AddRotParamReadControl(char *outstring, int set)
+{
+   const int sh = set ? 8 : 0;
+   AddString(outstring, "Parameter %C read control: Xst %s, Yst %s, KAst %s\r\n", 'A' + set,
+             (Vdp2Regs->RPRCTL >> sh) & 1 ? "on" : "off",
+             (Vdp2Regs->RPRCTL >> (sh + 1)) & 1 ? "on" : "off",
+             (Vdp2Regs->RPRCTL >> (sh + 2)) & 1 ? "on" : "off");
+   return outstring;
+}
+
 void Vdp2DebugStatsRBG0(char *outstring, int *isenabled)
 {
    int patternwh=((Vdp2Regs->CHCTLB & 0x100) >> 8) + 1;
@@ -598,6 +631,16 @@ void Vdp2DebugStatsRBG0(char *outstring, int *isenabled)
       if (coeftbl)
       {
          AddString(outstring, "Coefficient Table Enabled(Mode %d)\r\n", coefmode);
+      }
+
+      if ((Vdp2Regs->RPMD & 0x3) >= 2)
+      {
+         outstring = AddRotParamReadControl(outstring, 0);
+         outstring = AddRotParamReadControl(outstring, 1);
+      }
+      else
+      {
+         outstring = AddRotParamReadControl(outstring, rotatenum);
       }
 
       // Mosaic
@@ -760,7 +803,7 @@ void Vdp2DebugStatsRBG0(char *outstring, int *isenabled)
          AddString(outstring, "Cell Data Address = %X\r\n", charAddr);
 */
       }
-      AddString(outstring, "Gradation Calculation %s\n", (getBlur(Vdp2Regs, RBG0)==0)?"Disabled":"Enabled");
+      AddString(outstring, "Gradation Calculation %s\r\n", (getBlur(Vdp2Regs, RBG0)==0)?"Disabled":"Enabled");
       // Window Control
       outstring = AddWindowInfoString(outstring, Vdp2Regs->WCTLC, 0);
 
@@ -891,7 +934,7 @@ void Vdp2DebugStatsNBG0(char *outstring, int *isenabled)
      }
 
      outstring = AddLineScrollString(outstring, lineVerticalScrollReg, Vdp2Regs->LSTA0.all);
-      AddString(outstring, "Gradation Calculation %s\n", (getBlur(Vdp2Regs, layer)==0)?"Disabled":"Enabled");
+      AddString(outstring, "Gradation Calculation %s\r\n", (getBlur(Vdp2Regs, layer)==0)?"Disabled":"Enabled");
       // Window Control
       outstring = AddWindowInfoString(outstring, Vdp2Regs->WCTLA, 0);
 
@@ -1041,7 +1084,7 @@ void Vdp2DebugStatsRBG1(char *outstring, int *isenabled)
 
        // Rotation Parameter Table Address
 
-      AddString(outstring, "Gradation Calculation %s\n", (getBlur(Vdp2Regs, layer)==0)?"Disabled":"Enabled");
+      AddString(outstring, "Gradation Calculation %s\r\n", (getBlur(Vdp2Regs, layer)==0)?"Disabled":"Enabled");
       // Window Control
       outstring = AddWindowInfoString(outstring, Vdp2Regs->WCTLA, 0);
 
@@ -1223,7 +1266,7 @@ void Vdp2DebugStatsNBG1(char *outstring, int *isenabled)
       }
 
       outstring = AddLineScrollString(outstring, lineVerticalScrollReg, Vdp2Regs->LSTA1.all);
-      AddString(outstring, "Gradation Calculation %s\n", (getBlur(Vdp2Regs, NBG1)==0)?"Disabled":"Enabled");
+      AddString(outstring, "Gradation Calculation %s\r\n", (getBlur(Vdp2Regs, NBG1)==0)?"Disabled":"Enabled");
       // Window Control
       outstring = AddWindowInfoString(outstring, Vdp2Regs->WCTLA >> 8, 0);
 
@@ -1363,7 +1406,7 @@ void Vdp2DebugStatsNBG2(char *outstring, int *isenabled)
       // Screen scroll values
       outstring = AddScrollString(outstring, Vdp2Regs->SCXN2, 0, Vdp2Regs->SCYN2, 0);
 
-      AddString(outstring, "Gradation Calculation %s\n", (getBlur(Vdp2Regs, NBG2)==0)?"Disabled":"Enabled");
+      AddString(outstring, "Gradation Calculation %s\r\n", (getBlur(Vdp2Regs, NBG2)==0)?"Disabled":"Enabled");
       // Window Control
       outstring = AddWindowInfoString(outstring, Vdp2Regs->WCTLB, 0);
 
@@ -1508,14 +1551,14 @@ void Vdp2DebugStatsNBG3(char *outstring, int *isenabled)
       // Screen scroll values
       outstring = AddScrollString(outstring, Vdp2Regs->SCXN3, 0, Vdp2Regs->SCYN3, 0);
 
-      AddString(outstring, "Gradation Calculation %s\n", (getBlur(Vdp2Regs, NBG3)==0)?"Disabled":"Enabled");
+      AddString(outstring, "Gradation Calculation %s\r\n", (getBlur(Vdp2Regs, NBG3)==0)?"Disabled":"Enabled");
       // Window Control
       outstring = AddWindowInfoString(outstring, Vdp2Regs->WCTLB >> 8, 0);
 
       // Shadow Control here
 
       // Color Ram Address Offset
-      AddString(outstring, "Color Ram Address Offset = %X\r\n", Vdp2Regs->CRAOFA & 0x7000);
+      AddString(outstring, "Color Ram Address Offset = %X\r\n", (Vdp2Regs->CRAOFA & 0x7000) >> 4);
 
       // Special Priority Mode
       outstring = AddSpecialPriorityInfo(outstring, Vdp2Regs->SFPRMD >> 6);
@@ -1786,7 +1829,9 @@ void Vdp2DebugStatsGeneral(char *outstring, int *isenabled)
 
     if (Vdp2Regs->TVSTAT & 0x8)
     {
-       AddString(outstring, "During V-Blank\r\n");
+       /* STTECH37 #3: the VBLANK bit is only meaningful while DISP = 1 */
+       AddString(outstring, "During V-Blank%s\r\n",
+                 (Vdp2Regs->TVMD & 0x8000) ? "" : " (always set while the screen is disabled)");
     }
 
     if ((Vdp2Regs->TVMD >> 6) & 0x2)
@@ -2184,6 +2229,10 @@ static int PixDbgNBG(int n, int x, int y, vdp2debugpixel_struct *out)
       }
       if (!(R->VRSIZE & 0x8000)) charaddr &= 0x3FFF;
       out->charnum = (int)charaddr;
+      /* STTECH33 #4 / STTECH37 #4 : le bit de retournement horizontal de NBG0 et
+       * NBG1 n'est valide qu'avec 16 ou 256 couleurs. */
+      if ((out->flip & 1) && n <= 1 && colornumber >= 2)
+         PixDbgNote(out, "retournement H avec plus de 256 couleurs : interdit sur NBG0/1 (STTECH33 n4)");
       if (colornumber >= 2) out->palette = -1;
 
       /* Point dans le motif (1x1 ou 2x2 cellules, retournement global),
