@@ -100,6 +100,7 @@ Compile errors are written to the log.|
 Content (non-zero words)|
 Copy|
 Could not save |
+Could not write the file.|
 Couldn't delete %1|
 Couldn't go back in the movie.|
 Couldn't modify the movie.|
@@ -144,6 +145,8 @@ Executions|
 Export CSV...|
 Export PNG...|
 Export VRAM map|
+Export disassembly|
+Export disassembly...|
 Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|
 Export the profile|
 FISHING ROD|
@@ -154,6 +157,7 @@ Fill|
 Filter:|
 Find the texts of the game on its disc, translate them with a character table and patch the image|
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|
+First address (hex):|
 Fit|
 Fit the whole image in the window|
 Follow the current frame|
@@ -194,6 +198,7 @@ Insert this disc?\n%1|
 Instruction address|
 Invalid End Address|
 Invalid Start Address|
+Invalid address range.|
 Invalid or truncated CPE file.|
 Jump|
 Jump arrows|
@@ -208,6 +213,7 @@ Label|
 Label:|
 Labels|
 Lag frame: the game did not read the controllers|
+Last address (hex):|
 Last played|
 Link map: %1 (%2 symbols, %3 input sections)|
 Link maps (*.map *.txt);;All files (*)|
@@ -420,6 +426,7 @@ Symbol (start)|
 TAS / Input &movie|
 TCP port|
 Tables and data used by the active layers (from the Debug tab)|
+Text Files (*.txt)|
 The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|
 The address must be a hexadecimal number (for example 060FFC00).|
 The buffer never uses more than this, the oldest captures are dropped first|

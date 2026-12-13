@@ -108,6 +108,7 @@ Compile errors are written to the log.|تُكتب أخطاء الترجمة ال
 Content (non-zero words)|المحتوى (الكلمات غير الصفرية)
 Copy|نسخ
 Could not save |تعذر الحفظ 
+Could not write the file.|تعذّرت كتابة الملف.
 Couldn't delete %1|تعذر حذف %1
 Couldn't go back in the movie.|تعذر الرجوع في الفيلم.
 Couldn't modify the movie.|تعذر تعديل الفيلم.
@@ -153,6 +154,8 @@ Executions|مرات التنفيذ
 Export CSV...|تصدير CSV...
 Export PNG...|تصدير PNG...
 Export VRAM map|تصدير خريطة VRAM
+Export disassembly|تصدير التفكيك
+Export disassembly...|تصدير التفكيك...
 Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|تصدير كل طبقة (NBG0-3 وRBG0-1 وSPRITE) كما تظهر على الشاشة، مع الخريطة الكاملة لكل NBG / RBG ولوحة ذاكرة الألوان، كملفات PNG
 Export the profile|تصدير ملف قياس الأداء
 FISHING ROD|صنارة الصيد
@@ -163,6 +166,7 @@ Fill|تعبئة
 Filter:|مرشح:
 Find the texts of the game on its disc, translate them with a character table and patch the image|البحث عن نصوص اللعبة في قرصها وترجمتها بجدول محارف وترقيع الصورة
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|تحكم أدق عند المستويات المنخفضة (0.5 ديسيبل لكل خطوة تحت 100 %). معطل: خطي.
+First address (hex):|العنوان الأول (سداسي عشري):
 Fit|ملاءمة
 Fit the whole image in the window|ملاءمة الصورة كاملة مع النافذة
 Follow the current frame|تتبع الإطار الحالي
@@ -205,6 +209,7 @@ Insert this disc?\n%1|إدخال هذا القرص؟\n%1
 Instruction address|عنوان التعليمة
 Invalid End Address|عنوان نهاية غير صالح
 Invalid Start Address|عنوان بداية غير صالح
+Invalid address range.|نطاق العناوين غير صالح.
 Invalid or truncated CPE file.|ملف CPE غير صالح أو مبتور.
 Jump|قفزة
 Jump arrows|أسهم القفز
@@ -219,6 +224,7 @@ Label|تسمية
 Label:|التسمية:
 Labels|التسميات
 Lag frame: the game did not read the controllers|إطار متأخر: لم تقرأ اللعبة أذرع التحكم
+Last address (hex):|العنوان الأخير (سداسي عشري):
 Last played|آخر ما لُعب
 Link map: %1 (%2 symbols, %3 input sections)|خريطة الربط: %1 (%2 رمزًا، %3 مقطع إدخال)
 Link maps (*.map *.txt);;All files (*)|خرائط الربط (*.map *.txt);;كل الملفات (*)
@@ -433,6 +439,7 @@ TAS / Input &movie|TAS / فيلم الإدخال (&M)
 TCP port|منفذ TCP
 TRACKBALL|TRACKBALL
 Tables and data used by the active layers (from the Debug tab)|الجداول والبيانات المستخدمة من الطبقات النشطة (من تبويب التنقيح)
+Text Files (*.txt)|ملفات نصية (*.txt)
 The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|يعرض منقح SH-2 أسماء الدوال وأسطر المصدر بتشغيل addr2line ‏(sh-elf-addr2line من أدوات Saturn) على ملف ELF للعبة. اختر الملف هنا، أو اتركه فارغًا لاستخدام <image name>.elf بجوار الصورة المحملة (أو في مجلدها الفرعي build).
 The address must be a hexadecimal number (for example 060FFC00).|يجب أن يكون العنوان عددًا ست عشريًا (مثل 060FFC00).
 The buffer never uses more than this, the oldest captures are dropped first|لا يتجاوز المخزن هذا الحد؛ وتُحذف أقدم الالتقاطات أولًا

@@ -24,6 +24,14 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QContextMenuEvent>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFile>
+#include <QFileDialog>
+#include <QFormLayout>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QTextStream>
 #include <QFontDatabase>
 #include <QFontMetrics>
 #include <QMenu>
@@ -260,6 +268,8 @@ void UIDisasm::contextMenuEvent( QContextMenuEvent * event )
    menu.addSeparator();
    QAction *copyAddr = menu.addAction(QtYabause::translate("Copy address"));
    QAction *copyLine = menu.addAction(QtYabause::translate("Copy line"));
+   menu.addSeparator();
+   QAction *exportAct = menu.addAction(QtYabause::translate("Export disassembly..."));
 
    QAction *chosen = menu.exec(event->globalPos());
    if (chosen == toggle)
@@ -268,6 +278,89 @@ void UIDisasm::contextMenuEvent( QContextMenuEvent * event )
       QApplication::clipboard()->setText(QString("%1").arg(addr, 8, 16, QChar('0')).toUpper());
    else if (chosen == copyLine)
       QApplication::clipboard()->setText(QString::fromLatin1(text).trimmed());
+   else if (chosen == exportAct)
+      exportListing(addr);
+}
+
+static bool parseListingAddress(const QString &text, u32 *value)
+{
+   QString s = text.trimmed();
+   if (s.startsWith(QLatin1String("0x"), Qt::CaseInsensitive))
+      s = s.mid(2);
+   if (s.isEmpty() || s.size() > 8)
+      return false;
+   bool ok = false;
+   const uint v = s.toUInt(&ok, 16);
+   if (ok)
+      *value = (u32)v;
+   return ok;
+}
+
+// Writes the disassembly of an address range to a text file. Works for every
+// debugger since it only goes through the disassemble function of the view.
+void UIDisasm::exportListing(u32 clickedAddress)
+{
+   // A small address space (the 256 instructions of the SCU DSP) is exported
+   // whole by default, otherwise 1 KB starting at the row that was clicked.
+   const bool smallSpace = endAddress != 0 && endAddress <= 0x10000;
+   quint64 defLast = smallSpace ? (quint64)endAddress - 1 : (quint64)clickedAddress + 0x3FF;
+   if (defLast > 0xFFFFFFFFull)
+      defLast = 0xFFFFFFFFull;
+   const u32 defFirst = smallSpace ? 0 : clickedAddress;
+
+   QDialog dlg(this);
+   dlg.setWindowTitle(QtYabause::translate("Export disassembly"));
+   QFormLayout *form = new QFormLayout(&dlg);
+   QLineEdit *first = new QLineEdit(QString("%1").arg(defFirst, 8, 16, QChar('0')).toUpper(), &dlg);
+   QLineEdit *last = new QLineEdit(QString("%1").arg((u32)defLast, 8, 16, QChar('0')).toUpper(), &dlg);
+   form->addRow(QtYabause::translate("First address (hex):"), first);
+   form->addRow(QtYabause::translate("Last address (hex):"), last);
+   QDialogButtonBox *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+   form->addRow(box);
+   connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+   connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+   if (dlg.exec() != QDialog::Accepted)
+      return;
+
+   u32 firstAddr, lastAddr;
+   if (!parseListingAddress(first->text(), &firstAddr) || !parseListingAddress(last->text(), &lastAddr)
+       || lastAddr < firstAddr)
+   {
+      QMessageBox::warning(this, QtYabause::translate("Export disassembly"),
+         QtYabause::translate("Invalid address range."));
+      return;
+   }
+
+   const QString path = QFileDialog::getSaveFileName(this, QtYabause::translate("Export disassembly"),
+      QString(), QtYabause::translate("Text Files (*.txt)"));
+   if (path.isEmpty())
+      return;
+
+   QFile file(path);
+   if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+   {
+      QMessageBox::warning(this, QtYabause::translate("Export disassembly"),
+         QtYabause::translate("Could not write the file."));
+      return;
+   }
+
+   QTextStream out(&file);
+   const int minSize = instructionSize > 0 ? instructionSize : 1;
+   quint64 cur = firstAddr;
+   int lines = 0;
+   while (cur <= lastAddr && lines < 1000000)
+   {
+      char text[256];
+      text[0] = 0;
+      const int off = disassembleFunction(context, (u32)cur, text);
+      out << QString::fromLatin1(text).trimmed() << '\n';
+      cur += (off > 0) ? off : minSize;
+      lines++;
+   }
+   out.flush();
+   if (file.error() != QFile::NoError)
+      QMessageBox::warning(this, QtYabause::translate("Export disassembly"),
+         QtYabause::translate("Could not write the file."));
 }
 
 void UIDisasm::drawRow(QPainter &painter, int y, const QString &text, bool isPC)

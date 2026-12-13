@@ -108,6 +108,7 @@ Compile errors are written to the log.|Compilatiefouten worden in het logboek ge
 Content (non-zero words)|Inhoud (niet-nulwoorden)
 Copy|Kopiëren
 Could not save |Kon niet opslaan 
+Could not write the file.|Het bestand kon niet worden geschreven.
 Couldn't delete %1|Kan %1 niet verwijderen
 Couldn't go back in the movie.|Kon niet teruggaan in de film.
 Couldn't modify the movie.|Kon de film niet wijzigen.
@@ -154,6 +155,8 @@ Executions|Uitvoeringen
 Export CSV...|CSV exporteren...
 Export PNG...|PNG exporteren...
 Export VRAM map|VRAM-kaart exporteren
+Export disassembly|Disassemblage exporteren
+Export disassembly...|Disassemblage exporteren...
 Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Elke laag (NBG0-3, RBG0-1, SPRITE) zoals op het scherm, plus de volledige kaart van elke NBG / RBG en het kleuren-RAM-palet, als PNG-bestanden exporteren
 Export the profile|Het profiel exporteren
 FISHING ROD|HENGEL
@@ -164,6 +167,7 @@ Fill|Vulling
 Filter:|Filter:
 Find the texts of the game on its disc, translate them with a character table and patch the image|De teksten van het spel op de disc zoeken, vertalen met een tekentabel en de image patchen
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Fijnere regeling bij laag volume (0,5 dB per stap onder 100 %). Uit: lineair.
+First address (hex):|Eerste adres (hex):
 Fit|Passend
 Fit the whole image in the window|De hele afbeelding in het venster passen
 Follow the current frame|Het huidige frame volgen
@@ -207,6 +211,7 @@ Instruction address|Instructieadres
 Interface|Interface
 Invalid End Address|Ongeldig eindadres
 Invalid Start Address|Ongeldig startadres
+Invalid address range.|Ongeldig adresbereik.
 Invalid or truncated CPE file.|Ongeldig of afgebroken CPE-bestand.
 Jump|Sprong
 Jump arrows|Sprongpijlen
@@ -221,6 +226,7 @@ Label|Label
 Label:|Label:
 Labels|Labels
 Lag frame: the game did not read the controllers|Lagframe: het spel heeft de controllers niet gelezen
+Last address (hex):|Laatste adres (hex):
 Last played|Laatst gespeeld
 Link map: %1 (%2 symbols, %3 input sections)|Linkmap: %1 (%2 symbolen, %3 invoersecties)
 Link maps (*.map *.txt);;All files (*)|Linkmaps (*.map *.txt);;Alle bestanden (*)
@@ -442,6 +448,7 @@ TCP port|TCP-poort
 TEST|TEST
 TRACKBALL|TRACKBALL
 Tables and data used by the active layers (from the Debug tab)|Tabellen en gegevens gebruikt door de actieve lagen (van het tabblad Debug)
+Text Files (*.txt)|Tekstbestanden (*.txt)
 The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|De SH-2-debugger toont functienamen en bronregels door addr2line (sh-elf-addr2line uit de Saturn-toolchain) op het ELF-bestand van het spel uit te voeren. Kies hier het ELF-bestand, of laat leeg om <image name>.elf naast de geladen image (of in de submap build) te gebruiken.
 The address must be a hexadecimal number (for example 060FFC00).|Het adres moet een hexadecimaal getal zijn (bijvoorbeeld 060FFC00).
 The buffer never uses more than this, the oldest captures are dropped first|De buffer gebruikt nooit meer dan dit; de oudste vastleggingen vervallen eerst

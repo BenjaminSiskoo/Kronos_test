@@ -112,6 +112,9 @@ protected slots:
    void on_pbReserved5_clicked();
 
    void toggleCodeBreakpoint(u32 addr);
+
+   // "Go to address" (Ctrl+G) for the debuggers that have no loader of their own
+   void goToCodeAddress();
 };
 
 #endif // UIDEBUGCPU_H

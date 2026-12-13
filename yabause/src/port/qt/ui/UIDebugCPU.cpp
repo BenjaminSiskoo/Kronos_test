@@ -23,6 +23,8 @@
 #include "UIMemoryTransfer.h"
 #include "../CommonDialogs.h"
 #include <QFont>
+#include <QInputDialog>
+#include <QLineEdit>
 #include <QFontDatabase>
 #include <QKeySequence>
 #include <QPalette>
@@ -160,6 +162,35 @@ void UIDebugCPU::setPcChip(u32 pc)
 {
 	lPcChip->setText( QString::fromLatin1( "PC  " ) + hex8( pc ) );
 	lPcChip->setVisible( true );
+}
+
+void UIDebugCPU::goToCodeAddress()
+{
+	/* Same question as the SH-2 "Load Code" button, for the debuggers that did
+	 * not have it. The view is only scrolled: unlike updateCodeList() this
+	 * does not move the PC marker. */
+	u32 maxAddr = 0xFFFFFFFF;
+	if ( context == PROC_SCUDSP )
+		maxAddr = 0xFF;        // the DSP program RAM holds 256 instructions
+	else if ( context == PROC_M68K )
+		maxAddr = 0xFFFFFF;    // 24-bit address bus
+
+	bool ok = false;
+	const QString text = QInputDialog::getText( this, tr_("Input code address"),
+		tr_("Address (hex):"), QLineEdit::Normal, QString(), &ok );
+	if ( !ok )
+		return;
+
+	u32 addr;
+	if ( !parseHex( text, &addr ) || addr > maxAddr )
+	{
+		setStatus( tr_("Invalid address: %1").arg( text ) );
+		return;
+	}
+	if ( context == PROC_M68K )
+		addr &= ~1u;           // instructions are word aligned
+
+	lwDisassembledCode->goToAddress( addr );
 }
 
 void UIDebugCPU::setStatus(const QString &text)

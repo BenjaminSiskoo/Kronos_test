@@ -108,6 +108,7 @@ Compile errors are written to the log.|コンパイルエラーはログに書�
 Content (non-zero words)|内容（非ゼロワード）
 Copy|コピー
 Could not save |保存できませんでした 
+Could not write the file.|ファイルを書き込めませんでした。
 Couldn't delete %1|%1を削除できません
 Couldn't go back in the movie.|ムービーを戻れませんでした。
 Couldn't modify the movie.|ムービーを変更できませんでした。
@@ -153,6 +154,8 @@ Executions|実行回数
 Export CSV...|CSV を書き出し...
 Export PNG...|PNG を書き出し...
 Export VRAM map|VRAM マップを書き出し
+Export disassembly|逆アセンブルをエクスポート
+Export disassembly...|逆アセンブルをエクスポート...
 Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|各レイヤー（NBG0-3、RBG0-1、SPRITE）を画面表示のまま、さらに各 NBG / RBG の全マップとカラー RAM パレットを PNG ファイルに書き出す
 Export the profile|プロファイルを書き出し
 FISHING ROD|釣り竿
@@ -163,6 +166,7 @@ Fill|塗りつぶし
 Filter:|フィルタ:
 Find the texts of the game on its disc, translate them with a character table and patch the image|ディスク上のゲームテキストを探し、文字テーブルで翻訳してイメージにパッチを当てる
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|小音量でより細かく調整します(100 %未満は1段階0.5 dB)。オフ: リニア。
+First address (hex):|先頭アドレス (16進):
 Fit|フィット
 Fit the whole image in the window|画像全体をウィンドウに合わせる
 Follow the current frame|現在のフレームを追従
@@ -205,6 +209,7 @@ Insert this disc?\n%1|このディスクを入れますか?\n%1
 Instruction address|命令アドレス
 Invalid End Address|終了アドレスが無効です
 Invalid Start Address|開始アドレスが無効です
+Invalid address range.|アドレス範囲が無効です。
 Invalid or truncated CPE file.|CPE ファイルが無効か、途中で切れています。
 Jump|ジャンプ
 Jump arrows|ジャンプ矢印
@@ -219,6 +224,7 @@ Label|ラベル
 Label:|ラベル:
 Labels|ラベル
 Lag frame: the game did not read the controllers|ラグフレーム: ゲームがコントローラを読みませんでした
+Last address (hex):|終了アドレス (16進):
 Last played|最近プレイした順
 Link map: %1 (%2 symbols, %3 input sections)|リンクマップ: %1（シンボル %2、入力セクション %3）
 Link maps (*.map *.txt);;All files (*)|リンクマップ (*.map *.txt);;すべてのファイル (*)
@@ -432,6 +438,7 @@ Symbol (start)|シンボル（先頭）
 TAS / Input &movie|TAS / 入力ムービー(&M)
 TCP port|TCP ポート
 Tables and data used by the active layers (from the Debug tab)|有効なレイヤーが使うテーブルとデータ（デバッグタブより）
+Text Files (*.txt)|テキストファイル (*.txt)
 The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|SH-2 デバッガはゲームの ELF ファイルに addr2line（サターンツールチェーンの sh-elf-addr2line）を実行して関数名とソース行を表示します。ここで ELF ファイルを選ぶか、空欄にするとイメージと同じ場所（または build サブフォルダ）の <image name>.elf を使います。
 The address must be a hexadecimal number (for example 060FFC00).|アドレスは 16 進数で指定してください（例: 060FFC00）。
 The buffer never uses more than this, the oldest captures are dropped first|バッファはこれ以上使いません。古いキャプチャから破棄します

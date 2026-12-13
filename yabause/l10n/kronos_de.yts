@@ -108,6 +108,7 @@ Compile errors are written to the log.|Übersetzungsfehler werden ins Protokoll 
 Content (non-zero words)|Inhalt (Wörter ungleich null)
 Copy|Kopieren
 Could not save |Konnte nicht gespeichert werden: 
+Could not write the file.|Die Datei konnte nicht geschrieben werden.
 Couldn't delete %1|%1 kann nicht gelöscht werden
 Couldn't go back in the movie.|Im Film konnte nicht zurückgegangen werden.
 Couldn't modify the movie.|Der Film konnte nicht geändert werden.
@@ -155,6 +156,8 @@ Executions|Ausführungen
 Export CSV...|CSV exportieren...
 Export PNG...|PNG exportieren...
 Export VRAM map|VRAM-Karte exportieren
+Export disassembly|Disassemblierung exportieren
+Export disassembly...|Disassemblierung exportieren...
 Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Jede Ebene (NBG0-3, RBG0-1, SPRITE) wie auf dem Bildschirm sowie die vollständige Karte jedes NBG / RBG und die Farb-RAM-Palette als PNG-Dateien exportieren
 Export the profile|Profil exportieren
 FISHING ROD|ANGELRUTE
@@ -165,6 +168,7 @@ Fill|Füllen
 Filter:|Filter:
 Find the texts of the game on its disc, translate them with a character table and patch the image|Die Texte des Spiels auf seiner Disc suchen, mit einer Zeichentabelle übersetzen und das Abbild patchen
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Feinere Regelung bei niedriger Lautstärke (0,5 dB pro Schritt unter 100 %). Aus: linear.
+First address (hex):|Erste Adresse (hex):
 Fit|Einpassen
 Fit the whole image in the window|Das ganze Bild in das Fenster einpassen
 Follow the current frame|Dem aktuellen Frame folgen
@@ -207,6 +211,7 @@ Insert this disc?\n%1|Diese Disc einlegen?\n%1
 Instruction address|Befehlsadresse
 Invalid End Address|Ungültige Endadresse
 Invalid Start Address|Ungültige Startadresse
+Invalid address range.|Ungültiger Adressbereich.
 Invalid or truncated CPE file.|Ungültige oder abgeschnittene CPE-Datei.
 Jump|Sprung
 Jump arrows|Sprungpfeile
@@ -221,6 +226,7 @@ Label|Marke
 Label:|Marke:
 Labels|Marken
 Lag frame: the game did not read the controllers|Lag-Frame: Das Spiel hat die Controller nicht gelesen
+Last address (hex):|Letzte Adresse (hex):
 Last played|Zuletzt gespielt
 Link map: %1 (%2 symbols, %3 input sections)|Linker-Map: %1 (%2 Symbole, %3 Eingabesektionen)
 Link maps (*.map *.txt);;All files (*)|Linker-Maps (*.map *.txt);;Alle Dateien (*)
@@ -448,6 +454,7 @@ TCP port|TCP-Port
 TEST|TEST
 TRACKBALL|TRACKBALL
 Tables and data used by the active layers (from the Debug tab)|Von den aktiven Ebenen verwendete Tabellen und Daten (aus dem Reiter Debug)
+Text Files (*.txt)|Textdateien (*.txt)
 The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|Der SH-2-Debugger zeigt Funktionsnamen und Quellzeilen, indem er addr2line (sh-elf-addr2line aus der Saturn-Toolchain) auf die ELF-Datei des Spiels anwendet. Die ELF-Datei hier wählen oder leer lassen, um <image name>.elf neben dem geladenen Abbild (oder in dessen Unterordner build) zu verwenden.
 The address must be a hexadecimal number (for example 060FFC00).|Die Adresse muss eine Hexadezimalzahl sein (zum Beispiel 060FFC00).
 The buffer never uses more than this, the oldest captures are dropped first|Der Puffer nutzt nie mehr als dies, die ältesten Aufnahmen werden zuerst verworfen

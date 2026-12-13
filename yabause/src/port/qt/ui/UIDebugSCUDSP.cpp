@@ -139,6 +139,8 @@ UIDebugSCUDSP::UIDebugSCUDSP(YabauseThread *mYabauseThread, QWidget *p)
         lwDisassembledCode->setEndAddress(0x100);   // DSP a 256 instructions max
         lwDisassembledCode->setMinimumInstructionSize(1);
         ScuDspSetBreakpointCallBack(SCUDSPBreakpointHandler);
+        pbLoadCode->setVisible(true);
+        connect(pbLoadCode, SIGNAL(clicked()), this, SLOT(goToCodeAddress()));
     }
 
     updateAll();
@@ -247,35 +249,48 @@ void UIDebugSCUDSP::updateAll()
 QString UIDebugSCUDSP::decodeDMAChannel(u32 R, u32 W, u32 C,
                                         u32 AD, u32 EN, u32 MD, int ch) const
 {
-    // SCU HW Manual §7 : DMA mode register bits
-    u32 mode     = MD & 0x7;          // bits 2-0 : start factor
-    u32 readAdd  = (AD >> 8) & 0xFF;  // bits 15-8 : read address add
-    u32 writeAdd = AD & 0xFF;         // bits 7-0  : write address add
-    bool enabled  = (EN & 0x1) != 0;
-    bool indirect = ((MD >> 24) & 0x1) != 0;
+    // Register layout (ST-210 No.21, STTECH39, and the SCU decoding in scu.c):
+    //   DxEN : bit 8 = DMA enable, bit 0 = DMA start bit (used by factor 7)
+    //   DxMD : bit 24 = mode (0 direct, 1 indirect), bit 16 = read address
+    //          update, bit 8 = write address update, bits 2-0 = start factor
+    //   DxAD : bit 8 = read add (0: +0, 1: +4 bytes),
+    //          bits 2-0 = write add (0,2,4,8,16,32,64,128 bytes)
+    //   DxC  : direct mode 20 bits on level 0 and 12 bits on levels 1 and 2;
+    //          indirect mode 20 bits on every level; 0 means the maximum.
+    const bool enabled  = (EN & 0x100) != 0;
+    const bool go       = (EN & 0x1) != 0;
+    const bool indirect = ((MD >> 24) & 1) != 0;
+    const u32  factor   = MD & 0x7;
 
-    // Start factor names (SCU HW manual §7.4)
-    static const char *sf[16] = {
-        "VBlank-IN","VBlank-OUT","HBlank-IN","Timer0",
-        "Timer1","Sound Req","Sprite Draw End","DMA-illegal",
-        "Ext0","Ext1","Ext2","Ext3","Ext4","Ext5","Ext6","Sprite"
+    static const char *sf[8] = {
+        "V-Blank IN", "V-Blank OUT", "H-Blank IN", "Timer 0",
+        "Timer 1", "Sound Request", "Sprite Draw End", "DMA start bit (DxEN bit 0)"
     };
-    const char *sfName = (mode < 16) ? sf[mode] : "?";
+    static const unsigned writeAddTab[8] = { 0, 2, 4, 8, 16, 32, 64, 128 };
+    const unsigned readAdd  = (AD & 0x100) ? 4 : 0;
+    const unsigned writeAdd = writeAddTab[AD & 0x7];
 
-    std::ostringstream o;
-    o << "--- DMA Channel " << ch << (enabled?" [ENABLED]":" [disabled]") << " ---\n";
-    o << "  Src  : 0x" << std::hex << std::uppercase
-      << std::setw(8) << std::setfill('0') << R
-      << "  +=" << std::dec << readAdd << "\n";
-    o << "  Dst  : 0x" << std::hex << std::setw(8) << std::setfill('0') << W
-      << "  +=" << std::dec << writeAdd << "\n";
-    o << "  Count: " << std::dec << C << " (0x" << std::hex << C << ")\n";
-    o << "  Mode : " << (indirect ? "Indirect" : "Direct")
-      << "  StartFactor=" << sfName << " (" << std::dec << mode << ")\n";
-    o << "  EN=0x" << std::hex << std::setw(8) << std::setfill('0') << EN
-      << "  MD=0x" << std::setw(8) << MD
-      << "  AD=0x" << std::setw(8) << AD << "\n";
-    return QString::fromStdString(o.str());
+    const u32 countMask = (indirect || ch == 0) ? 0xFFFFF : 0xFFF;
+    u32 count = C & countMask;
+    if (count == 0) count = countMask + 1;
+
+    QString s;
+    s += QString::asprintf("--- DMA Channel %d %s ---\n", ch, enabled ? "[ENABLED]" : "[disabled]");
+    if (indirect) {
+        s += QString::asprintf("  Mode : Indirect  (table at 0x%08X)\n", (unsigned)W);
+    } else {
+        s += QString::asprintf("  Mode : Direct\n");
+        s += QString::asprintf("  Src  : 0x%08X\n", (unsigned)R);
+        s += QString::asprintf("  Dst  : 0x%08X\n", (unsigned)W);
+        s += QString::asprintf("  Count: %u bytes (0x%X, %d-bit register)\n",
+                               (unsigned)count, (unsigned)count, ch == 0 ? 20 : 12);
+    }
+    s += QString::asprintf("  Add  : read +%u, write +%u\n", readAdd, writeAdd);
+    s += QString::asprintf("  Update: read=%d write=%d\n", (int)((MD >> 16) & 1), (int)((MD >> 8) & 1));
+    s += QString::asprintf("  Start factor: %s (%u)%s\n", sf[factor], (unsigned)factor,
+                           factor == 7 ? (go ? "  GO=1" : "  GO=0") : "");
+    s += QString::asprintf("  EN=0x%08X  MD=0x%08X  AD=0x%08X\n", (unsigned)EN, (unsigned)MD, (unsigned)AD);
+    return s;
 }
 
 // ============================================================
@@ -288,7 +303,7 @@ QString UIDebugSCUDSP::decodeInterruptMask(u32 IMS, u32 IST) const
         {0,"VBlank-IN"},{1,"VBlank-OUT"},{2,"HBlank-IN"},{3,"Timer0"},
         {4,"Timer1"},{5,"DSP End"},{6,"Sound Req"},{7,"Sys Manager"},
         {8,"Pad"},{9,"Lv2DMA"},{10,"Lv1DMA"},{11,"Lv0DMA"},
-        {12,"DMA Illegal"},{13,"Sprite Draw"},{14,"(rsvd)"},{15,"A-Bus Int"},
+        {12,"DMA Illegal"},{13,"Sprite Draw"},{14,"(reserved)"},{15,"A-Bus (IMS only)"},
         {16,"ExtInt0"},{17,"ExtInt1"},{18,"ExtInt2"},{19,"ExtInt3"},
         {20,"ExtInt4"},{21,"ExtInt5"},{22,"ExtInt6"},{23,"ExtInt7"},
         {24,"ExtInt8"},{25,"ExtInt9"},{26,"ExtIntA"},{27,"ExtIntB"},
@@ -322,14 +337,17 @@ QString UIDebugSCUDSP::decodeTimers() const
     std::ostringstream o;
     o << "--- Timer 0 ---\n";
     o << "  T0C  = " << std::dec << ScuRegs->T0C
-      << " (compare at line " << ScuRegs->T0C << ")\n";
+      << " (10 bits; compare line, 0 = same time as V-Blank OUT)\n";
     o << "  timer0 counter = " << ScuRegs->timer0 << "\n\n";
     o << "--- Timer 1 ---\n";
-    o << "  T1S  = " << std::dec << ScuRegs->T1S << "\n";
+    o << "  T1S  = " << std::dec << ScuRegs->T1S
+      << " (9 bits; 0 counts as 512)\n";
+    // ST-097 / scu.c: T1MD bit 0 = timer enable, bit 8 = mode
+    // (0: every line, 1: only on the lines selected by Timer 0)
     o << "  T1MD = 0x" << std::hex << std::uppercase
       << std::setw(8) << std::setfill('0') << ScuRegs->T1MD;
     o << "  (EN=" << std::dec << (ScuRegs->T1MD & 0x1)
-      << "  MODE=" << ((ScuRegs->T1MD >> 7) & 0x1) << ")\n";
+      << "  MODE=" << ((ScuRegs->T1MD >> 8) & 0x1) << ")\n";
     o << "  timer1 counter = " << std::dec << ScuRegs->timer1 << "\n\n";
     o << "--- SCU Misc ---\n";
     o << "  VER  = " << std::dec << ScuRegs->VER << "  (SCU hardware version)\n";

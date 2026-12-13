@@ -108,6 +108,7 @@ Compile errors are written to the log.|Kompiliavimo klaidos įrašomos į žurna
 Content (non-zero words)|Turinys (nenuliniai žodžiai)
 Copy|Kopijuoti
 Could not save |Nepavyko įrašyti 
+Could not write the file.|Nepavyko įrašyti failo.
 Couldn't delete %1|Nepavyko ištrinti %1
 Couldn't go back in the movie.|Nepavyko grįžti įraše.
 Couldn't modify the movie.|Nepavyko pakeisti įrašo.
@@ -154,6 +155,8 @@ Executions|Vykdymai
 Export CSV...|Eksportuoti CSV...
 Export PNG...|Eksportuoti PNG...
 Export VRAM map|Eksportuoti VRAM žemėlapį
+Export disassembly|Eksportuoti disasembliuotą kodą
+Export disassembly...|Eksportuoti disasembliuotą kodą...
 Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Eksportuoti kiekvieną sluoksnį (NBG0-3, RBG0-1, SPRITE), kaip matoma ekrane, ir visą kiekvieno NBG / RBG žemėlapį bei spalvų RAM paletę kaip PNG failus
 Export the profile|Eksportuoti profilį
 FISHING ROD|MEŠKERĖ
@@ -164,6 +167,7 @@ Fill|Užpildas
 Filter:|Filtras:
 Find the texts of the game on its disc, translate them with a character table and patch the image|Rasti žaidimo tekstus diske, išversti naudojant simbolių lentelę ir pataisyti atvaizdą
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Tikslesnis reguliavimas tyliai (0,5 dB žingsniui žemiau 100 %). Išjungta: tiesinė.
+First address (hex):|Pirmasis adresas (šešioliktainis):
 Fit|Pritaikyti
 Fit the whole image in the window|Sutalpinti visą paveikslą lange
 Follow the current frame|Sekti dabartinį kadrą
@@ -206,6 +210,7 @@ Insert this disc?\n%1|Įdėti šį diską?\n%1
 Instruction address|Instrukcijos adresas
 Invalid End Address|Netinkamas pabaigos adresas
 Invalid Start Address|Netinkamas pradžios adresas
+Invalid address range.|Netinkamas adresų intervalas.
 Invalid or truncated CPE file.|Netinkamas arba nukirstas CPE failas.
 Jump|Šuolis
 Jump arrows|Šuolių rodyklės
@@ -220,6 +225,7 @@ Label|Žymė
 Label:|Žymė:
 Labels|Žymės
 Lag frame: the game did not read the controllers|Vėluojantis kadras: žaidimas nenuskaitė valdiklių
+Last address (hex):|Paskutinis adresas (šešioliktainis):
 Last played|Neseniai žaisti
 Link map: %1 (%2 symbols, %3 input sections)|Susiejimo žemėlapis: %1 (simbolių: %2, įvesties sekcijų: %3)
 Link maps (*.map *.txt);;All files (*)|Susiejimo žemėlapiai (*.map *.txt);;Visi failai (*)
@@ -438,6 +444,7 @@ TAS / Input &movie|TAS / Įvesties į&rašas
 TCP port|TCP prievadas
 TRACKBALL|TRACKBALL
 Tables and data used by the active layers (from the Debug tab)|Aktyvių sluoksnių naudojamos lentelės ir duomenys (iš kortelės Derinimas)
+Text Files (*.txt)|Tekstiniai failai (*.txt)
 The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|SH-2 derintuvė rodo funkcijų vardus ir eilutes vykdydama addr2line (sh-elf-addr2line iš Saturn įrankių) su žaidimo ELF failu. Pasirinkite failą čia arba palikite tuščią, kad būtų naudojamas <image name>.elf šalia atvaizdo (ar poaplankyje build).
 The address must be a hexadecimal number (for example 060FFC00).|Adresas turi būti šešioliktainis skaičius (pavyzdžiui, 060FFC00).
 The buffer never uses more than this, the oldest captures are dropped first|Buferis niekada nenaudoja daugiau; seniausi fiksavimai išmetami pirmi

@@ -108,6 +108,7 @@ Compile errors are written to the log.|Ошибки компиляции зап�
 Content (non-zero words)|Содержимое (ненулевые слова)
 Copy|Копировать
 Could not save |Не удалось сохранить 
+Could not write the file.|Не удалось записать файл.
 Couldn't delete %1|Не удалось удалить %1
 Couldn't go back in the movie.|Не удалось вернуться по ролику.
 Couldn't modify the movie.|Не удалось изменить ролик.
@@ -153,6 +154,8 @@ Executions|Выполнения
 Export CSV...|Экспорт CSV...
 Export PNG...|Экспорт PNG...
 Export VRAM map|Экспорт карты VRAM
+Export disassembly|Экспортировать дизассемблированный код
+Export disassembly...|Экспортировать дизассемблированный код...
 Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Экспортировать каждый слой (NBG0-3, RBG0-1, SPRITE) как на экране, а также полную карту каждого NBG / RBG и палитру цветовой RAM в файлы PNG
 Export the profile|Экспорт профиля
 FISHING ROD|УДОЧКА
@@ -163,6 +166,7 @@ Fill|Заливка
 Filter:|Фильтр:
 Find the texts of the game on its disc, translate them with a character table and patch the image|Найти тексты игры на диске, перевести их по таблице символов и пропатчить образ
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Более точная регулировка на малой громкости (0,5 дБ на шаг ниже 100 %). Выкл.: линейная.
+First address (hex):|Первый адрес (hex):
 Fit|Вписать
 Fit the whole image in the window|Вписать всё изображение в окно
 Follow the current frame|Следовать за текущим кадром
@@ -205,6 +209,7 @@ Insert this disc?\n%1|Вставить этот диск?\n%1
 Instruction address|Адрес инструкции
 Invalid End Address|Неверный конечный адрес
 Invalid Start Address|Неверный начальный адрес
+Invalid address range.|Недопустимый диапазон адресов.
 Invalid or truncated CPE file.|Неверный или обрезанный файл CPE.
 Jump|Переход
 Jump arrows|Стрелки переходов
@@ -219,6 +224,7 @@ Label|Метка
 Label:|Метка:
 Labels|Метки
 Lag frame: the game did not read the controllers|Лаговый кадр: игра не читала контроллеры
+Last address (hex):|Последний адрес (hex):
 Last played|Недавно запускались
 Link map: %1 (%2 symbols, %3 input sections)|Карта компоновщика: %1 (символов: %2, входных секций: %3)
 Link maps (*.map *.txt);;All files (*)|Карты компоновщика (*.map *.txt);;Все файлы (*)
@@ -433,6 +439,7 @@ TAS / Input &movie|TAS / &Запись ввода
 TCP port|Порт TCP
 TRACKBALL|TRACKBALL
 Tables and data used by the active layers (from the Debug tab)|Таблицы и данные активных слоёв (со вкладки «Отладка»)
+Text Files (*.txt)|Текстовые файлы (*.txt)
 The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|Отладчик SH-2 показывает имена функций и строки, запуская addr2line (sh-elf-addr2line из инструментария Saturn) для ELF-файла игры. Выберите файл здесь или оставьте пустым, чтобы использовать <image name>.elf рядом с образом (или в его подпапке build).
 The address must be a hexadecimal number (for example 060FFC00).|Адрес должен быть шестнадцатеричным числом (например, 060FFC00).
 The buffer never uses more than this, the oldest captures are dropped first|Буфер никогда не занимает больше; самые старые захваты удаляются первыми

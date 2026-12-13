@@ -39,6 +39,8 @@ UIDebugM68K::UIDebugM68K( YabauseThread *mYabauseThread, QWidget* p )
    this->setWindowTitle(QtYabause::translate("Debug M68K"));
    gbRegisters->setTitle(QtYabause::translate("M68K Registers"));
 	gbMemoryBreakpoints->setVisible( false );
+   pbLoadCode->setVisible( true );
+   connect( pbLoadCode, SIGNAL( clicked() ), this, SLOT( goToCodeAddress() ) );
 
    updateRegList();
    if (SoundRam)
@@ -96,8 +98,13 @@ void UIDebugM68K::updateRegList()
       lwRegisters->addItem(str);
    }
 
-   // SR
-   str.sprintf("SR =   %08X", (int)regs.SR);
+   // SR: 16-bit register. Layout of the MC68000 status register (the Motorola
+   // manual is not in the workspace): T=15, S=13, interrupt mask=10-8, X=4,
+   // N=3, Z=2, V=1, C=0.
+   str.sprintf("SR =     %04X  T=%d S=%d IPL=%d X=%d N=%d Z=%d V=%d C=%d",
+      (int)(regs.SR & 0xFFFF), (int)((regs.SR >> 15) & 1), (int)((regs.SR >> 13) & 1),
+      (int)((regs.SR >> 8) & 7), (int)((regs.SR >> 4) & 1), (int)((regs.SR >> 3) & 1),
+      (int)((regs.SR >> 2) & 1), (int)((regs.SR >> 1) & 1), (int)(regs.SR & 1));
    lwRegisters->addItem(str);
 
    // PC

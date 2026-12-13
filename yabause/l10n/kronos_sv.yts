@@ -108,6 +108,7 @@ Compile errors are written to the log.|Kompileringsfel skrivs till loggen.
 Content (non-zero words)|Innehåll (ord skilda från noll)
 Copy|Kopiera
 Could not save |Kunde inte spara 
+Could not write the file.|Det gick inte att skriva filen.
 Couldn't delete %1|Kunde inte ta bort %1
 Couldn't go back in the movie.|Kunde inte gå tillbaka i filmen.
 Couldn't modify the movie.|Kunde inte ändra filmen.
@@ -154,6 +155,8 @@ Executions|Körningar
 Export CSV...|Exportera CSV...
 Export PNG...|Exportera PNG...
 Export VRAM map|Exportera VRAM-karta
+Export disassembly|Exportera disassemblering
+Export disassembly...|Exportera disassemblering...
 Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Exportera varje lager (NBG0-3, RBG0-1, SPRITE) som på skärmen, plus hela kartan för varje NBG / RBG och färg-RAM-paletten, som PNG-filer
 Export the profile|Exportera profilen
 FISHING ROD|FISKESPÖ
@@ -164,6 +167,7 @@ Fill|Fyllning
 Filter:|Filter:
 Find the texts of the game on its disc, translate them with a character table and patch the image|Hitta spelets texter på skivan, översätt dem med en teckentabell och patcha avbilden
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Finare reglering vid låg volym (0,5 dB per steg under 100 %). Av: linjär.
+First address (hex):|Första adress (hex):
 Fit|Anpassa
 Fit the whole image in the window|Anpassa hela bilden till fönstret
 Follow the current frame|Följ aktuell bildruta
@@ -206,6 +210,7 @@ Insert this disc?\n%1|Sätta i den här skivan?\n%1
 Instruction address|Instruktionsadress
 Invalid End Address|Ogiltig slutadress
 Invalid Start Address|Ogiltig startadress
+Invalid address range.|Ogiltigt adressintervall.
 Invalid or truncated CPE file.|Ogiltig eller avkortad CPE-fil.
 Jump|Hopp
 Jump arrows|Hoppilar
@@ -220,6 +225,7 @@ Label|Etikett
 Label:|Etikett:
 Labels|Etiketter
 Lag frame: the game did not read the controllers|Fördröjd bildruta: spelet läste inte handkontrollerna
+Last address (hex):|Sista adress (hex):
 Last played|Senast spelade
 Link map: %1 (%2 symbols, %3 input sections)|Länkkarta: %1 (%2 symboler, %3 indatasektioner)
 Link maps (*.map *.txt);;All files (*)|Länkkartor (*.map *.txt);;Alla filer (*)
@@ -443,6 +449,7 @@ TCP port|TCP-port
 TEST|TEST
 TRACKBALL|TRACKBALL
 Tables and data used by the active layers (from the Debug tab)|Tabeller och data som aktiva lager använder (från fliken Felsökning)
+Text Files (*.txt)|Textfiler (*.txt)
 The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|SH-2-felsökaren visar funktionsnamn och källrader genom att köra addr2line (sh-elf-addr2line ur Saturn-verktygskedjan) på spelets ELF-fil. Välj ELF-filen här, eller lämna tomt för att använda <image name>.elf bredvid avbilden (eller i dess undermapp build).
 The address must be a hexadecimal number (for example 060FFC00).|Adressen måste vara ett hexadecimalt tal (till exempel 060FFC00).
 The buffer never uses more than this, the oldest captures are dropped first|Bufferten använder aldrig mer än så; de äldsta fångsterna släpps först

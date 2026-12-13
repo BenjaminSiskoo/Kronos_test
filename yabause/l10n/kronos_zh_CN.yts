@@ -108,6 +108,7 @@ Compile errors are written to the log.|编译错误会写入日志。
 Content (non-zero words)|内容（非零字）
 Copy|复制
 Could not save |无法保存 
+Could not write the file.|无法写入文件。
 Couldn't delete %1|无法删除 %1
 Couldn't go back in the movie.|无法在录像中后退。
 Couldn't modify the movie.|无法修改录像。
@@ -153,6 +154,8 @@ Executions|执行次数
 Export CSV...|导出 CSV...
 Export PNG...|导出 PNG...
 Export VRAM map|导出 VRAM 图
+Export disassembly|导出反汇编
+Export disassembly...|导出反汇编...
 Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|将每个图层（NBG0-3、RBG0-1、SPRITE）按屏幕显示导出，并将每个 NBG / RBG 的完整映射和颜色 RAM 调色板导出为 PNG 文件
 Export the profile|导出性能分析
 FISHING ROD|钓竿
@@ -163,6 +166,7 @@ Fill|填充
 Filter:|过滤：
 Find the texts of the game on its disc, translate them with a character table and patch the image|在光盘上查找游戏文本，用字符表翻译并给映像打补丁
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|低音量时调节更精细(100 % 以下每步 0.5 dB)。关闭: 线性。
+First address (hex):|起始地址（十六进制）：
 Fit|适应
 Fit the whole image in the window|使整个图像适应窗口
 Follow the current frame|跟随当前帧
@@ -205,6 +209,7 @@ Insert this disc?\n%1|插入这张光盘吗？\n%1
 Instruction address|指令地址
 Invalid End Address|无效的结束地址
 Invalid Start Address|无效的起始地址
+Invalid address range.|地址范围无效。
 Invalid or truncated CPE file.|CPE 文件无效或被截断。
 Jump|跳转
 Jump arrows|跳转箭头
@@ -219,6 +224,7 @@ Label|标签
 Label:|标签：
 Labels|标签
 Lag frame: the game did not read the controllers|延迟帧：游戏未读取手柄
+Last address (hex):|结束地址（十六进制）：
 Last played|最近游玩
 Link map: %1 (%2 symbols, %3 input sections)|链接映射：%1（%2 个符号，%3 个输入段）
 Link maps (*.map *.txt);;All files (*)|链接映射文件 (*.map *.txt);;所有文件 (*)
@@ -432,6 +438,7 @@ Symbol (start)|符号（起始）
 TAS / Input &movie|TAS / 输入录像(&M)
 TCP port|TCP 端口
 Tables and data used by the active layers (from the Debug tab)|活动图层使用的表和数据（来自调试选项卡）
+Text Files (*.txt)|文本文件 (*.txt)
 The SH-2 debugger shows function names and source lines by running addr2line (sh-elf-addr2line from the Saturn toolchain) on the ELF file of the game. Choose the ELF file here, or leave it empty to use <image name>.elf next to the loaded image (or in its build subfolder).|SH-2 调试器通过对游戏的 ELF 文件运行 addr2line（Saturn 工具链中的 sh-elf-addr2line）来显示函数名和源代码行。在此选择 ELF 文件，或留空以使用加载映像旁（或其 build 子文件夹中）的 <image name>.elf。
 The address must be a hexadecimal number (for example 060FFC00).|地址必须是十六进制数（例如 060FFC00）。
 The buffer never uses more than this, the oldest captures are dropped first|缓冲区不会超过此值，最旧的捕获最先丢弃

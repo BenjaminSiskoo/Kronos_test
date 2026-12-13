@@ -55,6 +55,7 @@ public:
 
 private:
    void adjustSettings();
+   void exportListing(u32 clickedAddress);
    int  visibleRows() const;
    u32  topAddress() const;
    u32  addressAtY(int y) const;

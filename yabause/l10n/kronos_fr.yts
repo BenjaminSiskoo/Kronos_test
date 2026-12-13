@@ -100,6 +100,7 @@ Compile errors are written to the log.|Les erreurs de compilation sont écrites 
 Content (non-zero words)|Contenu (mots non nuls)
 Copy|Copier
 Could not save |Impossible d'enregistrer 
+Could not write the file.|Impossible d'écrire le fichier.
 Couldn't delete %1|Impossible de supprimer %1
 Couldn't go back in the movie.|Impossible de revenir en arrière dans le film.
 Couldn't modify the movie.|Impossible de modifier le film.
@@ -144,6 +145,8 @@ Executions|Exécutions
 Export CSV...|Exporter en CSV...
 Export PNG...|Exporter en PNG...
 Export VRAM map|Exporter la carte VRAM
+Export disassembly|Exporter le désassemblage
+Export disassembly...|Exporter le désassemblage...
 Export every layer (NBG0-3, RBG0-1, SPRITE) as seen on screen, plus the full map of each NBG / RBG and the color RAM palette, as PNG files|Exporter chaque couche (NBG0-3, RBG0-1, SPRITE) telle qu'affichée, plus la carte complète de chaque NBG / RBG et la palette de la Color RAM, en fichiers PNG
 Export the profile|Exporter le profil
 FISHING ROD|CANNE À PÊCHE
@@ -154,6 +157,7 @@ Fill|Remplissage
 Filter:|Filtre :
 Find the texts of the game on its disc, translate them with a character table and patch the image|Trouver les textes du jeu sur son disque, les traduire avec une table de caractères et patcher l'image
 Finer control at low levels (0.5 dB per step below 100 %). Off: linear.|Réglage plus fin à bas volume (0,5 dB par pas sous 100 %). Décoché : linéaire.
+First address (hex):|Première adresse (hex) :
 Fit|Ajuster
 Fit the whole image in the window|Ajuster toute l'image à la fenêtre
 Follow the current frame|Suivre l'image courante
@@ -163,7 +167,10 @@ Frame &advance|&Avancer d'une image
 Frame advance|Avance image par image
 Frame advance goes on until a frame where the game reads the controllers|L'avance continue jusqu'à une image où le jeu lit les manettes
 Full framebuffer|Framebuffer complet
+Invalid address range.|Plage d'adresses invalide.
+Last address (hex):|Dernière adresse (hex) :
 Screen aspect ratio|Proportions écran
+Text Files (*.txt)|Fichiers texte (*.txt)
 VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|Couches VDP2 : affiche les pixels avec leur forme à l'écran (les modes hi-res 640\nsont étirés deux fois en hauteur). Les images enregistrées ou modifiées ne changent pas.
 Function|Fonction
 Functions|Fonctions
