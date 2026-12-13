@@ -19,6 +19,7 @@
 
 #include "CheatStore.h"
 
+#include <cstring>
 #include <QDir>
 #include <QFile>
 #include <QRegExp>
@@ -195,21 +196,25 @@ void gameLoaded()
 void save()
 {
     if (sKey.isEmpty()) return;
-    const std::vector<Code> all = read();
-    std::vector<Code> kept;
-    for (size_t i = 0; i < all.size(); i++)
-        if (!isFrozen(all[i])) kept.push_back(all[i]);
+    int n = 0, kept = 0;
+    const cheatlist_struct *list = CheatGetList(&n);
+    for (int i = 0; list && i < n; i++)
+        if (!list[i].desc || strncmp(list[i].desc, FreezePrefix, strlen(FreezePrefix)) != 0)
+            kept++;
     const QString f = fileOf(sKey);
-    if (kept.empty()) { QFile::remove(f); return; }
+    if (kept == 0) { QFile::remove(f); return; }
     QDir().mkpath(getDataDirPath() + "/cheats");
-    const bool filtered = kept.size() != all.size();
-    if (filtered) write(kept);
+    // The "Freeze" codes are left out by the engine itself: the live list used
+    // to be emptied and rebuilt around the save, which the emulation thread
+    // could run into.
     const QString tmp = f + ".tmp";
-    if (CheatSave(QFile::encodeName(tmp).constData()) == 0) {
+    if (CheatSaveExcept(QFile::encodeName(tmp).constData(), FreezePrefix) == 0) {
         QFile::remove(f);
         QFile::rename(tmp, f);
+    } else {
+        QFile::remove(tmp);
+        YuiMsg("Unable to save the cheats of the game to %s\n", QFile::encodeName(f).constData());
     }
-    if (filtered) write(all);
 }
 
 void gameClosing()

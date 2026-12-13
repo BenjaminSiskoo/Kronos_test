@@ -1595,3 +1595,6 @@ The last line is a condition: add the code it controls after it.|السطر ال
 One code per line, e.g. 16001234 0063. A condition (D...) goes on the line before the code it controls.|رمز واحد في كل سطر، مثل 16001234 0063. يوضع الشرط (D...) في السطر الذي يسبق الرمز الذي يتحكم فيه.
 <h3>Find where a game stores a value</h3><p>1. Pick what you know on the left, then press <b>Search</b> or <b>Take snapshot</b>.<br>2. Play until the value changes: this window can stay open.<br>3. Search again until only a few addresses remain.<br>4. Double-click an address to turn it into a cheat.</p>|<h3>اعثر على مكان تخزين اللعبة لقيمة ما</h3><p>1. اختر من اليسار ما تعرفه، ثم اضغط <b>بحث</b> أو <b>التقاط لقطة</b>.<br>2. العب حتى تتغير القيمة: يمكن أن تبقى هذه النافذة مفتوحة.<br>3. ابحث مجددًا حتى لا يتبقى سوى بضعة عناوين.<br>4. انقر نقرًا مزدوجًا على عنوان لتحويله إلى غش.</p>
 <h3>No address matches</h3><p>Press <b>Undo</b> to go back one step, try a larger tolerance, check the data size in <i>Advanced options</i>, or press <b>New search</b> to start over.</p>|<h3>لا يوجد عنوان مطابق</h3><p>اضغط <b>تراجع</b> للعودة خطوة واحدة. جرّب تفاوتًا أكبر، أو تحقق من حجم البيانات في <i>الخيارات المتقدمة</i>، أو اضغط <b>بحث جديد</b> للبدء من جديد.</p>
+Enable all|تفعيل الكل
+Disable all|تعطيل الكل
+Filter...|تصفية...

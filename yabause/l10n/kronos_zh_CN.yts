@@ -1595,3 +1595,6 @@ The last line is a condition: add the code it controls after it.|最后一行是
 One code per line, e.g. 16001234 0063. A condition (D...) goes on the line before the code it controls.|每行一个代码，例如 16001234 0063。条件（D...）放在它控制的代码的前一行。
 <h3>Find where a game stores a value</h3><p>1. Pick what you know on the left, then press <b>Search</b> or <b>Take snapshot</b>.<br>2. Play until the value changes: this window can stay open.<br>3. Search again until only a few addresses remain.<br>4. Double-click an address to turn it into a cheat.</p>|<h3>查找游戏存储某个数值的位置</h3><p>1. 在左侧选择你已知的信息，然后点击<b>搜索</b>或<b>拍摄快照</b>。<br>2. 继续游戏直到数值变化：此窗口可以保持打开。<br>3. 再次搜索，直到只剩下少数几个地址。<br>4. 双击某个地址即可将其转换为作弊码。</p>
 <h3>No address matches</h3><p>Press <b>Undo</b> to go back one step, try a larger tolerance, check the data size in <i>Advanced options</i>, or press <b>New search</b> to start over.</p>|<h3>没有匹配的地址</h3><p>按<b>撤销</b>可返回上一步。请尝试更大的容差，检查<i>高级选项</i>中的数据大小，或点击<b>新搜索</b>重新开始。</p>
+Enable all|全部启用
+Disable all|全部禁用
+Filter...|筛选...

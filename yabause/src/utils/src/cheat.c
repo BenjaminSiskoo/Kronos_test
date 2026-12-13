@@ -28,10 +28,22 @@
 #include "memory.h"
 #include "sh2core.h"
 #include "debug.h"
+#include "threads.h"
 
 cheatlist_struct *cheatlist=NULL;
 int numcheats=0;
 int cheatsize;
+
+/* The list is edited by the user interface (cheat list, cheat search with its
+   "Freeze", loading a file) while the emulation thread walks it once per
+   frame in CheatDoPatches(): a realloc() or a shift of the entries under
+   its feet read freed memory. Every function that changes the layout of the
+   list, and CheatDoPatches(), take this mutex. The enable flag and the
+   descriptions are not covered: the emulation never reads the descriptions,
+   and the flag is a single int. */
+static YabMutex *cheat_mtx = NULL;
+#define CHEAT_LOCK()   do { if (cheat_mtx) YabThreadLock(cheat_mtx); } while (0)
+#define CHEAT_UNLOCK() do { if (cheat_mtx) YabThreadUnLock(cheat_mtx); } while (0)
 
 #define DoubleWordSwap(x) x = (((x & 0xFF000000) >> 24) + \
                               ((x & 0x00FF0000) >> 8) + \
@@ -45,6 +57,9 @@ int CheatInit(void)
    // A second CheatInit() without CheatDeInit() leaked the previous list.
    if (cheatlist)
       CheatDeInit();
+
+   if (cheat_mtx == NULL)
+      cheat_mtx = YabThreadCreateMutex();
 
    numcheats = 0;
    cheatsize = 10;
@@ -79,6 +94,12 @@ void CheatDeInit(void)
    // list past its end.
    numcheats = 0;
    cheatsize = 0;
+
+   if (cheat_mtx)
+   {
+      YabThreadFreeMutex(cheat_mtx);
+      cheat_mtx = NULL;
+   }
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -96,13 +117,17 @@ int CheatAddCode(int type, u32 addr, u32 val)
    // The list must hold the new entry plus the CHEATTYPE_NONE terminator.
    // Grow it before writing anything, so that a failed realloc leaves the
    // list exactly as it was (the old pointer stays valid on failure).
+   CHEAT_LOCK();
    if (numcheats + 1 >= cheatsize)
    {
       int newsize = cheatsize * 2;
       cheatlist_struct *newlist = (cheatlist_struct *)realloc(cheatlist, sizeof(cheatlist_struct) * newsize);
 
       if (newlist == NULL)
+      {
+         CHEAT_UNLOCK();
          return -1;
+      }
 
       memset(&newlist[cheatsize], 0, sizeof(cheatlist_struct) * (newsize - cheatsize));
       cheatlist = newlist;
@@ -117,6 +142,7 @@ int CheatAddCode(int type, u32 addr, u32 val)
    numcheats++;
 
    cheatlist[numcheats].type = CHEATTYPE_NONE;
+   CHEAT_UNLOCK();
 
    return 0;
 }
@@ -393,7 +419,8 @@ int CheatRemoveCode(int type, u32 addr, u32 val)
 
 //////////////////////////////////////////////////////////////////////////////
 
-int CheatRemoveCodeByIndex(int i)
+// The caller holds the mutex.
+static int RemoveCodeLocked(int i)
 {
    if (cheatlist == NULL || i < 0 || i >= numcheats)
       return -1;
@@ -415,6 +442,16 @@ int CheatRemoveCodeByIndex(int i)
    cheatlist[numcheats].type = CHEATTYPE_NONE;
 
    return 0;
+}
+
+int CheatRemoveCodeByIndex(int i)
+{
+   int ret;
+
+   CHEAT_LOCK();
+   ret = RemoveCodeLocked(i);
+   CHEAT_UNLOCK();
+   return ret;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -454,8 +491,10 @@ int CheatRemoveARCode(const char *code)
 
 void CheatClearCodes(void)
 {
+   CHEAT_LOCK();
    while (numcheats > 0)
-      CheatRemoveCodeByIndex(numcheats-1);
+      RemoveCodeLocked(numcheats-1);
+   CHEAT_UNLOCK();
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -543,7 +582,9 @@ void CheatDoPatches(SH2_struct *sh)
    const int armed = sh->bp.inbreakpoint;
 
    sh->bp.inbreakpoint = 1;
+   CHEAT_LOCK();
    CheatApply(sh);
+   CHEAT_UNLOCK();
    sh->bp.inbreakpoint = armed;
 }
 
@@ -560,11 +601,27 @@ cheatlist_struct *CheatGetList(int *cheatnum)
 
 //////////////////////////////////////////////////////////////////////////////
 
+// 1 when the entry is left out of the file by CheatSaveExcept().
+static int SkippedBySave(const cheatlist_struct *c, const char *skipprefix)
+{
+   return skipprefix && skipprefix[0] && c->desc &&
+          strncmp(c->desc, skipprefix, strlen(skipprefix)) == 0;
+}
+
 int CheatSave(const char *filename)
+{
+   return CheatSaveExcept(filename, NULL);
+}
+
+// Writes the list without the entries whose description starts with
+// skipprefix (the "Freeze" codes of the cheat search, which must not stay in
+// the file of the game). The live list is not touched: it used to be emptied
+// and rebuilt around the save, which the emulation thread could see.
+int CheatSaveExcept(const char *filename, const char *skipprefix)
 {
    FILE *fp;
    int i;
-   int num;
+   int num = 0;
    IOCheck_struct check = { 0, 0 };
    const char zero = '\0';
 
@@ -574,9 +631,14 @@ int CheatSave(const char *filename)
    if ((fp = fopen(filename, "wb")) == NULL)
       return -1;
 
+   CHEAT_LOCK();
+
+   for (i = 0; i < numcheats; i++)
+      if (!SkippedBySave(&cheatlist[i], skipprefix))
+         num++;
+
    // Through ywrite() so that a write error is reported too.
    ywrite(&check, (void *)"YCHT", 1, 4, fp);
-   num = numcheats;
 #ifndef WORDS_BIGENDIAN
    DoubleWordSwap(num);
 #endif
@@ -586,6 +648,9 @@ int CheatSave(const char *filename)
    {
       u8 descsize;
       size_t desclen;
+
+      if (SkippedBySave(&cheatlist[i], skipprefix))
+         continue;
       // Codes added with CheatAddARCode() or CheatAddCode() have no
       // description until one is set: save them with an empty one.
       const char *desc = cheatlist[i].desc ? cheatlist[i].desc : "";
@@ -616,6 +681,8 @@ int CheatSave(const char *filename)
 
       ywrite(&check, (void *)&cheat.enable, sizeof(int), 1, fp);
    }
+
+   CHEAT_UNLOCK();
 
    if (fclose(fp) != 0 || check.done != check.size)
       return -1;
@@ -725,12 +792,15 @@ int CheatLoad(const char *filename)
 
    fclose(fp);
 
-   CheatClearCodes();
+   CHEAT_LOCK();
+   while (numcheats > 0)
+      RemoveCodeLocked(numcheats - 1);
    free(cheatlist);
    cheatlist = newlist;
    cheatsize = newsize;
    numcheats = num;
    cheatlist[numcheats].type = CHEATTYPE_NONE;
+   CHEAT_UNLOCK();
 
    return 0;
 }

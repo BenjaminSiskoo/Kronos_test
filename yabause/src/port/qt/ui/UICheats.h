@@ -23,6 +23,7 @@
 #include "../QtYabause.h"
 #include "CheatStore.h"
 #include <QPushButton>
+#include <QLineEdit>
 
 class UICheats : public QDialog, public Ui::UICheats
 {
@@ -43,8 +44,13 @@ protected:
 	std::vector<CheatStore::Group> mGroups;
 	QPushButton* pbEdit;
 	QPushButton* pbCopy;
+	QPushButton* pbEnableAll;
+	QPushButton* pbDisableAll;
+	QLineEdit* leFilter;
 
 	void reload( int select = -1 );
+	void applyFilter();
+	void setAllEnabled( bool on );
 	void store( int select = -1 );
 	void addRawCode( int type, const QString& address, const QString& value, const QString& description );
 	int currentRow() const;
@@ -61,6 +67,9 @@ protected slots:
 	void on_pbLoadFile_clicked();
 	void editCheat();
 	void copyCheat();
+	void on_leFilter_textChanged( const QString& );
+	void enableAll() { setAllEnabled( true ); }
+	void disableAll() { setAllEnabled( false ); }
 };
 
 #endif // UICHEATS_H

@@ -1595,3 +1595,6 @@ The last line is a condition: add the code it controls after it.|最後の行は
 One code per line, e.g. 16001234 0063. A condition (D...) goes on the line before the code it controls.|1行に1コード（例：16001234 0063）。条件（D...）は制御するコードの前の行に置きます。
 <h3>Find where a game stores a value</h3><p>1. Pick what you know on the left, then press <b>Search</b> or <b>Take snapshot</b>.<br>2. Play until the value changes: this window can stay open.<br>3. Search again until only a few addresses remain.<br>4. Double-click an address to turn it into a cheat.</p>|<h3>ゲームが値を保存している場所を探す</h3><p>1. 左側で分かっていることを選び、<b>検索</b>または<b>スナップショットを撮る</b>を押します。<br>2. 値が変わるまでプレイします。このウィンドウは開いたままで構いません。<br>3. アドレスが数個に絞られるまで検索を繰り返します。<br>4. アドレスをダブルクリックするとチートになります。</p>
 <h3>No address matches</h3><p>Press <b>Undo</b> to go back one step, try a larger tolerance, check the data size in <i>Advanced options</i>, or press <b>New search</b> to start over.</p>|<h3>一致するアドレスがありません</h3><p><b>元に戻す</b>で1つ前の状態に戻れます。許容誤差を大きくするか、<i>詳細オプション</i>でデータサイズを確認するか、<b>新規検索</b>を押してやり直してください。</p>
+Enable all|すべて有効
+Disable all|すべて無効
+Filter...|フィルター...

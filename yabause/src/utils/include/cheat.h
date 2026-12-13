@@ -64,6 +64,7 @@ void CheatDisableCode(int index);
 void CheatDoPatches(SH2_struct *context);
 cheatlist_struct *CheatGetList(int *cheatnum);
 int CheatSave(const char *filename);
+int CheatSaveExcept(const char *filename, const char *skipprefix);
 int CheatLoad(const char *filename);
 
 #ifdef __cplusplus

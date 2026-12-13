@@ -52,12 +52,25 @@ UICheats::UICheats( QWidget* p )
     QHBoxLayout* row = new QHBoxLayout();
     row->addWidget( pbEdit );
     row->addWidget( pbCopy );
+    pbEnableAll = new QPushButton( tr_( "Enable all" ), this );
+    pbDisableAll = new QPushButton( tr_( "Disable all" ), this );
+    row->addWidget( pbEnableAll );
+    row->addWidget( pbDisableAll );
     row->addStretch();
     QLabel* auto_ = new QLabel( tr_( "The list is saved and loaded again for each game." ), this );
     row->addWidget( auto_ );
     static_cast<QBoxLayout*>( layout() )->insertLayout( 1, row );
     connect( pbEdit, SIGNAL( clicked() ), this, SLOT( editCheat() ) );
     connect( pbCopy, SIGNAL( clicked() ), this, SLOT( copyCheat() ) );
+    connect( pbEnableAll, SIGNAL( clicked() ), this, SLOT( enableAll() ) );
+    connect( pbDisableAll, SIGNAL( clicked() ), this, SLOT( disableAll() ) );
+
+    // a long list (a database entry, a search) is looked through by text
+    leFilter = new QLineEdit( this );
+    leFilter->setClearButtonEnabled( true );
+    leFilter->setPlaceholderText( tr_( "Filter..." ) );
+    static_cast<QBoxLayout*>( layout() )->insertWidget( 0, leFilter );
+    connect( leFilter, SIGNAL( textChanged( const QString& ) ), this, SLOT( on_leFilter_textChanged( const QString& ) ) );
 
     reload();
     QtYabause::retranslateWidget( this );
@@ -90,7 +103,38 @@ void UICheats::reload( int select )
         twCheats->setCurrentItem( twCheats->topLevelItem( select ) );
     pbClear->setEnabled( !mCodes.empty() );
     pbSaveFile->setEnabled( !mCodes.empty() );
+    pbEnableAll->setEnabled( !mCodes.empty() );
+    pbDisableAll->setEnabled( !mCodes.empty() );
+    applyFilter();
     on_twCheats_itemSelectionChanged();
+}
+
+// Hides the cheats that contain no word of the filter, in the description or
+// in the codes (so that an address can be looked for too).
+void UICheats::applyFilter()
+{
+    const QString f = leFilter ? leFilter->text().trimmed() : QString();
+    for ( int i = 0; i < twCheats->topLevelItemCount(); i++ )
+    {
+        QTreeWidgetItem* it = twCheats->topLevelItem( i );
+        it->setHidden( !f.isEmpty() && !it->text( 0 ).contains( f, Qt::CaseInsensitive )
+                                    && !it->text( 1 ).contains( f, Qt::CaseInsensitive ) );
+    }
+}
+
+void UICheats::on_leFilter_textChanged( const QString& ) { applyFilter(); }
+
+// Every cheat that is shown (the whole list when there is no filter).
+void UICheats::setAllEnabled( bool on )
+{
+    for ( size_t g = 0; g < mGroups.size(); g++ )
+    {
+        if ( twCheats->topLevelItem( (int)g )->isHidden() )
+            continue;
+        for ( int i = mGroups[g].first; i < mGroups[g].first + mGroups[g].count; i++ )
+            mCodes[i].enable = on ? 1 : 0;
+    }
+    store( currentRow() );
 }
 
 // mCodes changed: into the engine, the file of the game and the window.
