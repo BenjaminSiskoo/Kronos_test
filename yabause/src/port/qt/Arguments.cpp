@@ -821,6 +821,7 @@ const std::vector<Option>& buildOptions()
 		o.push_back(m);
 	}
 	o.push_back(boolean("--sh2-cache", "Emulate the SH-2 cache.", setBoolean("General/SH2Cache")));
+	o.push_back(boolean("--sh2-accurate-timing", "Accurate SH-2 timing (default on). --sh2-accurate-timing=0 gives more speed, some games may misbehave; ignored with --sh2-cache and for games that need it.", setBoolean("General/SH2AccurateTiming")));
 	o.push_back(boolean("--clock-sync", "Synchronize the emulated clock to a fixed base time.", setBoolean("General/ClockSync")));
 	o.push_back(value(NULL, "--base-time", "<DATE>", "Fixed base time, ISO 8601 (1996-01-01T12:00:00). Turns --clock-sync on.", doBaseTime));
 

@@ -161,6 +161,15 @@ void YabThreadSetCurrentThreadAffinityMask(int mask)
 {
 }
 
+void YabWaitEmptyQueue( YabEventQueue * queue_t )
+{
+	YabEventQueue_rthreads * queue = (YabEventQueue_rthreads*)queue_t;
+	slock_lock(queue->mutex);
+	while (queue->size != 0)
+		scond_wait(queue->cond_full, queue->mutex);
+	slock_unlock(queue->mutex);
+}
+
 void* YabWaitEventQueue( YabEventQueue * queue_t )
 {
 	void* value;
@@ -280,7 +289,21 @@ void YabSemWait( YabSem * mtx )
 #elif defined(ARCH_IS_MACOSX)
 	dispatch_semaphore_wait(pmtx->sem, DISPATCH_TIME_FOREVER);
 #else
-	WaitForSingleObject(pmtx->sem, 0L);
+	WaitForSingleObject(pmtx->sem, INFINITE);
+#endif
+}
+
+/* 0 = the semaphore was taken, anything else = it was not available */
+int YabSemTryWait( YabSem * mtx )
+{
+	YabSem_rthreads * pmtx;
+	pmtx = (YabSem_rthreads *)mtx;
+#if defined(ARCH_IS_LINUX)
+	return sem_trywait(&pmtx->sem);
+#elif defined(ARCH_IS_MACOSX)
+	return (int)dispatch_semaphore_wait(pmtx->sem, DISPATCH_TIME_NOW);
+#else
+	return (WaitForSingleObject(pmtx->sem, 0L) == WAIT_OBJECT_0) ? 0 : -1;
 #endif
 }
 
@@ -293,7 +316,67 @@ YabSem * YabThreadCreateSem(int val)
 	dispatch_semaphore_t *sem = &mtx->sem;
 	*sem = dispatch_semaphore_create(val);
 #else
-	mtx->sem = CreateSemaphore( NULL, val, val, NULL);
+	mtx->sem = CreateSemaphore( NULL, val, 0x7FFFFFFF, NULL);
 #endif
 	return (YabMutex *)mtx;
+}
+
+void YabThreadFreeSem( YabSem * mtx )
+{
+	if( mtx != NULL )
+	{
+		YabSem_rthreads * pmtx;
+		pmtx = (YabSem_rthreads *)mtx;
+#if defined(ARCH_IS_LINUX)
+		sem_destroy(&pmtx->sem);
+#elif defined(ARCH_IS_MACOSX)
+		dispatch_release(pmtx->sem);
+#else
+		CloseHandle(pmtx->sem);
+#endif
+		free(pmtx);
+	}
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+typedef struct YabCond_rthreads
+{
+	scond_t *cond;
+} YabCond_rthreads;
+
+/* The caller owns the mutex, as with the other thread back ends: it is taken
+   here around the wait. */
+void YabThreadCondWait(YabCond *ctx, YabMutex * mtx)
+{
+	YabCond_rthreads * pctx;
+	YabMutex_rthreads * pmtx;
+	if ((ctx == NULL) || (mtx == NULL)) return;
+	pctx = (YabCond_rthreads *)ctx;
+	pmtx = (YabMutex_rthreads *)mtx;
+	slock_lock(pmtx->mutex);
+	scond_wait(pctx->cond, pmtx->mutex);
+	slock_unlock(pmtx->mutex);
+}
+
+void YabThreadCondSignal(YabCond *ctx)
+{
+	if (ctx == NULL) return;
+	scond_signal(((YabCond_rthreads *)ctx)->cond);
+}
+
+YabCond * YabThreadCreateCond()
+{
+	YabCond_rthreads * c = (YabCond_rthreads *)malloc(sizeof(YabCond_rthreads));
+	c->cond = scond_new();
+	return (YabCond *)c;
+}
+
+void YabThreadFreeCond( YabCond *ctx )
+{
+	if( ctx != NULL )
+	{
+		scond_free(((YabCond_rthreads *)ctx)->cond);
+		free(ctx);
+	}
 }

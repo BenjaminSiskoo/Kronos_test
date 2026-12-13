@@ -1766,12 +1766,14 @@ void retro_init(void)
 
    if (environ_cb(RETRO_ENVIRONMENT_GET_SYSTEM_DIRECTORY, &dir) && dir)
    {
-      strncpy(g_system_dir, dir, sizeof(g_system_dir));
+      strncpy(g_system_dir, dir, sizeof(g_system_dir) - 1);
+      g_system_dir[sizeof(g_system_dir) - 1] = '\0';
    }
 
    if (environ_cb(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY, &dir) && dir)
    {
-      strncpy(g_save_dir, dir, sizeof(g_save_dir));
+      strncpy(g_save_dir, dir, sizeof(g_save_dir) - 1);
+      g_save_dir[sizeof(g_save_dir) - 1] = '\0';
    }
 
    char save_dir[PATH_MAX];
