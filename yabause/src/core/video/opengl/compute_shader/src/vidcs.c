@@ -168,6 +168,27 @@ static INLINE u8 Vdp2ZoneAccessCommand(const Vdp2 *regs, int b, int t)
   return (t < 4) ? ((lo >> (12 - 4 * t)) & 0xF) : ((hi >> (12 - 4 * (t - 4))) & 0xF);
 }
 
+/* Banks owned by a rotation screen do not follow their cycle pattern
+ * registers (SOA-6: "The rotating backgrounds do not use the cycle pattern
+ * registers", and they cannot share a bank with a normal background), so
+ * whatever is left in those registers must not count as an NBG access.
+ * RBG0 takes the banks selected by the RDBS bits of RAMCTL, RBG1 takes
+ * VRAM-B0 (character) and VRAM-B1 (pattern name).
+ *
+ * 3D Baseball (USA), team presentation: B0 holds the RBG0 coefficients while
+ * CYCB0 still lists NBG1 reads on T0-T1. Counting them moved NBG1 (bitmap in
+ * B1) 8 dots to the left and showed the next line's data on the right edge. */
+static int Vdp2BankUsedByRotation(const Vdp2 *regs, int bank)
+{
+  int zone = bank;
+  if ((regs->BGON & 0x20) && (bank >= 2)) return 1;
+  if ((regs->BGON & 0x10) == 0) return 0;
+  /* Unpartitioned VRAM: the A1/B1 halves follow the A0/B0 setting. */
+  if ((bank == 1) && ((regs->RAMCTL & 0x100) == 0)) zone = 0;
+  if ((bank == 3) && ((regs->RAMCTL & 0x200) == 0)) zone = 2;
+  return ((regs->RAMCTL >> (zone * 2)) & 0x3) != 0;
+}
+
 /* ---------------------------------------------------------------------------
  * Bitmap NBG fetch map: which data the VDP2 really stores for each 8-dot
  * group of a bitmap, given how the game scheduled its bitmap reads.
@@ -248,6 +269,7 @@ static void Vdp2SetupBitmapFetchMap(Vdp2Ctrl *ctrl, int nbg)
   for (t = 0; t < nslots; t++) {
     int any = 0;
     for (b = 0; b < 4; b++) {
+      if (Vdp2BankUsedByRotation(regs, b)) continue;
       if (Vdp2ZoneAccessCommand(regs, b, t) != cpCmd) continue;
       any = 1;
       if (ctrl->bmp_chunk_n[b] < 8)

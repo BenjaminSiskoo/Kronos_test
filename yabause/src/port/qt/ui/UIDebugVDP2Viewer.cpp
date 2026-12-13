@@ -488,7 +488,10 @@ void UIDebugVDP2Viewer::updateVdp2Registers()
     if ((r.BGON & 0x10) != 0) {
         static const char* bkn[4] = {"VRAM-A0","VRAM-A1","VRAM-B0","VRAM-B1"};
         for (int b = 0; b < 4; b++)
-            if (((r.RAMCTL >> (b*2)) & 0x3) != 0)
+            // VRAM non partitionnee : les bits A1/B1 ne sont pas utilises
+            // (ST-058-R2 p.149), ceux de A0/B0 valent pour toute la VRAM.
+            if (((b & 1) == 0 || ((r.RAMCTL >> (8 + (b >> 1))) & 1) != 0)
+                && ((r.RAMCTL >> (b*2)) & 0x3) != 0)
                 d<<"  (RBG0 : "<<bkn[b]<<" lui est reservee (RAMCTL), "
                    "son cycle pattern est ignore)\n";
     }
@@ -1219,6 +1222,10 @@ UIDebugVDP2Viewer::UIDebugVDP2Viewer(QWidget *p) : QDialog(p)
     cbFullFb->setToolTip(QtYabause::translate(
         "SPRITE layer: show the whole VDP1 framebuffer, including the area outside the\n"
         "displayed screen (dimmed, displayed area outlined). VDP1 FB A/B always show it."));
+    cbAspect = new QCheckBox(QtYabause::translate("Screen aspect ratio"), this);
+    cbAspect->setToolTip(QtYabause::translate(
+        "VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\n"
+        "are stretched twice in height). Saved and edited images are not changed."));
     {
         struct Finder {
             static QBoxLayout *find(QLayout *l, QWidget *w) {
@@ -1233,7 +1240,13 @@ UIDebugVDP2Viewer::UIDebugVDP2Viewer(QWidget *p) : QDialog(p)
         QBoxLayout *box = Finder::find(layout(), cbOpaque);
         if (box) box->insertWidget(box->indexOf(cbOpaque) + 1, cbFullFb);
         else cbFullFb->hide();
+        if (box) box->insertWidget(box->indexOf(cbOpaque) + 1, cbAspect);
+        else cbAspect->hide();
     }
+    connect(cbAspect, &QCheckBox::toggled, this, [this](bool) {
+        displayCurrentScreen();
+        on_pbResetZoom_clicked();
+    });
     connect(cbFullFb, &QCheckBox::toggled, this, [this](bool) { displayCurrentScreen(); });
 
     // Filtre d'evenements plutot que surcharger mouseMoveEvent : la cible
@@ -1496,7 +1509,21 @@ void UIDebugVDP2Viewer::displayCurrentScreen()
             QGraphicsRectItem *frame = sc->addRect(QRectF(shownArea), pen, Qt::NoBrush);
             frame->setZValue(2);
         }
-        sc->setSceneRect(QRectF(QPointF(0, 0), QSizeF(currentImage.size())));
+        /* TVMD : HRESO bit 1 = 640/704 dots (pixels half as wide), LSMD = 3
+         * = double-density interlace (lines half as high). Only the VDP2
+         * layers: the SPRITE views show VDP1 memory, with its own geometry. */
+        mAspectX = mAspectY = 1.0;
+        if (!isSpr && cbAspect && cbAspect->isChecked()) {
+            const bool hires = (Vdp2Regs->TVMD & 0x2) != 0;
+            const bool dblLines = ((Vdp2Regs->TVMD >> 6) & 0x3) == 3;
+            if (hires && !dblLines) mAspectY = 2.0;
+            if (!hires && dblLines) mAspectX = 2.0;
+        }
+        if (cbAspect) cbAspect->setEnabled(!isSpr);
+        const QTransform aspect = QTransform::fromScale(mAspectX, mAspectY);
+        foreach (QGraphicsItem *item, sc->items())
+            item->setTransform(aspect);
+        sc->setSceneRect(aspect.mapRect(QRectF(QPointF(0, 0), QSizeF(currentImage.size()))));
     } else {
         // La couche sélectionnée n'a pas produit de texture. Le cas le plus
         // courant est BGON=off (couche désactivée par le jeu) : le dire
@@ -1504,6 +1531,7 @@ void UIDebugVDP2Viewer::displayCurrentScreen()
         // est un damier gris transparent" ou avec un bug du viewer -- les
         // deux se ressemblaient avant ce message.
         currentImage = QImage();
+        mAspectX = mAspectY = 1.0;
         gvScreen->scene()->clear();
         QGraphicsTextItem *msg = gvScreen->scene()->addText(isFb
             ? QtYabause::translate("VDP1 framebuffer not available with this video renderer\n"
@@ -1721,8 +1749,8 @@ bool UIDebugVDP2Viewer::eventFilter(QObject *watched, QEvent *event)
         {
             QMouseEvent *me = static_cast<QMouseEvent*>(event);
             QPointF scenePos = gvScreen->mapToScene(me->pos());
-            int px = (int)std::floor(scenePos.x());
-            int py = (int)std::floor(scenePos.y());
+            int px = (int)std::floor(scenePos.x() / mAspectX);
+            int py = (int)std::floor(scenePos.y() / mAspectY);
 
             if (!currentImage.isNull() && px >= 0 && py >= 0 &&
                 px < currentImage.width() && py < currentImage.height())

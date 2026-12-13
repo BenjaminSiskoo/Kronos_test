@@ -355,7 +355,15 @@ static int bankOwnedByRotation(int bank)
 
   /* RBG0 claims only the banks named in RAMCTL, and only while displayed. */
   if ((Vdp2Regs->BGON & 0x10) == 0) return 0;
-  return ((Vdp2Regs->RAMCTL >> (bank * 2)) & 0x3) != 0;
+  /* ST-058-R2 p.149: without bank partition the VRAM-A0 bits apply to the
+   * whole VRAM-A and the VRAM-B0 bits to the whole VRAM-B (the A1/B1 bits
+   * are not used). */
+  int zone = bank;
+  if ((bank == VDP2_VRAM_A1) && ((Vdp2Regs->RAMCTL & 0x100) == 0))
+    zone = VDP2_VRAM_A0;
+  if ((bank == VDP2_VRAM_B1) && ((Vdp2Regs->RAMCTL & 0x200) == 0))
+    zone = VDP2_VRAM_B0;
+  return ((Vdp2Regs->RAMCTL >> (zone * 2)) & 0x3) != 0;
 }
 
 /* Does the command at timing t of this bank free the slot for the CPU?
