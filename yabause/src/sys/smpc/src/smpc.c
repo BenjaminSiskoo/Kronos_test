@@ -1997,7 +1997,14 @@ int SmpcLoadState(const void * stream, int version, int size)
       intback_cont_bit = SmpcRegs->IREG[0] & 0x80;
    /* Version 6: direct mode handshake in progress. */
    if (version >= 6)
+   {
+      int p;
       MemStateRead((void *)smpc_hs, sizeof(smpc_hs), 1, stream);
+      /* a damaged state must not index nibble[] out of range */
+      for (p = 0; p < 2; p++)
+         if (smpc_hs[p].len > SMPC_HS_MAX || smpc_hs[p].pos >= SMPC_HS_MAX)
+            memset(&smpc_hs[p], 0, sizeof(smpc_hs[p]));
+   }
    else
       memset(smpc_hs, 0, sizeof(smpc_hs));
 

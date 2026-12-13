@@ -3204,7 +3204,8 @@ char * updateGameList(const char* file, int *nbGames){
       if (BiosList.blobs[j].type == BIOS_BLOB && biosFound[j] == 1) {
         hasBios |= biosFound[j];
         biosLink.entry = &BiosList;
-        strncpy(biosLink.path, file, MAX_LENGTH_FILEPATH);
+        strncpy(biosLink.path, file, MAX_LENGTH_FILEPATH - 1);
+        biosLink.path[MAX_LENGTH_FILEPATH - 1] = '\0';
         break;
       }
       j++;

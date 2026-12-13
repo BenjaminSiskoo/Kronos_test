@@ -67,8 +67,8 @@ static int YglDestroyScreenBuffer();
 static int YglGenerateOriginalBuffer();
 static int YglDestroyOriginalBuffer();
 
-static int YglGenerateColorRam();
-static int YglDestroyColorRam();
+static void YglGenerateColorRam();
+static void YglDestroyColorRam();
 
 extern int WinS[enBGMAX+1];
 extern int WinS_mode[enBGMAX+1];
@@ -1004,7 +1004,7 @@ static int YglGenerateBackBuffer(){
   return 0;
 }
 
-static int YglDestroyColorRam(){
+static void YglDestroyColorRam(){
    if (_Ygl->cram_tex != 0) {
      glDeleteTextures(1, &_Ygl->cram_tex);
      _Ygl->cram_tex = 0;
@@ -1014,8 +1014,7 @@ static int YglDestroyColorRam(){
      _Ygl->cram_map_tex = 0;
    }
 }
-static int YglGenerateColorRam(){
-  int error;
+static void YglGenerateColorRam(){
   if (_Ygl->cram_tex == 0) {
     glGenTextures(1, &_Ygl->cram_tex);
     glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
