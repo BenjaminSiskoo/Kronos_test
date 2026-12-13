@@ -3734,6 +3734,20 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
       return;
    }
  
+   /* CMDCTRL bits 13-12 (JP) and CMDLINK: where the VDP1 goes after this
+    * command. Shown for skipped commands too, the jump is still taken. */
+   {
+      static const char *jpName[4] = { "NEXT", "ASSIGN", "CALL", "RETURN" };
+      const int jp = (command >> 12) & 0x3;
+      /* AddString is a { } block: braces are required before an else */
+      if (jp == 1 || jp == 2) {
+         AddString(outstring, "Jump: %s to 0x%05X\r\n", jpName[jp],
+                   ((u32)T1ReadWord(Vdp1DebugMem(), addr + 2) * 8) & 0x7FFFF);
+      } else {
+         AddString(outstring, "Jump: %s\r\n", jpName[jp]);
+      }
+   }
+
    if (command & 0x4000)
    {
       AddString(outstring, "Command is skipped\r\n");
@@ -3798,7 +3812,7 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
                AddString(outstring, "Center-right\r\n");
                invalid = CONVERTCMD(&cmd.CMDXB) || CONVERTCMD(&cmd.CMDYB);
                break;
-            case 0xC:
+            case 0xD:
                AddString(outstring, "Lower-left\r\n");
                invalid = CONVERTCMD(&cmd.CMDXB) || CONVERTCMD(&cmd.CMDYB);
                break;
@@ -3810,7 +3824,10 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
                AddString(outstring, "Lower-right\r\n");
                invalid = CONVERTCMD(&cmd.CMDXB) || CONVERTCMD(&cmd.CMDYB);
                break;
-            default: break;
+            default:
+               /* ZP codes other than 0, 5-7, 9-B and D-F are not defined */
+               AddString(outstring, "Undefined zoom point (ZP=%X)\r\n", (cmd.CMDCTRL >> 8) & 0xF);
+               break;
          }
  
          AddString(outstring, "CMDXA = 0x%04x, CMDYA = 0x%04x\r\n", cmd.CMDXA&0xFFFF, cmd.CMDYA&0xFFFF);
@@ -3824,6 +3841,7 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
            s16 y = cmd.CMDYA;
            s16 rh = 0;
            s16 rw = 0;
+           int badsize = 0;
            // Setup Zoom Point
            switch ((cmd.CMDCTRL & 0xF00) >> 8)
            {
@@ -3835,7 +3853,7 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
              rw = cmd.CMDXB;
              rh = cmd.CMDYB;
              if ((rw < 0)||(rh <0)) {
-               return;
+               badsize = 1;
              }
              break;
            case 0x6: // Upper-Center
@@ -3843,7 +3861,7 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
              rh = cmd.CMDYB;
              x = x - rw / 2;
              if ((rw < 0)||(rh <0)) {
-               return;
+               badsize = 1;
              }
              break;
            case 0x7: // Upper-Right
@@ -3851,7 +3869,7 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
              rh = cmd.CMDYB;
              x = x - rw;
              if ((rw < 0)||(rh <0)) {
-               return;
+               badsize = 1;
              }
              break;
            case 0x9: // Center-left
@@ -3859,7 +3877,7 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
              rh = cmd.CMDYB;
              y = y - rh / 2;
              if ((rw < 0)||(rh <0)) {
-               return;
+               badsize = 1;
              }
              break;
            case 0xA: // Center-center
@@ -3874,7 +3892,7 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
              x = x - rw;
              y = y - rh / 2;
              if ((rw < 0)||(rh <0)) {
-               return;
+               badsize = 1;
              }
              break;
            case 0xD: // Lower-left
@@ -3882,7 +3900,7 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
              rh = cmd.CMDYB;
              y = y - rh;
              if ((rw < 0)||(rh <0)) {
-               return;
+               badsize = 1;
              }
              break;
            case 0xE: // Lower-center
@@ -3897,10 +3915,15 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
              x = x - rw;
              y = y - rh;
              if ((rw < 0)||(rh <0)) {
-               return;
+               badsize = 1;
              }
              break;
            default: break;
+           }
+           if (badsize) {
+             AddString(outstring, "Negative width or height - Not drawn\r\n");
+             invalid = 1;
+             break;
            }
            cmd.CMDXA = x;
            cmd.CMDYA = y;
@@ -4112,7 +4135,8 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
       if (cmd.CMDPMOD & 0x0400)
       {
          AddString(outstring, "User Clipping Enabled\r\n");
-         AddString(outstring, "Clipping Mode = %d\r\n", (cmd.CMDPMOD >> 9) & 0x1);
+         AddString(outstring, "Clipping Mode = %d (draw %s the clip area)\r\n",
+                   (cmd.CMDPMOD >> 9) & 0x1, ((cmd.CMDPMOD >> 9) & 0x1) ? "outside" : "inside");
       }
  
       if (cmd.CMDPMOD & 0x0100)
@@ -4160,7 +4184,9 @@ void Vdp1DebugCommandAtAddr(u32 addr, char *outstring)
              case 5:
                 AddString(outstring, "15 BPP(RGB)\r\n");
                 break;
-             default: break;
+             default:
+                AddString(outstring, "Setting prohibited (%d)\r\n", (cmd.CMDPMOD >> 3) & 0x7);
+                break;
           }
         }
  

@@ -1273,7 +1273,7 @@ void UIDebugVDP1::syncOnVdp1Entry(int cursel)
 
     const u32 addr = mCmdAddrs[cursel];
 
-    char tempstr[2048];
+    char tempstr[4096];
     // Garantir la null-termination même si Vdp1DebugCommandAtAddr remplit
     // le buffer en entier ou ne le termine pas explicitement.
     memset(tempstr, 0, sizeof(tempstr));

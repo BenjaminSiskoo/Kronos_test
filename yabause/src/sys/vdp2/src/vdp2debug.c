@@ -1818,28 +1818,57 @@ void Vdp2DebugStatsGeneral(char *outstring, int *isenabled)
     AddString(outstring, "Mode = %s\r\n", Vdp2Regs->BKTAU & 0x8000 ? "Color per line" : "Single color");
     AddString(outstring, "Address = %08X\r\n", 0x05E00000 | (((Vdp2Regs->BKTAU & 0x7) << 16)  | Vdp2Regs->BKTAL) * 2);
     outstring = AddColorOffsetInfo(outstring, 0x0020);
-    if ((Vdp2Regs->CCCTL & 0x200) != 0) {
-       AddString(outstring, "Color calculation per second screen\r\n");
-    }
     {
       u16 calcratio = (Vdp2Regs->CCRLB>>8) & 0x1F;
       AddString(outstring, "Color Calculation Ratio = %d:%d\r\n", 31 - calcratio, 1 + calcratio);
     }
     AddString(outstring, "\r\n");
 
+    /* CCCTL bits 8, 9 and 10 are not specific to the back screen: they select
+     * the calculation mode, where the ratio comes from, and the extended
+     * calculation for every screen. Bit 9 used to be shown in the back
+     * screen block above, as if it only concerned that screen. */
+    AddString(outstring, "Color Calculation (all screens)\r\n");
+    AddString(outstring, "-----------------\r\n");
+    AddString(outstring, "Mode (CCMD) = %s\r\n", (Vdp2Regs->CCCTL & 0x100) ? "add" : "ratio");
+    AddString(outstring, "Ratio taken from the %s screen (CCRTMD=%d)\r\n",
+              (Vdp2Regs->CCCTL & 0x200) ? "second" : "top", (Vdp2Regs->CCCTL & 0x200) ? 1 : 0);
+    AddString(outstring, "Extended color calculation %s\r\n", (Vdp2Regs->CCCTL & 0x400) ? "enabled" : "disabled");
+    AddString(outstring, "\r\n");
+
     // Cycle patterns here
     AddString(outstring, "Cycle Pattern\r\n");
     AddString(outstring, "-----------------\r\n");
-    AddString(outstring, "A0 = %08X\r\n", (Vdp2Regs->CYCA0L << 16) | (Vdp2Regs->CYCA0U));
-    AddString(outstring, "A1 = %08X\r\n", (Vdp2Regs->CYCA1L << 16) | (Vdp2Regs->CYCA1U));
-    AddString(outstring, "B0 = %08X\r\n", (Vdp2Regs->CYCB0L << 16) | (Vdp2Regs->CYCB0U));
-    AddString(outstring, "B1 = %08X\r\n", (Vdp2Regs->CYCB1L << 16) | (Vdp2Regs->CYCB1U));
+    /* u32 casts: a u16 promoted to int overflows when shifted by 16 */
+    AddString(outstring, "A0 = %08X\r\n", ((u32)Vdp2Regs->CYCA0L << 16) | (u32)Vdp2Regs->CYCA0U);
+    AddString(outstring, "A1 = %08X\r\n", ((u32)Vdp2Regs->CYCA1L << 16) | (u32)Vdp2Regs->CYCA1U);
+    AddString(outstring, "B0 = %08X\r\n", ((u32)Vdp2Regs->CYCB0L << 16) | (u32)Vdp2Regs->CYCB0U);
+    AddString(outstring, "B1 = %08X\r\n", ((u32)Vdp2Regs->CYCB1L << 16) | (u32)Vdp2Regs->CYCB1U);
     AddString(outstring, "\r\n");
 
     // Cycle patterns here
     AddString(outstring, "Color RAM\r\n");
     AddString(outstring, "-----------------\r\n");
-    AddString(outstring, "Color RAM Mode = %X\r\n", (Vdp2Regs->RAMCTL >> 12) & 0x3);
+    {
+      static const char *crmdName[4] = { "RGB555, 1024 colors", "RGB555, 2048 colors", "RGB888, 1024 colors", "prohibited" };
+      AddString(outstring, "Color RAM Mode = %X (%s)\r\n", (Vdp2Regs->RAMCTL >> 12) & 0x3, crmdName[(Vdp2Regs->RAMCTL >> 12) & 0x3]);
+    }
+    AddString(outstring, "\r\n");
+
+    /* RAMCTL: VRAMD (bit 8) / VRBMD (bit 9) split VRAM-A / VRAM-B in two
+     * banks; RDBSA0..RDBSB1 (bits 1-0, 3-2, 5-4, 7-6) give the use of each
+     * bank for RBG0 (same decoding as vdp2.c and the VDP2 window). */
+    AddString(outstring, "VRAM Banks (RAMCTL)\r\n");
+    AddString(outstring, "-----------------\r\n");
+    AddString(outstring, "VRAM-A: %s\r\n", (Vdp2Regs->RAMCTL & 0x100) ? "split in A0 / A1" : "single bank");
+    AddString(outstring, "VRAM-B: %s\r\n", (Vdp2Regs->RAMCTL & 0x200) ? "split in B0 / B1" : "single bank");
+    {
+      static const char *bankName[4] = { "A0", "A1", "B0", "B1" };
+      static const char *rdbsName[4] = { "not used by RBG0", "RBG0 coefficient table", "RBG0 pattern name table", "RBG0 character / bitmap data" };
+      int bk;
+      for (bk = 0; bk < 4; bk++)
+         AddString(outstring, "VRAM-%s: %s\r\n", bankName[bk], rdbsName[(Vdp2Regs->RAMCTL >> (bk * 2)) & 0x3]);
+    }
 
 }
 
