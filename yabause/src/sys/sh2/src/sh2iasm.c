@@ -587,13 +587,15 @@ int strip_opname(const char *str,char *name)
 
    pos = 0;
 
+   /* name[] holds 30 chars: a longer token is counted but not copied, the
+      caller refuses it (it used to overflow the buffer) */
    while((str[pos] != 32) && (str[pos] != 0))
    {
-      name[pos] = str[pos];
+      if (pos < 29) name[pos] = str[pos];
       pos++;
    }
 
-   name[pos] = 0;
+   name[pos < 29 ? pos : 29] = 0;
 
    return pos;
 }
@@ -614,7 +616,7 @@ int strip_arg(const char *str,char *arg)
         {
         do
         {
-           arg[pos] = str[pos];
+           if (pos < 29) arg[pos] = str[pos];
            pos++;
         }
         while((str[pos-1] != ')') && (str[pos] != 0));
@@ -624,18 +626,18 @@ int strip_arg(const char *str,char *arg)
       else
         while((str[pos] != ',') && (str[pos] != 0))
         {
-           arg[pos] = str[pos];
+           if (pos < 29) arg[pos] = str[pos];
            pos++;
         }
     }
     else
       while((str[pos] != ',') && (str[pos] != 0))
       {
-          arg[pos] = str[pos];
+          if (pos < 29) arg[pos] = str[pos];
           pos++;
       }
 
-    arg[pos] = 0;
+    arg[pos < 29 ? pos : 29] = 0;
 
     return pos;
 }
@@ -1072,6 +1074,9 @@ int sh2iasm(char *str, char *err_msg)
    arg1info.reg = 0;
    arg2info.type = 0;
    arg2info.reg = 0;
+   disp.type = 0;
+   disp.reg = 0;
+   name[0] = arg1[0] = arg2[0] = 0;
    //gets(str);
    p = str;
    while(*p == ' ')
@@ -1087,7 +1092,18 @@ int sh2iasm(char *str, char *err_msg)
    while(*p == ' ')
      p++;
 
+   if(oplen >= 30)
+    {
+       asm_bad("Opcode name too long", err_msg);
+       return 0;
+    }
+
    arg1len = strip_arg(p,arg1);
+   if(arg1len >= 30)
+    {
+       asm_bad("Arg 1 too long", err_msg);
+       return 0;
+    }
    p += arg1len;
 
    while(*p == ' ')
@@ -1098,6 +1114,11 @@ int sh2iasm(char *str, char *err_msg)
      p++;
 
    arg2len = strip_arg(p,arg2);
+   if(arg2len >= 30)
+    {
+       asm_bad("Arg 2 too long", err_msg);
+       return 0;
+    }
 
    for(loop = 0;name[loop] != 0;loop++)
    {

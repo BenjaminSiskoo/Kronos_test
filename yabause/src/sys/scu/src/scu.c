@@ -2678,8 +2678,15 @@ void ScuDspDisasm(u8 addr, char *outstring) {
          }
          else
          {
-           //sprintf(outstring, "MVI #$%08X,%s", (instruction & 0xFFFFFF) | ((instruction & 0x1000000) ? 0xFF000000 : 0x00000000), disloadimdest((instruction >> 26) & 0xF));
-           sprintf(outstring, "MVI #$%08X,%s", (instruction & 0x1FFFFFF) << 2,disloadimdest((instruction >> 26) & 0xF));
+           /* MVI imm25, dest: the 25-bit immediate is sign extended (SOA9,
+            * "MVI imm25,dest2"). It used to be shown multiplied by 4, which is
+            * wrong for the data RAM and the other registers. RA0 and WA0 hold a
+            * word address: the byte address the SCU will use is x4 (SOA8 5.6). */
+           s32 imm25 = (s32)((instruction & 0x1FFFFFF) << 7) >> 7;
+           u8 dest = (u8)((instruction >> 26) & 0xF);
+           sprintf(outstring, "MVI #$%08X,%s", (unsigned int)imm25, disloadimdest(dest));
+           if (dest == 0x6 || dest == 0x7)
+              sprintf(outstring + strlen(outstring), "  ; address $%08X", (unsigned int)imm25 << 2);
          }
 
          break;
