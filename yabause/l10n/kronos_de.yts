@@ -1643,3 +1643,10 @@ VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare s
 File|Datei
 Layer|Ebene
 Height|Höhe
+Pixel AA (sharp, lightest blur)|Pixel-AA (scharf, geringste Unschärfe)
+User shader (preset)|Benutzer-Shader (Voreinstellung)
+Off (lowest latency, tearing possible)|Aus (geringste Latenz, Tearing möglich)
+Adaptive V-Sync|Adaptive V-Sync
+Widescreen 16:9 (stretched, black bars)|Breitbild 16:9 (gestreckt, schwarze Balken)
+Widescreen 16:10 (stretched, black bars)|Breitbild 16:10 (gestreckt, schwarze Balken)
+Ultrawide 21:9 (stretched, black bars)|Ultrabreit 21:9 (gestreckt, schwarze Balken)

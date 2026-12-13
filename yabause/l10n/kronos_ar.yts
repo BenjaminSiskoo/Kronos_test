@@ -1679,3 +1679,10 @@ step|خطوة
 Accurate SH2 timing (slower)|توقيت SH2 دقيق (أبطأ)
 Screen aspect ratio|نسبة أبعاد الشاشة
 VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|طبقات VDP2: عرض البكسلات بشكلها على التلفاز (أوضاع hi-res 640\nتُمدّد إلى ضعف الارتفاع). الصور المحفوظة والمعدّلة لا تتغير.
+Pixel AA (sharp, lightest blur)|AA للبكسل (حاد، أقل تمويه)
+User shader (preset)|تظليل المستخدم (إعداد مسبق)
+Off (lowest latency, tearing possible)|إيقاف (أقل زمن تأخير، قد يحدث تمزق في الصورة)
+Adaptive V-Sync|V-Sync متكيف
+Widescreen 16:9 (stretched, black bars)|شاشة عريضة 16:9 (ممتدة، أشرطة سوداء)
+Widescreen 16:10 (stretched, black bars)|شاشة عريضة 16:10 (ممتدة، أشرطة سوداء)
+Ultrawide 21:9 (stretched, black bars)|شاشة فائقة العرض 21:9 (ممتدة، أشرطة سوداء)

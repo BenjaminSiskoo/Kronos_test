@@ -318,7 +318,7 @@ Playback - frame %1 / %2|Lecture - image %1 / %2
 Port %1 data|Données du port %1
 Port %1: %2|Port %1 : %2
 Presentation :|Présentation :
-Preset :|Preset :
+Preset :|Préréglage :
 Print Club camera (ST-V)|Caméra Print Club (ST-V)
 Product number|Numéro de produit
 Profiling. Cycles counted: %1 (the Debug core runs slower than the Performance core).|Profilage en cours. Cycles comptés : %1 (le cœur Debug est plus lent que le cœur Performance).
@@ -1633,3 +1633,10 @@ step|pas
 File|Fichier
 Layer|Couche
 Height|Hauteur
+Pixel AA (sharp, lightest blur)|Pixel AA (net, flou minimal)
+User shader (preset)|Shader utilisateur (préréglage)
+Off (lowest latency, tearing possible)|Désactivée (latence minimale, déchirement possible)
+Adaptive V-Sync|V-Sync adaptative
+Widescreen 16:9 (stretched, black bars)|Écran large 16:9 (étiré, bandes noires)
+Widescreen 16:10 (stretched, black bars)|Écran large 16:10 (étiré, bandes noires)
+Ultrawide 21:9 (stretched, black bars)|Ultra-large 21:9 (étiré, bandes noires)

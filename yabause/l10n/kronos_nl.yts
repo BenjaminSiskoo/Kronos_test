@@ -1679,3 +1679,10 @@ step|stap
 Accurate SH2 timing (slower)|Nauwkeurige SH2-timing (langzamer)
 Screen aspect ratio|Beeldverhouding
 VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|VDP2-lagen: toont de pixels met hun vorm op de tv (hi-res 640-modi\nworden twee keer in hoogte uitgerekt). Opgeslagen en bewerkte afbeeldingen veranderen niet.
+Pixel AA (sharp, lightest blur)|Pixel-AA (scherp, minste vervaging)
+User shader (preset)|Gebruikersshader (voorinstelling)
+Off (lowest latency, tearing possible)|Uit (laagste latentie, tearing mogelijk)
+Adaptive V-Sync|Adaptieve V-Sync
+Widescreen 16:9 (stretched, black bars)|Breedbeeld 16:9 (uitgerekt, zwarte balken)
+Widescreen 16:10 (stretched, black bars)|Breedbeeld 16:10 (uitgerekt, zwarte balken)
+Ultrawide 21:9 (stretched, black bars)|Ultrabreed 21:9 (uitgerekt, zwarte balken)

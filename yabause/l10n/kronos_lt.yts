@@ -1679,3 +1679,10 @@ step|žingsnis
 Accurate SH2 timing (slower)|Tikslus SH2 laikymas (lėtesnis)
 Screen aspect ratio|Ekrano formato santykis
 VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|VDP2 sluoksniai: rodo pikselius jų forma televizoriuje (hi-res 640 režimai\npaverčiami dvigubai aukštesniais). Išsaugoti ir redaguoti vaizdai nekeičiami.
+Pixel AA (sharp, lightest blur)|Pikselių AA (ryškus, mažiausias suliejimas)
+User shader (preset)|Naudotojo šešėliuoklė (šablonas)
+Off (lowest latency, tearing possible)|Išjungta (mažiausia delsa, galimas vaizdo plyšimas)
+Adaptive V-Sync|Prisitaikanti V-Sync
+Widescreen 16:9 (stretched, black bars)|Plačiaekranis 16:9 (ištemptas, juodos juostos)
+Widescreen 16:10 (stretched, black bars)|Plačiaekranis 16:10 (ištemptas, juodos juostos)
+Ultrawide 21:9 (stretched, black bars)|Itin plačiaekranis 21:9 (ištemptas, juodos juostos)

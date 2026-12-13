@@ -1679,3 +1679,10 @@ step|步
 Accurate SH2 timing (slower)|精確的 SH2 時序（較慢）
 Screen aspect ratio|螢幕長寬比
 VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|VDP2 圖層：依電視上的形狀顯示像素（hi-res 640 模式\n在高度上拉伸兩倍）。已儲存和已編輯的影像不會改變。
+Pixel AA (sharp, lightest blur)|像素 AA（銳利，模糊最輕）
+User shader (preset)|使用者著色器（預設）
+Off (lowest latency, tearing possible)|關閉（延遲最低，可能出現畫面撕裂）
+Adaptive V-Sync|自適應 V-Sync
+Widescreen 16:9 (stretched, black bars)|寬螢幕 16:9（拉伸，帶黑邊）
+Widescreen 16:10 (stretched, black bars)|寬螢幕 16:10（拉伸，帶黑邊）
+Ultrawide 21:9 (stretched, black bars)|超寬螢幕 21:9（拉伸，帶黑邊）

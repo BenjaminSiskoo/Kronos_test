@@ -1630,3 +1630,10 @@ Screen aspect ratio|Proporzioni dello schermo
 VDP2 layers: show the pixels with their shape on the TV (hi-res 640 modes\nare stretched twice in height). Saved and edited images are not changed.|Livelli VDP2: mostra i pixel con la loro forma sul televisore (le modalità hi-res 640\nsono stirate al doppio in altezza). Le immagini salvate e modificate non cambiano.
 Layer|Livello
 Height|Altezza
+Pixel AA (sharp, lightest blur)|Pixel AA (nitido, sfocatura minima)
+User shader (preset)|Shader utente (preset)
+Off (lowest latency, tearing possible)|Disattivato (latenza minima, tearing possibile)
+Adaptive V-Sync|V-Sync adattiva
+Widescreen 16:9 (stretched, black bars)|Widescreen 16:9 (allungato, bande nere)
+Widescreen 16:10 (stretched, black bars)|Widescreen 16:10 (allungato, bande nere)
+Ultrawide 21:9 (stretched, black bars)|Ultrawide 21:9 (allungato, bande nere)

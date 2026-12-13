@@ -2287,3 +2287,10 @@ this session|
 too little data|
 unknown letter|
 waiting|
+Pixel AA (sharp, lightest blur)|
+User shader (preset)|
+Off (lowest latency, tearing possible)|
+Adaptive V-Sync|
+Widescreen 16:9 (stretched, black bars)|
+Widescreen 16:10 (stretched, black bars)|
+Ultrawide 21:9 (stretched, black bars)|
