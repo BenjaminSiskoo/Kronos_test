@@ -31,8 +31,13 @@
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* ST-058-R2 18003AH : xxPLSZ = 10b is "Invalid (Do not set)". */
+static int s_planesize_invalid = 0;
+#define PLANESIZE_NOTE (s_planesize_invalid ? " (prohibited setting, treated as 1x1)" : "")
+
 static INLINE void Vdp2GetPlaneSize(int planedata, int *planew, int *planeh)
 {
+   s_planesize_invalid = (planedata == 2);
    switch(planedata)
    {
       case 0:
@@ -407,7 +412,7 @@ static INLINE char *AddSpecialPriorityInfo(char *outstring, u16 spriority)
             AddString(outstring, " (per pixel)\r\n");
             break;
          case 3:
-            AddString(outstring, " (undocumented)\r\n");
+            AddString(outstring, " (selection not allowed, ST-058-R2 1800EAH)\r\n");
             break;
          default: break;
       }
@@ -453,12 +458,51 @@ static int getBlur(Vdp2 *varVdp2Regs, int layer) {
 /* ST-058-R2 6.4 : KTCTL (1800B4H) bit 0 = RAKTE, bits 3-2 = RAKMD,
  * bit 8 = RBKTE, bits 11-10 = RBKMD. Necessaire pour RPMD 2 et 3,
  * ou les deux jeux de parametres sont actifs simultanement. */
+/* KTCTL (1800B4H) : bit 0/8 RxKTE, bit 1/9 RxKDBS (0 = 2 words, 1 = 1 word),
+ * bits 3-2/11-10 RxKMD (0 kx+ky, 1 kx, 2 ky, 3 Xp), bit 4/12 RxKLCE (line color
+ * from the coefficient, only with 2-word data). set = 0 (A) or 1 (B). */
+static char *AddCoefInfo(char *outstring, int set)
+{
+   static const char *const kmd[4] = { "scale kx and ky", "scale kx", "scale ky", "viewpoint Xp" };
+   const int sh = set ? 8 : 0;
+   const u16 k = (u16)(Vdp2Regs->KTCTL >> sh);
+   if (!(k & 0x1)) return outstring;
+   AddString(outstring, "Parameter %C Coefficient Table Enabled (Mode %d: used as %s, %s data%s)\r\n",
+             'A' + set, (k >> 2) & 0x3, kmd[(k >> 2) & 0x3],
+             (k & 0x2) ? "1-word" : "2-word",
+             ((k & 0x10) && !(k & 0x2)) ? ", line color screen from coefficient" : "");
+   return outstring;
+}
+
 static char *AddRotCoefInfo(char *outstring)
 {
-   if (Vdp2Regs->KTCTL & 0x1)
-      AddString(outstring, "Parameter A Coefficient Table Enabled(Mode %d)\r\n", (Vdp2Regs->KTCTL >> 2) & 0x3);
-   if (Vdp2Regs->KTCTL & 0x100)
-      AddString(outstring, "Parameter B Coefficient Table Enabled(Mode %d)\r\n", (Vdp2Regs->KTCTL >> 10) & 0x3);
+   outstring = AddCoefInfo(outstring, 0);
+   outstring = AddCoefInfo(outstring, 1);
+   return outstring;
+}
+
+/* Screen-over process (PLSZ 18003AH : RAOVR bits 11-10, RBOVR bits 15-14) and
+ * screen-over pattern name (OVPNRA 1800B8H / OVPNRB 1800BAH), ST-058-R2 p.80
+ * and p.115. Bit map screens cannot repeat a character pattern. */
+static char *AddScreenOverInfo(char *outstring, int set, int isbitmap)
+{
+   const int ovr = (Vdp2Regs->PLSZ >> (set ? 14 : 10)) & 0x3;
+   static const char *const name[4] = {
+      "repeat the display area",
+      "repeat the screen over character pattern",
+      "transparent outside the display area",
+      "transparent outside 0<=X<512, 0<=Y<512"
+   };
+   AddString(outstring, "Parameter %C screen over process = %d (%s)\r\n", 'A' + set, ovr, name[ovr]);
+   if (ovr == 1)
+   {
+      if (isbitmap) {
+         AddString(outstring, "*** Screen over pattern name cannot be used with a bit map ***\r\n");
+      } else {
+         AddString(outstring, "Parameter %C screen over pattern name = %04X\r\n", 'A' + set,
+                   set ? Vdp2Regs->OVPNRB : Vdp2Regs->OVPNRA);
+      }
+   }
    return outstring;
 }
 
@@ -483,6 +527,9 @@ static char *AddDisplayConflict(char *outstring, int screen, int priority)
       AddString(outstring, "*** RBG1 without RBG0: prohibited setting ***\r\n");
    if (screen == RBG1 && !r0on)
       AddString(outstring, "*** NOT DISPLAYED: RBG1 requires RBG0 ***\r\n");
+   /* ST-058-R2 1800B0H : "Mode 0 must be set when displaying RBG1". */
+   if ((screen == RBG1 || screen == RBG0) && r1on && (Vdp2Regs->RPMD & 0x3) != 0)
+      AddString(outstring, "*** RBG1 displayed with RPMD %d: mode 0 is required ***\r\n", Vdp2Regs->RPMD & 0x3);
    /* AddString est un bloc { } : accolades obligatoires devant un else. */
    if ((screen == NBG1 || screen == NBG2 || screen == NBG3) && n0on && n0color >= 4) {
       AddString(outstring, "*** NOT DISPLAYED: NBG0 uses 16M colors ***\r\n");
@@ -630,7 +677,12 @@ void Vdp2DebugStatsRBG0(char *outstring, int *isenabled)
 
       if (coeftbl)
       {
-         AddString(outstring, "Coefficient Table Enabled(Mode %d)\r\n", coefmode);
+         outstring = AddCoefInfo(outstring, rotatenum);
+      }
+      (void)coefmode;
+      /* ST-058-R2 1800B2H note : with RPMD 2 the per-dot coefficient of B is ignored. */
+      if ((Vdp2Regs->RPMD & 0x3) == 2 && (Vdp2Regs->KTCTL & 0x100)) {
+         AddString(outstring, "Note: parameter B coefficient table is ignored in RPMD 2\r\n");
       }
 
       if ((Vdp2Regs->RPMD & 0x3) >= 2)
@@ -690,7 +742,7 @@ void Vdp2DebugStatsRBG0(char *outstring, int *isenabled)
             Vdp2GetPlaneSize((Vdp2Regs->PLSZ & 0x3000) >> 12, &planew, &planeh);
          }
 
-         AddString(outstring, "Plane Size = %dH x %dV\r\n", planew, planeh);
+         AddString(outstring, "Plane Size = %dH x %dV%s\r\n", planew, planeh, PLANESIZE_NOTE);
 
          // Pattern Name Control stuff
          if (patterndatasize == 2)
@@ -803,6 +855,31 @@ void Vdp2DebugStatsRBG0(char *outstring, int *isenabled)
          AddString(outstring, "Cell Data Address = %X\r\n", charAddr);
 */
       }
+      if ((Vdp2Regs->RPMD & 0x3) >= 2)
+      {
+         /* RPMD 2/3 : both parameters are used. The block above described A. */
+         const int isbm = (Vdp2Regs->CHCTLB & 0x200) != 0;
+         AddString(outstring, "--- Parameter B ---\r\n");
+         if (isbm)
+            outstring = AddBitmapInfoString(outstring, (Vdp2Regs->CHCTLB & 0x400) >> 10, Vdp2Regs->BMPNB, Vdp2Regs->MPOFR >> 4);
+         else
+         {
+            u8 mb[16];
+            const u16 rb[8] = { Vdp2Regs->MPABRB, Vdp2Regs->MPCDRB, Vdp2Regs->MPEFRB, Vdp2Regs->MPGHRB,
+                                Vdp2Regs->MPIJRB, Vdp2Regs->MPKLRB, Vdp2Regs->MPMNRB, Vdp2Regs->MPOPRB };
+            int planew = 0, planeh = 0, q;
+            for (q = 0; q < 8; q++) { mb[q * 2] = rb[q] & 0xFF; mb[q * 2 + 1] = rb[q] >> 8; }
+            Vdp2GetPlaneSize((Vdp2Regs->PLSZ >> 12) & 0x3, &planew, &planeh);
+            AddString(outstring, "Plane Size = %dH x %dV%s\r\n", planew, planeh, PLANESIZE_NOTE);
+            outstring = AddMapInfo(outstring, patternwh, Vdp2Regs->PNCR, (Vdp2Regs->PLSZ >> 12) & 0x3, (Vdp2Regs->MPOFR & 0x70) << 2, 16, mb);
+         }
+         outstring = AddScreenOverInfo(outstring, 0, isbm);
+         outstring = AddScreenOverInfo(outstring, 1, isbm);
+      }
+      else
+      {
+         outstring = AddScreenOverInfo(outstring, rotatenum, (Vdp2Regs->CHCTLB & 0x200) != 0);
+      }
       AddString(outstring, "Gradation Calculation %s\r\n", (getBlur(Vdp2Regs, RBG0)==0)?"Disabled":"Enabled");
       // Window Control
       outstring = AddWindowInfoString(outstring, Vdp2Regs->WCTLC, 0);
@@ -882,7 +959,7 @@ void Vdp2DebugStatsNBG0(char *outstring, int *isenabled)
          AddString(outstring, "Tile(%dH x %dV)\r\n", patternwh, patternwh);
 
          Vdp2GetPlaneSize(Vdp2Regs->PLSZ & 0x3, &planew, &planeh);
-         AddString(outstring, "Plane Size = %dH x %dV\r\n", planew, planeh);
+         AddString(outstring, "Plane Size = %dH x %dV%s\r\n", planew, planeh, PLANESIZE_NOTE);
 
          // Pattern Name Control stuff
          if (patterndatasize == 2)
@@ -982,7 +1059,7 @@ void Vdp2DebugStatsRBG1(char *outstring, int *isenabled)
 
      if (Vdp2Regs->KTCTL & 0x100)
      {
-        AddString(outstring, "Coefficient Table Enabled(Mode %d)\r\n", (Vdp2Regs->KTCTL >> 10) & 0x3);
+        outstring = AddCoefInfo(outstring, 1);
      }
 
       outstring = AddDisplayConflict(outstring, RBG1, Vdp2Regs->PRINA & 0x7);
@@ -1009,7 +1086,7 @@ void Vdp2DebugStatsRBG1(char *outstring, int *isenabled)
         * (ST-058-R2 6.1) : sa taille de plan est RBPLSZ (PLSZ bits
         * 13-12), pas N0PLSZ. */
        Vdp2GetPlaneSize((Vdp2Regs->PLSZ >> 12) & 0x3, &planew, &planeh);
-       AddString(outstring, "Plane Size = %dH x %dV\r\n", planew, planeh);
+       AddString(outstring, "Plane Size = %dH x %dV%s\r\n", planew, planeh, PLANESIZE_NOTE);
 
        // Pattern Name Control stuff
        if (patterndatasize == 2)
@@ -1080,7 +1157,7 @@ void Vdp2DebugStatsRBG1(char *outstring, int *isenabled)
 
        // Coefficient Table Address Offset
 
-       // Screen Over Pattern Name(should this be moved?)
+       outstring = AddScreenOverInfo(outstring, 1, 0);
 
        // Rotation Parameter Table Address
 
@@ -1163,7 +1240,7 @@ void Vdp2DebugStatsNBG1(char *outstring, int *isenabled)
          AddString(outstring, "Tile(%dH x %dV)\r\n", patternwh, patternwh);
 
          Vdp2GetPlaneSize((Vdp2Regs->PLSZ & 0xC) >> 2, &planew, &planeh);
-         AddString(outstring, "Plane Size = %dH x %dV\r\n", planew, planeh);
+         AddString(outstring, "Plane Size = %dH x %dV%s\r\n", planew, planeh, PLANESIZE_NOTE);
 
          // Pattern Name Control stuff
          if (patterndatasize == 2)
@@ -1331,7 +1408,7 @@ void Vdp2DebugStatsNBG2(char *outstring, int *isenabled)
       AddString(outstring, "Tile(%dH x %dV)\r\n", patternwh, patternwh);
 
       Vdp2GetPlaneSize((Vdp2Regs->PLSZ & 0x30) >> 4, &planew, &planeh);
-      AddString(outstring, "Plane Size = %dH x %dV\r\n", planew, planeh);
+      AddString(outstring, "Plane Size = %dH x %dV%s\r\n", planew, planeh, PLANESIZE_NOTE);
 
       // Pattern Name Control stuff
       if (patterndatasize == 2)
@@ -1473,7 +1550,7 @@ void Vdp2DebugStatsNBG3(char *outstring, int *isenabled)
       AddString(outstring, "Tile(%dH x %dV)\r\n", patternwh, patternwh);
 
       Vdp2GetPlaneSize((Vdp2Regs->PLSZ & 0xC0) >> 6, &planew, &planeh);
-      AddString(outstring, "Plane Size = %dH x %dV\r\n", planew, planeh);
+      AddString(outstring, "Plane Size = %dH x %dV%s\r\n", planew, planeh, PLANESIZE_NOTE);
 
       // Pattern Name Control stuff
       if (patterndatasize == 2)
