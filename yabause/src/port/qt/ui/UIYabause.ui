@@ -1098,7 +1098,7 @@
     <string>Bug report</string>
    </property>
    <property name="statusTip">
-    <string>https://github.com/FCare/yabause/issues</string>
+    <string>https://github.com/BenjaminSiskoo/Kronos_test/issues</string>
    </property>
    <property name="shortcutVisibleInContextMenu">
     <bool>false</bool>
