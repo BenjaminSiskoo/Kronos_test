@@ -259,6 +259,7 @@ public slots:
 	void toggleEmulateMouse( bool enable, bool show );
 
 	void installSH2BreakpointHandlers();
+	bool ensureCoreReady();
 	void breakpointHandlerMSH2(breakpoint_userdata *userdata);
 	void breakpointHandlerSSH2(breakpoint_userdata *userdata);
 	void breakpointHandlerM68K();

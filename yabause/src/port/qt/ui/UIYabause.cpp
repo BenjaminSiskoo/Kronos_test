@@ -2498,21 +2498,43 @@ void UIYabause::on_aEmulationVSync_toggled( bool toggled )
 		DisableAutoFrameSkip();
 }
 
+/* The debug tools read the emulated memories and registers directly. Without
+   a game the core does not exist yet (nothing is allocated before the first
+   YabauseInit), so opening one of them used to dereference null pointers and
+   close Kronos. The core is therefore started first, paused, exactly as Run
+   and the backup manager do; if that fails the tool is not opened. */
+bool UIYabause::ensureCoreReady()
+{
+	if ( mYabauseThread->init() < 0 )
+		mYabauseThread->initEmulation();
+	if ( mYabauseThread->init() < 0 )
+	{
+		CommonDialogs::error( QtYabause::translate( "Can't initialize Kronos." ) );
+		return false;
+	}
+	return true;
+}
+
 void UIYabause::on_aToolsBackupManager_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
-	mYabauseThread->initEmulation();
 	UIBackupRam( this ).exec();
 }
 
 void UIYabause::on_aToolsCheatsList_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UICheats( this ).exec();
 }
 
 void UIYabause::on_aToolsCheatSearch_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
    /* Not modal: the game keeps running while the values are watched. The
       window keeps its search while it is closed. */
    if ( !mCheatSearch )
@@ -2524,6 +2546,8 @@ void UIYabause::on_aToolsCheatSearch_triggered()
 
 void UIYabause::on_aToolsTransfer_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UIMemoryTransfer( mYabauseThread, this ).exec();
 }
@@ -2649,6 +2673,8 @@ void UIYabause::breakpointHandlerSCSPDSP()
 
 void UIYabause::on_aViewDebugMSH2_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UIDebugSH2 mView( UIDebugCPU::PROC_MSH2, mYabauseThread, this );
 	emit mView.exec();
@@ -2656,6 +2682,8 @@ void UIYabause::on_aViewDebugMSH2_triggered()
 
 void UIYabause::on_aViewDebugSSH2_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UIDebugSH2 mView( UIDebugCPU::PROC_SSH2, mYabauseThread, this );
 	emit mView.exec();
@@ -2663,12 +2691,16 @@ void UIYabause::on_aViewDebugSSH2_triggered()
 
 void UIYabause::on_aViewDebugVDP1_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UIDebugVDP1( NULL , &locker).exec();
 }
 
 void UIYabause::on_aViewDebugVDP2_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UIDebugVDP2( NULL, &locker ).exec();
 }
@@ -2713,12 +2745,16 @@ void UIYabause::on_aHelpReport_triggered()
 
 void UIYabause::on_aViewDebugM68K_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UIDebugM68K( mYabauseThread, this ).exec();
 }
 
 void UIYabause::on_aViewDebugSH2Profile_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	// Non modal et sans YabauseLocker : le profiler mesure le jeu pendant qu'il tourne.
 	UIDebugSH2Profile* w = new UIDebugSH2Profile( this );
 	w->show();
@@ -2726,6 +2762,8 @@ void UIYabause::on_aViewDebugSH2Profile_triggered()
 
 void UIYabause::on_aViewDebugLuaConsole_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	// Non modal et sans YabauseLocker : les scripts tournent avec le jeu.
 	UILuaConsole* w = new UILuaConsole( this );
 	w->show();
@@ -2733,6 +2771,8 @@ void UIYabause::on_aViewDebugLuaConsole_triggered()
 
 void UIYabause::on_aViewDebugSCUDSP_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UIDebugSCUDSP( mYabauseThread, this ).exec();
 }
@@ -2745,23 +2785,31 @@ void UIYabause::on_aViewDebugSCUDSP_triggered()
 // que scspdsp.c n'exposait aucune API de breakpoint (voir ScspDspAddCodeBreakpoint).
 void UIYabause::on_aViewDebugSCSPDSP_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UIDebugSCSPDSP( mYabauseThread, this ).exec();
 }
 
 void UIYabause::on_aViewDebugSCSP_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UIDebugSCSP( mYabauseThread, this ).exec();
 }
 
 void UIYabause::on_aViewDebugSCSPChan_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
       UIDebugSCSPChan(this).exec();
 }
 
 void UIYabause::on_aViewDebugMemoryEditor_triggered()
 {
+	if ( !ensureCoreReady() )
+		return;
 	YabauseLocker locker( mYabauseThread );
 	UIMemoryEditor( UIDebugCPU::PROC_MSH2, mYabauseThread, this ).exec();
 }
