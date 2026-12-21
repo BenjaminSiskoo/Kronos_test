@@ -3669,7 +3669,7 @@ int Vdp1DebugGetVramMap(const u32 *addrs, int count, Vdp1VramBlock *blocks, int 
             Vdp1MapRef(refs, &nr, maxRefs, b, i);
             if (mode == 1)
             {
-               b = Vdp1MapAdd(blocks, &n, maxBlocks, ((u32)cmd.CMDCOLR & 0xFFFF) << 3, 32, VDP1_BLK_CLUT, 0, 0, i);
+               b = Vdp1MapAdd(blocks, &n, maxBlocks, ((u32)cmd.CMDCOLR & 0xFFFC) << 3, 32, VDP1_BLK_CLUT, 0, 0, i);
                Vdp1MapRef(refs, &nr, maxRefs, b, i);
             }
          }
