@@ -1718,9 +1718,25 @@ static INLINE int getTextureWords(const vdp1cmd_struct *cmd, int texels) {
     }
 }
 
+/* Les sommets sont inclus dans le trace : la largeur dessinee vaut
+ * |XB - XA| + 1 (ST-013-R3 §6.1 : une taille d'affichage (0, 0) dessine un
+ * pixel, et l'origine (100, 50) avec la taille (40, 30) donne C = (140, 80)). */
+
 static int getNormalCycles(vdp1cmd_struct *cmd) {
-    /* Sprite normal : w x h pixels ecrits, sans agrandissement. */
-    return MAX(cmd->w, 1) * MAX(cmd->h, 1) * getPixelCycles(cmd);
+    /* Sprite normal : w x h pixels, sans agrandissement. Avec le
+     * pre-clipping actif (Pclp = 0), seule la partie dans la zone de trace
+     * est comptee, comme pour les autres commandes. */
+    int w = MAX(cmd->w, 1);
+    int h = MAX(cmd->h, 1);
+    if (!(cmd->CMDPMOD & 0x800)) {
+        const int xa = cmd->CMDXA, ya = cmd->CMDYA;
+        int lx, hx, ly, hy;
+        getDrawArea(cmd, &lx, &hx, &ly, &hy);
+        w = MIN(xa + w - 1, hx) - MAX(xa, lx) + 1;
+        h = MIN(ya + h - 1, hy) - MAX(ya, ly) + 1;
+        if (w <= 0 || h <= 0) return 1;   /* entierement hors zone */
+    }
+    return w * h * getPixelCycles(cmd);
 }
 
 static int getScaledCycles(vdp1cmd_struct *cmd) {
@@ -1741,10 +1757,10 @@ static int getScaledCycles(vdp1cmd_struct *cmd) {
         dy = CAP(ly,dy,hy);
     }
     cmdW = getTextureWords(cmd, MAX(cmd->w, 1));
-    rh = abs(dy - ay);
-    rw = abs(bx - ax);
+    rh = abs(dy - ay) + 1;
+    rw = abs(bx - ax) + 1;
     if (((cmd->CMDPMOD >> 12) & 0x1) && (rw < cmd->w)) cmdW >>= 1;
-    return MAX(rw * getPixelCycles(cmd), cmdW) * MAX(rh, 1);
+    return MAX(rw * getPixelCycles(cmd), cmdW) * rh;
 }
 
 static int getDistortedCycles(vdp1cmd_struct *cmd) {
@@ -1763,13 +1779,13 @@ static int getDistortedCycles(vdp1cmd_struct *cmd) {
         ay = CAP(ly,ay,hy); by = CAP(ly,by,hy);
         cy = CAP(ly,cy,hy); dy = CAP(ly,dy,hy);
     }
-    rw_screen = (abs(bx-ax) + abs(cx-dx)) / 2;
+    rw_screen = (abs(bx-ax) + abs(cx-dx)) / 2 + 1;
     cmdW = getTextureWords(cmd, MAX(cmd->w, 1));
     if (((cmd->CMDPMOD >> 12) & 0x1) && (rw_screen < cmd->w))
         cmdW >>= 1;
     rw = MAX(rw_screen * getPixelCycles(cmd), cmdW);
-    rh = MAX(abs(ay - dy), abs(cy - by));
-    return MAX(rw, 1) * MAX(rh, 1);
+    rh = MAX(abs(ay - dy), abs(cy - by)) + 1;
+    return rw * rh;
 }
 
 static int getPolygonCycles(vdp1cmd_struct *cmd) {
@@ -1787,9 +1803,9 @@ static int getPolygonCycles(vdp1cmd_struct *cmd) {
         ay = CAP(ly,ay,hy); by = CAP(ly,by,hy);
         cy = CAP(ly,cy,hy); dy = CAP(ly,dy,hy);
     }
-    rw = (abs(bx - ax) + abs(cx - dx)) / 2;
-    rh = MAX(abs(ay - dy), abs(cy - by));
-    return MAX(rw, 1) * MAX(rh, 1) * getPixelCycles(cmd);
+    rw = (abs(bx - ax) + abs(cx - dx)) / 2 + 1;
+    rh = MAX(abs(ay - dy), abs(cy - by)) + 1;
+    return rw * rh * getPixelCycles(cmd);
 }
 
 static int getLineCycles(vdp1cmd_struct *cmd, int nlines) {
