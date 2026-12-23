@@ -111,6 +111,22 @@ PerBaseConfig_struct perpadbaseconfig[] = {
 };
 
 PerBaseConfig_struct percabinetbaseconfig[] = {
+	{ PERJAMMA_P3_UP, PERCB(PerCabP3UpPressed), PERCB(PerCabP3UpReleased), NULL, NULL },
+	{ PERJAMMA_P3_RIGHT, PERCB(PerCabP3RightPressed), PERCB(PerCabP3RightReleased), NULL, NULL },
+	{ PERJAMMA_P3_DOWN, PERCB(PerCabP3DownPressed), PERCB(PerCabP3DownReleased), NULL, NULL },
+	{ PERJAMMA_P3_LEFT, PERCB(PerCabP3LeftPressed), PERCB(PerCabP3LeftReleased), NULL, NULL },
+	{ PERJAMMA_P3_BUTTON1, PERCB(PerCabP3Button1Pressed), PERCB(PerCabP3Button1Released), NULL, NULL },
+	{ PERJAMMA_P3_BUTTON2, PERCB(PerCabP3Button2Pressed), PERCB(PerCabP3Button2Released), NULL, NULL },
+	{ PERJAMMA_P3_BUTTON3, PERCB(PerCabP3Button3Pressed), PERCB(PerCabP3Button3Released), NULL, NULL },
+	{ PERJAMMA_P3_START, PERCB(PerCabP3StartPressed), PERCB(PerCabP3StartReleased), NULL, NULL },
+	{ PERJAMMA_P4_UP, PERCB(PerCabP4UpPressed), PERCB(PerCabP4UpReleased), NULL, NULL },
+	{ PERJAMMA_P4_RIGHT, PERCB(PerCabP4RightPressed), PERCB(PerCabP4RightReleased), NULL, NULL },
+	{ PERJAMMA_P4_DOWN, PERCB(PerCabP4DownPressed), PERCB(PerCabP4DownReleased), NULL, NULL },
+	{ PERJAMMA_P4_LEFT, PERCB(PerCabP4LeftPressed), PERCB(PerCabP4LeftReleased), NULL, NULL },
+	{ PERJAMMA_P4_BUTTON1, PERCB(PerCabP4Button1Pressed), PERCB(PerCabP4Button1Released), NULL, NULL },
+	{ PERJAMMA_P4_BUTTON2, PERCB(PerCabP4Button2Pressed), PERCB(PerCabP4Button2Released), NULL, NULL },
+	{ PERJAMMA_P4_BUTTON3, PERCB(PerCabP4Button3Pressed), PERCB(PerCabP4Button3Released), NULL, NULL },
+	{ PERJAMMA_P4_START, PERCB(PerCabP4StartPressed), PERCB(PerCabP4StartReleased), NULL, NULL },
 	{ PERPAD_UP, PERCB(PerCabUpPressed), PERCB(PerCabUpReleased), NULL, NULL },
 	{ PERPAD_RIGHT, PERCB(PerCabRightPressed), PERCB(PerCabRightReleased), NULL, NULL },
 	{ PERPAD_DOWN, PERCB(PerCabDownPressed), PERCB(PerCabDownReleased), NULL, NULL },
@@ -1846,6 +1862,156 @@ void PerCabP2Button6Released(PerCab_struct * pad) {
    pad[PORT_F] |= (0x1 << 0x6);
 }
 
+/* P3 / P4 inputs (3 and 4 player cabinets), ST-V Service Manual p.5:
+   3P on the CN32 extension connector = PORT-E, 4P on CN21 = PORT-F, both with
+   bit 0..7 = SW1, SW2, SW3, START, DOWN, UP, RIGHT, LEFT (active low). On a
+   6-button cabinet (STV6B) CN21 carries buttons 4-6 of players 1 and 2, so
+   there is no player 4 there. */
+
+void PerCabP3UpPressed(PerCab_struct * pad) {
+   pad[PORT_E] &= ~(0x1 << 0x5);
+}
+
+void PerCabP3UpReleased(PerCab_struct * pad) {
+   pad[PORT_E] |= (0x1 << 0x5);
+}
+
+void PerCabP3RightPressed(PerCab_struct * pad) {
+   pad[PORT_E] &= ~(0x1 << 0x6);
+}
+
+void PerCabP3RightReleased(PerCab_struct * pad) {
+   pad[PORT_E] |= (0x1 << 0x6);
+}
+
+void PerCabP3DownPressed(PerCab_struct * pad) {
+   pad[PORT_E] &= ~(0x1 << 0x4);
+}
+
+void PerCabP3DownReleased(PerCab_struct * pad) {
+   pad[PORT_E] |= (0x1 << 0x4);
+}
+
+void PerCabP3LeftPressed(PerCab_struct * pad) {
+   pad[PORT_E] &= ~(0x1 << 0x7);
+}
+
+void PerCabP3LeftReleased(PerCab_struct * pad) {
+   pad[PORT_E] |= (0x1 << 0x7);
+}
+
+void PerCabP3Button1Pressed(PerCab_struct * pad) {
+   pad[PORT_E] &= ~(0x1 << 0x0);
+}
+
+void PerCabP3Button1Released(PerCab_struct * pad) {
+   pad[PORT_E] |= (0x1 << 0x0);
+}
+
+void PerCabP3Button2Pressed(PerCab_struct * pad) {
+   pad[PORT_E] &= ~(0x1 << 0x1);
+}
+
+void PerCabP3Button2Released(PerCab_struct * pad) {
+   pad[PORT_E] |= (0x1 << 0x1);
+}
+
+void PerCabP3Button3Pressed(PerCab_struct * pad) {
+   pad[PORT_E] &= ~(0x1 << 0x2);
+}
+
+void PerCabP3Button3Released(PerCab_struct * pad) {
+   pad[PORT_E] |= (0x1 << 0x2);
+}
+
+void PerCabP3StartPressed(PerCab_struct * pad) {
+   pad[PORT_E] &= ~(0x1 << 0x3);
+}
+
+void PerCabP3StartReleased(PerCab_struct * pad) {
+   pad[PORT_E] |= (0x1 << 0x3);
+}
+
+void PerCabP4UpPressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] &= ~(0x1 << 0x5);
+}
+
+void PerCabP4UpReleased(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] |= (0x1 << 0x5);
+}
+
+void PerCabP4RightPressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] &= ~(0x1 << 0x6);
+}
+
+void PerCabP4RightReleased(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] |= (0x1 << 0x6);
+}
+
+void PerCabP4DownPressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] &= ~(0x1 << 0x4);
+}
+
+void PerCabP4DownReleased(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] |= (0x1 << 0x4);
+}
+
+void PerCabP4LeftPressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] &= ~(0x1 << 0x7);
+}
+
+void PerCabP4LeftReleased(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] |= (0x1 << 0x7);
+}
+
+void PerCabP4Button1Pressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] &= ~(0x1 << 0x0);
+}
+
+void PerCabP4Button1Released(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] |= (0x1 << 0x0);
+}
+
+void PerCabP4Button2Pressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] &= ~(0x1 << 0x1);
+}
+
+void PerCabP4Button2Released(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] |= (0x1 << 0x1);
+}
+
+void PerCabP4Button3Pressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] &= ~(0x1 << 0x2);
+}
+
+void PerCabP4Button3Released(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] |= (0x1 << 0x2);
+}
+
+void PerCabP4StartPressed(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] &= ~(0x1 << 0x3);
+}
+
+void PerCabP4StartReleased(PerCab_struct * pad) {
+   if (yabsys.stvInputType == STV6B) return;
+   pad[PORT_F] |= (0x1 << 0x3);
+}
+
 /* PATOCAR/MICROMBC hopper cabinet inputs (patocar, skychal, supgoal,
    techbowl, micrombc). Layout taken from MAME's sega/stv.cpp "patocar"
    and "micrombc" input ports. */
@@ -2162,78 +2328,30 @@ void PerMouseStartReleased(PerMouse_struct * mouse) {
 
 void PerMouseMove(PerMouse_struct * mouse, s32 dispx, s32 dispy)
 {
-   int negx, negy, overflowx, overflowy;
-   u8 diffx, diffy;
+   /* Saturn Technical Bulletin #44, Tables 1.1 and 1.2. The movement is a
+      9-bit two's complement value: D7-D0 in the data byte, the sign in the
+      flags byte (-1 = FFH + sign, -256 = 00H + sign). Past -256..+255 the
+      Over bit is set (D7-D0 is then undefined, the value is saturated here).
+      Flags: bit7 Y Over, bit6 X Over, bit5 Y Sign, bit4 X Sign, bits 3-0
+      buttons. The movements add up until the port is read (PerFlush()).
+      ST-169-R1 describes D7-D0 as an absolute value instead; the bulletin
+      is the later document and is about this mouse (ID E3h). */
+   u8 flags = mouse->mousebits[0];
+   s32 x = (s32)mouse->mousebits[1] - ((flags & 0x10) ? 256 : 0);
+   s32 y = (s32)mouse->mousebits[2] - ((flags & 0x20) ? 256 : 0);
+   u8 over = flags & 0xC0;
 
-   negx = ((mouse->mousebits[0] >> 4) & 1);
-   negy = ((mouse->mousebits[0] >> 5) & 1);
-   overflowx = ((mouse->mousebits[0] >> 6) & 1);
-   overflowy = ((mouse->mousebits[0] >> 7) & 1);
+   x += dispx;
+   y += dispy;
 
-   if (negx) diffx = ~(mouse->mousebits[1]) & 0xFF;
-   else diffx = mouse->mousebits[1];
-   if (negy) diffy = ~(mouse->mousebits[2]) & 0xFF;
-   else diffy = mouse->mousebits[2];
+   if (x > 255)  { x = 255;  over |= 0x40; }
+   if (x < -256) { x = -256; over |= 0x40; }
+   if (y > 255)  { y = 255;  over |= 0x80; }
+   if (y < -256) { y = -256; over |= 0x80; }
 
-   if (dispx >= 0)
-   {
-      if (negx)
-      {
-         if (dispx - diffx > 0)
-         {
-            diffx = dispx - diffx;
-            negx = 0;
-         }
-         else diffx -= -dispx;
-      }
-      else diffx += dispx;
-   }
-   else
-   {
-      if (negx) diffx += -dispx;
-      else
-      {
-         if (diffx + dispx > 0) diffx += dispx;
-         else
-         {
-            diffx = -dispx - diffx;
-            negx = 1;
-         }
-      }
-   }
-
-   if (dispy >= 0)
-   {
-      if (negy)
-      {
-         if (dispy - diffy > 0)
-         {
-            diffy = dispy - diffy;
-            negy = 0;
-         }
-         else diffy -= -dispy;
-      }
-      else diffy += dispy;
-   }
-   else
-   {
-      if (negy) diffy += -dispy;
-      else
-      {
-         if (diffy + dispy > 0) diffy += dispy;
-         else
-         {
-            diffy = -dispy - diffy;
-            negy = 1;
-         }
-      }
-   }
-
-   mouse->mousebits[0] = (overflowy << 7) | (overflowx << 6) | (negy << 5) | (negx << 4) | (mouse->mousebits[0] & 0x0F);
-   if (negx) mouse->mousebits[1] = ~(diffx);
-   else mouse->mousebits[1] = diffx;
-   if (negy) mouse->mousebits[2] = ~(diffy);
-   else mouse->mousebits[2] = diffy;
+   mouse->mousebits[0] = over | (y < 0 ? 0x20 : 0) | (x < 0 ? 0x10 : 0) | (flags & 0x0F);
+   mouse->mousebits[1] = (u8)x;
+   mouse->mousebits[2] = (u8)y;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -3149,17 +3267,36 @@ PerJoycard_struct * PerJoycardAdd(PortData_struct * port)
 
 void PerFlush(PortData_struct * port)
 {
-   /* FIXME this function only flush data if there's a mouse connected as
-    * first peripheral */
-  u8 perid = port->data[1];
-  if (perid == 0xE3)
-  {
-     PerMouse_struct * mouse = (PerMouse_struct *) (port->data + 1);
+   /* The mouse movement counters restart after each read of the port, for
+      every mouse of the port: port->data is the port status, then for each
+      connector the peripheral ID and its data (FFh alone when empty). Only
+      a mouse in first position used to be flushed, so a mouse on connector
+      2 to 6 of a multitap accumulated its movements for ever. */
+   int count = port->data[0] & 0x0F;
+   int offset = 1;
+   int i;
 
-     mouse->mousebits[0] &= 0x0F;
-     mouse->mousebits[1] = 0;
-     mouse->mousebits[2] = 0;
-  }
+   if ((port->data[0] & 0xF0) != 0x10 && (port->data[0] & 0xF0) != 0xF0)
+      return; /* light gun (A0h): no connector */
+
+   for (i = 0; i < count && offset < (int)sizeof(port->data) - 4; i++)
+   {
+      u8 perid = port->data[offset];
+      if (perid == 0xFF)
+      {
+         offset++;
+         continue;
+      }
+      if (perid == PERMOUSE)
+      {
+         PerMouse_struct * mouse = (PerMouse_struct *) (port->data + offset);
+
+         mouse->mousebits[0] &= 0x0F;
+         mouse->mousebits[1] = 0;
+         mouse->mousebits[2] = 0;
+      }
+      offset += 1 + (perid & 0x0F);
+   }
 }
 
 //////////////////////////////////////////////////////////////////////////////
