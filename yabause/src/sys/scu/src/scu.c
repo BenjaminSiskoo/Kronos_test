@@ -508,25 +508,25 @@ static void writed1busdest(u8 num, u32 val)
           ScuDsp->WA0 = val;
           return;
       case 0xA:
-          ScuDsp->LOP = (u16)val;
+          ScuDsp->LOP = (u16)(val & 0x0FFF); /* 12 bits, STTECHSOA8 2.6 */
           return;
       case 0xB:
           ScuDsp->TOP = (u8)val;
           return;
       case 0xC:
-          ScuDsp->CT[0] = (u8)val;
+          ScuDsp->CT[0] = (u8)(val & 0x3F);
           incFlg[0] = 0;
           return;
       case 0xD:
-          ScuDsp->CT[1] = (u8)val;
+          ScuDsp->CT[1] = (u8)(val & 0x3F);
           incFlg[1] = 0;
           return;
       case 0xE:
-          ScuDsp->CT[2] = (u8)val;
+          ScuDsp->CT[2] = (u8)(val & 0x3F);
           incFlg[2] = 0;
           return;
       case 0xF:
-          ScuDsp->CT[3] = (u8)val;
+          ScuDsp->CT[3] = (u8)(val & 0x3F);
           incFlg[3] = 0;
           return;
       default: break;
@@ -588,45 +588,6 @@ static void writeloadimdest(u8 num, u32 val)
    }
 }
 
-
-void dsp_dma01(scudspregs_struct *sc, u32 inst)
-{
-    u32 imm = ((inst & 0xFF));
-    u8  sel = ((inst >> 8) & 0x03);
-    u8  addr = sc->CT[sel];
-    u32 i;
-
-    const u32 mode = (inst >> 15) & 0x7;
-    const u32 add = (1 << (mode & 0x2)) &~1;
-
-  //LOG("DSP DMA01 read addr=%08X cnt= %d add = %d\n", (sc->RA0M << 2), imm, add );
-
-  // is A-Bus?
-  u32 abus_check = ((sc->RA0M << 2) & 0x0FF00000);
-  if (abus_check >= 0x02000000 && abus_check < 0x05900000){
-    for (i = 0; i < imm; i++)
-    {
-      sc->MD[sel][sc->CT[sel] & 0x3F] = DMAMappedMemoryReadLong((sc->RA0M << 2));
-      //LOG("read from %08X to [%d][%d] val %08X", (sc->RA0M << 2), sel, sc->CT[sel] & 0x3F, sc->MD[sel][sc->CT[sel] & 0x3F] );
-      sc->CT[sel]++;
-      sc->CT[sel] &= 0x3F;
-      sc->RA0M += (add >> 2);
-    }
-  }
-  else{
-    for (i = 0; i < imm ; i++)
-    {
-      sc->MD[sel][sc->CT[sel] & 0x3F] = DMAMappedMemoryReadLong((sc->RA0M << 2));
-      //LOG("read from %08X to [%d][%d] val %08X", (sc->RA0M << 2), sel, sc->CT[sel] & 0x3F, sc->MD[sel][sc->CT[sel] & 0x3F]);
-      sc->CT[sel]++;
-      sc->CT[sel] &= 0x3F;
-      sc->RA0M += (add >> 2);
-    }
-  }
-
-    sc->ProgControlPort.part.T0 = 0;
-    sc->RA0 = sc->RA0M;
-}
 
 extern u8 * HighWram;
 
@@ -703,166 +664,57 @@ void dsp_dma_write_d0bus(scudspregs_struct *sc, int sel, int add, int count){
 
 }
 
-void dsp_dma02(scudspregs_struct *sc, u32 inst)
+/* Instruction DMA du DSP (STTECHSOA8 5.6, STTECHSOA9) :
+ *   bits 17-15 : increment d'adresse
+ *   bit 14     : DMAH (RA0/WA0 retrouvent leur valeur de depart)
+ *   bit 13     : compte lu en RAM de donnees (le compte est resolu a
+ *                l'emission et place dans dsp_dma_size)
+ *   bit 12     : sens (0 = D0 vers le DSP, 1 = DSP vers D0)
+ *   bits 10-8  : RAM (0-3 = M0-M3, 4 = PRG)
+ */
+static void dsp_dma_read_d0bus(scudspregs_struct *sc, u32 inst)
 {
-    u32 imm = ((inst & 0xFF));
-    u8  sel = ((inst >> 8) & 0x03);
-    u8  add;
-
-    switch (((inst >> 15) & 0x07))
-    {
-    case 0: add = 0; break;
-    case 1: add = 1; break;
-    case 2: add = 2; break;
-    case 3: add = 4; break;
-    case 4: add = 8; break;
-    case 5: add = 16; break;
-    case 6: add = 32; break;
-    case 7: add = 64; break;
-    }
-
-  //LOG("DSP DMA02 write addr=%08X cnt= %d add = %d\n", (sc->WA0M << 2), imm, add);
-  dsp_dma_write_d0bus(sc, sel, add, imm);
-}
-
-void dsp_dma03(scudspregs_struct *sc, u32 inst)
-{
-  u32 Counter = sc->dsp_dma_size;
-  u32 i;
-  int sel;
-
-  sel = (inst >> 8) & 0x7;
-  int index = 0;
-
+  const u32 count = sc->dsp_dma_size;
+  const u32 sel = (inst >> 8) & 0x7;
   const u32 mode = (inst >> 15) & 0x7;
-  const u32 add = (1 << (mode & 0x2)) &~1;
+  /* STTECH10 No.16 : en lecture seuls les increments 0 (A-Bus) et 1 long
+   * existent. */
+  const u32 add = (mode & 0x2) ? 1 : 0;
+  u32 i;
 
-  //LOG("DSP DMA03 read addr=%08X cnt= %d add = %d\n", (sc->RA0M << 2), Counter, add);
-
-  u32 abus_check = ((sc->RA0M << 2) & 0x0FF00000);
-  if (abus_check >= 0x02000000 && abus_check < 0x05900000){
-    for (i = 0; i < Counter; i++)
+  for (i = 0; i < count; i++)
+  {
+    const u32 val = DMAMappedMemoryReadLong((sc->RA0M << 2));
+    if (sel == 0x04)
+      /* La RAM programme est chargee a partir de son adresse 0. */
+      sc->ProgramRam[i & 0xFF] = val;
+    else if (sel < 0x04)
     {
-      if (sel == 0x04){
-        sc->ProgramRam[index] = DMAMappedMemoryReadLong((sc->RA0M << 2));
-        //LOG("read from %08X to P[%d] val %08X", (sc->RA0 << 2), index, sc->ProgramRam[index]);
-        index++;
-      }
-      else{
-        sc->MD[sel][sc->CT[sel]&0x3F] = DMAMappedMemoryReadLong((sc->RA0M << 2));
-        //LOG("read from %08X to [%d][%d] val %08X", (sc->RA0 << 2), sel, sc->CT[sel] & 0x3F, sc->MD[sel][sc->CT[sel] & 0x3F]);
-        sc->CT[sel]++;
-        sc->CT[sel] &= 0x3F;
-      }
-      sc->RA0M += (add >> 2);
-
+      sc->MD[sel][sc->CT[sel] & 0x3F] = val;
+      sc->CT[sel]++;
+      sc->CT[sel] &= 0x3F;
     }
+    sc->RA0M += add;
   }
-  else{
-    for (i = 0; i < Counter; i++)
-    {
 
-      if (sel == 0x04){
-        sc->ProgramRam[index] = DMAMappedMemoryReadLong((sc->RA0M << 2));
-        //LOG("read from %08X to P[%d] val %08X", (sc->RA0 << 2), index, sc->ProgramRam[index]);
-        index++;
-      }else{
-        sc->MD[sel][sc->CT[sel]&0x3F] = DMAMappedMemoryReadLong((sc->RA0M << 2));
-        //LOG("read from %08X to [%d][%d] val %08X", (sc->RA0 << 2), sel, sc->CT[sel] & 0x3F, sc->MD[sel][sc->CT[sel] & 0x3F]);
-        sc->CT[sel]++;
-        sc->CT[sel] &= 0x3F;
-      }
-      sc->RA0M += (add >> 2);
-    }
-
+  /* STTECHSOA8 5.6 : sans DMAH, RA0 pointe apres le dernier long lu, A-Bus
+   * compris. */
+  if (!(inst & 0x4000))
     sc->RA0 = sc->RA0M;
-  }
-
-
-#if 0
-    DestinationId = (inst >> 8) & 0x7;
-
-    if (DestinationId > 3)
-    {
-        int incl = 1; //((sc->inst >> 15) & 0x01);
-        for (i = 0; i < Counter; i++)
-        {
-            u32 Adr = (sc->RA0 << 2);
-            sc->ProgramRam[i] = DMAMappedMemoryReadLong(Adr);
-            sc->RA0 += incl;
-        }
-    }
-    else{
-
-        int incl = 1; //((sc->inst >> 15) & 0x01);
-        for (i = 0; i < Counter; i++)
-        {
-            u32 Adr = (sc->RA0 << 2);
-
-            sc->MD[DestinationId][sc->CT[DestinationId]] = DMAMappedMemoryReadLong(Adr);
-            sc->CT[DestinationId]++;
-            sc->CT[DestinationId] &= 0x3F;
-            sc->RA0 += incl;
-        }
-    }
-#endif
-    sc->ProgControlPort.part.T0 = 0;
 }
 
-void dsp_dma04(scudspregs_struct *sc, u32 inst)
+static void dsp_dma_write(scudspregs_struct *sc, u32 inst)
 {
-    u32 Counter = sc->dsp_dma_size;
-    u32 add = 0;
-    u32 sel = ((inst >> 8) & 0x03);
+  const u32 sel = (inst >> 8) & 0x03;
+  const u32 mode = (inst >> 15) & 0x7;
+  const int add = (mode == 0) ? 0 : (1 << (mode - 1));
+  const u32 saveWa0 = sc->WA0M;
 
+  dsp_dma_write_d0bus(sc, sel, add, sc->dsp_dma_size);
 
-    switch (((inst >> 15) & 0x07))
-    {
-    case 0: add = 0; break;
-    case 1: add = 1; break;
-    case 2: add = 2; break;
-    case 3: add = 4; break;
-    case 4: add = 8; break;
-    case 5: add = 16; break;
-    case 6: add = 32; break;
-    case 7: add = 64; break;
-    }
-
-  //LOG("DSP DMA04 write addr=%08X cnt= %d add = %d sel=%d\n", (sc->WA0 << 2), Counter, add,sel );
-  dsp_dma_write_d0bus(sc, sel, add, Counter);
-
-
-}
-
-void dsp_dma05(scudspregs_struct *sc, u32 inst)
-{
-    u32 saveRa0 = sc->RA0M;
-    dsp_dma01(sc, inst);
-    sc->RA0 = saveRa0;
-}
-
-void dsp_dma06(scudspregs_struct *sc, u32 inst)
-{
-    u32 saveWa0 = sc->WA0M;
-    dsp_dma02(sc, inst);
+  if (inst & 0x4000) /* DMAH */
     sc->WA0 = saveWa0;
 }
-
-void dsp_dma07(scudspregs_struct *sc, u32 inst)
-{
-    u32 saveRa0 = sc->RA0M;
-    dsp_dma03(sc, inst);
-    sc->RA0 = saveRa0;
-
-}
-
-void dsp_dma08(scudspregs_struct *sc, u32 inst)
-{
-    u32 saveWa0 = sc->WA0M;
-    dsp_dma04(sc, inst);
-    sc->WA0 = saveWa0;
-}
-
 
 void step_dsp_dma(scudspregs_struct *sc) {
 
@@ -871,38 +723,10 @@ void step_dsp_dma(scudspregs_struct *sc) {
   sc->dsp_dma_wait--;
   if (sc->dsp_dma_wait > 0) return;
 
-  if (((sc->dsp_dma_instruction >> 10) & 0x1F) == 0x00)
-  {
-    dsp_dma01(ScuDsp, sc->dsp_dma_instruction);
-  }
-  else if (((sc->dsp_dma_instruction >> 10) & 0x1F) == 0x04)
-  {
-    dsp_dma02(ScuDsp, sc->dsp_dma_instruction);
-  }
-  else if (((sc->dsp_dma_instruction >> 11) & 0x0F) == 0x04)
-  {
-    dsp_dma03(ScuDsp, sc->dsp_dma_instruction);
-  }
-  else if (((sc->dsp_dma_instruction >> 10) & 0x1F) == 0x0C)
-  {
-    dsp_dma04(ScuDsp, sc->dsp_dma_instruction);
-  }
-  else if (((sc->dsp_dma_instruction >> 11) & 0x0F) == 0x08)
-  {
-    dsp_dma05(ScuDsp, sc->dsp_dma_instruction);
-  }
-  else if (((sc->dsp_dma_instruction >> 10) & 0x1F) == 0x14)
-  {
-    dsp_dma06(ScuDsp, sc->dsp_dma_instruction);
-  }
-  else if (((sc->dsp_dma_instruction >> 11) & 0x0F) == 0x0C)
-  {
-    dsp_dma07(ScuDsp, sc->dsp_dma_instruction);
-  }
-  else if (((sc->dsp_dma_instruction >> 10) & 0x1F) == 0x1C)
-  {
-    dsp_dma08(ScuDsp, sc->dsp_dma_instruction);
-  }
+  if (sc->dsp_dma_instruction & 0x1000)
+    dsp_dma_write(sc, sc->dsp_dma_instruction);
+  else
+    dsp_dma_read_d0bus(sc, sc->dsp_dma_instruction);
 
   sc->ProgControlPort.part.T0 = 0;
   sc->dsp_dma_instruction = 0;
@@ -1866,7 +1690,9 @@ static void ScuDspExec(u32 timing) {
                 fprintf(slogp, "%02X: %" PRId64 "+ %" PRId64 "= %" PRId64 "\n", ScuDsp->PC, ScuDsp->AC.all, ScuDsp->P.all, ScuDsp->ALU.all);
               }
 #endif
-               if (ScuDsp->ALU.all == 0)
+               /* Le resultat fait 48 bits : un report au-dela du bit 47
+                * ne doit pas empecher Z (STTECHSOA8 3). */
+               if ((ScuDsp->ALU.all & 0xffffffffffffULL) == 0)
                   ScuDsp->ProgControlPort.part.Z = 1;
                else
                   ScuDsp->ProgControlPort.part.Z = 0;
@@ -2108,33 +1934,21 @@ static void ScuDspExec(u32 timing) {
                    ScuDsp->dsp_dma_instruction = instruction;
                    ScuDsp->ProgControlPort.part.T0 = 1;
 
-                   int Counter = 0;
-                   if ( ((instruction >> 10) & 0x1F) == 0x00 ||
-                        ((instruction >> 10) & 0x1F) == 0x04  ||
-                        ((instruction >> 11) & 0x0F) == 0x08 ||
-                        ((instruction >> 10) & 0x1F) == 0x14 )
+                   u32 Counter = instruction & 0xFF;
+                   if (instruction & 0x2000) /* compte lu en RAM de donnees */
                    {
-                      Counter = instruction & 0xFF;
-                   }
-                   else if (
-                     ((instruction >> 11) & 0x0F) == 0x04 ||
-                     ((instruction >> 10) & 0x1F) == 0x0C ||
-                     ((instruction >> 11) & 0x0F) == 0x0C ||
-                     ((instruction >> 10) & 0x1F) == 0x1C)
-                   {
-                     switch ((instruction & 0x7))
+                     const u32 bank = instruction & 0x3;
+                     Counter = ScuDsp->MD[bank][ScuDsp->CT[bank] & 0x3F] & 0xFF;
+                     if (instruction & 0x4) /* MCn : CTn avance */
                      {
-                     case 0x00: Counter = ScuDsp->MD[0][ScuDsp->CT[0] & 0x3F]; break;
-                     case 0x01: Counter = ScuDsp->MD[1][ScuDsp->CT[1] & 0x3F]; break;
-                     case 0x02: Counter = ScuDsp->MD[2][ScuDsp->CT[2] & 0x3F]; break;
-                     case 0x03: Counter = ScuDsp->MD[3][ScuDsp->CT[3] & 0x3F]; break;
-                     case 0x04: Counter = ScuDsp->MD[0][ScuDsp->CT[0] & 0x3F]; ScuDsp->CT[0]++; ScuDsp->CT[0] &= 0x3F; break;
-                     case 0x05: Counter = ScuDsp->MD[1][ScuDsp->CT[1] & 0x3F]; ScuDsp->CT[1]++; ScuDsp->CT[1] &= 0x3F; break;
-                     case 0x06: Counter = ScuDsp->MD[2][ScuDsp->CT[2] & 0x3F]; ScuDsp->CT[2]++; ScuDsp->CT[2] &= 0x3F; break;
-                     case 0x07: Counter = ScuDsp->MD[3][ScuDsp->CT[3] & 0x3F]; ScuDsp->CT[3]++; ScuDsp->CT[3] &= 0x3F; break;
+                       ScuDsp->CT[bank]++;
+                       ScuDsp->CT[bank] &= 0x3F;
                      }
-
                    }
+                   /* STTECH39 : le compte du DMA DSP tient sur 8 bits et 0
+                    * vaut 100H mots. */
+                   if (Counter == 0)
+                     Counter = 0x100;
 
                    ScuDsp->dsp_dma_size = Counter;
                    ScuDsp->dsp_dma_wait = 2; // DMA operation will be start when this count is zero
@@ -2326,7 +2140,7 @@ void ScuExec(u32 timing) {
   ScuRegs->dma2.consumedCycles = 0;
 
    // is dsp executing?
-   if (ScuDsp->ProgControlPort.part.EX) {
+   if (ScuDsp->ProgControlPort.part.EX && !ScuDsp->ProgControlPort.part.EP) {
      scuBusCur.dspCycles += timing;
      ScuDspExec(timing>>1);
    }
@@ -3461,7 +3275,18 @@ void FASTCALL ScuWriteLong(SH2_struct *sh, u8* mem, u32 addr, u32 val) {
         break;
       case 0x80: // DSP Program Control Port
          LOG("scu: wrote %08X to DSP Program Control Port", val);
-         ScuDsp->ProgControlPort.all = (ScuDsp->ProgControlPort.all & 0x00FC0000) | (val & 0x060380FF);
+         /* STTECHSOA8 3 : EP (bit 25) suspend un programme en cours, PR
+          * (bit 26) le relance. Ces deux commandes ne touchent pas a EX : le
+          * programme doit pouvoir reprendre. EP interne = "suspendu". */
+         if (val & 0x06000000) {
+           if (val & 0x04000000)
+             ScuDsp->ProgControlPort.part.EP = 0;
+           else
+             ScuDsp->ProgControlPort.part.EP = 1;
+           break;
+         }
+
+         ScuDsp->ProgControlPort.all = (ScuDsp->ProgControlPort.all & 0x00FC0000) | (val & 0x000380FF);
 
          if (ScuDsp->ProgControlPort.part.LE) {
             // set pc
@@ -3477,6 +3302,11 @@ void FASTCALL ScuWriteLong(SH2_struct *sh, u8* mem, u32 addr, u32 val) {
             * est remis a 0 au demarrage du DSP. */
            ScuDsp->ProgControlPort.part.E = 0;
          }
+         else if (val & 0x20000) {
+           /* ES (bit 17) : une instruction, DSP arrete (STTECHSOA8 3). */
+           ScuDspExec(1);
+         }
+         ScuDsp->ProgControlPort.part.ES = 0;
 
 #ifdef DEBUG
          if (ScuDsp->ProgControlPort.part.EX)
