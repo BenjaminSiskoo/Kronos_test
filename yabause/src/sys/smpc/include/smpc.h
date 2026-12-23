@@ -98,6 +98,10 @@ int SmpcInit(u8 regionid, u32 basetime, const char *smpcpath, u8 languageid);
 void SmpcDeInit(void);
 void SmpcRecheckRegion(void);
 int SmpcGetLanguage(void);
+/* File keeping the clock set by SETTIME from one session to the next (the
+   battery backed RTC). Call before YabauseInit(). NULL or "": use
+   "<smpcpath>.rtc" when an SMPC settings file is given, else nothing. */
+void SmpcSetRtcPath(const char *path);
 void SmpcReset(void);
 void SmpcResetButton(void);
 int SmpcTakeSysres(void); /* 1 once if the program issued SYSRES on ST-V (reset to do at frame start) */
