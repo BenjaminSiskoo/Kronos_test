@@ -94,7 +94,27 @@ static SmpcHandshake smpc_hs[2];
 
 // #define SMPCLOG printf
 
+/* RTC set by SETTIME. The emulated clock is SmpcInternalVars->basetime plus
+   the emulated time; SETTIME moves basetime (saved in the states). The
+   difference with the host clock is kept in a file, see SmpcSetRtcPath(). */
+static char smpc_rtc_path[4096];
+static int smpc_time_forced = 0;  /* the frontend imposed this basetime */
+static s64 smpc_rtc_offset = 0;   /* seconds, RTC - host clock */
+static u8 smpc_wday_offset = 0;   /* the day of week is set independently */
+
+static u32 SmpcElapsedSeconds(void) {
+   if (yabsys.IsPal)
+      return (u32)((u64)yabsys.frame_count * 1000 / 50000);
+   return (u32)((u64)yabsys.frame_count * 1001 / 60000);
+}
+
+void SmpcSetRtcPath(const char *path) {
+   snprintf(smpc_rtc_path, sizeof(smpc_rtc_path), "%s", path ? path : "");
+}
+
 //////////////////////////////////////////////////////////////////////////////
+
+static void SmpcLoadRtc(void);
 
 int SmpcInit(u8 regionid, u32 basetime, const char *smpcpath, u8 languageid) {
    if ((SmpcRegsT = (u8 *) calloc(1, sizeof(Smpc))) == NULL)
@@ -112,9 +132,16 @@ int SmpcInit(u8 regionid, u32 basetime, const char *smpcpath, u8 languageid) {
       video standard (YabauseSetVideoFormat) describe the same console. */
    Cs2SetPreferredRegion(regionid);
    SmpcInternalVars->basetime = basetime ? basetime : time(NULL);
+   smpc_time_forced = (basetime != 0);
+   smpc_rtc_offset = 0;
+   smpc_wday_offset = 0;
+   smpcfilename = smpcpath; /* SmpcLoadRtc() may derive its name from it */
+   /* Read once per session: a console reset must not move the running clock.
+      A basetime imposed by the frontend wins over the stored one. */
+   SmpcLoadRtc();
+   if (!smpc_time_forced)
+      SmpcInternalVars->basetime = (u32)((s64)SmpcInternalVars->basetime + smpc_rtc_offset);
    SmpcInternalVars->languageid = languageid;
-
-   smpcfilename = smpcpath;
 
    return 0;
 }
@@ -202,6 +229,51 @@ static int SmpcLoadBiosSettings(void) {
    SmpcInternalVars->languageid = SmpcInternalVars->SMEM[3] & 0xF;
    fclose(fp);
    return (nbRead == sizeof(SmpcInternalVars->SMEM))?0:-1;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
+/* RTC file: "RTC1", offset in seconds (8 bytes, little endian), day of week
+   offset (1 byte). */
+static int SmpcRtcFileName(char *name, size_t size) {
+   if (smpc_rtc_path[0] != '\0')
+      snprintf(name, size, "%s", smpc_rtc_path);
+   else if (smpcfilename != NULL && smpcfilename[0] != '\0')
+      snprintf(name, size, "%s.rtc", smpcfilename);
+   else
+      return -1;
+   return 0;
+}
+
+static void SmpcSaveRtc(void) {
+   char name[4096 + 8];
+   u8 data[13] = { 'R', 'T', 'C', '1' };
+   FILE *fp;
+   int i;
+   if (SmpcRtcFileName(name, sizeof(name)) != 0 || (fp = fopen(name, "wb")) == NULL)
+      return;
+   for (i = 0; i < 8; i++)
+      data[4 + i] = (u8)((u64)smpc_rtc_offset >> (8 * i));
+   data[12] = smpc_wday_offset;
+   fwrite(data, 1, sizeof(data), fp);
+   fclose(fp);
+}
+
+static void SmpcLoadRtc(void) {
+   char name[4096 + 8];
+   u8 data[13];
+   FILE *fp;
+   u64 v = 0;
+   int i;
+   if (SmpcRtcFileName(name, sizeof(name)) != 0 || (fp = fopen(name, "rb")) == NULL)
+      return;
+   if (fread(data, 1, sizeof(data), fp) == sizeof(data) && memcmp(data, "RTC1", 4) == 0) {
+      for (i = 0; i < 8; i++)
+         v |= (u64)data[4 + i] << (8 * i);
+      smpc_rtc_offset = (s64)v;
+      smpc_wday_offset = data[12] % 7;
+   }
+   fclose(fp);
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -486,10 +558,7 @@ static void SmpcINTBACKStatus(void) {
    if (Movie.Status == Recording || Movie.Status == Playback) {
       SmpcMovieTime(&times);
    } else {
-      if (yabsys.IsPal)
-         tmp = SmpcInternalVars->basetime + ((u64)yabsys.frame_count * 1000 / 50000);
-      else
-         tmp = SmpcInternalVars->basetime + ((u64)yabsys.frame_count * 1001 / 60000);
+      tmp = SmpcInternalVars->basetime + (u64)SmpcElapsedSeconds();
 
 #ifdef WIN32
       memcpy(&times, localtime(&tmp), sizeof(times));
@@ -505,6 +574,8 @@ static void SmpcINTBACKStatus(void) {
    year[3] = (((1900 + times.tm_year) % 1000) % 100) % 10;
    SmpcRegs->OREG[1] = (year[0] << 4) | year[1];
    SmpcRegs->OREG[2] = (year[2] << 4) | year[3];
+   if (Movie.Status != Recording && Movie.Status != Playback)
+      times.tm_wday = (times.tm_wday + smpc_wday_offset) % 7;
    SmpcRegs->OREG[3] = (times.tm_wday << 4) | (times.tm_mon + 1);
    SmpcRegs->OREG[4] = ((times.tm_mday / 10) << 4) | (times.tm_mday % 10);
    SmpcRegs->OREG[5] = ((times.tm_hour / 10) << 4) | (times.tm_hour % 10);
@@ -833,6 +904,51 @@ static void SmpcSETSMEM(void) {
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* SETTIME (16h), ST-169-R1: IREG0-1 year (BCD), IREG2 day of week (bits 7-4,
+   0 = Sunday) and month (bits 3-0, hexadecimal 1-Ch), IREG3 day, IREG4 hour,
+   IREG5 minute, IREG6 second (BCD). The result of out of range values is
+   undefined; they are ignored here. */
+static int SmpcBcd(u8 v) {
+   return (v >> 4) * 10 + (v & 0x0F);
+}
+
+static void SmpcSETTIME(void) {
+   struct tm t;
+   time_t target;
+   const int wday = SmpcRegs->IREG[2] >> 4;
+
+   SmpcRegs->OREG[31] = 0x16;
+   /* During a movie the clock comes from the movie frame (SmpcMovieTime). */
+   if (Movie.Status == Recording || Movie.Status == Playback)
+      return;
+
+   memset(&t, 0, sizeof(t));
+   t.tm_year = SmpcBcd(SmpcRegs->IREG[0]) * 100 + SmpcBcd(SmpcRegs->IREG[1]) - 1900;
+   t.tm_mon = (SmpcRegs->IREG[2] & 0x0F) - 1;
+   t.tm_mday = SmpcBcd(SmpcRegs->IREG[3]);
+   t.tm_hour = SmpcBcd(SmpcRegs->IREG[4]);
+   t.tm_min = SmpcBcd(SmpcRegs->IREG[5]);
+   t.tm_sec = SmpcBcd(SmpcRegs->IREG[6]);
+   t.tm_isdst = -1;
+   if (t.tm_year < 70 || t.tm_year > 200 || t.tm_mon < 0 || t.tm_mon > 11 ||
+       t.tm_mday < 1 || t.tm_mday > 31 || t.tm_hour > 23 || t.tm_min > 59 ||
+       t.tm_sec > 59 || wday > 6)
+      return;
+
+   target = mktime(&t); /* normalizes 30 February and computes tm_wday */
+   if (target == (time_t)-1 || (s64)target < (s64)SmpcElapsedSeconds() ||
+       (s64)target > (s64)0xFFFFFFFFu)
+      return;
+
+   SmpcInternalVars->basetime = (u32)((s64)target - SmpcElapsedSeconds());
+   smpc_rtc_offset = (s64)target - (s64)time(NULL);
+   smpc_wday_offset = (u8)((wday - t.tm_wday + 7) % 7);
+   SmpcInternalVars->ste = 1;
+   SmpcSaveRtc();
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
 static void SmpcNMIREQ(void) {
    SH2IntcSetNmi(MSH2);
    SmpcRegs->OREG[31] = 0x18;
@@ -928,6 +1044,11 @@ static void processCommand(void) {
      case 0x10:
         SMPCLOG("smpc\t: INTBACK\n");
         SmpcINTBACK();
+        break;
+     case 0x16:
+        SMPCLOG("smpc\t: SETTIME\n");
+        SmpcSETTIME();
+        SmpcRegs->SF = 0;
         break;
      case 0x17:
         SMPCLOG("smpc\t: SETSMEM\n");
@@ -1385,6 +1506,9 @@ static void SmpcSetTiming(void) {
             else SmpcInternalVars->timing = 10;
          }
          SmpcRegs->OREG[31] = 0x10;
+         return;
+      case 0x16:
+         SmpcInternalVars->timing = 70; /* SETTIME: 70 us, ST-169-R1 */
          return;
       case 0x17:
          SmpcInternalVars->timing = 1;
