@@ -373,7 +373,14 @@ static void FASTCALL BiosSetSh2Interrupt(SH2_struct * sh)
 
    if (sh->regs.R[5] == 0)
    {
-      SH2MappedMemoryWriteLong(sh, sh->regs.VBR+(sh->regs.R[4] << 2), interruptlist[sh->isslave][sh->regs.R[4]]);
+      /* Numero + 100H : le maitre agit sur la table de l'esclave
+         (STTECH18), le defaut vient alors de cette table. L'ancien index
+         sortait de interruptlist[2][80H]. */
+      const u32 num = sh->regs.R[4];
+      const int slave = (num & 0x100) ? 1 : sh->isslave;
+      const u32 def = ((num & 0xFF) < 0x80) ? interruptlist[slave][num & 0x7F]
+                                            : 0x06000600;
+      SH2MappedMemoryWriteLong(sh, sh->regs.VBR+(num << 2), def);
    }
    else
    {
