@@ -566,6 +566,24 @@ void PerMovieRecordUpdate(void);
 #define PERJAMMA_P2_BUTTON4 44
 #define PERJAMMA_P2_BUTTON5 45
 #define PERJAMMA_P2_BUTTON6 46
+/* Players 3 and 4 (PORT-E / PORT-F). IDs from 112: 57-99 are used by the
+   mahjong panel and 100-109 by the fishing rod and the Joycard. */
+#define PERJAMMA_P3_UP 112
+#define PERJAMMA_P3_RIGHT 113
+#define PERJAMMA_P3_DOWN 114
+#define PERJAMMA_P3_LEFT 115
+#define PERJAMMA_P3_BUTTON1 116
+#define PERJAMMA_P3_BUTTON2 117
+#define PERJAMMA_P3_BUTTON3 118
+#define PERJAMMA_P3_START 119
+#define PERJAMMA_P4_UP 120
+#define PERJAMMA_P4_RIGHT 121
+#define PERJAMMA_P4_DOWN 122
+#define PERJAMMA_P4_LEFT 123
+#define PERJAMMA_P4_BUTTON1 124
+#define PERJAMMA_P4_BUTTON2 125
+#define PERJAMMA_P4_BUTTON3 126
+#define PERJAMMA_P4_START 127
 
 /* PATOCAR/MICROMBC hopper cabinets (patocar, skychal, supgoal, techbowl,
    micrombc): controls specific to their extension I/O layout. See the
@@ -853,6 +871,39 @@ void PerCabP2Button5Released(PerCab_struct * pad);
 
 void PerCabP2Button6Pressed(PerCab_struct * pad);
 void PerCabP2Button6Released(PerCab_struct * pad);
+
+void PerCabP3UpPressed(PerCab_struct * pad);
+void PerCabP3UpReleased(PerCab_struct * pad);
+void PerCabP3RightPressed(PerCab_struct * pad);
+void PerCabP3RightReleased(PerCab_struct * pad);
+void PerCabP3DownPressed(PerCab_struct * pad);
+void PerCabP3DownReleased(PerCab_struct * pad);
+void PerCabP3LeftPressed(PerCab_struct * pad);
+void PerCabP3LeftReleased(PerCab_struct * pad);
+void PerCabP3Button1Pressed(PerCab_struct * pad);
+void PerCabP3Button1Released(PerCab_struct * pad);
+void PerCabP3Button2Pressed(PerCab_struct * pad);
+void PerCabP3Button2Released(PerCab_struct * pad);
+void PerCabP3Button3Pressed(PerCab_struct * pad);
+void PerCabP3Button3Released(PerCab_struct * pad);
+void PerCabP3StartPressed(PerCab_struct * pad);
+void PerCabP3StartReleased(PerCab_struct * pad);
+void PerCabP4UpPressed(PerCab_struct * pad);
+void PerCabP4UpReleased(PerCab_struct * pad);
+void PerCabP4RightPressed(PerCab_struct * pad);
+void PerCabP4RightReleased(PerCab_struct * pad);
+void PerCabP4DownPressed(PerCab_struct * pad);
+void PerCabP4DownReleased(PerCab_struct * pad);
+void PerCabP4LeftPressed(PerCab_struct * pad);
+void PerCabP4LeftReleased(PerCab_struct * pad);
+void PerCabP4Button1Pressed(PerCab_struct * pad);
+void PerCabP4Button1Released(PerCab_struct * pad);
+void PerCabP4Button2Pressed(PerCab_struct * pad);
+void PerCabP4Button2Released(PerCab_struct * pad);
+void PerCabP4Button3Pressed(PerCab_struct * pad);
+void PerCabP4Button3Released(PerCab_struct * pad);
+void PerCabP4StartPressed(PerCab_struct * pad);
+void PerCabP4StartReleased(PerCab_struct * pad);
 
 /* PATOCAR/MICROMBC hopper cabinet controls, see PERJAMMA_* defines above. */
 void PerCabPowerButtonPressed(PerCab_struct * pad);
