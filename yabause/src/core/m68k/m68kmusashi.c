@@ -37,7 +37,12 @@ struct ReadWriteFuncs
 static int M68KMusashiInit(void) {
 
    m68k_init();
-   m68k_set_reset_instr_callback(m68k_pulse_reset);
+   /* RESET instruction: it only drives the external RESET line, the 68000
+      itself goes on with the next instruction. The callback used to be
+      m68k_pulse_reset(), which rebooted the sound CPU from its vectors.
+      Saturn Technical Bulletin #51 lists RESET as not supported on the
+      Saturn, so nothing is wired to it (NULL = Musashi's empty callback). */
+   m68k_set_reset_instr_callback(NULL);
    m68k_set_cpu_type(M68K_CPU_TYPE_68000);
 
    return 0;
