@@ -16,6 +16,7 @@
 #include "vdp1.h"
 #include "vdp2.h"
 #include "peripheral.h"
+#include "smpc.h"
 #include "cdbase.h"
 #include "stv.h"
 #include "yabause.h"
@@ -165,22 +166,23 @@ void retro_set_environment(retro_environment_t cb)
        { "Saturn 3D Pad", RETRO_DEVICE_3DPAD },
        { "Saturn Wheel", RETRO_DEVICE_WHEEL },
        { "Saturn Mouse", RETRO_DEVICE_MOUSE },
+       { "Saturn Keyboard", RETRO_DEVICE_KEYBOARD },
        { "None", RETRO_DEVICE_NONE },
    };
 
    static const struct retro_controller_info ports[] = {
-      { peripherals, 5 },
-      { peripherals, 5 },
-      { peripherals, 5 },
-      { peripherals, 5 },
-      { peripherals, 5 },
-      { peripherals, 5 },
-      { peripherals, 5 },
-      { peripherals, 5 },
-      { peripherals, 5 },
-      { peripherals, 5 },
-      { peripherals, 5 },
-      { peripherals, 5 },
+      { peripherals, 6 },
+      { peripherals, 6 },
+      { peripherals, 6 },
+      { peripherals, 6 },
+      { peripherals, 6 },
+      { peripherals, 6 },
+      { peripherals, 6 },
+      { peripherals, 6 },
+      { peripherals, 6 },
+      { peripherals, 6 },
+      { peripherals, 6 },
+      { peripherals, 6 },
       { NULL, 0 },
    };
 
@@ -287,13 +289,122 @@ static KeyConfig_struct stv_key_config[] =
    { RETRO_DEVICE_ID_JOYPAD_A,      PERJAMMA_P2_BUTTON2, 1, "Button 2"  },
    { RETRO_DEVICE_ID_JOYPAD_Y,      PERJAMMA_P2_BUTTON3, 1, "Button 3"  },
    { RETRO_DEVICE_ID_JOYPAD_X,      PERJAMMA_P2_BUTTON4, 1, "Button 4"  },
+   /* 3 and 4 player cabinets (ST-V Service Manual p.5): 3 buttons each. */
+   { RETRO_DEVICE_ID_JOYPAD_START,  PERJAMMA_P3_START,     2, "Start"    },
+   { RETRO_DEVICE_ID_JOYPAD_UP,     PERJAMMA_P3_UP,        2, "Up"       },
+   { RETRO_DEVICE_ID_JOYPAD_RIGHT,  PERJAMMA_P3_RIGHT,     2, "Right"    },
+   { RETRO_DEVICE_ID_JOYPAD_DOWN,   PERJAMMA_P3_DOWN,      2, "Down"     },
+   { RETRO_DEVICE_ID_JOYPAD_LEFT,   PERJAMMA_P3_LEFT,      2, "Left"     },
+   { RETRO_DEVICE_ID_JOYPAD_B,      PERJAMMA_P3_BUTTON1,   2, "Button 1" },
+   { RETRO_DEVICE_ID_JOYPAD_A,      PERJAMMA_P3_BUTTON2,   2, "Button 2" },
+   { RETRO_DEVICE_ID_JOYPAD_Y,      PERJAMMA_P3_BUTTON3,   2, "Button 3" },
+   { RETRO_DEVICE_ID_JOYPAD_START,  PERJAMMA_P4_START,     3, "Start"    },
+   { RETRO_DEVICE_ID_JOYPAD_UP,     PERJAMMA_P4_UP,        3, "Up"       },
+   { RETRO_DEVICE_ID_JOYPAD_RIGHT,  PERJAMMA_P4_RIGHT,     3, "Right"    },
+   { RETRO_DEVICE_ID_JOYPAD_DOWN,   PERJAMMA_P4_DOWN,      3, "Down"     },
+   { RETRO_DEVICE_ID_JOYPAD_LEFT,   PERJAMMA_P4_LEFT,      3, "Left"     },
+   { RETRO_DEVICE_ID_JOYPAD_B,      PERJAMMA_P4_BUTTON1,   3, "Button 1" },
+   { RETRO_DEVICE_ID_JOYPAD_A,      PERJAMMA_P4_BUTTON2,   3, "Button 2" },
+   { RETRO_DEVICE_ID_JOYPAD_Y,      PERJAMMA_P4_BUTTON3,   3, "Button 3" },
 };
 
 static KeyConfig_struct* current_key_config = NULL;
 static unsigned current_key_config_nb = 0;
 static unsigned system_key_config_nb = 0;
 
-static PerMouse_struct* mousebits = NULL;
+static PerMouse_struct* mousebits[12]; /* one per port able to hold a mouse */
+
+/* Saturn keyboard (ID 34h). Key codes: Saturn Technical Bulletin #45, table
+   "Meaning of Key Codes" (the keys it does not list: same values as the Qt
+   port, port/qt/KeyboardQt.cpp). */
+static const struct { unsigned rk; u8 code; } saturn_kb_map[] = {
+   { RETROK_F1, 0x05 },
+   { RETROK_F2, 0x06 },
+   { RETROK_F3, 0x04 },
+   { RETROK_F4, 0x0C },
+   { RETROK_F5, 0x03 },
+   { RETROK_F6, 0x0B },
+   { RETROK_F7, 0x83 },
+   { RETROK_F8, 0x0A },
+   { RETROK_F9, 0x01 },
+   { RETROK_F10, 0x09 },
+   { RETROK_F11, 0x78 },
+   { RETROK_F12, 0x07 },
+   { RETROK_TAB, 0x0D },
+   { RETROK_ESCAPE, 0x76 },
+   { RETROK_a, 0x1C },
+   { RETROK_b, 0x32 },
+   { RETROK_c, 0x21 },
+   { RETROK_d, 0x23 },
+   { RETROK_e, 0x24 },
+   { RETROK_f, 0x2B },
+   { RETROK_g, 0x34 },
+   { RETROK_h, 0x33 },
+   { RETROK_i, 0x43 },
+   { RETROK_j, 0x3B },
+   { RETROK_k, 0x42 },
+   { RETROK_l, 0x4B },
+   { RETROK_m, 0x3A },
+   { RETROK_n, 0x31 },
+   { RETROK_o, 0x44 },
+   { RETROK_p, 0x4D },
+   { RETROK_q, 0x15 },
+   { RETROK_r, 0x2D },
+   { RETROK_s, 0x1B },
+   { RETROK_t, 0x2C },
+   { RETROK_u, 0x3C },
+   { RETROK_v, 0x2A },
+   { RETROK_w, 0x1D },
+   { RETROK_x, 0x22 },
+   { RETROK_y, 0x35 },
+   { RETROK_z, 0x1A },
+   { RETROK_1, 0x16 },
+   { RETROK_2, 0x1E },
+   { RETROK_3, 0x26 },
+   { RETROK_4, 0x25 },
+   { RETROK_5, 0x2E },
+   { RETROK_6, 0x36 },
+   { RETROK_7, 0x3D },
+   { RETROK_8, 0x3E },
+   { RETROK_9, 0x46 },
+   { RETROK_0, 0x45 },
+   { RETROK_SPACE, 0x29 },
+   { RETROK_RETURN, 0x5A },
+   { RETROK_BACKSPACE, 0x66 },
+   { RETROK_MINUS, 0x4E },
+   { RETROK_EQUALS, 0x55 },
+   { RETROK_LEFTBRACKET, 0x54 },
+   { RETROK_RIGHTBRACKET, 0x5B },
+   { RETROK_BACKSLASH, 0x5D },
+   { RETROK_SEMICOLON, 0x4C },
+   { RETROK_QUOTE, 0x52 },
+   { RETROK_COMMA, 0x41 },
+   { RETROK_PERIOD, 0x49 },
+   { RETROK_SLASH, 0x4A },
+   { RETROK_BACKQUOTE, 0x0E },
+   { RETROK_CAPSLOCK, 0x58 },
+   { RETROK_NUMLOCK, 0x77 },
+   { RETROK_SCROLLOCK, 0x7E },
+   { RETROK_LSHIFT, 0x12 },
+   { RETROK_RSHIFT, 0x59 },
+   { RETROK_LCTRL, 0x14 },
+   { RETROK_RCTRL, 0x18 },
+   { RETROK_LALT, 0x11 },
+   { RETROK_RALT, 0x17 },
+   { RETROK_INSERT, 0x81 },
+   { RETROK_DELETE, 0x85 },
+   { RETROK_HOME, 0x87 },
+   { RETROK_END, 0x88 },
+   { RETROK_PAGEUP, 0x8B },
+   { RETROK_PAGEDOWN, 0x8C },
+   { RETROK_UP, 0x89 },
+   { RETROK_DOWN, 0x8A },
+   { RETROK_LEFT, 0x86 },
+   { RETROK_RIGHT, 0x8D },
+   { RETROK_PRINT, 0x84 },
+   { RETROK_PAUSE, 0x82 },
+};
+
 
 int PERLIBRETROInit(void)
 {
@@ -336,7 +447,9 @@ int PERLIBRETROInit(void)
       // set game keys
       for (i = 0; i < current_key_config_nb; i++)
          PerSetKey(current_key_config[i].key, current_key_config[i].key, controller);
-      players = 2;
+      /* 6-button and Yatterman cabinets are 2 player ones: their tables
+         stop at player 2. */
+      players = (yabsys.stvInputType == STV6B || yabsys.stvInputType == YATTERMNP) ? 2 : 4;
       return 0;
    }
 
@@ -355,6 +468,8 @@ int PERLIBRETROInit(void)
       players = 2;
 
    PerPortReset();
+   PerKeyboardHostReleaseAll();
+   memset(mousebits, 0, sizeof(mousebits));
 
    /* The port shows a multitap (status 16h, empty connectors FFh) even
       with a single pad, like the Qt port's "Multitap" checkbox. */
@@ -387,9 +502,13 @@ int PERLIBRETROInit(void)
             PerSetKey((i << 8) + PERANALOG_AXIS1, PERANALOG_AXIS1, controller);
             break;
          case RETRO_DEVICE_MOUSE:
-            mousebits = PerMouseAdd(portdata);
-            for(j = PERMOUSE_LEFT; j <= PERMOUSE_START; j++)
-               PerSetKey((i << 8) + j, j, mousebits);
+            mousebits[i] = PerMouseAdd(portdata);
+            if (mousebits[i])
+               for(j = PERMOUSE_LEFT; j <= PERMOUSE_START; j++)
+                  PerSetKey((i << 8) + j, j, mousebits[i]);
+            break;
+         case RETRO_DEVICE_KEYBOARD:
+            PerKeyboardAdd(portdata);
             break;
          case RETRO_DEVICE_JOYPAD:
          default:
@@ -568,12 +687,25 @@ static int update_inputs(void)
                // let's also use joypad's start for safety
                (input_state_cb_wrapper(i, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_START) || input_state_cb_wrapper(i, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_BUTTON_4) || input_state_cb_wrapper(i, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_BUTTON_5) ? PerKeyDown((i << 8) + PERMOUSE_START) : PerKeyUp((i << 8) + PERMOUSE_START));
 
-               // is saturn supposed to be able to use several mouse ?
-               // because i don't think this code is right in that case
                s32 dispx = input_state_cb_wrapper(i, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_X);
                s32 dispy = input_state_cb_wrapper(i, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_Y);
-               PerMouseMove(mousebits, dispx, -dispy);
+               if (mousebits[i])
+                  PerMouseMove(mousebits[i], dispx, -dispy);
                break;
+
+            case RETRO_DEVICE_KEYBOARD:
+            {
+               /* In RetroArch, "Game Focus" keeps the hotkeys out of the way. */
+               unsigned k;
+               for (k = 0; k < sizeof(saturn_kb_map) / sizeof(saturn_kb_map[0]); k++)
+               {
+                  if (input_state_cb(i, RETRO_DEVICE_KEYBOARD, 0, saturn_kb_map[k].rk))
+                     PerKeyboardHostKeyDown(saturn_kb_map[k].code);
+                  else
+                     PerKeyboardHostKeyUp(saturn_kb_map[k].code);
+               }
+               break;
+            }
 
             default:
                break;
@@ -1879,6 +2011,15 @@ static bool disc_is_video_cd(const char *path)
    return vcd;
 }
 
+/* Clock set by SETTIME: one file per console, like the battery backed RTC,
+   next to the saves (kronos/saturn or kronos/stv). */
+static void set_rtc_path(const char *machine)
+{
+   char path[PATH_MAX];
+   snprintf(path, sizeof(path), "%s%ckronos%c%s%csmpc.rtc", g_save_dir, slash, slash, machine, slash);
+   SmpcSetRtcPath(path);
+}
+
 bool retro_load_game(const struct retro_game_info *info)
 {
    if (!info)
@@ -1990,6 +2131,7 @@ bool retro_load_game(const struct retro_game_info *info)
       yinit.carttype        = CART_ROMSTV;
       yinit.stvbiospath     = stv_bios_path;
       yinit.eepromdir       = eeprom_dir;
+      set_rtc_path("stv");
    }
    else
    {
@@ -2013,6 +2155,7 @@ bool retro_load_game(const struct retro_game_info *info)
 
       // Configure addon cart settings
       configure_saturn_addon_cart();
+      set_rtc_path("saturn");
 
       yinit.stvgame          = "";
       yinit.cdcoretype       = CDCORE_ISO;
