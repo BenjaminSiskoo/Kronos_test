@@ -265,6 +265,10 @@ void UIDebugCPU::on_lwRegisters_itemDoubleClicked ( QListWidgetItem * item )
 {
 	int size;
 
+	// Rows marked read-only (the SH-2 FRT): nothing to edit
+	if (item->data(Qt::UserRole).toBool())
+		return;
+
 	u32 value = getRegister(lwRegisters->row(item), &size);
 
 	UIHexInput hex(value, size, this);
