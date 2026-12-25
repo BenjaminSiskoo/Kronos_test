@@ -2756,8 +2756,13 @@ void UIYabause::on_aViewDebugSH2Profile_triggered()
 	if ( !ensureCoreReady() )
 		return;
 	// Non modal et sans YabauseLocker : le profiler mesure le jeu pendant qu'il tourne.
-	UIDebugSH2Profile* w = new UIDebugSH2Profile( this );
-	w->show();
+	// Une seule fenetre : fermer l'une de deux arretait la mesure de l'autre.
+	static QPointer<UIDebugSH2Profile> profiler;
+	if (!profiler)
+		profiler = new UIDebugSH2Profile( this );	// WA_DeleteOnClose
+	profiler->show();
+	profiler->raise();
+	profiler->activateWindow();
 }
 
 void UIYabause::on_aViewDebugLuaConsole_triggered()
