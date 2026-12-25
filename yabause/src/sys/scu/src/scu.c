@@ -2460,36 +2460,39 @@ void ScuDspDisasm(u8 addr, char *outstring) {
       case 0x02: // Load Immediate Commands
          if ((instruction >> 25) & 1)
          {
+            /* The 19-bit immediate is signed (SOA9), as the interpreter reads it */
+            const s32 imm19 = (s32)((instruction & 0x7FFFF) << 13) >> 13;
+
             switch ((instruction >> 19) & 0x3F) {
                case 0x01:
-                  sprintf(outstring, "MVI #$%05X,%s,NZ", (unsigned int)instruction & 0x7FFFF, disloadimdest((instruction >> 26) & 0xF));
+                  sprintf(outstring, "MVI #$%08X,%s,NZ", (unsigned int)imm19, disloadimdest((instruction >> 26) & 0xF));
                   break;
                case 0x02:
-                  sprintf(outstring, "MVI #$%05X,%s,NS", (unsigned int)instruction & 0x7FFFF, disloadimdest((instruction >> 26) & 0xF));
+                  sprintf(outstring, "MVI #$%08X,%s,NS", (unsigned int)imm19, disloadimdest((instruction >> 26) & 0xF));
                   break;
                case 0x03:
-                  sprintf(outstring, "MVI #$%05X,%s,NZS", (unsigned int)instruction & 0x7FFFF, disloadimdest((instruction >> 26) & 0xF));
+                  sprintf(outstring, "MVI #$%08X,%s,NZS", (unsigned int)imm19, disloadimdest((instruction >> 26) & 0xF));
                   break;
                case 0x04:
-                  sprintf(outstring, "MVI #$%05X,%s,NC", (unsigned int)instruction & 0x7FFFF, disloadimdest((instruction >> 26) & 0xF));
+                  sprintf(outstring, "MVI #$%08X,%s,NC", (unsigned int)imm19, disloadimdest((instruction >> 26) & 0xF));
                   break;
                case 0x08:
-                  sprintf(outstring, "MVI #$%05X,%s,NT0", (unsigned int)instruction & 0x7FFFF, disloadimdest((instruction >> 26) & 0xF));
+                  sprintf(outstring, "MVI #$%08X,%s,NT0", (unsigned int)imm19, disloadimdest((instruction >> 26) & 0xF));
                   break;
                case 0x21:
-                  sprintf(outstring, "MVI #$%05X,%s,Z", (unsigned int)instruction & 0x7FFFF, disloadimdest((instruction >> 26) & 0xF));
+                  sprintf(outstring, "MVI #$%08X,%s,Z", (unsigned int)imm19, disloadimdest((instruction >> 26) & 0xF));
                   break;
                case 0x22:
-                  sprintf(outstring, "MVI #$%05X,%s,S", (unsigned int)instruction & 0x7FFFF, disloadimdest((instruction >> 26) & 0xF));
+                  sprintf(outstring, "MVI #$%08X,%s,S", (unsigned int)imm19, disloadimdest((instruction >> 26) & 0xF));
                   break;
                case 0x23:
-                  sprintf(outstring, "MVI #$%05X,%s,ZS", (unsigned int)instruction & 0x7FFFF, disloadimdest((instruction >> 26) & 0xF));
+                  sprintf(outstring, "MVI #$%08X,%s,ZS", (unsigned int)imm19, disloadimdest((instruction >> 26) & 0xF));
                   break;
                case 0x24:
-                  sprintf(outstring, "MVI #$%05X,%s,C", (unsigned int)instruction & 0x7FFFF, disloadimdest((instruction >> 26) & 0xF));
+                  sprintf(outstring, "MVI #$%08X,%s,C", (unsigned int)imm19, disloadimdest((instruction >> 26) & 0xF));
                   break;
                case 0x28:
-                  sprintf(outstring, "MVI #$%05X,%s,T0", (unsigned int)instruction & 0x7FFFF, disloadimdest((instruction >> 26) & 0xF));
+                  sprintf(outstring, "MVI #$%08X,%s,T0", (unsigned int)imm19, disloadimdest((instruction >> 26) & 0xF));
                   break;
                default: break;
             }
@@ -2517,7 +2520,10 @@ void ScuDspDisasm(u8 addr, char *outstring) {
                if (instruction & 0x1000)
                   addressAdd = (instruction >> 15) & 0x7;
                else
-                  addressAdd = (instruction >> 15) & 0x1;
+                  /* D0 to DSP: only "add 0" and "add 1 long" exist, the latter
+                   * being 010B, i.e. bit 16 (STTECH10 No.27, and the decoding
+                   * of dsp_dma_read_d0bus()). Bit 15 was shown here. */
+                  addressAdd = (instruction >> 16) & 0x1;
 
                switch(addressAdd)
                {
