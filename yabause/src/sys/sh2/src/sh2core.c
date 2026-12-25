@@ -2966,6 +2966,38 @@ static INLINE int FRTCompareMatch(u32 frcold, u32 frctemp, u32 ocr)
    return ((ocr > frcold) && (ocr <= frctemp));
 }
 
+/* Same counting as FRTExec() below, on a copy: nothing is stored, no flag is
+   marked as seen and no interrupt is evaluated. Keep the two in step. */
+void SH2GetFRTRegisters(const SH2_struct *context, sh2frt_struct * r)
+{
+   u32 cycles = context->cycles - context->frtcycles;
+   u32 frcold = (u32)context->onchip.FRC.all;
+   u32 frctemp = frcold + ((cycles + context->frc.leftover) >> context->frc.shift);
+   u8 ftcsr = context->onchip.FTCSR;
+
+   if (FRTCompareMatch(frcold, frctemp, context->onchip.OCRB))
+      ftcsr |= 0x4;
+   if (FRTCompareMatch(frcold, frctemp, context->onchip.OCRA))
+   {
+      if (ftcsr & 0x1) // CCLRA
+         frctemp = 0;
+      ftcsr |= 0x8;
+   }
+   if (frctemp > 0xFFFF)
+      ftcsr |= 0x2;
+
+   r->TIER  = context->onchip.TIER;
+   r->FTCSR = ftcsr;
+   r->FRC   = (u16)(frctemp & 0xFFFF);
+   r->OCRA  = context->onchip.OCRA;
+   r->OCRB  = context->onchip.OCRB;
+   r->TCR   = context->onchip.TCR;
+   r->TOCR  = context->onchip.TOCR;
+   r->FICR  = context->onchip.FICR;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+
 void FRTExec(SH2_struct *context)
 {
    u32 frcold;
