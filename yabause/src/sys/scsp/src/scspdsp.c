@@ -363,7 +363,10 @@ u64 ScspDspAssembleLine(char* line)
 
    if ((temp = strstr(line, "shift")))
    {
-      instruction.part.shift1 = ScspDspAssembleGetValue(temp);
+      /* "shift N" is the 2 bit field: bit 1 = shift1, bit 0 = shift0 */
+      const int shift = ScspDspAssembleGetValue(temp);
+      instruction.part.shift0 = shift & 1;
+      instruction.part.shift1 = (shift >> 1) & 1;
    }
 
    if (strstr(line, "yrl"))
@@ -408,7 +411,7 @@ u64 ScspDspAssembleLine(char* line)
 
    if (strstr(line, "nxadr"))
    {
-      instruction.part.adreb = 1;
+      instruction.part.nxadr = 1;
    }
 
    if (strstr(line, "nop"))
@@ -461,13 +464,23 @@ void ScspDspDisasm(u8 addr, char *outstring)
       outstring += strlen(outstring);
    }
 
-   if (instruction.part.coef)
+   /* A field equal to 0 is a valid choice (address or index 0): show it
+    * whenever the instruction uses it, as decoded by ScspDspExec(). */
+   const int shift = (instruction.part.shift1 << 1) | instruction.part.shift0;
+   const int useCoef = instruction.part.ysel == 1;
+   const int useMasa = instruction.part.mrd || instruction.part.mwt;
+   const int useIra = instruction.part.xsel || instruction.part.yrl
+      || (instruction.part.adrl && shift != 3);
+   const int useTra = !instruction.part.xsel
+      || (!instruction.part.bsel && !instruction.part.zero);
+
+   if (instruction.part.coef || useCoef)
    {
       sprintf(outstring, "coef %02X ", (unsigned int)(instruction.part.coef & 0x3F));
       outstring += strlen(outstring);
    }
 
-   if (instruction.part.masa)
+   if (instruction.part.masa || useMasa)
    {
       sprintf(outstring, "masa %02X ", (unsigned int)(instruction.part.masa & 0x1F));
       outstring += strlen(outstring);
@@ -509,7 +522,7 @@ void ScspDspDisasm(u8 addr, char *outstring)
       outstring += strlen(outstring);
    }
 
-   if (instruction.part.ewa)
+   if (instruction.part.ewa || instruction.part.ewt)
    {
       sprintf(outstring, "ewa %01X ", (unsigned int)(instruction.part.ewa & 0xf));
       outstring += strlen(outstring);
@@ -527,9 +540,9 @@ void ScspDspDisasm(u8 addr, char *outstring)
       outstring += strlen(outstring);
    }
 
-   if (instruction.part.shift1)
+   if (shift)
    {
-      sprintf(outstring, "shift %d ", (int)(instruction.part.shift1 & 3));
+      sprintf(outstring, "shift %d ", shift);
       outstring += strlen(outstring);
    }
 
@@ -569,7 +582,7 @@ void ScspDspDisasm(u8 addr, char *outstring)
       outstring += strlen(outstring);
    }
 
-   if (instruction.part.ira)
+   if (instruction.part.ira || useIra)
    {
       sprintf(outstring, "ira %02X ", (int)(instruction.part.ira & 0x3F));
       outstring += strlen(outstring);
@@ -581,13 +594,13 @@ void ScspDspDisasm(u8 addr, char *outstring)
       outstring += strlen(outstring);
    }
 
-   if (instruction.part.iwa)
+   if (instruction.part.iwa || instruction.part.iwt)
    {
       sprintf(outstring, "iwa %02X ", (unsigned int)(instruction.part.iwa & 0x1F));
       outstring += strlen(outstring);
    }
 
-   if (instruction.part.tra)
+   if (instruction.part.tra || useTra)
    {
       sprintf(outstring, "tra %02X ", (unsigned int)(instruction.part.tra & 0x7F));
       outstring += strlen(outstring);
@@ -599,7 +612,7 @@ void ScspDspDisasm(u8 addr, char *outstring)
       outstring += strlen(outstring);
    }
 
-   if (instruction.part.twa)
+   if (instruction.part.twa || instruction.part.twt)
    {
       sprintf(outstring, "twa %02X ", (unsigned int)(instruction.part.twa & 0x7F));
       outstring += strlen(outstring);
