@@ -2903,6 +2903,20 @@ int processFile(JZFile *zip,void *input) {
 }
 int biosloaded = 0xFF;
 
+/* Some games only run with one BIOS revision: they compare the 16 byte
+   identifier the BIOS leaves at 06000200 with their own copy, and on a
+   mismatch call the exception handler (black screen, SR=F0 loop).
+   pclubsc6 expects "PCS11.13J0970821", which is epr-20091.ic8 in
+   stvbios.zip. Without this the first Japanese BIOS of the zip was used.
+   A table apart from the game blobs: a BIOS_BLOB there means a set with
+   its own BIOS and a CD unit, see gameHasCdUnit(). */
+static const char *STVRequiredBios(const char *romset) {
+  if (strcmp(romset, "pclubsc6") == 0) return "epr-20091.ic8";
+  return NULL;
+}
+
+static int stvRequiredBiosLoaded = 0;
+
 int copyBios(JZFile *zip, void* id) {
     JZFileHeader header;
     char long_filename[MAX_LENGTH_FILENAME];
@@ -2939,6 +2953,8 @@ int copyBios(JZFile *zip, void* id) {
       }
       i++;
     }
+    if (biosname == NULL)
+      biosname = STVRequiredBios(availableGames[gameId].entry->romset);
 
     i=0;
     dataAvailable = 0;
@@ -2966,6 +2982,7 @@ int copyBios(JZFile *zip, void* id) {
                   for (j=0; j<copyLen;j++) {
                     T1WriteByte(BiosRom, biosLink.entry->blobs[i].offset+j, data[j]);
                   }
+                  stvRequiredBiosLoaded = 1;
                 }
               } else {
                 // Load a bios from stvbios, restricted by allowed regions for the game, further restricted by favorite region if allowed
@@ -3400,7 +3417,13 @@ int loadGame(const char *romset){
   hasEeprom = 0;
   stvCdUnit = gameHasCdUnit(availableGames[gameId].entry);
   stvLoadedGame = gameId;
+  stvRequiredBiosLoaded = 0;
   biosOk = loadBios(gameId);
+  if (STVRequiredBios(romset) != NULL && !stvRequiredBiosLoaded) {
+    YuiMsg("ST-V: %s only runs with the BIOS %s, not found in stvbios.zip\n",
+           romset, STVRequiredBios(romset));
+    return -1;
+  }
   /* Et APRES : un BIOS propre au jeu (sfish2) compare l'indice de son blob a
      biosloaded, qui ne doit plus contenir celui du BIOS de stvbios.zip. */
   biosloaded = 0xFF;
