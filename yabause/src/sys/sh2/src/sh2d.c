@@ -355,7 +355,7 @@ void SH2Disasm(u32 v_addr, u16 op, int mode, sh2regs_struct *regs, char *string)
 			   int rtype_2 = (op >> 8) & 0xf;
 
 			   if (trace[i].sh2 && mode) /* if SH-1 mode, no SH-2 */
-				   sprintf(string, "unrecognized");
+				   sprintf(string, ".word   0x%04X", op);
 			   else if (trace[i].format == ZERO_F)
 				   sprintf(string, "%s", trace[i].mnem);
 			   else if (trace[i].format == N_F)
@@ -435,7 +435,7 @@ void SH2Disasm(u32 v_addr, u16 op, int mode, sh2regs_struct *regs, char *string)
 			   else if (trace[i].format == NI_F)
 				   sprintf(string, trace[i].mnem, op & 0xff, rtype_2, regs->R[rtype_2]);
 			   else
-				   sprintf(string, "unrecognized");
+				   sprintf(string, ".word   0x%04X", op);
 			   return;
 		   }
 	   }
@@ -447,7 +447,7 @@ void SH2Disasm(u32 v_addr, u16 op, int mode, sh2regs_struct *regs, char *string)
 		   if ((op & tab[i].mask) == tab[i].bits)
 		   {
 			   if (tab[i].sh2 && mode) /* if SH-1 mode, no SH-2 */
-				   sprintf(string, "unrecognized");
+				   sprintf(string, ".word   0x%04X", op);
 			   else if (tab[i].format == ZERO_F)
 				   sprintf(string, "%s", tab[i].mnem);
 			   else if (tab[i].format == N_F)
@@ -532,11 +532,11 @@ void SH2Disasm(u32 v_addr, u16 op, int mode, sh2regs_struct *regs, char *string)
 			   else if (tab[i].format == NI_F)
 				   sprintf(string, tab[i].mnem, op & 0xff, (op >> 8) & 0xf);
 			   else
-				   sprintf(string, "unrecognized");
+				   sprintf(string, ".word   0x%04X", op);
 			   return;
 		   }
 	   }
    }
        
-   sprintf(string,"unrecognized");
+   sprintf(string, ".word   0x%04X", op); /* data: not an opcode */
 }
