@@ -77,6 +77,7 @@ private:
       breakpoint) just changed. Not valid until havePrevRegs is true. */
    sh2regs_struct prevRegs;
    bool havePrevRegs = false;
+   sh2frt_struct prevFrt = {};
 
 public:
    UIDebugSH2( UIDebugCPU::PROCTYPE proc, YabauseThread *mYabauseThread, QWidget* parent = 0 );
