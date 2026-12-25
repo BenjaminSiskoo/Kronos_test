@@ -4855,7 +4855,9 @@ QString UIDebugGfxEditor::importAtlas(const QString &jsonFile)
         u32 addr = 0, bytes = 0;
         VdpEditSpriteGeometry(&s, &w, &h, &mode, &addr, &bytes);
         const int x = f["x"].toInt(), y = f["y"].toInt(), off = f["raw"].toInt(), lutOff = f["lut"].toInt(-1);
-        if (!(o1 && o2 && o3 && o4) || x + w > pic.width() || y + h > pic.height() || off + (int)bytes > raw.size()) { failed++; continue; }
+        // the positions come from the file: none may point outside its data
+        if (!(o1 && o2 && o3 && o4) || x < 0 || y < 0 || off < 0 || x > pic.width() - w || y > pic.height() - h
+            || off > raw.size() - (int)bytes) { failed++; continue; }
         const QByteArray orig = raw.mid(off, (int)bytes);
         const QByteArray lut = (lutOff >= 0 && lutOff + 32 <= raw.size()) ? raw.mid(lutOff, 32) : QByteArray();
         std::vector<u32> codes = spriteCodesFromPicture(s, lut, orig, pic, x, y, &approx, NULL);
@@ -5033,7 +5035,11 @@ QString UIDebugGfxEditor::importTileSheet(const QString &jsonFile)
         const QJsonObject t = tiles[i].toObject();
         const u32 addr = t["addr"].toString().toUInt(NULL, 16), pal = t["pal"].toString().toUInt(NULL, 16);
         const int tx = t["x"].toInt(), ty = t["y"].toInt(), off = t["raw"].toInt();
-        if (tx + cs > pic.width() || ty + cs > pic.height() || off + charBytes > raw.size() || charBytes <= 0) { failed++; continue; }
+        // the character size must be the one of the format: the decoder and the
+        // encoder read and write that many bytes
+        const int formatBytes = bg.pw * bg.pw * ((bg.cn == 0) ? 0x20 : (bg.cn == 1) ? 0x40 : (bg.cn == 4) ? 0x100 : 0x80);
+        if (charBytes != formatBytes || tx < 0 || ty < 0 || off < 0 || tx > pic.width() - cs || ty > pic.height() - cs
+            || off > raw.size() - charBytes) { failed++; continue; }
         const QByteArray orig = raw.mid(off, charBytes);
         std::vector<u32> old((size_t)cs * cs), codes((size_t)cs * cs);
         VdpEditCharDecode(&bg, (const u8 *)orig.constData(), old.data());
