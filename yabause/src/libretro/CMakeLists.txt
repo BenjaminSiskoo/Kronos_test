@@ -174,6 +174,13 @@ set(CHD_SOURCES
   ${ZLIB_DIR}/inftrees.c
   ${ZLIB_DIR}/zutil.c)
 
+# NetLink modem sockets (Makefile.common: USESOCKET)
+if(WIN32)
+  list(APPEND KRONOS_SOURCES ${SOURCE_DIR}/core/net/windows/sock-windows.c)
+else()
+  list(APPEND KRONOS_SOURCES ${SOURCE_DIR}/core/net/linux/sock-linux.c)
+endif()
+
 if(WIN32)
   list(APPEND KRONOS_SOURCES ${SOURCE_DIR}/ctrl/threads/thr-windows.c)
 elseif(APPLE)
@@ -264,9 +271,11 @@ else()
   set_property(TARGET kronos_libretro PROPERTY CXX_EXTENSIONS ON)
 endif()
 
+target_compile_definitions(kronos_libretro PRIVATE USESOCKET=1)
+
 if(WIN32)
   target_compile_definitions(kronos_libretro PRIVATE _WINDOWS)
-  target_link_libraries(kronos_libretro PRIVATE opengl32 winmm)
+  target_link_libraries(kronos_libretro PRIVATE opengl32 winmm ws2_32)
   if(MINGW)
     # MinGW has fseeko/ftello (Makefile: HAVE_FSEEKO = 1)
     target_compile_definitions(kronos_libretro PRIVATE HAVE_FSEEKO)
