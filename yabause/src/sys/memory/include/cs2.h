@@ -143,8 +143,7 @@ typedef struct
 } mpeglsi_struct;
 
 // "MPEG Set Window"(0xA1) display-window rectangle. The exact CR1-CR4 field
-// layout for this command isn't part of any document we could find (unlike
-// the CD-specific commands, which ST-040-R4-051795 covers); we mirror it as
+// layout for this command isn't part of any document we could find; we mirror it as
 // a top-left/bottom-right rectangle by analogy with the VDP1 clipping window
 // commands (System/User Clipping, ST-013-R3 §4.4), which is the closest
 // documented Saturn convention for "set a rectangle via 4 command words".
