@@ -1646,25 +1646,37 @@ void PerCabLeftReleased(PerCab_struct * pad) {
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* patocar/skychal/supgoal/techbowl and micrombc: PORT-A bits 0 and 1 are not
+   buttons but hopper lines, idle low (PerPortReset()): bit 1 is the hopper
+   sensor, bit 0 the "Button 2 / hopper ?" input. Releasing the generic pad
+   A or B left them high for good: Slot Battler reads that as a hopper fault. */
+static int PerCabPortAIsHopper(void) {
+   return (yabsys.stvInputType == PATOCAR) || (yabsys.stvInputType == MICROMBC);
+}
+
 void PerCabAPressed(PerCab_struct * pad) {
+   if (PerCabPortAIsHopper()) return;
    pad[PORT_A] &= ~(0x1 << 0x0);
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
 void PerCabAReleased(PerCab_struct * pad) {
+   if (PerCabPortAIsHopper()) return;
    pad[PORT_A] |= (0x1 << 0x0);
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
 void PerCabBPressed(PerCab_struct * pad) {
+   if (PerCabPortAIsHopper()) return;
    pad[PORT_A] &= ~(0x1 << 0x1);
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
 void PerCabBReleased(PerCab_struct * pad) {
+   if (PerCabPortAIsHopper()) return;
    pad[PORT_A] |= (0x1 << 0x1);
 }
 
