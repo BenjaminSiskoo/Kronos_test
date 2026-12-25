@@ -4418,7 +4418,15 @@ u32 *Vdp1DebugTextureAtAddr(u32 addr, int *w, int *h)
          w[0] = MAX(1, (cmd.CMDSIZE & 0x3F00) >> 5);
          h[0] = MAX(1, cmd.CMDSIZE & 0xFF);
  
-         if ((texture = (u32 *)malloc(sizeof(u32) * w[0] * h[0])) == NULL)
+         /* A width of 0 has no texel (a command table still full of zeroes,
+          * for instance). The 4 bpp modes decode two dots per byte, so the
+          * one dot wide buffer it used to get was overrun. */
+         if ((cmd.CMDSIZE & 0x3F00) == 0)
+            return NULL;
+
+         /* calloc: color modes 6 and 7 decode nothing, the preview must not
+          * show uninitialized memory. */
+         if ((texture = (u32 *)calloc((size_t)w[0] * h[0], sizeof(u32))) == NULL)
             return NULL;
  
          if (!(cmd.CMDPMOD & 0x80))
