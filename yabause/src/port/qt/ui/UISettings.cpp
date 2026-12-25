@@ -248,8 +248,9 @@ UISettings::UISettings(QList <translation_struct> *translations, QWidget* p )
 	// setup dialog
 	setupUi( this );
 
-	QString ipNum("(?:[0-1]?[0-9]?[0-9]|2[0-4][0-9]|25[0-5])");
-	leCartridgeModemIP->setValidator(new QRegExpValidator(QRegExp("^" + ipNum + "\\." + ipNum + "\\." + ipNum + "\\." + ipNum + "$"), leCartridgeModemIP));
+	/* Host name, IPv4 or IPv6 address: the core resolves any of them (the
+	   field used to accept four numbers only, so no DNS name of an opponent). */
+	leCartridgeModemIP->setValidator(new QRegExpValidator(QRegExp("^[A-Za-z0-9._:\\-\\[\\]]*$"), leCartridgeModemIP));
 	leCartridgeModemPort->setValidator(new QIntValidator(1, 65535, leCartridgeModemPort));
 
 	pmPort1->setPort( 1 );
