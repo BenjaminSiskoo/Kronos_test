@@ -1522,6 +1522,9 @@ void ScuForceDMAFinish(void) {
   }
 }
 
+/* set by ScuDspStep(): ScuDspExec() stops after one instruction */
+static int scuDspSingleStep = 0;
+
 static void ScuDspExec(u32 timing) {
 
 #ifdef DSPLOG
@@ -2118,6 +2121,7 @@ static void ScuDspExec(u32 timing) {
                ScuDsp->delayed = 1;
          }
          dsp_counter--;
+         if (scuDspSingleStep) break; /* the held clock must not add one */
       }
    }
 
@@ -2646,9 +2650,21 @@ void ScuDspDisasm(u8 addr, char *outstring) {
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* One instruction of the running program, for the debugger. This went
+   through ScuExec(1), which gives the DSP timing>>1 = 0 cycle: nothing was
+   executed, while the SCU DMA and Timer 1 moved by one cycle. */
 void ScuDspStep(void) {
-   if (ScuDsp)
-      ScuExec(1);
+   int inbreakpoint;
+
+   if (!ScuDsp || !ScuDsp->ProgControlPort.part.EX || ScuDsp->ProgControlPort.part.EP)
+      return;
+
+   inbreakpoint = ScuBP->inbreakpoint;
+   ScuBP->inbreakpoint = 1; /* a step does not report the address it leaves */
+   scuDspSingleStep = 1;
+   ScuDspExec(1);
+   scuDspSingleStep = 0;
+   ScuBP->inbreakpoint = inbreakpoint;
 }
 
 //////////////////////////////////////////////////////////////////////////////
