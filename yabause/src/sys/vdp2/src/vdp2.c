@@ -1073,6 +1073,15 @@ void Vdp2VBlankIN(void) {
       PERCore->HandleEvents();
   }
 
+  /* EXLE1/EXLE2 also connect the port's bit 6 (TH) to the SCU PAD interrupt
+     (SMPC User's Manual ST-169-R1 p.8). It doesn't depend on EXLTEN. It is
+     raised in the same case as the latch below; it was never raised. */
+  if (((SmpcRegs->EXLE & 0x1) && PORTDATA1.data[1] == PERGUN &&
+       !(PORTDATA1.data[2] & 0x40)) ||
+      ((SmpcRegs->EXLE & 0x2) && PORTDATA2.data[1] == PERGUN &&
+       !(PORTDATA2.data[2] & 0x40)))
+    ScuSendPadInterrupt();
+
   if (Vdp2Regs->EXTEN & 0x200)
   {
     /* Only Latch if EXLTEN is enabled and the port is a gun */
