@@ -72,6 +72,10 @@ static u8 m_pdr1_readback = 0;   /* derniere valeur ecrite dans PDR1 (EEPROM ST-
    into account, or when the INTBACK was issued. ST-169-R1 p.50 and Figure
    3.7: "CONTINUE is requested by changing the value of this bit". */
 static u8 intback_cont_bit = 0;
+/* V-Blank IN left while the reset button counts as held (SmpcResetButton).
+   Host side only: not saved in states, the button is momentary. */
+#define SMPC_RESET_PRESS_VBLANKS 6
+static int smpc_reset_hold = 0;
 /* Derniere valeur ECRITE par le SH-2 dans PDR1/PDR2 (lignes en sortie).
    SmpcRegsT[] garde, lui, la valeur calculee pour la relecture. */
 static u8 m_pdr_out[2] = { 0x7F, 0x7F };
@@ -305,7 +309,9 @@ void SmpcReset(void) {
    SmpcInternalVars->dotsel = 0;
    SmpcInternalVars->mshnmi = 0;
    SmpcInternalVars->sysres = 0;
-   SmpcInternalVars->sndres = 0;
+   /* ST-169-R1 Table 1.1 (p.3): at power on the sound CPU is held in reset
+      (SNDON starts it) and the CD block is on. */
+   SmpcInternalVars->sndres = 1;
    SmpcInternalVars->cdres = 0;
    SmpcInternalVars->resd = 1;
    SmpcInternalVars->ste = 0;
@@ -336,6 +342,7 @@ void SmpcReset(void) {
    m_pdr1_readback = 0;
    intback_cont_bit = 0;
    m_pdr2_readback = 0;
+   smpc_reset_hold = 0;
 
    memset((void *)&SmpcInternalVars->port1, 0, sizeof(PortData_struct));
    memset((void *)&SmpcInternalVars->port2, 0, sizeof(PortData_struct));
@@ -358,6 +365,7 @@ static void SmpcSSHOFF(void) {
 
 static void SmpcSNDON(void) {
    if (!yabsys.isSTV) M68KStart(); //C68k wire is controlled by pdr2 on STV
+   SmpcInternalVars->sndres = 0;
    SmpcRegs->OREG[31] = 0x6;
 }
 
@@ -365,25 +373,20 @@ static void SmpcSNDON(void) {
 
 static void SmpcSNDOFF(void) {
    if (!yabsys.isSTV) M68KStop(); //C68k wire is controlled by pdr2 on STV
+   SmpcInternalVars->sndres = 1;
    SmpcRegs->OREG[31] = 0x7;
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
-/* SYSRES (0Dh) sur ST-V : le programme demande une remise a zero de la machine.
-   Le BIOS ST-V ecrit 0Dh dans COMREG puis boucle sans fin en attendant ce reset
-   (BIOS 00000234h : bra 00000234h). Fantasy Zone medal (fanzonem) l'emet apres
-   avoir formate sa RAM de sauvegarde (erreur 10, "ROM HAS CHANGED") : sans reset
-   la machine reste figee. Le reset ne peut pas etre fait ici (on est dans
-   SmpcExec, en pleine tranche SH-2) : il est demande puis execute au debut de
-   la trame suivante par YabauseEmulate() (SmpcTakeSysres).
-   Source : SMPC User's Manual ST-169-R1, commande n.8 SYSRES (0Dh), p.29 :
-   "Resets the entire SATURN system ... causes the SH-2 to run the power on
-   vector, and starts up the boot ROM. None of the memory, except for 256 Kbit
-   battery backup RAM, will be retained." Temps d'execution : 100 ms + alpha.
-   Le reste (OREG31 = 0Dh) est inchange. Limite au ST-V : en mode Saturn le
-   comportement reste l'acquittement seul (non change ici, voir les appels
-   SYSRES du BIOS Saturn avant de l'etendre). */
+/* SYSRES (0Dh): the program asks for a reset of the whole machine. SMPC
+   User's Manual ST-169-R1 p.29: "Resets the entire SATURN system", the SH-2
+   runs the power on vector and the boot ROM starts; only the backup RAM is
+   kept. The ST-V BIOS writes 0Dh then loops on itself (00000234h) and Fantasy
+   Zone medal (fanzonem) needs it after formatting its backup RAM. The reset
+   cannot be done here (we are in SmpcExec, in the middle of an SH-2 slice):
+   it is asked for and done at the start of the next frame by
+   YabauseEmulate() (SmpcTakeSysres). Before, only the ST-V was reset. */
 static int smpcSysresPending = 0;
 
 int SmpcTakeSysres(void) {
@@ -396,8 +399,7 @@ static void SmpcSYSRES(void) {
   // SYSRES n'est plus groupe avec CKCHG dans SmpcSetTiming, donc plus de
   // ScspHalt() a equilibrer ici : le SCSP n'est pas touche.
   SmpcRegs->OREG[31] = 0xD;
-  if (yabsys.isSTV)
-    smpcSysresPending = 1;
+  smpcSysresPending = 1;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -610,11 +612,12 @@ static void SmpcINTBACKStatus(void) {
    // 2   | 1      |
    // 1   | SYSRES |
    // 0   | SNDRES |
-   SmpcRegs->OREG[10] = 0x34|(SmpcInternalVars->dotsel<<6)|(SmpcInternalVars->mshnmi<<3)|(SmpcInternalVars->sysres<<1)|SmpcInternalVars->sndres;
+   /* On ST-V the sound CPU reset is driven by PDR2, not by SNDON/SNDOFF. */
+   SmpcRegs->OREG[10] = 0x34|(SmpcInternalVars->dotsel<<6)|(SmpcInternalVars->mshnmi<<3)|(SmpcInternalVars->sysres<<1)|(yabsys.isSTV ? 0 : SmpcInternalVars->sndres);
 
    // system state, second part in OREG11, bit 6
    // bit 6 -> CDRES
-   SmpcRegs->OREG[11] = SmpcInternalVars->cdres << 6; // FIXME
+   SmpcRegs->OREG[11] = SmpcInternalVars->cdres << 6; /* CDRES, p.40 */
 
    // SMEM
    for(i = 0;i < 4;i++)
@@ -778,9 +781,9 @@ static void SmpcINTBACKPeripheral(void) {
         et P2MD (bits 7-6), 00 = 15 octets, 01 = 255 octets, 11 = 0 octet.
         En mode 0 octet, le port n'est pas lu du tout : aucun octet, pas
         meme le statut, n'est rendu pour lui dans les OREG. Le SMPC User's
-        Manual (ST-169-R1) n'est pas dans le workspace ; repris de Mednafen
-        (src/ss/smpc.cpp, INTBACK : "if(JRS.Mode[JRS.CurPort] & 0x2)
-        continue;", le mode 10 reserve etant traite comme 11).
+        Manual ST-169-R1 p.63 : en mode 0 octet, les donnees du port sont
+        omises. Le mode 10, reserve (p.37), est traite comme 11 (comme
+        Mednafen).
 
         Kronos rendait toujours les deux ports. Virtua Cop met le port du
         pistolet en mode direct (IOSEL) et le demande en 0 octet
@@ -805,9 +808,8 @@ static void SmpcINTBACKPeripheral(void) {
      data remains, the game sends a "continue" request (IREG0 bit 7) and
      the next block starts where this one stopped, PDL = 0.
      SR: bit 7 = 1, bit 6 = PDL (first block), bit 5 = NPE (data remains),
-     bits 3-0 = port modes. SMPC User's Manual ST-169-R1 is not in the
-     workspace: taken from Mednafen (ss/smpc.cpp, INTBACK job: OREG full ->
-     SR NPE, wait for continue; PDL only on the first block).
+     bits 3-0 = port modes. SMPC User's Manual ST-169-R1 p.49 and p.66
+     (OREG full -> SR NPE, wait for continue; PDL only on the first block).
 
      Before: SR was 0xC0 on the first block and NPE never set, so the game
      never asked for the rest and what didn't fit in 32 bytes was lost
@@ -818,7 +820,7 @@ static void SmpcINTBACKPeripheral(void) {
   oregoffset = SmpcINTBACKCopyPort(&SmpcInternalVars->port2, oregoffset);
 
   remaining = (SmpcInternalVars->port1.size > 0) || (SmpcInternalVars->port2.size > 0);
-  SmpcRegs->SR = 0x80 | (firstData << 6) | (remaining << 5) | m_pmode;
+  SmpcRegs->SR = 0x80 | (firstData << 6) | (remaining << 5) | (SmpcInternalVars->resb << 4) | m_pmode;
   /* 1 = a "continue" request is awaited (SmpcINTBACK, SmpcSetTiming and
      SmpcINTBACKEnd test this value). */
   SmpcInternalVars->firstPeri = remaining ? 1 : 0;
@@ -868,7 +870,8 @@ static void SmpcINTBACK(void) {
          L'ancien code y mettait IREG0 >> 4 (bits continuer/interrompre). */
       m_pmode = (SmpcRegs->IREG[1] >> 4) & 0x0F;
       SmpcINTBACKStatus();
-      SmpcRegs->SR = 0x40 | (SmpcInternalVars->firstPeri << 5); // the low nibble is undefined(or 0xF)
+      /* ST-169-R1 p.39: 0 1 PDE RESB, low nibble undefined. */
+      SmpcRegs->SR = 0x40 | (SmpcInternalVars->firstPeri << 5) | (SmpcInternalVars->resb << 4);
       SmpcRegs->SF = (SmpcRegs->IREG[1]&0x8)!=0;
       ScuSendSystemManager();
       return;
@@ -957,11 +960,23 @@ static void SmpcNMIREQ(void) {
 //////////////////////////////////////////////////////////////////////////////
 
 void SmpcResetButton(void) {
-   // If RESD isn't set, send an NMI request to the MSH2.
-   if (SmpcInternalVars->resd)
-      return;
+   smpc_reset_hold = SMPC_RESET_PRESS_VBLANKS;
+}
 
-   SH2IntcSetNmi(MSH2);
+/* Reset button, sampled at each V-Blank IN. ST-169-R1: SR bit 4 (RESB) shows
+   the button "for each V-BLANK-IN" and can be read at any time (p.39, p.66).
+   The NMI is only sent when reset is enabled (RESENAB) and, against contact
+   bounce, once the button has been held for 3 V-Blank IN (p.33). With reset
+   disabled RESB is the only sign of the press (p.34). Before, RESB was never
+   set and the NMI was sent at once. */
+static void SmpcResetButtonVBlankIN(void) {
+   SmpcInternalVars->resb = (smpc_reset_hold > 0);
+   if (smpc_reset_hold > 0) {
+      if (smpc_reset_hold == SMPC_RESET_PRESS_VBLANKS - 2 && !SmpcInternalVars->resd)
+         SH2IntcSetNmi(MSH2);
+      smpc_reset_hold--;
+   }
+   SmpcRegs->SR = (u8)((SmpcRegs->SR & ~0x10) | (SmpcInternalVars->resb << 4));
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -986,11 +1001,8 @@ static void SmpcRESDISA(void) {
         commande, et delai (timing, en us) avant la fin ;
      2. processCommand() -- quand le delai est ecoule (SmpcExec) : effet de la
         commande, puis SF = 0.
-   MSHON (00H), CDON (08H), CDOFF (09H) et SYSRES (0DH) n'ont ici aucun effet
-   autre que l'acquittement (OREG31 = code, SF = 0) : les traces ne disent plus
-   "not implemented" a tort (SYSRES appelle bien SmpcSYSRES()). Le vrai effet
-   materiel de ces quatre commandes n'est pas verifie : il faut le SMPC User's
-   Manual (ST-169-R1), absent du workspace (smpc.pdf est le brevet US 5,892,974). */
+   MSHON (00H) n'a aucun effet autre que l'acquittement. CDON/CDOFF ne font
+   que suivre le signal CDRES rendu par INTBACK (ST-169-R1 p.40). */
 static void processCommand(void) {
   switch(SmpcRegs->COMREG) {
      case 0x0:
@@ -1019,15 +1031,17 @@ static void processCommand(void) {
         SmpcRegs->SF = 0;
         break;
      case 0x8:
-        SMPCLOG("smpc\t: CDON (acknowledge only)\n");
+        SMPCLOG("smpc\t: CDON\n");
+        SmpcInternalVars->cdres = 0;
         SmpcRegs->SF = 0;
         break;
      case 0x9:
-        SMPCLOG("smpc\t: CDOFF (acknowledge only)\n");
+        SMPCLOG("smpc\t: CDOFF\n");
+        SmpcInternalVars->cdres = 1;
         SmpcRegs->SF = 0;
         break;
      case 0xD:
-        SMPCLOG("smpc\t: SYSRES (OREG31; ST-V: machine reset at next frame)\n");
+        SMPCLOG("smpc\t: SYSRES (machine reset at next frame)\n");
         SmpcSYSRES();
         SmpcRegs->SF = 0;
         break;
@@ -1234,6 +1248,7 @@ void SmpcExec(s32 t) {
    manettes au lieu du statut (Discworld). Meme comportement que Mednafen
    (ss/smpc.c, PendingVB -> AbortJR) et Ymir (SMPC::TriggerVBlankIN). */
 void SmpcINTBACKEnd(void) {
+  SmpcResetButtonVBlankIN();
   if (SmpcRegs->COMREG != 0x10) return;
   /* Acquisition du statut en cours : elle se termine normalement. Seule la
      lecture des manettes est abandonnee au V-Blank IN (ci-dessous). Avec
@@ -1401,17 +1416,13 @@ static void SmpcSetTiming(void) {
    if (SmpcRegs->COMREG != 0x10)
       SmpcRegs->OREG[31] = SmpcRegs->COMREG;
    switch(SmpcRegs->COMREG) {
+      /* Execution times of ST-169-R1 Tables 2.1 to 2.3 (p.12), in us. */
       case 0x0:
-         SMPCLOG("smpc\t: MSHON (acknowledge only)\n");
-         SmpcInternalVars->timing = 1;
+         SmpcInternalVars->timing = 30;
          return;
       case 0x8:
-         SMPCLOG("smpc\t: CDON (acknowledge only)\n");
-         SmpcInternalVars->timing = 1;
-         return;
       case 0x9:
-         SMPCLOG("smpc\t: CDOFF (acknowledge only)\n");
-         SmpcInternalVars->timing = 1;
+         SmpcInternalVars->timing = 40;
          return;
       case 0xD:
         // [FIX] SYSRES n'est PAS un changement d'horloge : il ne doit ni stopper
@@ -1477,19 +1488,16 @@ static void SmpcSetTiming(void) {
                demande "continuer" du SH-2 (p.17 et p.56).
                Le statut n'est pas abandonne au V-Blank IN : voir
                intback_status_pending et SmpcINTBACKEnd(). */
-            if ((SmpcRegs->IREG[0] == 0x01) && (SmpcRegs->IREG[1] & 0x8))
+            /* Same test as SmpcINTBACK(): IREG0 bits 3-0 ask for the status.
+               Before, only 01H had the status time here, so the Print Club
+               (IREG0 = FFH) status took 10 us and could be dropped at
+               V-Blank IN. */
+            if (SmpcRegs->IREG[0] & 0x0F)
             {
-               //status followed by peripheral data
                SmpcInternalVars->timing = SMPC_INTBACK_STATUS_TIME;
                intback_status_pending = 1;
             }
-            else if ((SmpcRegs->IREG[0] == 0x01) && ((SmpcRegs->IREG[1] & 0x8) == 0))
-            {
-               //status only
-               SmpcInternalVars->timing = SMPC_INTBACK_STATUS_TIME;
-               intback_status_pending = 1;
-            }
-            else if ((SmpcRegs->IREG[0] == 0) && (SmpcRegs->IREG[1] & 0x8))
+            else if (SmpcRegs->IREG[1] & 0x8)
             {
                //peripheral only
                //In case of Vblank - wait for Vblankout
@@ -1511,7 +1519,7 @@ static void SmpcSetTiming(void) {
          SmpcInternalVars->timing = 70; /* SETTIME: 70 us, ST-169-R1 */
          return;
       case 0x17:
-         SmpcInternalVars->timing = 1;
+         SmpcInternalVars->timing = 40;
          return;
       case 0x2:
       case 0x3:
@@ -1526,7 +1534,7 @@ static void SmpcSetTiming(void) {
       case 0x18:
       case 0x19:
       case 0x1A:
-         SmpcInternalVars->timing = 1;
+         SmpcInternalVars->timing = 30;
          return;
       default:
          SMPCLOG("smpc\t: unimplemented command: %02X\n", SmpcRegs->COMREG);
@@ -1761,7 +1769,7 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
                SmpcInternalVars->port1.offset = 0;
                SmpcInternalVars->port2.size = 0;
                SmpcInternalVars->port2.offset = 0;
-               SmpcRegs->SR &= 0x0F;
+               SmpcRegs->SR &= 0x1F; /* RESB stays valid, p.66 */
                SmpcRegs->SF = 0;
                break;
             }
@@ -2106,13 +2114,14 @@ int SmpcLoadState(const void * stream, int version, int size)
    ckchg_start_pending = 0;
    intback_sf_clear_pending = 0;
    intback_sf_clear_line = 0;
+   smpc_reset_hold = 0;
    /* Acquisition du statut INTBACK en cours dans l'etat charge : elle ne
     * doit pas etre abandonnee au V-Blank IN (voir SmpcINTBACKEnd()). On la
     * deduit des registres relus au lieu de garder la valeur de la session
     * precedente. */
    intback_status_pending = ((SmpcRegs->COMREG == 0x10) &&
                              (SmpcInternalVars->timing > 0) &&
-                             ((SmpcRegs->IREG[0] & 0x81) == 0x01)) ? 1 : 0;
+                             ((SmpcRegs->IREG[0] & 0x0F) != 0)) ? 1 : 0;
 
    /* Version 4 : les valeurs sauvegardees remplacent les valeurs par defaut
     * ci-dessus. */
