@@ -2868,16 +2868,25 @@ void UIDebugTextEditor::applyProject(const QJsonObject &root, QStringList &notes
         s.enabled = o["enabled"].toBool(true);
         const QJsonArray p = o["ptrs"].toArray();
         for (int k = 0; k < p.size(); k++) s.ptrs << p[k].toString().toULongLong(0, 16);
-        s.ptrsInBlock = o["ptrsInBlock"].toBool();
+        s.ptrsInBlock = o["ptrsInBlock"].toBool() && s.block >= 0;
+        // a damaged or hand edited project must not index outside its data
+        bool bad = false;
+        if (s.length > (quint32)s.orig.size()) { s.length = (quint32)s.orig.size(); bad = true; }
         // compatibility: the disc (or the block) must still hold the original text
         QByteArray cur2;
-        if (s.block >= 0) cur2 = mBlocks[s.block].data.mid((int)s.offset, s.orig.size());
+        if (s.block >= 0) {
+            const QByteArray &d = mBlocks[s.block].data;
+            if (s.offset <= (quint64)d.size() && (quint64)s.orig.size() <= (quint64)d.size() - s.offset)
+                cur2 = d.mid((int)s.offset, s.orig.size());
+            else
+                bad = true;
+        }
         else if (mImgOk) {
             std::vector<uint8_t> v;
             std::string e2;
             if (EditsPatcher::readUserData(mImg, 0, s.offset, (size_t)s.orig.size(), v, e2)) cur2 = QByteArray((const char *)v.data(), (int)v.size());
         }
-        s.missing = cur2 != s.orig;
+        s.missing = bad || cur2 != s.orig;
         if (s.missing) changed++;
         const int n = s.id.mid(1).toInt();
         if (n >= mNextId) mNextId = n + 1;
@@ -3069,7 +3078,7 @@ bool UIDebugTextEditor::buildDisc(EditsPatcher::Build &build, int *refused, QStr
             std::vector<uint8_t> w((size_t)sp.width);
             if (s.ptrsInBlock) {
                 QByteArray &d = blockCopy(s.block);
-                if (s.ptrs[k] + sp.width > (quint64)d.size()) continue;
+                if (d.size() < sp.width || s.ptrs[k] > (quint64)(d.size() - sp.width)) continue;
                 const uint32_t cur = TextTools::readPtr((const uint8_t *)d.constData() + s.ptrs[k], f);
                 if (!TextTools::ptrMatches(cur, f, oldValue)) {
                     problems << s.id + ": " + tr_("pointer at %1 changed").arg(hexOff(s.ptrs[k]));
