@@ -736,6 +736,20 @@ int  SH2ProfileGetLoops(int cpu, sh2prof_loop *out, int max);
 u64  SH2ProfileAreaCycles(int cpu, int area);
 
 void SH2GetRegisters(SH2_struct *context, sh2regs_struct * r);
+/* Free-running timer (FRT, FFFFFE10H-FFFFFE19H) as the CPU would read it now,
+   for the debugger: unlike a bus read, changes nothing in the emulation. */
+typedef struct
+{
+   u8 TIER;
+   u8 FTCSR;
+   u16 FRC;
+   u16 OCRA;
+   u16 OCRB;
+   u8 TCR;
+   u8 TOCR;
+   u16 FICR;
+} sh2frt_struct;
+void SH2GetFRTRegisters(const SH2_struct *context, sh2frt_struct * r);
 void SH2SetRegisters(SH2_struct *context, sh2regs_struct * r);
 void SH2WriteNotify(SH2_struct *context, u32 start, u32 length);
 
