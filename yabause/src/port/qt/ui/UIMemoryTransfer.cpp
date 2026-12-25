@@ -19,9 +19,53 @@
 #include <QFile>
 #include "UIMemoryTransfer.h"
 #include "UIHexInput.h"
+#include "UIHexEditor.h"
 #include "../CommonDialogs.h"
 
 #include <QPushButton>
+
+namespace
+{
+
+/* Saves [start, start+size) without changing the emulated machine.
+   MappedMemorySave() reads as the SH-2 would: that costs it cycles and has
+   side effects on registers. */
+bool saveMemory( const QString &path, u32 start, u32 size )
+{
+   QFile f( path );
+   if ( !f.open( QIODevice::WriteOnly ) )
+      return false;
+
+   /* the areas peekByte() does not know (SH-2 data array and on-chip
+      registers among them) are read through the SH-2, then put back */
+   const u32 cycles = MSH2->cycles;
+   const u32 frtcycles = MSH2->frtcycles;
+   const Onchip_struct onchip = MSH2->onchip;
+
+   QByteArray buf;
+   for ( u32 done = 0; done < size; )
+   {
+      const u32 n = qMin<u32>( size - done, 0x10000 );
+      buf.resize( (int)n );
+      for ( u32 i = 0; i < n; i++ )
+      {
+         const u32 a = start + done + i;
+         buf[(int)i] = (char)( ( a >> 29 ) <= 1 ? UIHexEditorWnd::peekByte( a )
+                                                : SH2MappedMemoryReadByte( MSH2, a ) );
+      }
+      if ( f.write( buf ) != (qint64)n )
+         break;
+      done += n;
+   }
+
+   MSH2->cycles = cycles;
+   MSH2->frtcycles = frtcycles;
+   MSH2->onchip = onchip;
+
+   return f.error() == QFileDevice::NoError && f.flush();
+}
+
+}
 
 UIMemoryTransfer::UIMemoryTransfer( YabauseThread *mYabauseThread, QWidget* p )
 	: QDialog( p )
@@ -150,16 +194,19 @@ void UIMemoryTransfer::accept()
       return;
    }
 
-	if (mYabauseThread)
-      mYabauseThread->pauseEmulation( false, false );
-
    if (rbDownload->isChecked())
    {
-      // Let's do a ram dump
-      MappedMemorySave(MSH2, QFile::encodeName(leFile->text()).constData(), startAddress, endAddress - startAddress);
+      /* a dump leaves a paused emulation paused */
+      if (!saveMemory(leFile->text(), startAddress, endAddress - startAddress))
+      {
+         CommonDialogs::error(QtYabause::translate("Can't write the file."), QtYabause::translate("Error"));
+         return;
+      }
    }
    else
    {
+      mYabauseThread->pauseEmulation( false, false );
+
       /* Envoi en memoire, et lancement si la case est cochee. La case
          "Set PC to Start Address" n'etait jamais lue : le PC ne changeait
          pas. */
