@@ -1785,16 +1785,17 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
          }
          return;
       case 0x1F:
-         /* New INTBACK: the first continue request is CONT = 1, whatever
-            IREG0 held when the command was issued (see the continue request
-            above). The ST-V version of the SEGA peripheral library (Print
-            Club Love Love 6) issues the command with IREG0 = FFH and asks to
-            continue with 80H: taking the reference from IREG0, that request
-            was never seen, the peripheral interrupt never came and the game
-            read an empty pad table as "every button pressed". For the values
-            of the manual (00H or 01H) nothing changes. SMPC User's Manual
-            ST-169-R1 is not in the workspace: same first value as Mednafen
-            (ss/smpc.cpp, INTBACK job, NextContBit). */
+         /* New INTBACK: the first continue request is CONT = 1. ST-169-R1
+            Figure 3.6 (p.58): IREG0 is 00H or 01H when the command is issued,
+            so CONT starts at 0; p.50 and Figure 3.7: "continue" is a change of
+            this bit. The ST-V version of the SEGA peripheral library (Print
+            Club Love Love 6) issues the command with IREG0 = FFH, a value the
+            manual does not give, then asks to continue with 80H: taking the
+            reference from IREG0, that request was never seen, the peripheral
+            interrupt never came and the game read an empty pad table as
+            "every button pressed". For this case the manual says nothing:
+            same first value as Mednafen (ss/smpc.cpp, INTBACK job,
+            NextContBit). */
          if ((SmpcRegs->COMREG == 0x10) && (SmpcInternalVars->firstPeri == 0))
             intback_cont_bit = 0;
          intback_status_pending = 0;     /* remis a 1 par SmpcSetTiming() si c'est un statut */
