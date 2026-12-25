@@ -416,15 +416,21 @@ void UIDebugSH2Profile::onExport()
 		return;
 	}
 	QTextStream out( &f );
+	/* C++ symbols hold commas: quote such fields, doubling their quotes. */
+	auto field = []( QString v ) {
+		if ( v.contains( ',' ) || v.contains( '"' ) || v.contains( '\n' ) )
+			v = '"' + v.replace( "\"", "\"\"" ) + '"';
+		return v;
+	};
 	QStringList heads;
 	for ( int col = 0; col < t->columnCount(); col++ )
-		heads << t->horizontalHeaderItem( col )->text();
+		heads << field( t->horizontalHeaderItem( col )->text() );
 	out << heads.join( ',' ) << '\n';
 	for ( int row = 0; row < t->rowCount(); row++ ) {
 		QStringList cells;
 		for ( int col = 0; col < t->columnCount(); col++ ) {
 			QTableWidgetItem* it = t->item( row, col );
-			cells << ( it ? it->text() : QString() );
+			cells << ( it ? field( it->text() ) : QString() );
 		}
 		out << cells.join( ',' ) << '\n';
 	}
