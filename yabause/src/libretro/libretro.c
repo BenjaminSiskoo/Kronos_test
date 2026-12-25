@@ -77,6 +77,8 @@ static bool hle_bios_force = false;
 #define MPEG_CARD_AUTO     2
 static int mpeg_card_mode = MPEG_CARD_AUTO;
 static int addon_cart_type = CART_NONE;
+static char netlink_port[8] = "1337";
+static char netlink_host[256];
 static int mesh_mode = ORIGINAL_MESH;
 static int banding_mode = ORIGINAL_BANDING;
 static int video_filter_type = 0;
@@ -1275,7 +1277,14 @@ void check_variables(void)
          addon_cart_type = CART_BACKUPRAM16MBIT;
       else if (strcmp(var.value, "4M_backup_ram") == 0)
          addon_cart_type = CART_BACKUPRAM32MBIT;
+      else if (strcmp(var.value, "netlink") == 0)
+         addon_cart_type = CART_NETLINK;
    }
+
+   var.key = "kronos_netlink_port";
+   var.value = NULL;
+   if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+      snprintf(netlink_port, sizeof(netlink_port), "%s", var.value);
 
    var.key = "kronos_mpeg_card";
    var.value = NULL;
@@ -1658,9 +1667,28 @@ static void extract_directory(char *buf, const char *path, size_t size)
    }
 }
 
+/* Address the NetLink modem calls for an ordinary phone number: first line of
+   kronos/netlink.txt in the system directory (host name or IP address). Empty
+   if there is no file: the core then calls this computer. An address dialed
+   in the game (12 digits) takes precedence. */
+static void read_netlink_host(void)
+{
+   char path[PATH_MAX];
+   FILE *f;
+
+   netlink_host[0] = '\0';
+   snprintf(path, sizeof(path), "%s%ckronos%cnetlink.txt", g_system_dir, slash, slash);
+   if ((f = fopen(path, "r")) == NULL)
+      return;
+   if (fgets(netlink_host, sizeof(netlink_host), f) != NULL)
+      netlink_host[strcspn(netlink_host, " \t\r\n")] = '\0';
+   fclose(f);
+}
+
 void configure_saturn_addon_cart(void)
 {
-   if (use_beetle_saves == 1)
+   /* The modem has no save file, and stays plugged with Beetle save names */
+   if (use_beetle_saves == 1 && addon_cart_type != CART_NETLINK)
    {
       addon_cart_type = CART_BACKUPRAM4MBIT;
       snprintf(addon_cart_path, sizeof(addon_cart_path), "%s%c%s.bcr", g_save_dir, slash, game_basename);
@@ -2155,6 +2183,12 @@ bool retro_load_game(const struct retro_game_info *info)
 
       // Configure addon cart settings
       configure_saturn_addon_cart();
+      if (addon_cart_type == CART_NETLINK)
+      {
+         read_netlink_host();
+         yinit.modemip   = netlink_host;
+         yinit.modemport = netlink_port;
+      }
       set_rtc_path("saturn");
 
       yinit.stvgame          = "";
