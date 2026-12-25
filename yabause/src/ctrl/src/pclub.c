@@ -35,6 +35,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pclub.h"
+#include "peripheral.h"
 #include "yabause.h"
 #include "threads.h"
 #include "yui.h"
@@ -116,6 +117,11 @@ static u32 pclub_sirc_bits = 0;
 static int pclub_t1_mark = 0, pclub_t1_n = 0;
 static u32 pclub_t1_bits = 0;
 static int pclub_tx_cmd = -1;     /* command already run in this transmission */
+
+/* serial link (PClubLinkEnable) */
+static int pclub_link_on = 0;
+static u8 pclub_link_data;   /* last byte on RS-422 channel 2 */
+static u8 pclub_link_out;    /* register 1: the game's side of the handshake */
 
 /* ---- helpers ------------------------------------------------------------ */
 
@@ -372,6 +378,40 @@ static void PClubUartWrite(PClubUart *u, u32 reg, u8 val) {
    }
 }
 
+/* ---- serial link -------------------------------------------------------- */
+
+/* Print Club Love Love 6 (pclubsc6) talks to something on the two RS-422
+   channels of the IOGA. Without an answer it polls the receive flags 10000
+   times, records error 2 and shows "call the attendant". The device is not
+   documented; what follows comes from the game code (main program RAM
+   0x060167F4-0x06017320):
+     channel 2 (TXD2)  data byte of a register write
+     channel 1 (TXD1)  0x60 | reg: write, 0xE0 | reg: read
+   and every command is answered by one byte on each channel, the value
+   read being the one of channel 2. Register 1 (written) and register 0
+   (read) carry a 4 bit link: data in bits 0-3, strobe in bit 4,
+   acknowledge in bit 5. The game sends packets over it (03 88 75: length,
+   command, checksum). This stand-in only acknowledges: it never sends
+   anything back, and what the real device does with the packets is
+   unknown. The byte echoed on channel 1 is read but not used. */
+static void PClubLinkTx(int channel, u8 data) {
+   u8 reply = 0;
+   if (channel == 1) { pclub_link_data = data; return; }
+   if (data == 0x61)
+      pclub_link_out = pclub_link_data;
+   else if (data == 0xE0)
+      reply = (pclub_link_out & 0x10) ? 0x20 : 0x00; /* ack follows strobe */
+   PerIogaSerialReceive(0, data);
+   PerIogaSerialReceive(1, reply);
+}
+
+void PClubLinkEnable(void) {
+   pclub_link_on = 1;
+   pclub_link_data = pclub_link_out = 0;
+   PerIogaSerialSetPeer(0, PClubLinkTx);
+   PerIogaSerialSetPeer(1, PClubLinkTx);
+}
+
 /* ---- bus ---------------------------------------------------------------- */
 
 #define PCLUB_CAP_PIXELS (PCLUB_CAPTURE_WIDTH * PCLUB_CAPTURE_HEIGHT)
@@ -523,6 +563,7 @@ void PClubReset(void) {
    pclub_level = -1; pclub_run = 0;
    pclub_sirc_active = 0; pclub_t1_mark = 0; pclub_t1_n = 0;
    pclub_tx_cmd = -1;
+   pclub_link_data = pclub_link_out = 0;
    PClubTakeStaging();
    YabThreadLock(pclub_mutex);
    memcpy(pclub_frozen, pclub_live, PCLUB_CAP_BYTES);
@@ -541,6 +582,11 @@ void PClubEnable(void) {
 }
 
 void PClubShutdown(void) {
+   if (pclub_link_on) {
+      PerIogaSerialSetPeer(0, NULL);
+      PerIogaSerialSetPeer(1, NULL);
+      pclub_link_on = 0;
+   }
    pclub_on = 0;
 }
 
@@ -626,8 +672,9 @@ u32 PClubGetExbgSerial(void) {
 
 /* ---- save state --------------------------------------------------------- */
 
-/* 1: one byte cursor for the capture port; 2: one pixel cursor per stream */
-#define PCLUB_STATE_VERSION 2
+/* 1: one byte cursor for the capture port; 2: one pixel cursor per stream;
+   3: serial link */
+#define PCLUB_STATE_VERSION 3
 
 void PClubSaveState(void **stream) {
    u32 version = PCLUB_STATE_VERSION;
@@ -653,6 +700,8 @@ void PClubSaveState(void **stream) {
    MemStateWrite(pclub_vram, 1, 2 * PCLUB_VRAM_BANK, stream);
    MemStateWrite(pclub_frozen, 1, PCLUB_CAP_BYTES, stream);
    MemStateWrite(pclub_printer_mem, 1, PCLUB_PRINT_BYTES, stream);
+   MemStateWrite(&pclub_link_data, 1, 1, stream);
+   MemStateWrite(&pclub_link_out, 1, 1, stream);
 }
 
 int PClubLoadState(const void *stream, int size) {
@@ -661,8 +710,9 @@ int PClubLoadState(const void *stream, int size) {
             + 2 * PCLUB_VRAM_BANK + PCLUB_CAP_BYTES + PCLUB_PRINT_BYTES;
    if (size < 8) return -1;
    MemStateRead(&version, 4, 1, stream);
-   if (version != 1 && version != PCLUB_STATE_VERSION) return -1;
+   if (version < 1 || version > PCLUB_STATE_VERSION) return -1;
    if (version >= 2) need += 4;
+   if (version >= 3) need += 2;
    MemStateRead(&on, 4, 1, stream);
    if (!on || !pclub_on) return on == (u32)pclub_on ? 0 : -1;
    if (size < need) return -1;
@@ -687,6 +737,12 @@ int PClubLoadState(const void *stream, int size) {
    MemStateRead(pclub_vram, 1, 2 * PCLUB_VRAM_BANK, stream);
    MemStateRead(pclub_frozen, 1, PCLUB_CAP_BYTES, stream);
    MemStateRead(pclub_printer_mem, 1, PCLUB_PRINT_BYTES, stream);
+   if (version >= 3) {
+      MemStateRead(&pclub_link_data, 1, 1, stream);
+      MemStateRead(&pclub_link_out, 1, 1, stream);
+   } else {
+      pclub_link_data = pclub_link_out = 0;
+   }
    pclub_freeze_serial++;   /* the EXBG picture may have changed */
    if (pclub_cap_rg > PCLUB_CAP_PIXELS) pclub_cap_rg = 0;
    if (pclub_cap_b > PCLUB_CAP_PIXELS) pclub_cap_b = 0;
