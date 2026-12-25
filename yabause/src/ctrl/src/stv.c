@@ -3502,6 +3502,7 @@ int loadGame(const char *romset){
        camera and video printer. Every romset of the family starts with
        "pclub", "pclb" or "prc". See pclub.h. */
     if (STVIsPrintClub(availableGames[gameId].entry->romset)) PClubEnable();
+    if (strcmp(availableGames[gameId].entry->romset, "pclubsc6") == 0) PClubLinkEnable();
     /* Fantasy Zone (medal game): coin / medal I/O sub-board on the SCI of
        the master SH-2 (commfzone.c). Without it the game shows ERROR 305
        (COMMUNICATION ERROR) then DOOR OPEN. */
