@@ -218,6 +218,13 @@ bool UIDebugM68K::delCodeBreakpoint(u32 addr)
 
 void UIDebugM68K::stepInto()
 {
-   if (M68K)
-      M68KStep();
+   if (!M68K || !SoundRam)
+      return;
+
+   M68KStep();
+
+   m68kregs_struct m68kregs;
+   M68KGetRegisters(&m68kregs);
+   updateRegList();
+   updateCodeList(m68kregs.PC);
 }
