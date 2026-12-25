@@ -80,6 +80,9 @@ extern "C" {
 void PClubEnable(void);
 void PClubShutdown(void);
 int  PClubIsEnabled(void);
+/* Stand-in for the device on the IOGA RS-422 channels (pclubsc6 only, see
+   pclub.c). Call after PClubEnable(); PClubShutdown() unplugs it. */
+void PClubLinkEnable(void);
 void PClubReset(void);
 
 /* Directory where the prints are written (print_NNNN.bmp). NULL = ".". */
