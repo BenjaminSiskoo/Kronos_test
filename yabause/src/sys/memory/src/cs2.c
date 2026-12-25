@@ -467,7 +467,7 @@ u16 FASTCALL Cs2ReadWord(SH2_struct *context, UNUSED u8* memory, u32 addr) {
                                        Cs2SortBlocks(Cs2Area->datatranspartition);
 
                                        Cs2Area->datatranspartition->size -= Cs2Area->cdwnum;
-									   // ST-040-R4-051795, §5.4.1 « Buffer Partition Structure » :
+									   // Buffer partition :
 										// numblocks indique le nombre de blocs valides ; ne doit jamais dépasser ni être inférieur à 0.
 										if (Cs2Area->datasectstotrans <= Cs2Area->datatranspartition->numblocks)
 											Cs2Area->datatranspartition->numblocks -= Cs2Area->datasectstotrans;
@@ -1037,7 +1037,7 @@ void Cs2Reset(void) {
      Cs2Area->block[i].size = -1;
      memset(Cs2Area->block[i].data, 0, 2352);
   }
-	//ST-040-R4-051795, §5.3 « Reset Selector (command 0x48) », tableau des flags :
+	//Reset Selector (command 0x48), flags :
 	//bit 2 = 1 → reset buffer data, all blocks freed, freespace = MAX
   Cs2Area->blockfreespace = MAX_BLOCKS;
 
@@ -1969,7 +1969,7 @@ void Cs2GetHardwareInfo(void) {
 
 void Cs2GetToc(void) {
     Cs2Area->cdi->ReadTOC(Cs2Area->TOC);
-	// ST-040-R4-051795, §6.4 « Get TOC (command 0x02) » :
+	// Get TOC (command 0x02) :
 	// À l'issue de la commande, le flag Disc Changed doit être effacé si la lecture TOC réussit.
     if (Cs2Area->isdiskchanged)
     {
@@ -2354,7 +2354,7 @@ void Cs2PlayDisc(void) {
   }
   else if (pdepos & 0x800000)
   {
-     // FAD Mode -ST-040-R4-051795, §6.2 « Play Disc (command 0x20) », champ EP : EP [23:0] 
+     // FAD Mode  - Play Disc (command 0x10), champ EP : EP [23:0] 
 	 // End FAD or Track/Index. Bit 23 = 1 → EP[22:0] = relative FAD offset
      Cs2Area->playendFAD = Cs2Area->playFAD+(pdepos & 0x7FFFFF); // était: (pdepos & 0xFFFFF) — masquait à tort les bits 20-22
   }
@@ -2489,7 +2489,7 @@ void Cs2SeekDisc(void) {
     int i;
 
      sdFAD = ((Cs2Area->reg.CR1 & 0xFF) << 16) | Cs2Area->reg.CR2;
-	//ST-040-R4-051795, §6.3 « Seek Disc (command 0x11) » :
+	//Seek Disc (command 0x11) :
 	// SP[23:0]. Bit 23 = 1 → SP[22:0] = FAD
      sdFAD = (sdFAD & 0x7FFFFF);   // était: 0xFFFFF (20 bits)
     setStatus(CDB_STAT_PAUSE);
@@ -2791,9 +2791,9 @@ void Cs2SetFilterMode(void) {
         // Initialize filter conditions
         Cs2Area->filter[sfmfilternum].mode = 0;
         Cs2Area->filter[sfmfilternum].FAD = 0;
-	//ST-040-R4-051795, §5.5.3 « Set Filter Mode (command 0x44) » :
+	//Set Filter Mode (command 0x44) :
 	//When bit 7 = 1 : initialize filter. Default range = 0xFFFFFFFF (no restriction)
-	//§5.5.2 « Reset Selector (command 0x48) » confirme la même valeur par défaut.
+	//Reset Selector (command 0x48) utilise la même valeur par défaut.
         Cs2Area->filter[sfmfilternum].range = 0xFFFFFFFF;  // était: 0
         Cs2Area->filter[sfmfilternum].chan = 0;
         Cs2Area->filter[sfmfilternum].smmask = 0;
@@ -3059,7 +3059,7 @@ void Cs2CalculateActualSize(void) {
      // FIXED BUG 12: cassectoffset était constant dans la boucle
      // → on additionnait casnumsect fois la taille du même bloc
      // FIXED: utiliser idx = cassectoffset + i pour parcourir les bons blocs
-     // Ref: ST-040-R4-051795 §6.11 "Calculate Actual Size (command 0x52)"
+     // Calculate Actual Size (command 0x52)
      // CR2 = sector offset, CR4 = number of sectors, retour en mots (taille / 2)
      for (i = 0; i < casnumsect; i++)
      {
@@ -3093,7 +3093,7 @@ void Cs2GetActualSize(void) {
 void Cs2GetSectorInfo(void) {
   u32 gsisctnum;
   u32 gsibufno;
-	// ST-040-R4-051795, §6.12 « Get Sector Info (command 0x54) » :
+	// Get Sector Info (command 0x54) :
 	// CR2[15:0] = Sector Number in partition
   gsisctnum = Cs2Area->reg.CR2;   // word entier, était: & 0xFF
   gsibufno = Cs2Area->reg.CR3 >> 8;
@@ -3685,7 +3685,7 @@ void Cs2ReadDirectory(void) {
   }
   else if (rdfilternum < MAX_SELECTORS)
   {
-		// ST-040-R4-051795, §6.9 « Read Directory (command 0x71) » :
+		// Read Directory (command 0x71) :
 		// CR3[7:0] = FAD[23:16], CR4[15:0] = FAD[15:0]
      if (Cs2ReadFileSystem(Cs2Area->filter + rdfilternum, ((Cs2Area->reg.CR3 & 0xFF) << 16) | Cs2Area->reg.CR4, 1) != 0) // était: << 8
      {
@@ -3753,7 +3753,7 @@ void Cs2ReadFile(void) {
 
   // FIXED: rfoffset = CR2 seul (Sector Offset)
   // CR1[7:0] est réservé pour cette commande, pas partie de l'offset
-  // Ref: ST-040-R4-051795 §6.14 "Read File (command 0x74)"
+  // Read File (command 0x74)
   rfoffset    = Cs2Area->reg.CR2;                              // FIXED: était (CR1&0xFF)<<8 | CR2
   rffilternum = Cs2Area->reg.CR3 >> 8;                        // correct, inchangé
   rffid       = ((Cs2Area->reg.CR3 & 0xFF) << 8) | Cs2Area->reg.CR4;  // correct, inchangé
@@ -3798,7 +3798,7 @@ void Cs2AbortFile(void) {
     Cs2Area->isonesectorstored = 0;
     Cs2Area->datatranstype     = CDB_DATATRANSTYPE_INVALID;
     Cs2Area->cdwnum            = 0;
-	// ST-040-R4-051795, §6.15 « Abort File (command 0x75) » :
+	// Abort File (command 0x75) :
 	// The drive returns to Pause state ; all pending sector transfers are cancelled.
     Cs2Area->_periodiccycles   = 0;
     Cs2Area->_periodictiming   = 0;
@@ -3974,8 +3974,7 @@ void Cs2MpegSetDecodingMethod(void) {
 
 //////////////////////////////////////////////////////////////////////////////
 // MPEG Out Decoding Sync (command 0x97). Not covered by any document we
-// could locate (unlike the CD-specific commands, ST-040-R4-051795 stops
-// short of the MPEG command set); acknowledged as a one-shot trigger,
+// could locate; acknowledged as a one-shot trigger,
 // following the same pattern already used for Cs2MpegPlay/
 // Cs2MpegSetDecodingMethod above rather than inventing a persisted state
 // this project has no way to verify.
@@ -5707,8 +5706,7 @@ int Cs2ReadFileSystem(filter_struct * curfilter, u32 fid, int isoffset)
        *
        * L'offset memorise doit valoir exactement le nombre d'enregistrements
        * sautes, sans quoi la correspondance entre identificateur de fichier
-       * et entree de fileinfo[] est decalee.
-       * Ref : ST-040-R4-051795 §6.10 "Read Directory (command 0x71)". */
+       * et entree de fileinfo[] est decalee. */
       Cs2Area->curdirfidoffset = (fid > 2) ? (fid - 2) : 0;
       curdirlba = Cs2Area->curdirsect;
       numsectorsleft = (u8)Cs2Area->curdirsize;
