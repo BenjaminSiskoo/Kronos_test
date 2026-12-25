@@ -37,6 +37,7 @@
 #include <QDir>
 #include <QFile>
 #include <QTextStream>
+#include <QTimer>
 #include <QStringList>
 #include <QLabel>
 #include <QColor>
@@ -82,6 +83,18 @@ static bool findLiteral(SH2_struct *ctx, u32 addr, u32 *start, int *size, u32 *s
    return false;
 }
 
+/* The debugger reads memory through the SH-2 path, which charges bus cycles
+   to the CPU being looked at: the free running timer, derived from that
+   count, moved each time the window was refreshed or a report written. Give
+   the cycles back when the reading is done. */
+struct SH2CyclesGuard
+{
+    SH2_struct *cpu;
+    u32 saved;
+    explicit SH2CyclesGuard(SH2_struct *c) : cpu(c), saved(c ? c->cycles : 0) {}
+    ~SH2CyclesGuard() { if (cpu) cpu->cycles = saved; }
+};
+
 /* Text for the line at addr, in the same "0xADDR: mnemonic operands ; note"
    format as SH2Disasm(). Returns the number of bytes the line covers
    (4 for the first half of a .long literal, 2 otherwise). */
@@ -116,6 +129,7 @@ static int SH2DisLine(SH2_struct *context, u32 addr, char *string)
 
 int SH2Dis(SH2_struct *context, u32 addr, char *string)
 {
+   const SH2CyclesGuard guard(context); // called each time the view repaints
    return SH2DisLine(context, addr, string);
 }
 
@@ -932,50 +946,57 @@ static void writeCacheCheck(QTextStream &ts, SH2_struct *sh2,
               "     actually honoured by the emulator.\n";
 }
 
-static void writeOnchip(QTextStream &ts, SH2_struct *sh2)
+/* Reads the register file of the core directly, never through the bus: a CPU
+   read marks the status flags of FTCSR, WTCSR and CHCRn as seen (the program
+   could then clear a flag it never saw), and several of these registers have
+   no byte or word read, which showed them as 0. Addresses: SH7604 map, as in
+   OnchipReadByte/Word/Long (sh2core.c). */
+static void writeOnchip(QTextStream &ts, SH2_struct *sh2, const sh2frt_struct &frt)
 {
     sectionHeader(ts, "SH2 ON-CHIP REGISTERS");
 
-    struct { u32 addr; const char *name; int size; } regs[] = {
-        { 0xFFFFFE10, "TIER   (FRT interrupt enable)", 1 },
-        { 0xFFFFFE11, "FTCSR  (FRT status)",           1 },
-        { 0xFFFFFE12, "FRC-H",                         1 },
-        { 0xFFFFFE13, "FRC-L",                         1 },
-        { 0xFFFFFE16, "TCR",                           1 },
-        { 0xFFFFFE17, "TOCR",                          1 },
-        { 0xFFFFFE18, "ICR-H",                         1 },
-        { 0xFFFFFE60, "IPRB",                          2 },
-        { 0xFFFFFE62, "VCRA",                          2 },
-        { 0xFFFFFE64, "VCRB",                          2 },
-        { 0xFFFFFE66, "VCRC",                          2 },
-        { 0xFFFFFE68, "VCRD",                          2 },
-        { 0xFFFFFE71, "DRCR0",                         1 },
-        { 0xFFFFFE72, "DRCR1",                         1 },
-        { 0xFFFFFE80, "WTCSR/WTCNT",                   2 },
-        { 0xFFFFFE92, "CCR    (cache control)",        1 },
-        { 0xFFFFFEE0, "IPRA",                          2 },
-        { 0xFFFFFEE2, "VCRWDT",                        2 },
-        { 0xFFFFFF40, "DVSR",                          4 },
-        { 0xFFFFFF80, "SAR0 (SH2 DMAC)",               4 },
-        { 0xFFFFFF84, "DAR0",                          4 },
-        { 0xFFFFFF88, "TCR0",                          4 },
-        { 0xFFFFFF8C, "CHCR0",                         4 },
-        { 0xFFFFFF90, "SAR1",                          4 },
-        { 0xFFFFFF94, "DAR1",                          4 },
-        { 0xFFFFFF98, "TCR1",                          4 },
-        { 0xFFFFFF9C, "CHCR1",                         4 },
-        { 0xFFFFFFB0, "DMAOR",                         4 },
-        { 0xFFFFFFE0, "BCR1",                          4 },
-        { 0xFFFFFFE4, "BCR2",                          4 },
+    const Onchip_struct &o = sh2->onchip;
+
+    const struct { u32 addr; const char *name; u32 value; int size; } regs[] = {
+        { 0xFFFFFE10, "TIER   (FRT interrupt enable)",  frt.TIER,  1 },
+        { 0xFFFFFE11, "FTCSR  (FRT status)",            frt.FTCSR, 1 },
+        { 0xFFFFFE12, "FRC    (free-running counter)",  frt.FRC,   2 },
+        { 0xFFFFFE14, "OCRA   (output compare A)",      frt.OCRA,  2 },
+        { 0xFFFFFE14, "OCRB   (output compare B)",      frt.OCRB,  2 },
+        { 0xFFFFFE16, "TCR",                            frt.TCR,   1 },
+        { 0xFFFFFE17, "TOCR",                           frt.TOCR,  1 },
+        { 0xFFFFFE18, "FICR   (input capture)",         frt.FICR,  2 },
+        { 0xFFFFFE60, "IPRB",                           o.IPRB,    2 },
+        { 0xFFFFFE62, "VCRA",                           o.VCRA,    2 },
+        { 0xFFFFFE64, "VCRB",                           o.VCRB,    2 },
+        { 0xFFFFFE66, "VCRC",                           o.VCRC,    2 },
+        { 0xFFFFFE68, "VCRD",                           o.VCRD,    2 },
+        { 0xFFFFFE71, "DRCR0",                          o.DRCR0,   1 },
+        { 0xFFFFFE72, "DRCR1",                          o.DRCR1,   1 },
+        { 0xFFFFFE80, "WTCSR",                          (u32)(o.WTCSR | 0x18), 1 },
+        { 0xFFFFFE81, "WTCNT",                          o.WTCNT,   1 },
+        { 0xFFFFFE92, "CCR    (cache control)",         o.CCR,     1 },
+        { 0xFFFFFEE0, "ICR    (interrupt control)",     o.ICR,     2 },
+        { 0xFFFFFEE2, "IPRA",                           o.IPRA,    2 },
+        { 0xFFFFFEE4, "VCRWDT",                         o.VCRWDT,  2 },
+        { 0xFFFFFF00, "DVSR",                           o.DVSR,    4 },
+        { 0xFFFFFF80, "SAR0 (SH2 DMAC)",                o.SAR0,    4 },
+        { 0xFFFFFF84, "DAR0",                           o.DAR0,    4 },
+        { 0xFFFFFF88, "TCR0",                           o.TCR0,    4 },
+        { 0xFFFFFF8C, "CHCR0",                          o.CHCR0,   4 },
+        { 0xFFFFFF90, "SAR1",                           o.SAR1,    4 },
+        { 0xFFFFFF94, "DAR1",                           o.DAR1,    4 },
+        { 0xFFFFFF98, "TCR1",                           o.TCR1,    4 },
+        { 0xFFFFFF9C, "CHCR1",                          o.CHCR1,   4 },
+        { 0xFFFFFFB0, "DMAOR",                          o.DMAOR,   4 },
+        { 0xFFFFFFE0, "BCR1",                           o.BCR1,    4 },
+        { 0xFFFFFFE4, "BCR2",                           o.BCR2,    4 },
     };
 
     for (unsigned i = 0; i < sizeof(regs) / sizeof(regs[0]); i++) {
-        QString v;
-        switch (regs[i].size) {
-            case 1: v = hex8 (cpuReadByte(sh2, regs[i].addr)); break;
-            case 2: v = hex16(cpuReadWord(sh2, regs[i].addr)); break;
-            default:v = hex32(cpuReadLong(sh2, regs[i].addr)); break;
-        }
+        QString v = regs[i].size == 1 ? hex8((u8)regs[i].value)
+                  : regs[i].size == 2 ? hex16((u16)regs[i].value)
+                  : hex32(regs[i].value);
         ts << hex32(regs[i].addr) << "  "
            << pad(regs[i].name, -32) << " = " << v << "\n";
     }
@@ -1184,6 +1205,12 @@ QString buildReport(SH2_struct *sh2, const SH2ReportOptions &opt)
         return out;
     }
 
+    const SH2CyclesGuard guard(sh2);
+    /* taken before the reads below, which count as SH-2 cycles until the
+       guard gives them back */
+    sh2frt_struct frt;
+    SH2GetFRTRegisters(sh2, &frt);
+
     sh2regs_struct r;
     memset(&r, 0, sizeof(r));
     SH2GetRegisters(sh2, &r);
@@ -1208,7 +1235,7 @@ QString buildReport(SH2_struct *sh2, const SH2ReportOptions &opt)
 
     writeVectorTable(ts, sh2, r);
     writeCacheCheck(ts, sh2, r, opt);
-    if (opt.dumpOnchip) writeOnchip(ts, sh2);
+    if (opt.dumpOnchip) writeOnchip(ts, sh2, frt);
     if (opt.dumpScu)    writeScu(ts, sh2, r);
 
     sectionHeader(ts, "CORE BRANCH BACKTRACE");
@@ -1311,6 +1338,7 @@ QString SH2DebugBuildReport(SH2_struct *sh2)
 
 QString SH2DebugBuildStackPanel(SH2_struct *sh2)
 {
+    const SH2CyclesGuard guard(sh2);
     return buildStackPanel(sh2, SH2ReportOptions());
 }
 
@@ -1421,6 +1449,14 @@ UIDebugSH2::UIDebugSH2(UIDebugCPU::PROCTYPE proc, YabauseThread *mYabauseThread,
    }
 
    updateAll();
+
+   /* Opened from the menu, the pause is only posted: a frame already queued
+      still runs in the event loop of this dialog, and the lists above were
+      then one frame old. Read them again once that is done. */
+   QTimer::singleShot(0, this, [this]() {
+      havePrevRegs = false; // not a step: nothing to highlight
+      updateAll();
+   });
 
    if (debugSH2 && debugSH2->trackInfLoop.enabled)
       pbReserved1->setText(QtYabause::translate("Loop Track Stop"));
@@ -1583,12 +1619,52 @@ void UIDebugSH2::updateRegList()
       "already accounted for). This is what a code breakpoint compares "
       "against."));
 
+   /* FRT: rows after PC, read-only (getRegister()/setRegister() stop at PC).
+      Read from the core directly, so showing them changes nothing. */
+   sh2frt_struct frt;
+   SH2GetFRTRegisters(debugSH2, &frt);
+
+   auto addFrt = [&](const QString &text, u32 newVal, u32 oldVal, const QString &tooltip)
+   {
+      addReg(text, newVal, oldVal, tooltip);
+      lwRegisters->item(lwRegisters->count() - 1)->setData(Qt::UserRole, true);
+   };
+
+   static const char *const frtClock[4] = { "/8", "/32", "/128", "external" };
+
+   addFrt(QString::asprintf("FRC =   %04X  clock %s", (int)frt.FRC, frtClock[frt.TCR & 3]),
+          frt.FRC, prevFrt.FRC, QtYabause::translate(
+      "Free-Running Counter of the FRT (FFFFFE12H), 16 bits, counting up "
+      "at the CPU clock divided as TCR selects."));
+   addFrt(QString::asprintf("OCRA =  %04X", (int)frt.OCRA), frt.OCRA, prevFrt.OCRA,
+          QtYabause::translate("Output Compare Register A (FFFFFE14H, TOCR.OCRS = 0)."));
+   addFrt(QString::asprintf("OCRB =  %04X", (int)frt.OCRB), frt.OCRB, prevFrt.OCRB,
+          QtYabause::translate("Output Compare Register B (FFFFFE14H, TOCR.OCRS = 1)."));
+   addFrt(QString::asprintf("FICR =  %04X", (int)frt.FICR), frt.FICR, prevFrt.FICR,
+          QtYabause::translate("Input Capture Register (FFFFFE18H): FRC at the last input capture, "
+                               "the signal the other SH-2 sends."));
+   addFrt(QString::asprintf("TIER =  %02X  ICIE=%d OCIAE=%d OCIBE=%d OVIE=%d", (int)frt.TIER,
+             (frt.TIER >> 7) & 1, (frt.TIER >> 3) & 1, (frt.TIER >> 2) & 1, (frt.TIER >> 1) & 1),
+          frt.TIER, prevFrt.TIER,
+          QtYabause::translate("Timer Interrupt Enable Register (FFFFFE10H)."));
+   addFrt(QString::asprintf("FTCSR = %02X  ICF=%d OCFA=%d OCFB=%d OVF=%d CCLRA=%d", (int)frt.FTCSR,
+             (frt.FTCSR >> 7) & 1, (frt.FTCSR >> 3) & 1, (frt.FTCSR >> 2) & 1,
+             (frt.FTCSR >> 1) & 1, frt.FTCSR & 1),
+          frt.FTCSR, prevFrt.FTCSR,
+          QtYabause::translate("FRT Control/Status Register (FFFFFE11H)."));
+   addFrt(QString::asprintf("TCR =   %02X  TOCR = %02X", (int)frt.TCR, (int)frt.TOCR),
+          (frt.TCR << 8) | frt.TOCR, (prevFrt.TCR << 8) | prevFrt.TOCR,
+          QtYabause::translate("Timer Control Register (FFFFFE16H) and Timer Output Compare "
+                               "Control Register (FFFFFE17H)."));
+
+   prevFrt = frt;
    prevRegs = sh2regs;
    havePrevRegs = true;
 }
 
 void UIDebugSH2::updateCodeList(u32 addr)
 {
+   const SH2CyclesGuard guard(debugSH2);
    addr &= 0x0FFFFFFF;
    lwDisassembledCode->goToAddress(addr);
    lwDisassembledCode->setPC(addr);
@@ -1661,6 +1737,7 @@ void UIDebugSH2::loadCodeAddress()
 
 void UIDebugSH2::updateCodePage(u32 evaluateAddress)
 {
+   const SH2CyclesGuard guard(debugSH2);
   // When the user asked for the stack walk, keep it on screen across
   // steps instead of letting the addr2line source lookup overwrite it.
   if (stackPanelPinned)
@@ -1849,6 +1926,7 @@ void UIDebugSH2::updateCodePage(u32 evaluateAddress)
 
 void UIDebugSH2::updateAll()
 {
+   const SH2CyclesGuard guard(debugSH2);
    updateRegList();
    if (debugSH2)
    {
@@ -2147,6 +2225,7 @@ void UIDebugSH2::reserved4()
 
 void UIDebugSH2::reserved5()
 {
+   const SH2CyclesGuard guard(debugSH2);
    if (!debugSH2)
       return;
 
