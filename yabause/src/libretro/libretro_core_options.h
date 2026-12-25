@@ -113,9 +113,23 @@ struct retro_core_option_definition option_defs_us[] = {
          { "1M_backup_ram", NULL },
          { "2M_backup_ram", NULL },
          { "4M_backup_ram", NULL },
+         { "netlink", "NetLink modem" },
          { NULL, NULL},
       },
       "512K_backup_ram"
+   },
+   {
+      "kronos_netlink_port",
+      "NetLink TCP Port",
+      "TCP port the NetLink modem listens on, and calls by default. Use a different one for each instance on the same computer. Address called for an ordinary phone number: first line of kronos/netlink.txt in the system directory (this computer if absent). Requires a restart.",
+      {
+         { "1337", NULL },
+         { "1338", NULL },
+         { "1339", NULL },
+         { "1340", NULL },
+         { NULL, NULL},
+      },
+      "1337"
    },
    {
       "kronos_mpeg_card",
