@@ -1221,13 +1221,16 @@ void YabauseResetNoLoad(void) {
 
 //////////////////////////////////////////////////////////////////////////////
 
-void YabauseReset(void) {
+static void YabauseResetMachine(int fromProgram) {
 
    YabauseResetNoLoad();
 
    /* Films d'entrees (movie.c) : memoire SMPC du film au demarrage d'une
-      lecture, arret du film sur un reset demande par l'utilisateur. */
-   MovieResetHook();
+      lecture, arret du film sur un reset demande par l'utilisateur. Un
+      SYSRES est emis par le programme emule : il se rejoue a l'identique
+      et n'arrete pas le film. */
+   if (!fromProgram)
+      MovieResetHook();
 
    if (yabsys.usequickload || yabsys.emulatebios)
    {
@@ -1240,6 +1243,11 @@ void YabauseReset(void) {
       }
    }
 }
+
+void YabauseReset(void) {
+   YabauseResetMachine(0);
+}
+
 
 //////////////////////////////////////////////////////////////////////////////
 
@@ -1451,10 +1459,10 @@ int YabauseEmulateSlice(int maxDecilines) {
     * directe (hors fonctions BUP de haut niveau), voir memory.c. */
    BackupAutoFlush();
 
-   /* ST-V : SMPC SYSRES (0Dh) emis par le programme (voir SmpcSYSRES) : remise a
+   /* SMPC SYSRES (0Dh) emis par le programme (voir SmpcSYSRES) : remise a
       zero de la machine comme le bouton Reset, au debut de la trame. */
    if (SmpcTakeSysres())
-      YabauseReset();
+      YabauseResetMachine(1);
 
    MSH2->cycles = 0;
    MSH2->divcycles = 0;
@@ -1976,6 +1984,7 @@ void YabauseSpeedySetup(void)
    // Set SMPC registers to sane states
    SmpcRegs->COMREG = 0x10;
    SmpcInternalVars->resd = 0;
+   SmpcInternalVars->sndres = 0; /* le BIOS a demarre le CPU son */
 
    // Set VDP1 registers to sane states
    Vdp1Regs->EDSR = 3;
