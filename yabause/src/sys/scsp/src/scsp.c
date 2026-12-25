@@ -4958,6 +4958,9 @@ ScspInit (int coreid)
   for (i = 0; i < MAX_BREAKPOINTS; i++)
     ScspInternalVars->codebreakpoint[i].addr = 0xFFFFFFFF;
   ScspInternalVars->numcodebreakpoints = 0;
+  /* same for the SCSP DSP list: left to zero, every free entry read as a
+     breakpoint at address 00 in the debugger */
+  ScspDspClearCodeBreakpoints ();
   ScspInternalVars->BreakpointCallBack = NULL;
   ScspInternalVars->inbreakpoint = 0;
 
