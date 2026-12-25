@@ -312,11 +312,14 @@ QString UIDebugSCUDSP::decodeInterruptMask(u32 IMS, u32 IST) const
     std::ostringstream o;
     o << "IMS = 0x" << std::hex << std::uppercase << std::setw(8) << std::setfill('0') << IMS << "\n";
     o << "IST = 0x" << std::setw(8) << IST << "\n\n";
+    o << std::setfill(' '); // the names were padded with zeros
     o << std::left << std::setw(20) << "Interrupt"
       << std::setw(8) << "Masked" << std::setw(8) << "Pending" << "\n";
     o << repeatChar('-', 36) << "\n";
     for (auto &ir : irqs) {
-        bool masked  = (IMS >> ir.bit) & 1;
+        /* IMS has no bit for each external interrupt: bit 15 (A-Bus) masks
+           the 16 of them together (ST-162) */
+        bool masked  = (IMS >> (ir.bit >= 16 ? 15 : ir.bit)) & 1;
         bool pending = (IST >> ir.bit) & 1;
         if (!masked || pending) { // n'afficher que les lignes significatives
             o << std::left << std::setw(20) << ir.name
@@ -378,7 +381,7 @@ QString UIDebugSCUDSP::formatMDBank(int bank, const u32 *md) const
     for (int i = 0; i < 64; i++) {
         o << std::hex << std::uppercase << std::setw(2) << std::setfill('0') << i
           << ":   " << std::setw(8) << md[i]
-          << "  " << std::dec << std::setw(10) << (s32)md[i] << "\n";
+          << "  " << std::dec << std::setfill(' ') << std::setw(11) << (s32)md[i] << "\n";
     }
     return QString::fromStdString(o.str());
 }
