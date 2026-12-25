@@ -156,6 +156,17 @@ SOURCES_C := \
 	$(ZLIB_DIR)/zutil.c \
 	$(CORE_DIR)/libretro.c
 
+# NetLink modem (netlink.c): sockets on the desktop systems and Android. Without
+# USESOCKET the cartridge only answers AT commands and can never connect.
+ifeq ($(ARCH_IS_WINDOWS), 1)
+	FLAGS += -DUSESOCKET=1
+	SOURCES_C += $(SOURCE_DIR)/core/net/windows/sock-windows.c
+	LDFLAGS += -lws2_32
+else ifneq (,$(filter 1,$(ARCH_IS_LINUX) $(ARCH_IS_MACOSX)))
+	FLAGS += -DUSESOCKET=1
+	SOURCES_C += $(SOURCE_DIR)/core/net/linux/sock-linux.c
+endif
+
 ifeq ($(HAVE_CDROM), 1)
 	FLAGS += -DHAVE_CDROM
 	SOURCES_C += $(LIBRETRO_COMM_DIR)/cdrom/cdrom.c \
