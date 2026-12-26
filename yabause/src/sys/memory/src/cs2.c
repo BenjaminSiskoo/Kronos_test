@@ -198,6 +198,15 @@ enum CDB_DATATRANSTYPE
 Cs2 * Cs2Area = NULL;
 ip_struct *cdip = NULL;
 
+/* 0 after a reset: CR1-CR4 keep the "CDBLOCK" signature, no periodic report
+ * overwrites them until the host has read CR4. The Sega documents (ST-162 3.3,
+ * STTECH08) only say that the report is not updated during command/response
+ * processing and are silent about the reset; this follows Mednafen (ss/cdb.c,
+ * ResultsRead) and Ymir (cdblock.cpp, m_readyForPeriodicReports). SCDQ is
+ * still raised. Without it the report replaced the signature at once and the
+ * boot ROM polled CR1-CR4 up to its timeout, screen still off. */
+static int Cs2ReportsEnabled = 0;
+
 extern CDInterface *CDCoreList[];
 
 //////////////////////////////////////////////////////////////////////////////
@@ -328,6 +337,7 @@ u16 FASTCALL Cs2ReadWord(SH2_struct *context, UNUSED u8* memory, u32 addr) {
     case 0x22: return Cs2Area->reg.CR3;
     case 0x24:
     case 0x26: Cs2Area->_command = 0;
+                  Cs2ReportsEnabled = 1;
                   return Cs2Area->reg.CR4;
     case 0x28:
     case 0x2A: return Cs2Area->reg.MPEGRGB;
@@ -611,6 +621,7 @@ u32 FASTCALL Cs2ReadLong(SH2_struct *context, UNUSED u8* memory, u32 addr) {
     case 0x1C: return ((Cs2Area->reg.CR2 << 16) | Cs2Area->reg.CR2);
     case 0x20: return ((Cs2Area->reg.CR3 << 16) | Cs2Area->reg.CR3);
     case 0x24: Cs2Area->_command = 0;
+                  Cs2ReportsEnabled = 1;
                   return ((Cs2Area->reg.CR4 << 16) | Cs2Area->reg.CR4);
     case 0x28: return ((Cs2Area->reg.MPEGRGB << 16) | Cs2Area->reg.MPEGRGB);
     case 0x00:
@@ -990,6 +1001,7 @@ void Cs2Reset(void) {
   Cs2Area->reg.CR2 = ('D'<<8) | 'B';
   Cs2Area->reg.CR3 = ('L'<<8) | 'O';
   Cs2Area->reg.CR4 = ('C'<<8) | 'K';
+  Cs2ReportsEnabled = 0;
   Cs2Area->reg.HIRQ = 0xFFFF;
   Cs2Area->reg.HIRQMASK = 0x0000;
 
@@ -1502,7 +1514,10 @@ static void Cs2Exec_unit(u32 timing) {
       }
 
       // adjust registers appropriately here(fix me)
-      doCDReport(Cs2Area->status);
+      if (Cs2ReportsEnabled)
+         doCDReport(Cs2Area->status);
+      else
+         Cs2Area->status &= ~CDB_STAT_PERI;
       Cs2SetIRQ(CDB_HIRQ_SCDQ);
    }
 }
@@ -6568,6 +6583,8 @@ int Cs2LoadState(const void * stream, int version, int size) {
    MemStateRead((void *)&Cs2Area->lastbuffer, 1, 1, stream);
    MemStateRead((void *)&Cs2Area->transscodeq, 5 * 2, 1, stream);
    MemStateRead((void *)&Cs2Area->transscoderw, 12 * 2, 1, stream);
+   /* states are taken after the boot ROM has read CR4 */
+   Cs2ReportsEnabled = 1;
    MemStateRead((void *)&Cs2Area->_command, 1, 1, stream);
    {
       u32 temp;
