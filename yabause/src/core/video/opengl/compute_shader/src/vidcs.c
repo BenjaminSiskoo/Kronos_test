@@ -1,4 +1,4 @@
-/* Copyright 2003-2006 Guillaume Duhamel/* Copyright 2003-2006 Guillaume Duhamel
+/* Copyright 2003-2006 Guillaume Duhamel
     Copyright 2004 Lawrence Sebald
     Copyright 2004-2007 Theo Berkau
 
@@ -620,7 +620,12 @@ static void Vdp2DrawPatternPos(Vdp2Ctrl *ctrl, int x, int y, int cx, int cy, int
     | ((u32)(ctrl->info.alpha_per_line[(y < 0) ? 0 : ((y >= VDP2_LINE_SNAPSHOT_MAX) ? (VDP2_LINE_SNAPSHOT_MAX - 1) : y)] >> 3) << 27)
     /* a cell decoded from zero data (no character read access) must not
      * share its atlas entry with the same character really read */
-    | ((u64)(ctrl->chr_noaccess & 0x1) << 45);
+    | ((u64)(ctrl->chr_noaccess & 0x1) << 45)
+    /* Special priority and special color calculation bits are set per
+     * pattern name (ST-058-R2 sec.4.6) and are baked into the texels: two
+     * cells with the same character and palette must not share an entry. */
+    | ((u64)(ctrl->info.specialfunction & 0x1) << 46)
+    | ((u64)(ctrl->info.specialcolorfunction & 0x1) << 47);
   int priority = ctrl->info.priority;
   YglCache c;
   vdp2draw_struct tile = ctrl->info;
@@ -5845,30 +5850,6 @@ static void Vdp2DrawMapPerLine(Vdp2Ctrl *ctrl) {
       if (planex != preplanex || pagex != prepagex ||
           planey != preplaney || pagey != prepagey) {
         const int pn = Vdp2PatternAddrPos(ctrl, planex, pagex, planey, pagey);
-        if (pn == 0) {
-          /* Acces pattern name refuse a cette banque par le cycle pattern.
-           *
-           * Le "continue" d'origine sortait de l'iteration SANS ecrire de
-           * texel : ctrl->texture.textdata n'avancait pas, donc toute la fin
-           * de la ligne se decalait d'un texel vers la gauche, et le
-           * "textdata += texture.w" de fin de ligne repartait d'une position
-           * fausse -- le decalage se cumulait sur les lignes suivantes. La
-           * boucle ecrit draww = rwidth texels par ligne, ce contrat doit
-           * tenir sur tous les chemins.
-           *
-           * Ymir ne saute jamais un pixel dans ce cas : il substitue un
-           * caractere nul (VDP2FetchOneWordCharacter / VDP2FetchTwoWord-
-           * Character retournent {} quand patNameAccess est faux, et
-           * VDP2FetchPixel ecrit un bloc de donnees nul quand charPatAccess
-           * l'est). On ecrit donc un texel transparent, comme partout
-           * ailleurs dans ce fichier.
-           *
-           * On ne met PAS a jour les pre* : le refus depend de la banque
-           * visee, la colonne suivante peut tomber dans une autre page et
-           * doit reessayer. */
-          *(ctrl->texture.textdata++) = 0x00000000;
-          continue;
-        }
         zeroData = (pn == 2);
         preplanex = planex;
         preplaney = planey;
@@ -6053,7 +6034,7 @@ static void Vdp2DrawMapTest(Vdp2Ctrl *ctrl, int delayed) {
       }
       ctrl->info.PlaneAddr(&ctrl->info, ctrl->info.mapwh * mapy + mapx, ctrl->regs);
       const int pn = Vdp2PatternAddrPos(ctrl, planex, pagex, planey, pagey);
-      if (pn != 0) {
+      {
         int charAddrBk = Vdp2VramBankIndex(ctrl->regs, ctrl->info.charaddr);
         const int charSnap = Vdp2VramSnapshotSlice(ctrl->regs, ctrl->info.charaddr, NULL);
         /* Kronos#520: see isVramAccessible() above for why char_bank[]
