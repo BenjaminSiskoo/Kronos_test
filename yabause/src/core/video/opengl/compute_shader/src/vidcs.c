@@ -317,7 +317,7 @@ static void Vdp2DrawRotation_in_sync(RBGDrawInfo * rbg);
 static int FASTCALL Vdp2CheckWindowRange(Vdp2Ctrl *ctrl, int x, int y, int w, int h);
 static void requestDrawCell(Vdp2Ctrl * ctrl);
 static void requestDrawCellQuad(Vdp2Ctrl *ctrl);
-static INLINE u32 Vdp2RotationFetchPixel(vdp2draw_struct *info, int x, int y, int cellw);
+static INLINE u32 Vdp2RotationFetchPixel(vdp2draw_struct *info, int x, int y, int cellw, int zero);
 static u32 Vdp2ColorRamGetLineColorOffset(u32 colorindex, int alpha, int offset);
 static void FASTCALL Vdp2DrawBitmapCoordinateInc(Vdp2Ctrl *ctrl);
 static void FASTCALL Vdp2DrawBitmapLineScroll(Vdp2Ctrl *ctrl, int width, int height);
@@ -725,17 +725,24 @@ static int Vdp2PatternAddrPos(Vdp2Ctrl *ctrl, int planex, int x, int planey, int
       x)*ctrl->info.patterndatasize * 2;
 
   int ptnAddrBk = Vdp2VramBankIndex(ctrl->regs, addr);
-  /* No pattern name read access in the bank holding this pattern name:
-   * ST-058-R2 sec.3.3 p.32, the access is not done. The cell is still
-   * displayed; its pattern name is taken as all zero (character 0,
-   * palette 0, no flip), as Ymir does (vdp_renderer_sw.cpp,
-   * VDP2FetchOneWordCharacter/VDP2FetchTwoWordCharacter return an empty
-   * Character). Returning 0 here dropped the cell: transparent in
-   * Vdp2DrawMapTest and, in Vdp2DrawMapPerLine, no pixel at all. Sonic Jam,
-   * first image of the white transition: NBG0 (N0TPON=1, line scroll) has
-   * its maps in VRAM-A and its only PN read in VRAM-B; the whole layer was
-   * missing and the back screen (violet) showed for one frame. */
+  /* No pattern name read command for the bank holding this pattern name:
+   * the access is not done (ST-058-R2 sec.3.3 p.32). No character number,
+   * palette or flip is then read, so nothing may be rebuilt from the
+   * supplement bits of PNCNx: they would select a real character (Darklight
+   * Conflict, loading screen: PNCNx = C00C gave character 3000h, a column of
+   * "A" on the left edge). The manual does not say what is displayed; Kronos
+   * uses dot data 0 for the cell (return value 2): transparent when
+   * xxTPON=0, code 0 when xxTPON=1 (sec.4.1 p.48, Sonic Jam). */
   const int pnOk = (ctrl->info.pname_bank[ptnAddrBk] != 0);
+
+  if (!pnOk) {
+    ctrl->info.charaddr = 0;
+    ctrl->info.paladdr = 0;
+    ctrl->info.flipfunction = 0;
+    ctrl->info.specialfunction = 0;
+    ctrl->info.specialcolorfunction = 0;
+    return 2;   /* cell kept, dot data is 0 */
+  }
 
   switch (ctrl->info.patterndatasize)
   {
@@ -743,7 +750,7 @@ static int Vdp2PatternAddrPos(Vdp2Ctrl *ctrl, int planex, int x, int planey, int
   {
     /* Pattern name read from the same VRAM image as the character data
      * (Kronos#520 snapshots), not from the live VRAM. */
-    u16 tmp = pnOk ? Vdp2CtrlRamReadWord(ctrl, addr) : 0;
+    u16 tmp = Vdp2CtrlRamReadWord(ctrl, addr);
 
     ctrl->info.specialfunction = (ctrl->info.supplementdata >> 9) & 0x1;
     ctrl->info.specialcolorfunction = (ctrl->info.supplementdata >> 8) & 0x1;
@@ -791,8 +798,8 @@ static int Vdp2PatternAddrPos(Vdp2Ctrl *ctrl, int planex, int x, int planey, int
     break;
   }
   case 2: {
-    u16 tmp1 = pnOk ? Vdp2CtrlRamReadWord(ctrl, addr) : 0;
-    u16 tmp2 = pnOk ? Vdp2CtrlRamReadWord(ctrl, addr + 2) : 0;
+    u16 tmp1 = Vdp2CtrlRamReadWord(ctrl, addr);
+    u16 tmp2 = Vdp2CtrlRamReadWord(ctrl, addr + 2);
     ctrl->info.charaddr = tmp2 & 0x7FFF;
     ctrl->info.flipfunction = (tmp1 & 0xC000) >> 14;
     switch (ctrl->info.colornumber) {
@@ -5467,7 +5474,7 @@ static void FASTCALL Vdp2DrawBitmapCoordinateInc(Vdp2Ctrl *ctrl)
 
 //////////////////////////////////////////////////////////////////////////////
 
-static INLINE u32 Vdp2RotationFetchPixel(vdp2draw_struct *info, int x, int y, int cellw)
+static INLINE u32 Vdp2RotationFetchPixel(vdp2draw_struct *info, int x, int y, int cellw, int zero)
 {
   u32 dot;
   u32 cramindex;
@@ -5479,7 +5486,7 @@ static INLINE u32 Vdp2RotationFetchPixel(vdp2draw_struct *info, int x, int y, in
   switch (info->colornumber)
   {
   case 0: // 4 BPP
-    dot = Vdp2RamReadByte(NULL, Vdp2Ram, (info->charaddr + (((y * cellw) + x) >> 1) ));
+    dot = zero ? 0 : Vdp2RamReadByte(NULL, Vdp2Ram, (info->charaddr + (((y * cellw) + x) >> 1) ));
     if (!(x & 0x1)) dot >>= 4;
     if (!(dot & 0xF) && info->transparencyenable) return 0x00000000;
     else {
@@ -5500,7 +5507,7 @@ static INLINE u32 Vdp2RotationFetchPixel(vdp2draw_struct *info, int x, int y, in
       return   VDP2COLOR(info->idScreen, alpha, priority, cc, cramindex);
     }
   case 1: // 8 BPP
-    dot = Vdp2RamReadByte(NULL, Vdp2Ram, (info->charaddr + (y * cellw) + x));
+    dot = zero ? 0 : Vdp2RamReadByte(NULL, Vdp2Ram, (info->charaddr + (y * cellw) + x));
     if (!(dot & 0xFF) && info->transparencyenable) return 0x00000000;
     else {
       int cc = 1;
@@ -5520,7 +5527,7 @@ static INLINE u32 Vdp2RotationFetchPixel(vdp2draw_struct *info, int x, int y, in
       return   VDP2COLOR(info->idScreen, alpha, priority, cc, cramindex);
     }
   case 2: // 16 BPP(palette)
-    dot = Vdp2RamReadWord(NULL, Vdp2Ram, (info->charaddr + ((y * cellw) + x) * 2));
+    dot = zero ? 0 : Vdp2RamReadWord(NULL, Vdp2Ram, (info->charaddr + ((y * cellw) + x) * 2));
     if ((dot == 0) && info->transparencyenable) return 0x00000000;
     else {
       int cc = 1;
@@ -5540,14 +5547,14 @@ static INLINE u32 Vdp2RotationFetchPixel(vdp2draw_struct *info, int x, int y, in
       return   VDP2COLOR(info->idScreen, alpha, priority, cc, cramindex);
     }
 	case 3: // 16 BPP(RGB)
-	  dot = Vdp2RamReadWord(NULL, Vdp2Ram, (info->charaddr + ((y * cellw) + x) * 2));
+	  dot = zero ? 0 : Vdp2RamReadWord(NULL, Vdp2Ram, (info->charaddr + ((y * cellw) + x) * 2));
 	  if (!(dot & 0x8000) && info->transparencyenable) return 0x00000000;
 	  else {
 		Vdp2SetSpecialPriority(info, (u8)(dot & 0xF), &priority, &cramindex);
 		return VDP2COLOR(info->idScreen, alpha, priority, 1, RGB555_TO_RGB24(dot & 0xFFFF));
 	  }
   case 4: // 32 BPP
-    dot = Vdp2RamReadLong(NULL, Vdp2Ram, (info->charaddr + ((y * cellw) + x) * 4));
+    dot = zero ? 0 : Vdp2RamReadLong(NULL, Vdp2Ram, (info->charaddr + ((y * cellw) + x) * 4));
     if (!(dot & 0x80000000) && info->transparencyenable) return 0x00000000;
     else return VDP2COLOR(info->idScreen, alpha, info->priority, 1, dot & 0xFFFFFF);
   default:
@@ -5592,6 +5599,7 @@ static void Vdp2DrawMapPerLine(Vdp2Ctrl *ctrl) {
   int prepagey = -1;
   int mapid = 0;
   int premapid = -1;
+  int zeroData = 0;
 
   ctrl->info.patternpixelwh = 8 * ctrl->info.patternwh;
   ctrl->info.draww = _Ygl->rwidth;
@@ -5836,7 +5844,8 @@ static void Vdp2DrawMapPerLine(Vdp2Ctrl *ctrl) {
 
       if (planex != preplanex || pagex != prepagex ||
           planey != preplaney || pagey != prepagey) {
-        if (Vdp2PatternAddrPos(ctrl, planex, pagex, planey, pagey) == 0) {
+        const int pn = Vdp2PatternAddrPos(ctrl, planex, pagex, planey, pagey);
+        if (pn == 0) {
           /* Acces pattern name refuse a cette banque par le cycle pattern.
            *
            * Le "continue" d'origine sortait de l'iteration SANS ecrire de
@@ -5860,6 +5869,7 @@ static void Vdp2DrawMapPerLine(Vdp2Ctrl *ctrl) {
           *(ctrl->texture.textdata++) = 0x00000000;
           continue;
         }
+        zeroData = (pn == 2);
         preplanex = planex;
         preplaney = planey;
         prepagex = pagex;
@@ -5925,7 +5935,7 @@ static void Vdp2DrawMapPerLine(Vdp2Ctrl *ctrl) {
       }
 
       *(ctrl->texture.textdata++) =
-          Vdp2RotationFetchPixel(&ctrl->info, x, y, ctrl->info.cellw);
+          Vdp2RotationFetchPixel(&ctrl->info, x, y, ctrl->info.cellw, zeroData);
 
       ctrl->info.priority = priority;
     }
@@ -6042,14 +6052,16 @@ static void Vdp2DrawMapTest(Vdp2Ctrl *ctrl, int delayed) {
         return;
       }
       ctrl->info.PlaneAddr(&ctrl->info, ctrl->info.mapwh * mapy + mapx, ctrl->regs);
-      if (Vdp2PatternAddrPos(ctrl, planex, pagex, planey, pagey) != 0) {
+      const int pn = Vdp2PatternAddrPos(ctrl, planex, pagex, planey, pagey);
+      if (pn != 0) {
         int charAddrBk = Vdp2VramBankIndex(ctrl->regs, ctrl->info.charaddr);
         const int charSnap = Vdp2VramSnapshotSlice(ctrl->regs, ctrl->info.charaddr, NULL);
         /* Kronos#520: see isVramAccessible() above for why char_bank[]
          * alone can be stale for a zone mid-frame (snapshot = tranche
          * physique, droits = banque logique). */
-        const int chrOk = (ctrl->info.char_bank[charAddrBk] == 1)
-                       || (charSnap >= 0 && charSnap < 4 && ctrl->vram_bank[charSnap]);
+        const int chrOk = (pn != 2)
+                       && ((ctrl->info.char_bank[charAddrBk] == 1)
+                        || (charSnap >= 0 && charSnap < 4 && ctrl->vram_bank[charSnap]));
         /* No character pattern read access in the bank of this cell
          * (ST-058-R2 sec.3.3 p.32: the access is not done). With xxTPON=0
          * the cell is entirely transparent and can be skipped as before;
