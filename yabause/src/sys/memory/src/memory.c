@@ -1697,6 +1697,26 @@ static INLINE int SH2FetchCacheAccess(SH2_struct *context, u32 addr, int noRepla
    return SH2FetchCacheAccessSlow(context, addr, noReplace);
 }
 
+/* Fetch dans la ROM du BIOS en zone cache quand le cache n'est pas emule mais
+ * que le programme l'a active (CCR.CE = 1). Appele par FetchBios() (sh2int.c).
+ * 1 = servi par le modele (succes gratuit, ou remplissage de ligne compte
+ * ici) ; 0 = acces externe, a compter par l'appelant. Avant, ce cas etait
+ * facture comme un cache coupe : le boot ROM, qui active son cache, payait
+ * 7 cycles par instruction (sa boucle de 3600000 tours durait 2,4 s au lieu
+ * d'environ 0,5 s, ecran noir).
+ * Defaut : 16 octets sur l'aire 0 (bus 16 bits), 8 acces de 8 cycles
+ * (Mednafen, ss/ss.c, "BIOS ROM"). */
+#define SH2_FETCH_MISS_BIOSROM 64
+int SH2BiosFetchCached(SH2_struct *context, u32 addr)
+{
+   const int noReplace = (context->onchip.CCR & 0x02) != 0;   /* CCR.ID */
+   if (SH2LegacyFetchTiming || !(context->onchip.CCR & 0x01)) return 0;
+   if (SH2FetchCacheAccess(context, addr, noReplace)) return 1;
+   if (noReplace) return 0;
+   context->cycles += SH2_FETCH_MISS_BIOSROM;
+   return 1;
+}
+
 /* Lecture de donnees dans le meme modele (cache unifie) : voir le
  * commentaire avant SH2MappedMemoryReadByte(). */
 static int SH2UnemulatedCacheDataPath(SH2_struct *context, u32 addr)
