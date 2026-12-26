@@ -366,6 +366,7 @@ extern "C" {
      (memory.c) : purge (CCR.CP ; NULL = les deux CPU) et ancien cout du
      fetch pour les jeux de SH2LegacyFetchDBList (utils/src/db.c). */
   void SH2FetchCachePurge(SH2_struct *context);
+  int SH2BiosFetchCached(SH2_struct *context, u32 addr);
   void SH2SetLegacyFetchTiming(int on);
   void SH2SetLegacyBusTiming(int on);
   /* Timing SH-2 rapide : voir memory.c. */
