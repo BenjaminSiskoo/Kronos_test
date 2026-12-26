@@ -204,7 +204,9 @@ static u8 cacheId[0x1000];
  * documente nulle part : la valeur vient de Mednafen (ss/ss.c, BusRW_DB_CS0,
  * "BIOS ROM" : 8 cycles par acces 16 bits), soit 7 de plus que le cycle deja
  * compte. Seuls les acces qui sortent sur le bus paient : zone cache-through
- * (2xxxxxxx), ou zone cache avec le cache inactif (CCR.CE = 0).
+ * (2xxxxxxx), ou zone cache avec le cache inactif (CCR.CE = 0). cacheOn reste
+ * a 0 quand le cache n'est pas emule : CCR est alors consulte par
+ * SH2BiosFetchCached() (memory.c).
  *
  * Marvel Super Heroes vs. Street Fighter (T-1238G), vrai BIOS : apres SSHON,
  * l'esclave execute plus de 600 instructions du boot ROM en 2000xxxx avant
@@ -220,7 +222,9 @@ static u8 cacheId[0x1000];
 static u16 FASTCALL FetchBios(SH2_struct *context, u32 addr)
 {
    if ((context != NULL) &&
-       (((addr >> 29) == 1) || (((addr >> 29) == 0) && !context->cacheOn)))
+       (((addr >> 29) == 1) ||
+        (((addr >> 29) == 0) && !context->cacheOn &&
+         !SH2BiosFetchCached(context, addr))))
       context->cycles += SH2_BIOSROM_FETCH_EXTRA_CYCLES;
    return SH2FetchWord(context, addr);
 }
