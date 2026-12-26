@@ -35,8 +35,8 @@
      match in that directory.
    - .zip images: junzip reads through a JZFile built on the RFILE
      (jzfile_from_rfile) instead of a stdio FILE.
-   - .zip images: the whole archive entry is inflated at load time (cdbase.c
-     inflates in a background thread).
+   - .zip images: same background inflate as cdbase.c (ZipLoader), the
+     archive being read through the VFS by the worker thread.
    - .mds images: MdsReadImageName()/MdsOpenImage() read the name through
      the VFS.
    - CHD images are read through the VFS as well (libchdr file callbacks,
@@ -59,6 +59,11 @@
 #include "junzip.h"
 #include "zlib.h"
 #include "chd.h"
+#include "threads.h"
+
+/* Thread slot of the zip inflate worker (see cdbase.c): YAB_THREAD_CS_CMD_1
+   is declared in every version of threads.h and is not used anywhere else. */
+#define CD_ZIP_THREAD_ID YAB_THREAD_CS_CMD_1
 
 #include <streams/file_stream.h>
 #include <compat/strl.h>
@@ -766,128 +771,6 @@ bincue_fail:
 
 
 
-static int infoFile(JZFile *zip, int idx, JZFileHeader *header, char *filename, void *user_data) {
-    size_t offset;
-    char name[1024];
-    ZipEntry *entry;
-    offset = zip->tell(zip); // store current position
-    entry = (ZipEntry*)user_data;
-
-   if (entry == NULL) return 0; /* abort (exit() would close the frontend) */
-
-    if(zip->seek(zip, header->offset, SEEK_SET)) {
-        printf("Cannot seek in zip file!\n");
-        return 0; // abort
-    }
-
-    if (entry->filename == NULL){
-      //look for *.cue file
-       char *last = strstr(filename, ".cue");
-       if (last == NULL) last = strstr(filename, ".Cue");
-       if (last == NULL) last = strstr(filename, ".CUE");
-       if (last != NULL) {
-        if(jzReadLocalFileHeader(zip, header, name, sizeof(name))) {
-          printf("Couldn't read local file header!\n");
-          entry->size = 0;
-          return 0; // abort
-        }
-        if (entry->zipBuffer != NULL) free(entry->zipBuffer);
-        entry->zipBuffer = NULL;
-        entry->size = header->uncompressedSize;
-        return 0;
-       }
-    } else {
-      char *last = strrchr(filename, '/');
-      char* fileToSearch = entry->filename;
-      if (last == NULL) last = filename;
-      else last = last+1;
-      if (strcmp(last, fileToSearch) == 0) {
-        //File found
-        if (entry->zipBuffer != NULL) free(entry->zipBuffer);
-        entry->zipBuffer = NULL;
-        entry->size = header->uncompressedSize;
-        return 0;
-      }
-    }
-
-    zip->seek(zip, offset, SEEK_SET); // return to position
-
-    return 1; // continue
-}
-
-static int deflateFile(JZFile *zip, int idx, JZFileHeader *header, char *filename, void *user_data) {
-    size_t offset;
-    char name[1024];
-    offset = zip->tell(zip); // store current position
-    ZipEntry *entry = (ZipEntry*)user_data;
-   if (entry == NULL) return 0; /* abort (exit() would close the frontend) */
-    if(zip->seek(zip, header->offset, SEEK_SET)) {
-        printf("Cannot seek in zip file!\n");
-        return 0; // abort
-    }
-    if (entry->filename == NULL){
-      //look for *.cue file
-       char *last = strstr(filename, ".cue");
-       if (last == NULL) last = strstr(filename, ".Cue");
-       if (last == NULL) last = strstr(filename, ".CUE");
-       if (last != NULL) {
-        if(jzReadLocalFileHeader(zip, header, name, sizeof(name))) {
-          printf("Couldn't read local file header!\n");
-          entry->size = 0;
-          return 0; // abort
-        }
-        CDLOG("uncompressed %d %f %f\n", header->uncompressedSize, header->uncompressedSize/2448.0, header->uncompressedSize/2352.0);
-        if (entry->zipBuffer != NULL) free(entry->zipBuffer);
-        /* +1: zero byte after the data, the .cue text is parsed with
-           sscanf() and must be NUL-terminated. */
-        if((entry->zipBuffer = (u8*)calloc(1, header->uncompressedSize + 1)) == NULL) {
-          printf("Couldn't allocate memory!\n");
-          entry->size = 0;
-          return 0; // abort
-        }
-        if (jzReadData(zip, header, entry->zipBuffer) == Z_OK)
-          entry->size = header->uncompressedSize;
-        else {
-          if (entry->zipBuffer != NULL) free(entry->zipBuffer);
-          entry->zipBuffer = NULL;
-          entry->size = 0;
-        }
-        return 0;
-       }
-    } else {
-      char *last = strrchr(filename, '/');
-      char* fileToSearch = entry->filename;
-      if (last == NULL) last = filename;
-      else last = last+1;
-      if (strcmp(last, fileToSearch) == 0) {
-        if(jzReadLocalFileHeader(zip, header, name, sizeof(name))) {
-          printf("Couldn't read local file header!\n");
-          entry->size = 0;
-          return 0; // abort
-        }
-        CDLOG("uncompressed %d %f %f\n", header->uncompressedSize, header->uncompressedSize/2448.0, header->uncompressedSize/2352.0);
-        if (entry->zipBuffer != NULL) free(entry->zipBuffer);
-        /* +1: zero byte after the data, the .cue text is parsed with
-           sscanf() and must be NUL-terminated. */
-        if((entry->zipBuffer = (u8*)calloc(1, header->uncompressedSize + 1)) == NULL) {
-          printf("Couldn't allocate memory!\n");
-          entry->size = 0;
-          return 0; // abort
-        }
-        if (jzReadData(zip, header, entry->zipBuffer) == Z_OK)
-          entry->size = header->uncompressedSize;
-        else {
-          if (entry->zipBuffer != NULL) free(entry->zipBuffer);
-          entry->zipBuffer = NULL;
-          entry->size = 0;
-        }
-        return 0;
-      }
-    }
-    zip->seek(zip, offset, SEEK_SET); // return to position
-    return 1; // continue
-}
-
 /* junzip file interface on an RFILE (the zip is read through the VFS). junzip
    passes stdio whence values and expects fseek() return values. */
 typedef struct {
@@ -942,41 +825,405 @@ static JZFile *jzfile_from_rfile(RFILE *fp)
     return &(handle->handle);
 }
 
-static ZipEntry* getZipFileLocalInfo(JZFile *zip, JZEndRecord* endRecord, char* filename, int deflate) {
-   ZipEntry* entry = (ZipEntry*)calloc(1, sizeof(ZipEntry));
-   int err;
-   if (entry == NULL)
-     return NULL;
-   if (filename != NULL)
-     entry->filename = strdup(filename);
-   if (deflate != 0)
-     err = jzReadCentralDirectory(zip, endRecord, deflateFile, entry);
-   else
-     err = jzReadCentralDirectory(zip, endRecord, infoFile, entry);
-   if (err) {
-     printf("Couldn't read ZIP file central record.\n");
-     // etait : retour sans liberer l'entree
-     free(entry->zipBuffer);
-     free(entry->filename);
-     free(entry);
-     return NULL;
+////
+// Zipped BIN/CUE: progressive decompression
+//
+// A deflate stream cannot be seeked, so a zipped track has to be inflated
+// from its first byte. The loader used to inflate EVERY file of the archive
+// to the end before returning (hundreds of MB, on the emulation thread, with
+// one full scan of the central directory per FILE line of the cue).
+//
+// Now the central directory is read once, only the cue is inflated at load
+// time, and the tracks are inflated by a background thread, in cue order,
+// into buffers whose final size is known from the directory. A read only
+// waits until the bytes it needs are there: the head of track 1 is ready
+// within milliseconds, so the disc boots at once. When a read targets a
+// track that is not the one being inflated (CD-DA track, far seek), the
+// worker switches to that track first; every stream keeps its own inflate
+// state so the interrupted one is simply resumed later.
+//
+// Without thread support (YabThreadStart() failing, thr-dummy.c) the same
+// streams are inflated on demand by the reader itself.
+//////////////////////////////////////////////////////////////////////////////
+
+#define ZIP_IN_CHUNK   (256 * 1024)    // compressed bytes per VFS read
+#define ZIP_OUT_CHUNK  (1024 * 1024)   // inflated bytes published per step
+
+typedef struct
+{
+   char *name;
+   u32 offset;      // local file header offset
+   u32 compSize;
+   u32 size;
+   u16 method;
+} ZipDirEntry;
+
+typedef struct
+{
+   ZipDirEntry *ent;
+   int count;
+   int cap;
+} ZipDir;
+
+typedef struct
+{
+   ZipEntry e;      // MUST stay first: track_info_struct.tr points to it
+   u32 localOffset;
+   u32 compSize;
+   u16 method;
+   // Private to whoever runs ZipStreamStep() (the worker, or the reader
+   // when there is no worker)
+   int started;
+   int strmInit;
+   u32 filePos;     // next compressed byte in the archive
+   u32 compLeft;
+   u32 produced;
+   z_stream strm;
+   u8 *inbuf;
+   // Shared between the worker and the reader, under zipldr.mtx
+   u32 avail;       // bytes of e.zipBuffer that are valid
+   int done;        // stream finished (completely, or on error)
+   int error;
+} ZipStream;
+
+static struct
+{
+   ZipStream **stream;
+   int count;
+   RFILE *fp;           // the archive; only ZipStreamStep() touches it
+   YabMutex *mtx;
+   int threaded;
+   int quit;
+   ZipStream *wanted;   // stream the reader is waiting for
+} zipldr;
+
+static int ZipDirCollect(JZFile *zip, int idx, JZFileHeader *header, char *filename, void *user_data)
+{
+   ZipDir *dir = (ZipDir *)user_data;
+   ZipDirEntry *d;
+
+   (void)zip; (void)idx;
+   if (dir->count == dir->cap)
+   {
+      int cap = dir->cap ? dir->cap * 2 : 64;
+      ZipDirEntry *n = (ZipDirEntry *)realloc(dir->ent, cap * sizeof(ZipDirEntry));
+      if (n == NULL) return 0; // abort
+      dir->ent = n;
+      dir->cap = cap;
    }
-  return entry;
+   d = &dir->ent[dir->count];
+   if ((d->name = strdup(filename)) == NULL) return 0;
+   d->offset = header->offset;
+   d->compSize = header->compressedSize;
+   d->size = header->uncompressedSize;
+   d->method = header->compressionMethod;
+   dir->count++;
+   return 1; // continue
 }
 
-
-static void ZipEntryFree(ZipEntry *e)
+static void ZipDirFree(ZipDir *dir)
 {
-   if (e == NULL) return;
-   free(e->zipBuffer);
-   free(e->filename);
-   free(e);
+   int i;
+   for (i = 0; i < dir->count; i++) free(dir->ent[i].name);
+   free(dir->ent);
+   memset(dir, 0, sizeof(*dir));
+}
+
+static const char *ZipBaseName(const char *name)
+{
+   const char *s = strrchr(name, '/');
+   const char *b = strrchr(name, '\\');
+   if (b != NULL && (s == NULL || b > s)) s = b;
+   return s ? s + 1 : name;
+}
+
+static int ZipNameEqualNoCase(const char *a, const char *b)
+{
+   for (; *a && *b; a++, b++)
+      if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return 0;
+   return *a == *b;
+}
+
+// filename == NULL: first entry whose name ends with ".cue" (any case).
+// Otherwise the entry with that base name: exact match first, then
+// ignoring case (cue sheets written on Windows).
+static ZipDirEntry *ZipDirFind(ZipDir *dir, const char *filename)
+{
+   int i;
+   if (filename == NULL)
+   {
+      for (i = 0; i < dir->count; i++)
+      {
+         size_t l = strlen(dir->ent[i].name);
+         if (l >= 4 && ZipNameEqualNoCase(dir->ent[i].name + l - 4, ".cue"))
+            return &dir->ent[i];
+      }
+      return NULL;
+   }
+   filename = ZipBaseName(filename);
+   for (i = 0; i < dir->count; i++)
+      if (strcmp(ZipBaseName(dir->ent[i].name), filename) == 0) return &dir->ent[i];
+   for (i = 0; i < dir->count; i++)
+      if (ZipNameEqualNoCase(ZipBaseName(dir->ent[i].name), filename)) return &dir->ent[i];
+   return NULL;
+}
+
+// The buffer is zero-filled and one byte longer than the file: whatever is
+// not inflated (yet, or ever if the archive is damaged) reads as zeroes,
+// and the cue sheet is a NUL-terminated string.
+static ZipStream *ZipStreamNew(const ZipDirEntry *d)
+{
+   ZipStream *s;
+   ZipStream **list;
+
+   if (d->method != 0 && d->method != 8)
+   {
+      YuiMsg("[CD] zip: \"%s\" uses unsupported compression method %u (only store/deflate)\n", d->name, d->method);
+      return NULL;
+   }
+   list = (ZipStream **)realloc(zipldr.stream, (zipldr.count + 1) * sizeof(ZipStream *));
+   if (list == NULL) return NULL;
+   zipldr.stream = list;
+   if ((s = (ZipStream *)calloc(1, sizeof(ZipStream))) == NULL) return NULL;
+   s->e.filename = strdup(ZipBaseName(d->name));
+   s->e.size = d->size;
+   s->e.zipBuffer = (u8 *)calloc(1, (size_t)d->size + 1);
+   if (s->e.zipBuffer == NULL)
+   {
+      free(s->e.filename);
+      free(s);
+      return NULL;
+   }
+   s->localOffset = d->offset;
+   s->compSize = d->compSize;
+   s->method = d->method;
+   zipldr.stream[zipldr.count++] = s;
+   return s;
+}
+
+static void ZipStreamEnd(ZipStream *s)
+{
+   if (s->strmInit) inflateEnd(&s->strm);
+   s->strmInit = 0;
+   free(s->inbuf);
+   s->inbuf = NULL;
+}
+
+/* Reads 'len' bytes of the archive at 'pos' through the VFS; returns the
+   number of bytes read. filestream_seek() returns the new position or -1
+   (fseek() returns 0). */
+static u32 ZipReadAt(u32 pos, void *buf, u32 len)
+{
+   int64_t n;
+   if (filestream_seek(zipldr.fp, (int64_t)pos, RETRO_VFS_SEEK_POSITION_START) < 0)
+      return 0;
+   n = filestream_read(zipldr.fp, buf, (int64_t)len);
+   return (n > 0) ? (u32)n : 0;
+}
+
+// Inflate (or copy, for a stored entry) up to ZIP_OUT_CHUNK more bytes.
+// Returns the number of bytes added to the buffer; *fin is set when the
+// stream is over, *err when it ended on an error. Never called by two
+// threads at once (see zipldr.threaded).
+static u32 ZipStreamStep(ZipStream *s, int *fin, int *err)
+{
+   u32 want, got = 0;
+   int ended = 0;
+
+   *fin = 0;
+   *err = 0;
+
+   if (!s->started)
+   {
+      u8 lh[30];
+      s->started = 1;
+      // The sizes come from the central directory: the local header may
+      // hold zeroes (data descriptor, general purpose bit 3). It is only
+      // needed to find where the data starts.
+      if (ZipReadAt(s->localOffset, lh, 30) != 30 ||
+          lh[0] != 'P' || lh[1] != 'K' || lh[2] != 3 || lh[3] != 4)
+         goto fail;
+      s->filePos = s->localOffset + 30 + (lh[26] | (lh[27] << 8)) + (lh[28] | (lh[29] << 8));
+      s->compLeft = s->compSize;
+      if (s->method == 8)
+      {
+         memset(&s->strm, 0, sizeof(s->strm));
+         if (inflateInit2(&s->strm, -MAX_WBITS) != Z_OK) goto fail;
+         s->strmInit = 1;
+         if ((s->inbuf = (u8 *)malloc(ZIP_IN_CHUNK)) == NULL) goto fail;
+      }
+   }
+
+   want = s->e.size - s->produced;
+   if (want > ZIP_OUT_CHUNK) want = ZIP_OUT_CHUNK;
+
+   if (want != 0 && s->method == 0)
+   {
+      got = ZipReadAt(s->filePos, s->e.zipBuffer + s->produced, want);
+      if (got == 0) goto fail;
+      s->filePos += got;
+   }
+   else if (want != 0)
+   {
+      s->strm.next_out = s->e.zipBuffer + s->produced;
+      s->strm.avail_out = want;
+      while (s->strm.avail_out > 0)
+      {
+         int ret;
+         if (s->strm.avail_in == 0)
+         {
+            u32 n = (s->compLeft < ZIP_IN_CHUNK) ? s->compLeft : ZIP_IN_CHUNK;
+            if (n == 0) break;
+            n = ZipReadAt(s->filePos, s->inbuf, n);
+            if (n == 0) break;
+            s->filePos += n;
+            s->compLeft -= n;
+            s->strm.next_in = s->inbuf;
+            s->strm.avail_in = n;
+         }
+         ret = inflate(&s->strm, Z_NO_FLUSH);
+         if (ret == Z_STREAM_END) { ended = 1; break; }
+         if (ret != Z_OK) { ended = 1; break; }
+      }
+      got = want - s->strm.avail_out;
+      if (!ended && s->strm.avail_out > 0) ended = 1; // truncated archive
+   }
+
+   s->produced += got;
+   if (ended || s->produced >= s->e.size)
+   {
+      *fin = 1;
+      if (s->produced < s->e.size) *err = 1;
+      ZipStreamEnd(s);
+   }
+   return got;
+
+fail:
+   *fin = 1;
+   *err = 1;
+   ZipStreamEnd(s);
+   return 0;
+}
+
+static void ZipStreamPublish(ZipStream *s, u32 got, int fin, int err)
+{
+   if (zipldr.threaded) YabThreadLock(zipldr.mtx);
+   s->avail += got;
+   if (err) s->error = 1;
+   if (fin) s->done = 1;
+   if (zipldr.threaded) YabThreadUnLock(zipldr.mtx);
+   if (err)
+      YuiMsg("[CD] zip: \"%s\" could not be fully decompressed (%u of %u bytes) - the archive may be damaged\n",
+             s->e.filename ? s->e.filename : "?", s->avail, s->e.size);
+}
+
+static void *ZipWorker(void *arg)
+{
+   (void)arg;
+   for (;;)
+   {
+      ZipStream *s = NULL;
+      int i, fin, err;
+      u32 got;
+
+      YabThreadLock(zipldr.mtx);
+      if (!zipldr.quit)
+      {
+         if (zipldr.wanted != NULL && !zipldr.wanted->done)
+            s = zipldr.wanted;
+         else
+            for (i = 0; i < zipldr.count; i++)
+               if (!zipldr.stream[i]->done) { s = zipldr.stream[i]; break; }
+      }
+      YabThreadUnLock(zipldr.mtx);
+      if (s == NULL) break; // everything is inflated, or we are told to stop
+
+      got = ZipStreamStep(s, &fin, &err);
+      ZipStreamPublish(s, got, fin, err);
+   }
+   return NULL;
+}
+
+// Returns once bytes [0, end) of the entry are in its buffer (or the stream
+// is over). Costs one uncontended lock when the data is already there.
+static void ZipStreamWait(ZipEntry *entry, u32 end)
+{
+   ZipStream *s = (ZipStream *)entry;
+
+   if (s == NULL) return;
+   if (end > s->e.size) end = s->e.size;
+
+   if (!zipldr.threaded)
+   {
+      while (!s->done && s->avail < end)
+      {
+         int fin, err;
+         u32 got = ZipStreamStep(s, &fin, &err);
+         ZipStreamPublish(s, got, fin, err);
+      }
+      return;
+   }
+
+   for (;;)
+   {
+      int ready;
+      YabThreadLock(zipldr.mtx);
+      ready = s->done || s->avail >= end;
+      if (!ready) zipldr.wanted = s;
+      YabThreadUnLock(zipldr.mtx);
+      if (ready) return;
+      // Polling on purpose: YabThreadCondWait() takes the mutex itself, so
+      // it cannot be used to wait on a predicate without losing wake-ups.
+      YabThreadUSleep(1000);
+   }
+}
+
+static void ZipLoaderStart(RFILE *fp)
+{
+   zipldr.fp = fp;
+   zipldr.quit = 0;
+   zipldr.wanted = NULL;
+   zipldr.threaded = 0;
+   if (zipldr.mtx == NULL) zipldr.mtx = YabThreadCreateMutex();
+   if (zipldr.mtx != NULL)
+   {
+      // Set before the thread exists: it reads the flag through
+      // ZipStreamPublish().
+      zipldr.threaded = 1;
+      if (YabThreadStart(CD_ZIP_THREAD_ID, ZipWorker, NULL) != 0)
+         zipldr.threaded = 0;
+   }
+}
+
+// Stops the worker and releases every stream. Must run before the archive
+// is closed.
+static void ZipLoaderStop(void)
+{
+   int i;
+
+   if (zipldr.threaded)
+   {
+      YabThreadLock(zipldr.mtx);
+      zipldr.quit = 1;
+      YabThreadUnLock(zipldr.mtx);
+      YabThreadWait(CD_ZIP_THREAD_ID);
+   }
+   for (i = 0; i < zipldr.count; i++)
+   {
+      ZipStream *s = zipldr.stream[i];
+      ZipStreamEnd(s);
+      free(s->e.zipBuffer);
+      free(s->e.filename);
+      free(s);
+   }
+   free(zipldr.stream);
+   if (zipldr.mtx != NULL) YabThreadFreeMutex(zipldr.mtx);
+   memset(&zipldr, 0, sizeof(zipldr));
 }
 
 static int LoadBinCueInZip(const char *filename, RFILE *fp)
 {
    long size;
-   char* temp_buffer = NULL;
    unsigned int track_num = 0;
    unsigned int indexnum, min, sec, frame;
    unsigned int pregap=0;
@@ -990,67 +1237,79 @@ static int LoadBinCueInZip(const char *filename, RFILE *fp)
    int fad = 150;
    int file_base_fad = 150; // base FAD du FILE courant (cf. LoadBinCue)
    int pos;
+   char *temp_buffer = NULL;
 
-   JZEndRecord* endRecord = (JZEndRecord*)calloc(1, sizeof(JZEndRecord));
+   JZEndRecord endRecord;
    u8* data;
    ZipEntry* tracktr = NULL;
-   JZFile *zip = NULL;
-   ZipEntry *cue = NULL;
-   // Entrees lues (une par FILE) : liberees en cas d'echec, et celles
-   // qu'aucune piste n'utilise (FILE sans TRACK) liberees en cas de succes.
-   ZipEntry *entries[100];
-   int nentries = 0;
+   JZFile *zip;
+   ZipDir dir;
+   ZipDirEntry *cuefile;
+   ZipStream *cue;
    int index = 0;
 
+   memset(&dir, 0, sizeof(dir));
    memset(trk, 0, sizeof(trk));
-   if (endRecord == NULL)
-      return -1;
+   ZipLoaderStop(); // nothing left from a previous image
+   zipldr.fp = fp;
 
-  zip = jzfile_from_rfile(fp);
-  if (zip == NULL)
-    goto zipfail;
+   // The JZFile wrapper is only needed to read the directory. On failure it
+   // is freed WITHOUT closing fp: ISOCDInit() closes the file itself.
+   zip = jzfile_from_rfile(fp);
+   if (zip == NULL) return -1;
 
-  if(jzReadEndRecord(zip, endRecord)) {
-    printf("Couldn't read ZIP file end record.\n");
-    goto zipfail;
-  }
+   // One pass over the central directory for the whole archive.
+   if (jzReadEndRecord(zip, &endRecord) ||
+       jzReadCentralDirectory(zip, &endRecord, ZipDirCollect, &dir) ||
+       dir.count != endRecord.numEntries)
+   {
+      YuiMsg("[CD] zip: cannot read the directory of \"%s\"\n", filename);
+      goto zipfail;
+   }
 
-  cue = getZipFileLocalInfo(zip, endRecord, NULL, 1);
-  // Pas de .cue dans l'archive, ou decompression ratee : getZipFileLocalInfo()
-  // rend alors une entree vide (size 0), pas NULL.
-  if (cue == NULL || cue->size == 0 || cue->zipBuffer == NULL) {
-    YabSetError(YAB_ERR_FILEREAD, filename);
-    goto zipfail;
-  }
+   // The cue sheet is tiny: inflate it right here.
+   cuefile = ZipDirFind(&dir, NULL);
+   if (cuefile == NULL || cuefile->size == 0 || (cue = ZipStreamNew(cuefile)) == NULL)
+   {
+      YabSetError(YAB_ERR_FILEREAD, filename);
+      goto zipfail;
+   }
+   ZipStreamWait(&cue->e, cue->e.size);
+   if (cue->error)
+   {
+      YabSetError(YAB_ERR_FILEREAD, filename);
+      goto zipfail;
+   }
 
    disc.session = (session_info_struct*)calloc(1, sizeof(session_info_struct));
    if (disc.session == NULL)
    {
+      disc.session_num = 0;
       YabSetError(YAB_ERR_MEMORYALLOC, NULL);
       goto zipfail;
    }
    disc.session_num = 1;
 
-   size = cue->size;
-   data = cue->zipBuffer; // termine par un 0 (cf. deflateFile)
-   // +1 : un mot peut faire toute la feuille
+   size = cue->e.size;
+   data = cue->e.zipBuffer; // NUL-terminated, see ZipStreamNew()
+   // Allocate buffer with enough space for reading cue (+1: a token can be
+   // as long as the whole sheet)
    if ((temp_buffer = (char *)calloc(size + 1, 1)) == NULL)
-   {
-      YabSetError(YAB_ERR_MEMORYALLOC, NULL);
       goto zipfail;
-   }
    // Time to generate TOC
    for (;;)
    {
-      // Retrieve a line in cue. pos remis a 0 : quand sscanf() ne lit rien,
-      // %n n'est pas ecrit et l'ancienne valeur faisait avancer index au hasard.
+      // Retrieve a line in cue
+      // pos remis a 0 : quand sscanf() ne lit rien, %n n'est pas ecrit et
+      // l'ancienne valeur faisait avancer index au hasard.
       pos = 0;
       if (sscanf((const char*)&data[index], "%s%n", temp_buffer, &pos) != 1)
          break;
       index+= pos;
       if (strncmp(temp_buffer, "FILE", 4) == 0)
       {
-         ZipEntry *f;
+         ZipDirEntry *d;
+         ZipStream *f;
          pos = 0;
          matched = sscanf((const char *)&data[index], " \"%[^\"]\"%n", temp_buffer, &pos);
          if (matched != 1) // nom sans guillemets (FILE image.bin BINARY)
@@ -1058,24 +1317,30 @@ static int LoadBinCueInZip(const char *filename, RFILE *fp)
             pos = 0;
             matched = sscanf((const char *)&data[index], "%s%n", temp_buffer, &pos);
          }
-         if (matched != 1 || nentries >= 100) break;
+         if (matched != 1) break;
          index+= pos;
-         f = getZipFileLocalInfo(zip, endRecord, temp_buffer, 1);
-         if (f != NULL) entries[nentries++] = f;
-         // Fichier absent de l'archive : entree vide (etait accepte, puis lu
-         // comme une piste de 0 octet)
-         if (f == NULL || f->zipBuffer == NULL || f->size == 0)
+         // Only the directory is consulted here: the track is inflated by
+         // the worker started at the end of this function.
+         d = ZipDirFind(&dir, temp_buffer);
+         if (d == NULL)
          {
+            YuiMsg("[CD] zip: \"%s\" (FILE of the cue sheet) is not in the archive\n", temp_buffer);
             YabSetError(YAB_ERR_FILENOTFOUND, temp_buffer);
             goto zipfail;
          }
-         trackfp_size = f->size;
+         if ((f = ZipStreamNew(d)) == NULL)
+         {
+            YabSetError(YAB_ERR_MEMORYALLOC, NULL);
+            goto zipfail;
+         }
+         trackfp_size = f->e.size;
          current_file_id++;
-         // Nom d'un FILE precedent qu'aucune piste n'a repris : le liberer
+         // Nom d'un FILE precedent qu'aucune piste n'a repris (FILE sans
+         // TRACK) : il n'est reference nulle part, le liberer ici.
          if (trackfp != NULL && (track_num == 0 || trk[track_num-1].filename != trackfp))
             free(trackfp);
          trackfp = strdup(temp_buffer);
-         tracktr = f;
+         tracktr = &f->e;
          if(track_num > 0) {
            // La piste precedente s'arrete a la fin de SON fichier (inclusive) ;
            // le nouveau FILE commence au FAD suivant.
@@ -1095,10 +1360,9 @@ static int LoadBinCueInZip(const char *filename, RFILE *fp)
          if (sscanf((const char *)&data[index], "%u %[^\r\n]\r\n%n", &track_num, temp_buffer, &pos) != 2)
             break;
          index+= pos;
-         // trk[] a 100 entrees ; une ligne TRACK avant tout FILE n'a pas de
-         // donnees. TRACK 00 ou > 99 ecrivait hors du tableau.
          if (track_num < 1 || track_num > 99 || tracktr == NULL)
          {
+            // trk[] holds 100 entries; a TRACK before any FILE has no data
             YabSetError(YAB_ERR_FILEREAD, filename);
             goto zipfail;
          }
@@ -1125,6 +1389,7 @@ static int LoadBinCueInZip(const char *filename, RFILE *fp)
       else if (strncmp(temp_buffer, "INDEX", 5) == 0)
       {
          // Handle accordingly
+
          pos = 0;
          if (sscanf((const char *)&data[index], "%u %u:%u:%u\r\n%n", &indexnum, &min, &sec, &frame,&pos) != 4)
             break;
@@ -1132,6 +1397,7 @@ static int LoadBinCueInZip(const char *filename, RFILE *fp)
 
          if (indexnum == 1 && track_num > 0)
          {
+            // Update toc entry
             // FAD = base du FILE courant + temps INDEX + somme des PREGAP du
             // FILE (cf. LoadBinCue).
             pregap_total += pregap;
@@ -1178,6 +1444,8 @@ static int LoadBinCueInZip(const char *filename, RFILE *fp)
    trk[track_num-1].fad_end = BinCueTrackFileEnd(&trk[track_num-1]);
    BinCueSetLookupStart(trk, track_num);
 
+   //for (int i =0; i<track_num; i++) printf("Track %d [%d - %d]\n", i+1, trk[i].fad_start, trk[i].fad_end);
+
    disc.session[0].fad_start = 150;
    disc.session[0].fad_end = trk[track_num-1].fad_start + BinCueTrackSectors(&trk[track_num-1]);
    disc.session[0].track_num = track_num;
@@ -1190,50 +1458,43 @@ static int LoadBinCueInZip(const char *filename, RFILE *fp)
 
    memcpy(disc.session[0].track, trk, track_num * sizeof(track_info_struct));
 
-   // Entrees non reprises par une piste (FILE sans TRACK), dernier nom de
-   // FILE non repris, et le .cue (jamais libere)
-   for (i = 0; i < nentries; i++)
-   {
-      unsigned int t;
-      int used = 0;
-      for (t = 0; t < track_num; t++)
-         if (trk[t].tr == entries[i]) { used = 1; break; }
-      if (!used) ZipEntryFree(entries[i]);
-   }
+   // Dernier FILE sans TRACK : nom non repris par une piste.
    if (trackfp != NULL && trk[track_num-1].filename != trackfp)
       free(trackfp);
-   ZipEntryFree(cue);
 
    // buffer is no longer needed
    free(temp_buffer);
+   ZipDirFree(&dir);
 
-   // L'archive appartient maintenant au disque (fermee par ISOCDDeInit)
+   // From now on the archive belongs to the loader (ISOCDDeInit() closes it
+   // through disc.zip once the worker is stopped). Track 1 is inflated
+   // first, then the others in cue order.
    disc.zip = zip;
-   disc.endRecord = endRecord;
+   disc.endRecord = NULL;
+   ZipLoaderStart(fp);
+
    return 0;
 
 zipfail:
-   // Noms dupliques une fois par FILE
+   // trk[].filename strings are duplicated per FILE line
    for (i = 0; i < 100; i++)
       if (trk[i].filename != NULL && (i == 0 || trk[i].filename != trk[i-1].filename))
       {
-         if (trk[i].filename == trackfp) trackfp = NULL;
+         if (trk[i].filename == trackfp) trackfp = NULL; // deja libere ici
          free(trk[i].filename);
       }
-   free(trackfp);
-   for (i = 0; i < nentries; i++)
-      ZipEntryFree(entries[i]);
-   ZipEntryFree(cue);
-   free(temp_buffer);
+   free(trackfp); // FILE sans TRACK
    if (disc.session != NULL)
       free(disc.session[0].track);
+   free(temp_buffer);
+   ZipDirFree(&dir);
+   ZipLoaderStop();
    free(disc.session);
    disc.session = NULL;
    disc.session_num = 0;
    disc.zip = NULL;
    disc.endRecord = NULL;
-   free(endRecord);
-   free(zip); // enveloppe seulement : fp est ferme par ISOCDInit()
+   free(zip); // wrapper only, fp stays open for the caller
    return -1;
 }
 
@@ -2069,22 +2330,14 @@ static void DiscFree(void)
                track_info_struct *t = &disc.session[i].track[j];
                if (t->isZip == 1)
                {
-                  // Entree .zip et nom de FILE : partages par les pistes d'un
-                  // meme FILE, liberes une fois. Le nom (strdup par FILE)
-                  // n'etait jamais libere.
-                  int first = (j == 0) || (t->tr != disc.session[i].track[j-1].tr);
-                  int firstname = (j == 0) || (t->filename != disc.session[i].track[j-1].filename);
-                  if (t->filename != NULL && firstname)
+                  // Buffers already released by ZipLoaderStop()
+                  t->tr = NULL;
+                  // The name is duplicated once per FILE line and shared by
+                  // the tracks of that file. The pointer is left in place:
+                  // the next track is compared with it.
+                  if (t->filename != NULL &&
+                      (j == 0 || t->filename != disc.session[i].track[j-1].filename))
                      free(t->filename);
-                  if (t->tr != NULL && first)
-                  {
-                     free(t->tr->zipBuffer);
-                     free(t->tr->filename);
-                     free(t->tr);
-                  }
-                  // Pointeurs laisses tels quels : la piste suivante se
-                  // compare a celle-ci pour savoir si c'est deja libere. Le
-                  // tableau des pistes est libere juste apres la boucle.
                }
 
                if (t->fp)
@@ -2122,13 +2375,14 @@ static void DiscFree(void)
 
 static void ISOCDDeInit(void) {
    if( ISOCDInitStatus == 0) return;
+   // Stop the zip worker before anything it uses goes away; this also
+   // releases every decompressed track (track->tr).
+   ZipLoaderStop();
    DiscFree();
    if (disc.zip != NULL)
      disc.zip->close(disc.zip);
    disc.zip = NULL;
-   if (disc.endRecord != NULL)
-     free(disc.endRecord);
-   disc.endRecord = NULL;
+   disc.endRecord = NULL; // no longer allocated (see LoadBinCueInZip)
    ChdFree();
    imgtype = IMG_NONE;
    ISOCDInitStatus = 0;
@@ -2256,6 +2510,7 @@ static long BinTrackReadAt(track_info_struct *track, long pos, u8 *buf, long len
       ZipEntry *z = track->tr;
       if (z == NULL || z->zipBuffer == NULL || pos >= (long)z->size) return 0;
       if (pos + len > (long)z->size) len = (long)z->size - pos;
+      ZipStreamWait(z, (u32)(pos + len)); // inflated in the background
       memcpy(buf, z->zipBuffer + pos, (size_t)len);
       return len;
    }
@@ -2439,6 +2694,10 @@ static int ISOCDReadSectorFAD(u32 FAD, void *buffer) {
      filestream_seek(currentTrack->fp, offset, RETRO_VFS_SEEK_POSITION_START);
    } else {
 	 if (offset > tr->size) offset = tr->size;
+     // The track is inflated in the background: wait until this sector
+     // (2352 + 3 * 2448 covers the widest read, interleaved subcode) is
+     // there. Immediate once the worker has gone past it.
+     ZipStreamWait(tr, (u32)offset + 2352 + 3 * 2448);
      zipBuffer = &tr->zipBuffer[offset];
    }
 
