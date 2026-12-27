@@ -368,12 +368,61 @@ void UIYabause::closeEvent( QCloseEvent* e )
 	QMainWindow::closeEvent( e );
 }
 
+/* Digit (0-9) of a key of the top row, found from the key position whatever
+   the keyboard layout, -1 for any other key. */
+static int topRowDigit( const QKeyEvent* e )
+{
+#if defined(Q_OS_WIN)
+	// virtual key: VK_0..VK_9 on the top row, AZERTY included
+	const quint32 vk = e->nativeVirtualKey();
+	return ( vk >= '0' && vk <= '9' ) ? int( vk - '0' ) : -1;
+#elif defined(Q_OS_MACOS)
+	// Carbon kVK_ANSI_0..kVK_ANSI_9
+	static const quint32 codes[10] = { 0x1D, 0x12, 0x13, 0x14, 0x15, 0x17, 0x16, 0x1A, 0x1C, 0x19 };
+	for ( int i = 0; i < 10; i++ )
+		if ( e->nativeVirtualKey() == codes[i] )
+			return i;
+	return -1;
+#else
+	// X11, Wayland: evdev code + 8, "1".."9" then "0"
+	const quint32 sc = e->nativeScanCode();
+	return ( sc >= 10 && sc <= 19 ) ? int( ( sc - 9 ) % 10 ) : -1;
+#endif
+}
+
+/* On layouts where the digits need Shift (French AZERTY), Ctrl + the "1" key
+   reaches Qt as "Ctrl+&": the shortcuts "Ctrl+1" (save state) and "Alt+1"
+   (load state) never matched. Called for a key no shortcut claimed: triggers
+   the action bound to the same modifiers and the digit of that key. */
+bool UIYabause::triggerDigitShortcut( QKeyEvent* e )
+{
+	const Qt::KeyboardModifiers mods = e->modifiers() & ( Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier | Qt::MetaModifier );
+	// without Ctrl, Alt or Meta the key is left to the emulated peripherals
+	if ( !( mods & ( Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier ) ) )
+		return false;
+	const int digit = topRowDigit( e );
+	if ( digit < 0 )
+		return false;
+	const QKeySequence wanted( int( mods ) | ( Qt::Key_0 + digit ) );
+	foreach ( QAction* action, findChildren<QAction*>() )
+	{
+		if ( action->isEnabled() && action->shortcuts().contains( wanted ) )
+		{
+			action->trigger();
+			return true;
+		}
+	}
+	return false;
+}
+
 void UIYabause::keyPressEvent( QKeyEvent* e )
 {
 	// Host auto-repeat: a held key is already "down" for the peripherals
 	// (the Saturn keyboard makes its own repeat). On X11 auto-repeat also
 	// sends fake releases, ignored as well in keyReleaseEvent().
 	if ( e->isAutoRepeat() )
+		return;
+	if ( triggerDigitShortcut( e ) )
 		return;
 	if (emulateMouse && mouseCaptured && e->key() == Qt::Key_Escape) {
 		mouseCaptured = false;
