@@ -5386,7 +5386,14 @@ static void FASTCALL Vdp2DrawBitmapCoordinateInc(Vdp2Ctrl *ctrl)
           if (!(h & 0x01)) dot = dot >> 4;
           if (!(dot & 0xF) && ctrl->info.transparencyenable) *ctrl->texture.textdata++ = 0x00000000;
           else {
-            color = (ctrl->info.coloroffset + ((ctrl->info.paladdr << 4) | (dot & 0xF)));
+            color = Vdp2CramIndexWrap(ctrl->info.coloroffset + ((ctrl->info.paladdr << 4) | (dot & 0xF)));
+            /* Priorite speciale par point (SFPRMD = 10B, ST-058-R2 11.1),
+               comme les chemins cellule et line scroll. Sans elle, une zone
+               partielle (registre change en cours de trame) affichait toute
+               la couche a la priorite de base : dans Mr. Bones, le squelette
+               passait devant les arbres une image sur quatre. */
+            u32 priority = 0;
+            Vdp2SetSpecialPriority(&ctrl->info, dot & 0xF, &priority, &color);
             switch (ctrl->info.specialcolormode) {
               case 1: if (ctrl->info.specialcolorfunction == 0) { cc = 0; } break;
               case 2:
@@ -5397,7 +5404,7 @@ static void FASTCALL Vdp2DrawBitmapCoordinateInc(Vdp2Ctrl *ctrl)
                 if (((Vdp2ColorRamGetColorRaw(color) & 0x8000) == 0)) { cc = 0; }
                 break;
             }
-            *ctrl->texture.textdata++ = VDP2COLOR(ctrl->info.idScreen, alpha, ctrl->info.priority, cc, color);
+            *ctrl->texture.textdata++ = VDP2COLOR(ctrl->info.idScreen, alpha, priority, cc, color);
           }
         }
       }
@@ -5418,7 +5425,9 @@ static void FASTCALL Vdp2DrawBitmapCoordinateInc(Vdp2Ctrl *ctrl)
           }
           else {
             int cc = 1;
-            color = ctrl->info.coloroffset + ((ctrl->info.paladdr << 4) | (dot & 0xFF));
+            color = Vdp2CramIndexWrap(ctrl->info.coloroffset + ((ctrl->info.paladdr << 4) | (dot & 0xFF)));
+            u32 priority = 0;
+            Vdp2SetSpecialPriority(&ctrl->info, dot, &priority, &color);
             switch (ctrl->info.specialcolormode) {
               case 1: if (ctrl->info.specialcolorfunction == 0) { cc = 0; } break;
               case 2:
@@ -5429,7 +5438,7 @@ static void FASTCALL Vdp2DrawBitmapCoordinateInc(Vdp2Ctrl *ctrl)
                 if (((Vdp2ColorRamGetColorRaw(color) & 0x8000) == 0)) { cc = 0; }
                 break;
             }
-            *ctrl->texture.textdata++ = VDP2COLOR(ctrl->info.idScreen, alpha, ctrl->info.priority, cc, color);
+            *ctrl->texture.textdata++ = VDP2COLOR(ctrl->info.idScreen, alpha, priority, cc, color);
           }
         }
       }
