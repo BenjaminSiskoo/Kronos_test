@@ -57,6 +57,33 @@ static int ckchg_reset_done = 0;       /* CKCHG : VDP1/VDP2/SCU deja remis a zer
 static int ckchg_start_pending = 0;    /* CKCHG ecrit dans COMREG : remise a zero a faire au prochain SmpcExec */
 static int intback_sf_clear_pending = 0; /* INTBACK abandonne au V-Blank IN : SF retombe une ligne plus tard */
 static int intback_sf_clear_line = 0;
+/* Lecture des manettes demandee dans la V-Blank mais avant que Kronos n'ait
+   leve le V-Blank IN : SmpcINTBACKEnd() ne doit pas l'abandonner (voir
+   SmpcIntbackInVBlank). */
+static int intback_deferred_before_vbin = 0;
+
+/* La V-Blank commence a la premiere raster apres l'affichage (VCNT = 224,
+   240 ou 256) : c'est la ligne Kronos VBlankLineCount - 1. Kronos ne leve le
+   V-Blank IN qu'une ligne plus loin (Vdp2VBlankLine() = lignes affichees + 1).
+   Un INTBACK ecrit entre les deux est deja dans la V-Blank : la lecture des
+   manettes attend le V-Blank OUT (ST-169-R1 p.17).
+
+   Mr. Bones : le jeu lit les manettes apres son interruption Timer 0
+   (T0C = 223) et ecrit l'INTBACK sur cette ligne-la. Il etait pris pour une
+   demande faite pendant l'affichage, puis abandonne une ligne plus loin, sans
+   interruption : sur l'ecran "Press Start", plus aucun rapport n'arrivait et
+   la bibliotheque declarait la manette absente. */
+static int SmpcIntbackInVBlank(void) {
+   return yabsys.LineCount >= yabsys.VBlankLineCount - 1;
+}
+
+static void SmpcIntbackWaitVBlankOUT(void) {
+   SmpcInternalVars->timing = 0;
+   intback_wait_for_vblankout = 1;
+   if (yabsys.LineCount <= yabsys.VBlankLineCount)
+      intback_deferred_before_vbin = 1;
+   SmpcRegs->SF = 1;
+}
 /* Acquisition du statut d'un INTBACK en cours (~300 us, ST-169-R1 p.17) :
    elle ne fait pas partie de la lecture des manettes et n'est pas
    abandonnee au V-Blank IN (SmpcINTBACKEnd). */
@@ -336,6 +363,7 @@ void SmpcReset(void) {
    ckchg_start_pending = 0;
    intback_sf_clear_pending = 0;
    intback_sf_clear_line = 0;
+   intback_deferred_before_vbin = 0;
    intback_status_pending = 0;
    bustmp = 0;
    m_pmode = 0;
@@ -1217,6 +1245,7 @@ void SmpcExec(s32 t) {
       intback_wait_for_vblankout--;
       if (intback_wait_for_vblankout <= 0) {
         intback_wait_for_vblankout = 0;
+        intback_deferred_before_vbin = 0;
         /* INTBACK: the peripheral data are read only now, after the
            V-Blank, and reading the ports takes time: SF stays at 1 until
            it is done (see SmpcPeripheralAcquireTime). CKCHG ends here. */
@@ -1257,6 +1286,12 @@ void SmpcINTBACKEnd(void) {
      les 5 dernieres lignes avant le V-Blank IN aurait ete abandonne sans
      resultat ni interruption. */
   if (intback_status_pending) return;
+  /* INTBACK ecrit dans la V-Blank, juste avant cet appel : il attend le
+     V-Blank OUT suivant, il n'est pas en retard. */
+  if (intback_deferred_before_vbin) {
+    intback_deferred_before_vbin = 0;
+    return;
+  }
   if ((SmpcRegs->SF != 0) || (SmpcInternalVars->timing>0) || (intback_wait_for_vblankout != 0)) {
       SMPCLOG("Intback Abort %d\n", SmpcInternalVars->timing);
       /* End command without interrupt - not enough time.
@@ -1465,11 +1500,9 @@ static void SmpcSetTiming(void) {
             if ((SmpcInternalVars->port1.size > 0) || (SmpcInternalVars->port2.size > 0)) {
               SmpcInternalVars->timing = 15;
             }
-            else if (yabsys.LineCount >= yabsys.VBlankLineCount) {
+            else if (SmpcIntbackInVBlank()) {
               SMPCLOG("Continue on read for peri 1 - wait for vblankout\n");
-              SmpcInternalVars->timing = 0;
-              intback_wait_for_vblankout = 1;
-              SmpcRegs->SF = 1;
+              SmpcIntbackWaitVBlankOUT();
             }
             else {
               SmpcInternalVars->timing = 15;
@@ -1501,11 +1534,9 @@ static void SmpcSetTiming(void) {
             {
                //peripheral only
                //In case of Vblank - wait for Vblankout
-               if (yabsys.LineCount >= yabsys.VBlankLineCount) {
+               if (SmpcIntbackInVBlank()) {
                  SMPCLOG("Peripheral only - wait for vblankout\n");
-                 SmpcInternalVars->timing = 0;
-                 intback_wait_for_vblankout = 1;
-                 SmpcRegs->SF = 1;
+                 SmpcIntbackWaitVBlankOUT();
                }
                else {
                  SmpcInternalVars->timing = 272;
@@ -1808,6 +1839,7 @@ void FASTCALL SmpcWriteByte(SH2_struct *context, u8* mem, u32 addr, u8 val) {
             intback_cont_bit = 0;
          intback_status_pending = 0;     /* remis a 1 par SmpcSetTiming() si c'est un statut */
          intback_sf_clear_pending = 0;   /* nouvelle commande : ne pas effacer son SF */
+         intback_deferred_before_vbin = 0;
          SmpcSetTiming();
          return;
       case 0x63:
@@ -2114,6 +2146,7 @@ int SmpcLoadState(const void * stream, int version, int size)
    ckchg_start_pending = 0;
    intback_sf_clear_pending = 0;
    intback_sf_clear_line = 0;
+   intback_deferred_before_vbin = 0;
    smpc_reset_hold = 0;
    /* Acquisition du statut INTBACK en cours dans l'etat charge : elle ne
     * doit pas etre abandonnee au V-Blank IN (voir SmpcINTBACKEnd()). On la
