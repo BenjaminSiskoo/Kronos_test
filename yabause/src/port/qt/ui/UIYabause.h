@@ -236,6 +236,8 @@ protected:
 	QList <translation_struct> translations;
 	virtual void showEvent( QShowEvent* event );
 	virtual void closeEvent( QCloseEvent* event );
+	/* Ctrl/Alt + digit shortcuts on layouts where the digits need Shift */
+	bool triggerDigitShortcut( QKeyEvent* e );
 	virtual void keyPressEvent( QKeyEvent* event );
 	virtual void keyReleaseEvent( QKeyEvent* event );
 	virtual void changeEvent( QEvent* event ) override;
