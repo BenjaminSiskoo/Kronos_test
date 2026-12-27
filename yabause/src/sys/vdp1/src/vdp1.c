@@ -1468,7 +1468,14 @@ static void Vdp1DebugCaptureFrame(void)
 }
  
 static void Vdp1TryDraw(void) {
-  if ((yabsys.LineCount >= yabsys.MaxLineCount-2) && (yabsys.LineCount <= yabsys.MaxLineCount-1)) return;
+  /* ST-013-R3, PTMR = 01B : le trace demarre des l'ecriture. On ne le
+     differe en fin de trame que si une bascule du frame buffer est en
+     attente, pour qu'il se fasse dans le bon buffer. Sans ce demarrage,
+     COPR reste a 0 et un jeu qui reprend sa liste depuis COPR
+     (Alone in the Dark, T-15101H) la fait boucler sur elle-meme. */
+  if ((yabsys.LineCount >= yabsys.MaxLineCount-2) && (yabsys.LineCount <= yabsys.MaxLineCount-1)
+      && (FBCRChangeUpdated || Vdp1External.manualchange || Vdp1External.onecyclechange))
+    return;
   if ((oldNeedVdp1draw == 0) && (needVdp1draw != 0)) {
     /* Transition 0 -> 1 : une nouvelle passe de trace commence, la table de
      * commandes est dans son etat definitif pour cette trame. */
