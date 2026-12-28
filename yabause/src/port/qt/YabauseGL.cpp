@@ -234,6 +234,10 @@ bool YabauseGL::event(QEvent *event)
              as soon as it returns, so the frame chain is never broken. */
           if (!mPause && !mInFrame) {
             mInFrame = true;
+            /* Moved to a screen with another scale: the logical size is the
+               same, so no resize event may come. */
+            if (devicePixelRatio() != mPixelRatio)
+              resizeCore(size());
             YabauseExec();
             mInFrame = false;
             /* A pause asked for this exact frame (movie.c: seek target,
@@ -310,9 +314,7 @@ void YabauseGL::swapBuffers()
 void YabauseGL::resizeGL( int w, int h )
 {
   QOpenGLWindow::resizeGL(w, h);
-  if ( VIDCore ) {
-    VIDCore->Resize(0, 0, w, h, 0);
-  }
+  resizeCore(QSize(w, h));
     glInitialized();
   /* Paused: nothing else will draw. Ask for a repaint so that paintGL()
      shows the last frame again (see there). */
@@ -358,6 +360,12 @@ QImage YabauseGL::grabFrameBuffer()
 void YabauseGL::getScale(float *xRatio, float* yRatio, int* xUp, int *yUp) {
   if ( VIDCore ) {
     VIDCore->getScale(xRatio, yRatio, xUp, yUp);
+    /* The core works in physical pixels, mouse positions are logical ones. */
+    const qreal dpr = devicePixelRatio();
+    *xRatio /= dpr;
+    *yRatio /= dpr;
+    *xUp = qRound(*xUp / dpr);
+    *yUp = qRound(*yUp / dpr);
   } else {
     *xRatio = 1.0;
     *yRatio = 1.0;
@@ -366,10 +374,15 @@ void YabauseGL::getScale(float *xRatio, float* yRatio, int* xUp, int *yUp) {
 
 void YabauseGL::updateView( const QSize& s )
 {
-	const QSize size = s.isValid() ? s : this->size();
+	resizeCore(s.isValid() ? s : this->size());
+}
+
+void YabauseGL::resizeCore( const QSize& size )
+{
 	if ( VIDCore ) {
-          VIDCore->Resize(0, 0, size.width(), size.height(), 0);
-        }
+		mPixelRatio = devicePixelRatio();
+		VIDCore->Resize(0, 0, qRound(size.width() * mPixelRatio), qRound(size.height() * mPixelRatio), 0);
+	}
 }
 
 /* Key events of this window already reach UIYabause::keyPressEvent()/
