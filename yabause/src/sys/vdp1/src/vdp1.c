@@ -114,6 +114,118 @@ static void FASTCALL Vdp1ReadCommand(vdp1cmd_struct *cmd, u32 addr, u8* ram);
 extern void addVdp1Framecount ();
  
 static void checkFBSync();
+
+/* ---- Debogueur : enregistrement de toutes les listes d'une image ----------
+ * Un jeu peut lancer plusieurs listes entre deux bascules du frame buffer
+ * (Doom) ; l'instantane unique de Vdp1DebugCaptureFrame() ne gardait que la
+ * derniere. Quand l'option est active (Vdp1DebugSetRecordLists), chaque depart
+ * de liste prend une copie de la VRAM, et chaque table lue par le VDP1 y est
+ * recopiee au moment de la lecture. Deux jeux : l'image basculee (celle qui
+ * est a l'ecran) et l'image en construction. Desactive par defaut : aucun
+ * cout. */
+typedef struct {
+  u8 *ram;                      /* 512 Ko, alloues a la demande */
+  int line;                     /* ligne du depart */
+  s16 lx, ly;                   /* etat herite des listes precedentes */
+  u16 ux0, uy0, ux1, uy1, sx, sy;
+} Vdp1DbgList;
+static Vdp1DbgList vdp1DbgLists[2][VDP1_DEBUG_MAX_LISTS];
+static int vdp1DbgListCount[2];
+static int vdp1DbgBuild = 0;
+static int vdp1DbgRecord = 0;
+static int vdp1DbgSelected = -1;          /* -1 : choix par defaut */
+static Vdp1DbgList *vdp1DbgDrawing = NULL;
+
+/* Index 0..n-1 : image a l'ecran ; n.. : image en construction. */
+static Vdp1DbgList *vdp1DbgView(void)
+{
+  const int shown = vdp1DbgBuild ^ 1;
+  const int n = vdp1DbgListCount[shown];
+  const int total = n + vdp1DbgListCount[vdp1DbgBuild];
+  int i = vdp1DbgSelected;
+  if (!vdp1DbgRecord || total == 0) return NULL;
+  if (i < 0 || i >= total) i = (n > 0) ? n - 1 : total - 1;
+  return (i < n) ? &vdp1DbgLists[shown][i] : &vdp1DbgLists[vdp1DbgBuild][i - n];
+}
+
+void Vdp1DebugSetRecordLists(int enable)
+{
+  int a, b;
+  vdp1DbgRecord = enable ? 1 : 0;
+  vdp1DbgSelected = -1;
+  if (vdp1DbgRecord) return;
+  for (a = 0; a < 2; a++) {
+    for (b = 0; b < VDP1_DEBUG_MAX_LISTS; b++) {
+      free(vdp1DbgLists[a][b].ram);
+      vdp1DbgLists[a][b].ram = NULL;
+    }
+    vdp1DbgListCount[a] = 0;
+  }
+  vdp1DbgDrawing = NULL;
+}
+
+int Vdp1DebugGetRecordLists(void) { return vdp1DbgRecord; }
+
+void Vdp1DebugGetListCount(int *onScreen, int *building)
+{
+  if (onScreen) *onScreen = vdp1DbgListCount[vdp1DbgBuild ^ 1];
+  if (building) *building = vdp1DbgListCount[vdp1DbgBuild];
+}
+
+void Vdp1DebugSelectList(int index) { vdp1DbgSelected = index; }
+
+int Vdp1DebugGetSelectedList(void)
+{
+  Vdp1DbgList *v = vdp1DbgView();
+  const int shown = vdp1DbgBuild ^ 1;
+  if (v == NULL) return -1;
+  if (v >= vdp1DbgLists[shown] && v < vdp1DbgLists[shown] + VDP1_DEBUG_MAX_LISTS)
+    return (int)(v - vdp1DbgLists[shown]);
+  return vdp1DbgListCount[shown] + (int)(v - vdp1DbgLists[vdp1DbgBuild]);
+}
+
+int Vdp1DebugGetListLine(int index)
+{
+  const int shown = vdp1DbgBuild ^ 1;
+  const int n = vdp1DbgListCount[shown];
+  if (index < 0 || index >= n + vdp1DbgListCount[vdp1DbgBuild]) return -1;
+  return (index < n) ? vdp1DbgLists[shown][index].line
+                     : vdp1DbgLists[vdp1DbgBuild][index - n].line;
+}
+
+static void vdp1DbgStartList(const Vdp1 *regs, const u8 *ram)
+{
+  Vdp1DbgList *l;
+  vdp1DbgDrawing = NULL;
+  if (!vdp1DbgRecord || ram == NULL) return;
+  if (vdp1DbgListCount[vdp1DbgBuild] >= VDP1_DEBUG_MAX_LISTS) return;
+  l = &vdp1DbgLists[vdp1DbgBuild][vdp1DbgListCount[vdp1DbgBuild]];
+  if (l->ram == NULL) l->ram = (u8 *)malloc(0x80000);
+  if (l->ram == NULL) return;
+  memcpy(l->ram, ram, 0x80000);
+  l->line = yabsys.LineCount;
+  l->lx = regs->localX;  l->ly = regs->localY;
+  l->ux0 = regs->userclipX1; l->uy0 = regs->userclipY1;
+  l->ux1 = regs->userclipX2; l->uy1 = regs->userclipY2;
+  l->sx = regs->systemclipX2; l->sy = regs->systemclipY2;
+  vdp1DbgListCount[vdp1DbgBuild]++;
+  vdp1DbgDrawing = l;
+}
+
+/* La table telle que le VDP1 la lit (le DMA a pu finir apres le depart). */
+static INLINE void vdp1DbgReadTable(const u8 *ram, u32 addr)
+{
+  if (vdp1DbgDrawing != NULL)
+    memcpy(vdp1DbgDrawing->ram + (addr & 0x7FFE0), ram + (addr & 0x7FFE0), 0x20);
+}
+
+static void vdp1DbgSwap(void)
+{
+  if (!vdp1DbgRecord || vdp1DbgListCount[vdp1DbgBuild] == 0) return;
+  vdp1DbgBuild ^= 1;
+  vdp1DbgListCount[vdp1DbgBuild] = 0;
+  vdp1DbgSelected = -1;
+}
  
 #define DEBUG_BAD_COORD //YuiMsg
  
@@ -227,6 +339,7 @@ static void vdp1CmdCostClear(void) {
 int Vdp1DebugGetCommandCost(u32 addr, Vdp1CommandCost *out) {
   const Vdp1CommandCost *c;
   if (vdp1CmdCost == NULL) return 0;
+  if (vdp1DbgView() != NULL && vdp1DbgView() != vdp1DbgDrawing) return 0;
   c = &vdp1CmdCost[(addr & 0x7FFFF) >> 3];
   if (c->executions == 0) return 0;
   if (out) *out = *c;
@@ -1169,6 +1282,7 @@ int Vdp1Init(void) {
 //////////////////////////////////////////////////////////////////////////////
  
 void Vdp1DeInit(void) {
+   Vdp1DebugSetRecordLists(0);
    if (Vdp1Regs)
       free(Vdp1Regs);
    Vdp1Regs = NULL;
@@ -1429,6 +1543,7 @@ void Vdp1DebugSetCapture(int enable)
  
 u8 *Vdp1DebugGetFrameRam(void)
 {
+   if (vdp1DbgView() != NULL) return vdp1DbgView()->ram;
    return Vdp1DebugFrameValid ? Vdp1DebugFrameRam : NULL;
 }
  
@@ -1443,6 +1558,7 @@ u8 *Vdp1DebugGetFrameRam(void)
  * n'etaient pas celles du trace (sprites vides, mauvais caracteres). */
 static u8 *Vdp1DebugMem(void)
 {
+   if (vdp1DbgView() != NULL) return vdp1DbgView()->ram;
    return Vdp1DebugFrameValid && (Vdp1DebugFrameRam != NULL)
           ? Vdp1DebugFrameRam : Vdp1Ram;
 }
@@ -1493,6 +1609,11 @@ static void Vdp1TryDraw(void) {
   if (needVdp1draw == 1) {
     CmdListInLoop = 0;
     needVdp1draw = Vdp1Draw();
+    /* Liste finie : le prochain depart doit refaire BEF <- CEF, CEF <- 0
+     * (ST-013-R3 4.4), meme s'il arrive avant le prochain appel de
+     * Vdp1TryDraw(). Sinon CEF restait a 1 pendant le trace suivant : le jeu
+     * le croyait fini et le coupait (Doom : arme rognee devant une porte). */
+    if (needVdp1draw == 0) oldNeedVdp1draw = 0;
   }
 }
  
@@ -2811,6 +2932,7 @@ void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
      Vdp1Regs->COPR = 0;
      Vdp1Regs->lCOPR = 0;
      if (VIDCore->startVdp1Render) VIDCore->startVdp1Render();
+     vdp1DbgStartList(regs, ram);
   }
  
    Vdp1External.status &= ~VDP1_STATUS_MASK;
@@ -2855,6 +2977,7 @@ void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
            //No more clock cycle, wait next line
            return;
          }
+         vdp1DbgReadTable(ram, regs->addr);
          Vdp1ReadCommand(&cmd, regs->addr, ram);
          switch (command & 0x000F) {
            case 0: // normal sprite draw
@@ -2966,6 +3089,7 @@ void Vdp1DrawCommands(u8 * ram, Vdp1 * regs)
              return;
            }
       } else {
+        vdp1DbgReadTable(ram, regs->addr);
         yabsys.vdp1cycles += VDP1_CMD_FETCH_CYCLES;
       }
       vdp1StatsCmd(regs->addr, yabsys.vdp1cycles, (command & 0x4000) != 0);
@@ -3052,6 +3176,7 @@ FRAMELOG_CMD("Command is 0x%x @ 0x%x\n", command, regs->addr);
        regs->EDSR |= 2;
        Vdp1LoopAddr = -1;
        vdp1StatsListEnd();
+       vdp1DbgReadTable(ram, regs->addr);
      } else {
        FRAMELOG("Wait a bit before the stop. Enough for the command to end\n");
      }
@@ -3711,6 +3836,7 @@ static void Vdp1DebugLocalAt(u32 addr, s32 *lx, s32 *ly)
 
    *lx = 0;
    *ly = 0;
+   if (vdp1DbgView() != NULL) { *lx = vdp1DbgView()->lx; *ly = vdp1DbgView()->ly; }
    if (ram == NULL) return;
 
    for (guard = 0; guard < 16384; guard++)
@@ -5210,6 +5336,16 @@ u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, i
 
    if ((ram == NULL) || (addrs == NULL) || (count <= 0)) return NULL;
 
+   /* Liste enregistree : partir de l'etat laisse par les listes precedentes. */
+   {
+      const Vdp1DbgList *l = vdp1DbgView();
+      if (l != NULL) {
+         localX = l->lx; localY = l->ly;
+         usrX0 = l->ux0; usrY0 = l->uy0; usrX1 = l->ux1; usrY1 = l->uy1;
+         if (l->sx < 1024 && l->sy < 512) { W = l->sx + 1; H = l->sy + 1; }
+      }
+   }
+
    /* Taille de la toile : derniere commande System Clipping de la liste. */
    for (i = 0; i < count; i++) {
       u16 ctrl = T1ReadWord(ram, addrs[i]);
@@ -5259,8 +5395,8 @@ u32 *Vdp1DebugRenderFrameEx(const u32 *addrs, int count, int *outW, int *outH, i
          continue;
       }
       if (type == 8) {                        // User Clipping (coordonnees absolues)
-         usrX0 = cmd.CMDXA; usrY0 = cmd.CMDYA;
-         usrX1 = cmd.CMDXC; usrY1 = cmd.CMDYC;
+         usrX0 = cmd.CMDXA & 0x1FFF; usrY0 = cmd.CMDYA & 0x1FFF;   /* 13 bits, */
+         usrX1 = cmd.CMDXC & 0x1FFF; usrY1 = cmd.CMDYC & 0x1FFF;   /* comme le trace */
          continue;
       }
       if (type > 7) continue;                 // clipping systeme, invalide
@@ -5633,6 +5769,7 @@ void Vdp1SwitchFrame(void)
   const int statRunningAtSwap =
       ((Vdp1External.status & VDP1_STATUS_MASK) == VDP1_STATUS_RUNNING);
   FRAMELOG("Change frames before draw %d, read %d (%d)\n", _Ygl->drawframe, _Ygl->readframe, yabsys.LineCount);
+  vdp1DbgSwap();
   checkFBSync();
   FRAMELOG("Switch Frame change VDP1 %d(%d)\n", yabsys.LineCount, yabsys.DecilineCount);
   VIDCore->Vdp1FrameChange();
