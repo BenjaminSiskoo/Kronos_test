@@ -317,10 +317,12 @@ u8 *Vdp1DebugGetFrameRam(void);
  * desactivee par defaut ; elle reste active apres la fermeture de la fenetre.
  * Index 0..onScreen-1 : image a l'ecran, puis image en construction ; -1 :
  * derniere liste de l'image a l'ecran. */
-#define VDP1_DEBUG_MAX_LISTS 256
+#define VDP1_DEBUG_MAX_LISTS 2048
 void Vdp1DebugSetRecordLists(int enable);
 int Vdp1DebugGetRecordLists(void);
-void Vdp1DebugGetListCount(int *onScreen, int *building);
+void Vdp1DebugGetListCount(int *onScreen, int *building);   /* enregistrees */
+/* Listes lancees, sans limite, meme sans enregistrement. */
+void Vdp1DebugGetLaunchedCount(int *onScreen, int *building);
 void Vdp1DebugSelectList(int index);
 int Vdp1DebugGetSelectedList(void);
 int Vdp1DebugGetListLine(int index);
