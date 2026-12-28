@@ -38,6 +38,16 @@ int main( int argc, char** argv )
 #endif
 
     QApplication::setAttribute(Qt::AA_UseDesktopOpenGL);
+    /* Scale the interface with the display (4K screens). Qt 6 always does.
+       PassThrough keeps the real factor: Qt 5 rounds 125 % down to 100 % and
+       150 % up to 200 %. All of this must precede the QApplication. */
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+    QApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
+#endif
+#endif
     QApplication app( argc, argv );
 
     app.setApplicationName( QString( "Kronos v%1" ).arg( VERSION ) );
