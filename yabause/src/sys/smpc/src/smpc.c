@@ -107,6 +107,11 @@ static int smpc_reset_hold = 0;
    SmpcRegsT[] garde, lui, la valeur calculee pour la relecture. */
 static u8 m_pdr_out[2] = { 0x7F, 0x7F };
 static const char *smpcfilename = NULL;
+/* Language chosen in the frontend settings (SmpcInit). Host side only: not
+   saved in states. */
+static u8 smpc_frontend_language = 0;
+/* The settings file does not record the current frontend language yet. */
+static int smpc_bios_settings_stale = 0;
 /* Frame of the last host input poll made by a TH/TR direct mode access
    (SmpcPollDirectInput). Host side only: not saved in states. */
 static u32 smpc_direct_poll_frame = 0xFFFFFFFF;
@@ -173,6 +178,7 @@ int SmpcInit(u8 regionid, u32 basetime, const char *smpcpath, u8 languageid) {
    if (!smpc_time_forced)
       SmpcInternalVars->basetime = (u32)((s64)SmpcInternalVars->basetime + smpc_rtc_offset);
    SmpcInternalVars->languageid = languageid;
+   smpc_frontend_language = languageid & 0xF;
 
    return 0;
 }
@@ -236,6 +242,9 @@ void SmpcRecheckRegion(void) {
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* Settings file: the 4 SMEM bytes, then the language of the frontend settings
+   at the time of writing. That 5th byte tells a change made in the frontend
+   from one made by the BIOS or a game (SETSMEM): the latest one wins. */
 static int SmpcSaveBiosSettings(void) {
    FILE *fp;
    if (smpcfilename == NULL)
@@ -243,7 +252,9 @@ static int SmpcSaveBiosSettings(void) {
    if ((fp = fopen(smpcfilename, "wb")) == NULL)
       return -1;
    fwrite(SmpcInternalVars->SMEM, 1, sizeof(SmpcInternalVars->SMEM), fp);
+   fputc(smpc_frontend_language, fp);
    fclose(fp);
+   smpc_bios_settings_stale = 0;
    return 0;
 }
 
@@ -252,14 +263,26 @@ static int SmpcSaveBiosSettings(void) {
 static int SmpcLoadBiosSettings(void) {
    FILE *fp;
    size_t nbRead = 0;
+   u8 data[sizeof(SmpcInternalVars->SMEM) + 1];
+   smpc_bios_settings_stale = 0;
    if (smpcfilename == NULL)
       return -1;
    if ((fp = fopen(smpcfilename, "rb")) == NULL)
       return -1;
-   nbRead = fread(SmpcInternalVars->SMEM, 1, sizeof(SmpcInternalVars->SMEM), fp);
-   SmpcInternalVars->languageid = SmpcInternalVars->SMEM[3] & 0xF;
+   nbRead = fread(data, 1, sizeof(data), fp);
    fclose(fp);
-   return (nbRead == sizeof(SmpcInternalVars->SMEM))?0:-1;
+   /* a truncated file is ignored: the frontend language stays in force */
+   if (nbRead < sizeof(SmpcInternalVars->SMEM))
+      return -1;
+   memcpy(SmpcInternalVars->SMEM, data, sizeof(SmpcInternalVars->SMEM));
+
+   /* 4 byte file (older versions): keep the stored language. */
+   if (nbRead == sizeof(data) && data[4] != smpc_frontend_language)
+      SmpcInternalVars->languageid = smpc_frontend_language;
+   else
+      SmpcInternalVars->languageid = SmpcInternalVars->SMEM[3] & 0xF;
+   smpc_bios_settings_stale = (nbRead != sizeof(data) || data[4] != smpc_frontend_language);
+   return 0;
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -332,6 +355,8 @@ void SmpcReset(void) {
    SmpcRecheckRegion();
    SmpcLoadBiosSettings();
    SmpcSetLanguage(); // to (re)apply currently stored languageid
+   if (smpc_bios_settings_stale)
+      SmpcSaveBiosSettings();
 
    SmpcInternalVars->dotsel = 0;
    SmpcInternalVars->mshnmi = 0;
