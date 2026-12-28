@@ -87,6 +87,44 @@ void UIControllerSetting::setScanFlags(u32 scanMask)
 	setMouseTracking(scanFlags & PERSF_MOUSEMOVE ? true : false);
 }
 
+/* While an input is awaited, the dialog holds the keyboard (grabKeyboard()
+   in tbButton_clicked()). Without it the key went to the widget that had the
+   focus: in the SBom Joycard dialog the turbo speed box (no key could be
+   assigned but Return), and in the others the Close button, which swallowed
+   arrows (and Space / Return in the Twin Stick dialog) to move the focus or
+   close the dialog. */
+void UIControllerSetting::stopCapture()
+{
+	mTimer->stop();
+	releaseKeyboard();
+	if ( curTb )
+		curTb->setAttribute( Qt::WA_TransparentForMouseEvents, false );
+}
+
+/* Closing the dialog (Close button, window close box) while an input is
+   awaited must give the keyboard back. */
+void UIControllerSetting::done( int result )
+{
+	stopCapture();
+	QDialog::done( result );
+}
+
+/* Tab and Shift+Tab are turned into focus moves by QWidget::event() before
+   keyPressEvent(): take them first so that they can be assigned too. */
+bool UIControllerSetting::event( QEvent* e )
+{
+	if ( e->type() == QEvent::KeyPress && mTimer->isActive() )
+	{
+		QKeyEvent* ke = static_cast<QKeyEvent*>( e );
+		if ( ke->key() == Qt::Key_Tab || ke->key() == Qt::Key_Backtab )
+		{
+			keyPressEvent( ke );
+			return true;
+		}
+	}
+	return QDialog::event( e );
+}
+
 void UIControllerSetting::keyPressEvent( QKeyEvent* e )
 {
 	if ( mTimer->isActive() )
@@ -103,9 +141,7 @@ void UIControllerSetting::keyPressEvent( QKeyEvent* e )
 			if ( tbCancel )
 				tbCancel->setChecked( false );
 			mlInfos->clear();
-			mTimer->stop();
-			if ( curTb )
-				curTb->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+			stopCapture();
 		}
 	}
 	else if ( e->key() == Qt::Key_Escape )
@@ -161,9 +197,7 @@ void UIControllerSetting::setPadKey( u32 key )
 		tbAssigned->setChecked( false );
 	}
 	mlInfos->clear();
-	mTimer->stop();
-	if (curTb)
-	   curTb->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+	stopCapture();
 }
 
 void UIControllerSetting::loadPadSettings()
@@ -235,6 +269,7 @@ void UIControllerSetting::tbButton_clicked()
 		curTb=tb;
 		tb->setAttribute(Qt::WA_TransparentForMouseEvents);
 		mTimer->start();
+		grabKeyboard();
 	}
 	else
 	{
