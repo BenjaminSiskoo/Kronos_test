@@ -795,6 +795,18 @@ void UIDebugVDP1::fillCommandList()
     // obligeait à re-cliquer le sprite étudié à chaque trame.
     const int previousRow = currentCommandRow();
 
+    if (QLabel *lbCount = findChild<QLabel *>(QStringLiteral("lbVdp1ListCount"))) {
+        int launched = 0, launchedNext = 0, kept = 0;
+        Vdp1DebugGetLaunchedCount(&launched, &launchedNext);
+        Vdp1DebugGetListCount(&kept, nullptr);
+        QString text = QStringLiteral("%1: %2 (%3: %4)")
+            .arg(QtYabause::translate("Lists in the on-screen frame")).arg(launched)
+            .arg(QtYabause::translate("being drawn")).arg(launchedNext);
+        if (Vdp1DebugGetRecordLists() && kept < launched)
+            text += QStringLiteral("\n%1: %2").arg(QtYabause::translate("Recorded only")).arg(kept);
+        lbCount->setText(text);
+    }
+
     if (QComboBox *cbList = findChild<QComboBox *>(QStringLiteral("cbVdp1List"))) {
         QSignalBlocker block(cbList);
         int onScreen = 0, building = 0;
@@ -1254,8 +1266,12 @@ UIDebugVDP1::UIDebugVDP1(QWidget* p, YabauseLocker* lock) : QDialog(p), mLock(lo
         cbRec->setChecked(Vdp1DebugGetRecordLists() != 0);
         QComboBox *cbList = new QComboBox(this);
         cbList->setObjectName(QStringLiteral("cbVdp1List"));
-        verticalLayout_10b->insertWidget(0, cbRec);
-        verticalLayout_10b->insertWidget(1, cbList);
+        QLabel *lbCount = new QLabel(this);
+        lbCount->setObjectName(QStringLiteral("lbVdp1ListCount"));
+        lbCount->setWordWrap(true);
+        verticalLayout_10b->insertWidget(0, lbCount);
+        verticalLayout_10b->insertWidget(1, cbRec);
+        verticalLayout_10b->insertWidget(2, cbList);
         connect(cbRec, &QCheckBox::toggled, this, [this](bool on) {
             Vdp1DebugSetRecordLists(on ? 1 : 0);
             fillCommandList();
