@@ -641,14 +641,6 @@ void StopTracing(std::unique_ptr<perfetto::TracingSession> tracing_session) {
 }
 #endif
 
-/* Emulation du cache SH-2 imposee par la base de jeux (utils/src/db.c,
-   SH2CacheDBList) : ces jeux dependent du cache reel des SH-2 et se bloquent
-   ou s'affichent mal sans son emulation (Tennis Arena : ecran noir apres le
-   BIOS). Le reglage de l'utilisateur est repris a chaque changement de jeu,
-   et seulement renforce pour les jeux de la liste. yabsys.usecache peut etre
-   modifie ici : les structures du cache sont initialisees par SH2Init()
-   quel que soit le reglage, et l'emulation ne demarre qu'a l'ecriture de CCR
-   par le jeu (enableCache()). */
 /* Reglages de temps propres a un jeu, d'apres le code produit 'game_code'
    (NULL : aucun) : ancien cout du fetch SH-2 (SH2LegacyFetchDBList) et
    ancienne fin de l'INTBACK (SmpcLegacyIntbackDBList), utils/src/db.c.
@@ -679,14 +671,20 @@ static int userUseCache = 0;
 static int userSH2FastTiming = 0;
 
 /* Emulation du cache SH-2 pour le jeu 'game_code' : reglage de l'utilisateur,
-   force a 1 pour les jeux de SH2CacheDBList.
+   force a 1 pour les jeux de SH2CacheDBList (utils/src/db.c). Ces jeux
+   dependent du cache reel des SH-2 et se bloquent ou s'affichent mal sans
+   son emulation (Tennis Arena : ecran noir apres le BIOS). Le reglage de
+   l'utilisateur est repris a chaque changement de jeu, et seulement renforce
+   pour les jeux de la liste.
+   yabsys.usecache peut etre modifie ici : les structures du cache sont
+   initialisees par SH2Init() quel que soit le reglage, et l'emulation ne
+   demarre qu'a l'ecriture de CCR par le jeu (enableCache()).
    Chaque CPU suit ensuite son CCR.CE (cacheOn n'est change que par une
    ecriture de CCR, enableCache()/disableCache()) : apres un changement de
    disque, le BIOS a deja ecrit CCR avec l'ancien reglage, et le nouveau jeu
    ne le reecrit pas forcement. Les etiquettes sont invalidees au passage
    a 1 (CCR.CP, SH7604 Hardware Manual 8.4.6) : le cache repart vide, sans
-   effet sur les donnees puisqu'il est en ecriture immediate. Les structures
-   du cache sont initialisees par SH2Init() quel que soit le reglage. */
+   effet sur les donnees puisqu'il est en ecriture immediate. */
 static void YabauseApplySH2CacheForCode(const char *game_code)
 {
    const int previous = yabsys.usecache;
