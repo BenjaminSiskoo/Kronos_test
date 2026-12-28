@@ -313,6 +313,17 @@ int Vdp1DebugGetLinkType(u32 addr);
 int Vdp1DebugGetVramMap(const u32 *addrs, int count, Vdp1VramBlock *blocks, int maxBlocks,
                         Vdp1VramRef *refs, int maxRefs, int *numRefs);
 u8 *Vdp1DebugGetFrameRam(void);
+/* Toutes les listes d'une image (plusieurs par image dans Doom). Option
+ * desactivee par defaut ; elle reste active apres la fermeture de la fenetre.
+ * Index 0..onScreen-1 : image a l'ecran, puis image en construction ; -1 :
+ * derniere liste de l'image a l'ecran. */
+#define VDP1_DEBUG_MAX_LISTS 256
+void Vdp1DebugSetRecordLists(int enable);
+int Vdp1DebugGetRecordLists(void);
+void Vdp1DebugGetListCount(int *onScreen, int *building);
+void Vdp1DebugSelectList(int index);
+int Vdp1DebugGetSelectedList(void);
+int Vdp1DebugGetListLine(int index);
 /* Memoire lue par toutes les fonctions Vdp1Debug* : l'instantane s'il existe,
  * la VRAM vivante sinon (jamais NULL une fois le VDP1 initialise). */
 u8 *Vdp1DebugGetRam(void);
