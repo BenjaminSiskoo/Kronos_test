@@ -2495,7 +2495,12 @@ void Cs2SeekDisc(void) {
        fin ; sur console la reponse est encore BUSY. Le rapport suivant
        vient donc une periode complete apres la commande. */
     Cs2Area->_periodiccycles = 0;
-    Cs2SetTiming(prev == CDB_STAT_PLAY || prev == CDB_STAT_SEEK);
+    /* Lecteur deja en pause : BUSY ne doit pas durer une trame entiere.
+       Device Reign (T-27810G) renvoie Seek FFFFFFH a chaque trame tant
+       qu'il lit BUSY ; avec 16,7 ms il ne voyait jamais PAUSE.
+       Mednafen (ss/cdb.c, DRIVEPHASE_PAUSE) rend PAUSE avant. */
+    Cs2SetTiming(prev == CDB_STAT_PLAY || prev == CDB_STAT_SEEK ||
+                 prev == CDB_STAT_PAUSE);
 	}
   else if (Cs2Area->reg.CR1 & 0x80)
   {
