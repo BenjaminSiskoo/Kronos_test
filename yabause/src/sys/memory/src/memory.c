@@ -3109,24 +3109,6 @@ int ExtendBackupFile(FILE *fp, u32 size ) {
 
 
 //////////////////////////////////////////////////////////////////////////////
-void FormatBackupRamFile(FILE *fp, u32 size) {
-
-  int i, i2;
-  u32 i3;
-
-  // Fill in header
-  for (i2 = 0; i2 < 4; i2++)
-    for (i = 0; i < 16; i++)
-      fputc(header[i],fp);
-
-  // Clear the rest
-  for (i3 = 0x80; i3 < size; i3 ++)
-  {
-    fputc(0x00,fp);
-  }
-  fflush(fp);
-}
-
 /* Block size of a backup memory, from its size in bytes: 64 for the internal
    memory (32 KB, or the 8 MB "extended" one), 512 for the 4, 8 and 16 Mbit
    backup cartridges, 1024 for the 32 Mbit one. Same values as
