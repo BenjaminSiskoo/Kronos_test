@@ -3127,21 +3127,43 @@ void FormatBackupRamFile(FILE *fp, u32 size) {
   fflush(fp);
 }
 
+/* Block size of a backup memory, from its size in bytes: 64 for the internal
+   memory (32 KB, or the 8 MB "extended" one), 512 for the 4, 8 and 16 Mbit
+   backup cartridges, 1024 for the 32 Mbit one. Same values as
+   GetDeviceStats() in bios.c. */
+static u32 BackupRamBlockSize(u32 size)
+{
+   switch (size)
+   {
+      case CART_BUP4MBIT_SIZE:
+      case CART_BUP8MBIT_SIZE:
+      case CART_BUP16MBIT_SIZE:
+         return 0x200;
+      case CART_BUP32MBIT_SIZE:
+         return 0x400;
+      default:
+         return 0x40;
+   }
+}
+
+/* The "BackUpRam Format" string fills the whole first block, everything else
+   is zeroed. No Sega document describes this layout; it follows Ymir
+   (backup_ram.cpp, Format()/CheckHeader()), which also requires the second
+   block to be zero. Before, only 64 bytes of string were written whatever the
+   block size (other tools then guessed a wrong block size for cartridge
+   files), and bytes 40H-7FH were never cleared. */
 void FormatBackupRam(u8 *mem, u32 size)
 {
-   int i, i2;
-   u32 i3;
+   const u32 blocksize = BackupRamBlockSize(size);
+   u32 i;
 
    // Fill in header
-   for(i2 = 0; i2 < 4; i2++)
-      for(i = 0; i < 16; i++)
-         T1WriteByte(mem, (i2 * 16) + i, header[i]);
+   for (i = 0; i < blocksize; i++)
+      T1WriteByte(mem, i, header[i & 0xF]);
 
    // Clear the rest
-   for(i3 = 0x80; i3 < size; i3++)
-   {
-      T1WriteByte(mem, i3, 0x00);
-   }
+   for (i = blocksize; i < size; i++)
+      T1WriteByte(mem, i, 0x00);
 }
 
 //////////////////////////////////////////////////////////////////////////////
