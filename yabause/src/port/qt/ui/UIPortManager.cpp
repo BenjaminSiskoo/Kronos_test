@@ -245,6 +245,11 @@ void UIPortManager::cbTypeController_currentIndexChanged( int id )
 	settings->setValue( QString( mSettingsSfishUI ).arg( mPort ).arg( controllerId ), isSfishUI );
 }
 
+/* Opens the binding dialog of the slot. Only the settings are edited here:
+   the controllers are plugged in by YabauseThread::reloadControllers() when
+   the settings are accepted. Plugging one in from here added it to the port
+   of the running machine, where it stayed after a Cancel (a second pad makes
+   the port report a multitap). */
 void UIPortManager::tbSetJoystick_clicked()
 {
 	uint controllerId = sender()->objectName().remove( "tbSetJoystick" ).toUInt();
@@ -254,30 +259,12 @@ void UIPortManager::tbSetJoystick_clicked()
 	{
 		case PERPAD:
 		{
-			QMap<uint, PerPad_struct*>& padsbits = *QtYabause::portPadsBits( mPort );
-
-			PerPad_struct* padBits = padsbits[ controllerId ];
-
-			if ( !padBits )
-			{
-				padBits = PerPadAdd( mPort == 1 ? &PORTDATA1 : &PORTDATA2 );
-
-				if ( !padBits )
-				{
-					CommonDialogs::warning( QtYabause::translate( "Can't plug in the new controller, cancelling." ) );
-					return;
-				}
-
-				padsbits[ controllerId ] = padBits;
-			}
-
 			UIPadSetting ups( mCore, mPort, controllerId, type, this );
 			ups.exec();
 			break;
 		}
 		case PERPAD_TWINSTICK:
 		{
-			// Bindings only: the pad is plugged in by reloadControllers().
 			UIButtonListSetting dlg( mCore, mPort, controllerId, type,
 				QtYabause::translate( "Twin Stick (HSS-0151)" ), UIButtonListSetting::twinStickEntries(), this );
 			dlg.exec();
@@ -295,23 +282,6 @@ void UIPortManager::tbSetJoystick_clicked()
 		case PERCABINET_MAHJONG:
 		case PERCABINET_SFISH:
 		{
-			QMap<uint, PerCab_struct*>& padsbits = *QtYabause::portIOBits( );
-
-			PerCab_struct* padBits = padsbits[ controllerId ];
-
-                        if ( !padBits )
-			{
-				padBits = PerCabAdd(NULL);
-
-				if ( !padBits )
-				{
-					CommonDialogs::warning( QtYabause::translate( "Can't plug in the new controller, cancelling." ) );
-					return;
-				}
-
-				padsbits[ controllerId ] = padBits;
-			}
-
 			// Key bindings are stored/looked up under the real PERCABINET
 			// value (see cbTypeController_currentIndexChanged and
 			// YabauseThread.cpp), never under the PERCABINET_HOPPER /
@@ -352,140 +322,38 @@ void UIPortManager::tbSetJoystick_clicked()
 			}
 			break;
 		}
-      case PERWHEEL:
-      {
-         QMap<uint, PerAnalog_struct*>& analogbits = *QtYabause::portAnalogBits(mPort);
-
-         PerAnalog_struct* analogBits = analogbits[controllerId];
-
-         if (!analogBits)
-         {
-            analogBits = PerWheelAdd(mPort == 1 ? &PORTDATA1 : &PORTDATA2);
-
-            if (!analogBits)
-            {
-               CommonDialogs::warning(QtYabause::translate("Can't plug in the new controller, cancelling."));
-               return;
-            }
-
-            analogbits[controllerId] = analogBits;
-         }
-
-         UIWheelSetting uas(mCore, mPort, controllerId, type, this);
-         uas.exec();
-         break;
-      }
-      case PERMISSIONSTICK:
-      {
-         QMap<uint, PerAnalog_struct*>& analogbits = *QtYabause::portAnalogBits(mPort);
-
-         PerAnalog_struct* analogBits = analogbits[controllerId];
-
-         if (!analogBits)
-         {
-            analogBits = PerMissionStickAdd(mPort == 1 ? &PORTDATA1 : &PORTDATA2);
-
-            if (!analogBits)
-            {
-               CommonDialogs::warning(QtYabause::translate("Can't plug in the new controller, cancelling."));
-               return;
-            }
-
-            analogbits[controllerId] = analogBits;
-         }
-
-         UIMissionStickSetting uas(mCore, mPort, controllerId, type, this);
-         uas.exec();
-         break;
-      }
-      case PERTWINSTICKS:
-      {
-         QMap<uint, PerAnalog_struct*>& analogbits = *QtYabause::portAnalogBits(mPort);
-
-         PerAnalog_struct* analogBits = analogbits[controllerId];
-
-         if (!analogBits)
-         {
-            analogBits = PerTwinSticksAdd(mPort == 1 ? &PORTDATA1 : &PORTDATA2);
-
-            if (!analogBits)
-            {
-               CommonDialogs::warning(QtYabause::translate("Can't plug in the new controller, cancelling."));
-               return;
-            }
-
-            analogbits[controllerId] = analogBits;
-         }
-
-         UIDoubleMissionStickSetting uas(mCore, mPort, controllerId, type, this);
-         uas.exec();
-         break;
-      }
+		case PERWHEEL:
+		{
+			UIWheelSetting uas( mCore, mPort, controllerId, type, this );
+			uas.exec();
+			break;
+		}
+		case PERMISSIONSTICK:
+		{
+			UIMissionStickSetting uas( mCore, mPort, controllerId, type, this );
+			uas.exec();
+			break;
+		}
+		case PERTWINSTICKS:
+		{
+			UIDoubleMissionStickSetting uas( mCore, mPort, controllerId, type, this );
+			uas.exec();
+			break;
+		}
 		case PER3DPAD:
 		{
-			QMap<uint, PerAnalog_struct*>& analogbits = *QtYabause::portAnalogBits( mPort );
-
-			PerAnalog_struct* analogBits = analogbits[ controllerId ];
-
-			if ( !analogBits )
-			{
-				analogBits = Per3DPadAdd( mPort == 1 ? &PORTDATA1 : &PORTDATA2 );
-
-				if ( !analogBits )
-				{
-					CommonDialogs::warning( QtYabause::translate( "Can't plug in the new controller, cancelling." ) );
-					return;
-				}
-
-				analogbits[ controllerId ] = analogBits;
-			}
-
 			UI3DControlPadSetting uas( mCore, mPort, controllerId, type, this );
 			uas.exec();
 			break;
 		}
 		case PERGUN:
 		{
-			QMap<uint, PerGun_struct*>& gunbits = *QtYabause::portGunBits( mPort );
-
-			PerGun_struct* gunBits = gunbits[ controllerId ];
-
-			if ( !gunBits )
-			{
-				gunBits = PerGunAdd( mPort == 1 ? &PORTDATA1 : &PORTDATA2 );
-
-				if ( !gunBits )
-				{
-					CommonDialogs::warning( QtYabause::translate( "Can't plug in the new controller, cancelling." ) );
-					return;
-				}
-
-				gunbits[ controllerId ] = gunBits;
-			}
-
 			UIGunSetting ums( mCore, mPort, controllerId, type, this );
 			ums.exec();
 			break;
 		}
 		case PERMOUSE:
 		{
-			QMap<uint, PerMouse_struct*>& mousebits = *QtYabause::portMouseBits( mPort );
-
-			PerMouse_struct* mouseBits = mousebits[ controllerId ];
-
-			if ( !mouseBits )
-			{
-				mouseBits = PerMouseAdd( mPort == 1 ? &PORTDATA1 : &PORTDATA2 );
-
-				if ( !mouseBits )
-				{
-					CommonDialogs::warning( QtYabause::translate( "Can't plug in the new controller, cancelling." ) );
-					return;
-				}
-
-				mousebits[ controllerId ] = mouseBits;
-			}
-
 			UIMouseSetting ums( mCore, mPort, controllerId, type, this );
 			ums.exec();
 			break;
