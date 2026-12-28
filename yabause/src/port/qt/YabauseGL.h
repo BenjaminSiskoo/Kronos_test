@@ -72,6 +72,8 @@ public:
 
 private:
 	void requestFrame();
+	/* Gives the video core the size of the window in physical pixels. */
+	void resizeCore(const QSize& size);
 	void pauseFrame();
 	void applySwapInterval();
 Q_SIGNALS:
@@ -103,6 +105,8 @@ protected:
 		/* Swap interval last handed to the driver (-1 adaptive, 0 off, 1 on);
 		   99 = nothing applied yet. */
 		int mAppliedInterval = 99;
+		/* Device pixel ratio the video core was last sized with. */
+		qreal mPixelRatio = 1.0;
 
 };
 
