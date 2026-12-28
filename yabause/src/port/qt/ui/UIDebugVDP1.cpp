@@ -796,14 +796,18 @@ void UIDebugVDP1::fillCommandList()
     const int previousRow = currentCommandRow();
 
     if (QLabel *lbCount = findChild<QLabel *>(QStringLiteral("lbVdp1ListCount"))) {
-        int launched = 0, launchedNext = 0, kept = 0;
+        int launched = 0, launchedNext = 0, kept = 0, keptNext = 0;
         Vdp1DebugGetLaunchedCount(&launched, &launchedNext);
-        Vdp1DebugGetListCount(&kept, nullptr);
-        QString text = QStringLiteral("%1: %2 (%3: %4)")
-            .arg(QtYabause::translate("Lists in the on-screen frame")).arg(launched)
-            .arg(QtYabause::translate("being drawn")).arg(launchedNext);
-        if (Vdp1DebugGetRecordLists() && kept < launched)
-            text += QStringLiteral("\n%1: %2").arg(QtYabause::translate("Recorded only")).arg(kept);
+        Vdp1DebugGetListCount(&kept, &keptNext);
+        /* Le nombre enregistre n'est affiche que s'il est tronque. */
+        const auto line = [](const char *title, int total, int recorded) {
+            QString l = QStringLiteral("%1: %2").arg(QtYabause::translate(title)).arg(total);
+            if (Vdp1DebugGetRecordLists() && recorded < total)
+                l += QStringLiteral(" (%1: %2)").arg(QtYabause::translate("recorded only")).arg(recorded);
+            return l;
+        };
+        const QString text = line("Lists in the on-screen frame", launched, kept)
+            + QLatin1Char('\n') + line("Lists being drawn", launchedNext, keptNext);
         lbCount->setText(text);
     }
 
