@@ -299,6 +299,17 @@ static const char * const PalPreferredDBList[] = {
    NULL
 };
 
+/* Jeux qui ont besoin du timing SH-2 precis mais d'aucun des autres reglages
+   ci-dessus : l'option "timing SH-2 rapide" est ignoree pour eux (voir
+   SH2SetFastTiming() dans yabause.c). Avec le timing precis, rien ne change.
+
+   X-Men vs. Street Fighter : verifie dans Kronos, le jeu fonctionne avec le
+   timing precis. */
+static const char * const SH2AccurateTimingDBList[] = {
+   "T-1226G", // X-Men vs. Street Fighter (Japan)
+   NULL
+};
+
 /* Retourne 1 si 'game_code' figure dans la liste 'list' (terminee par NULL). */
 static int DBListHasCode(const char * const *list, const char *game_code)
 {
@@ -351,13 +362,15 @@ int DBLookupLegacySH2FetchTiming(void)
    return DBLookupLegacySH2FetchTimingForCode(Cs2GetCurrentGmaecode());
 }
 
-/* Retourne 1 si le timing SH-2 rapide est refuse pour 'game_code' : jeux qui
-   ont deja un reglage de temps ou de cache dans les listes ci-dessus. */
+/* Retourne 1 si le timing SH-2 rapide est refuse pour 'game_code' : jeux de
+   SH2AccurateTimingDBList et jeux qui ont deja un reglage de temps ou de cache
+   dans les listes ci-dessus. */
 int DBLookupNeedsAccurateSH2TimingForCode(const char *game_code)
 {
    return DBLookupLegacySH2FetchTimingForCode(game_code)
        || DBLookupLegacySmpcIntbackTimingForCode(game_code)
-       || DBListHasCode(SH2CacheDBList, game_code);
+       || DBListHasCode(SH2CacheDBList, game_code)
+       || DBListHasCode(SH2AccurateTimingDBList, game_code);
 }
 
 /* Retourne 1 si 'game_code' figure dans SH2CacheDBList. */
