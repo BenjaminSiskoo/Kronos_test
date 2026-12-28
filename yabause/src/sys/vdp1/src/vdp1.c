@@ -116,25 +116,37 @@ extern void addVdp1Framecount ();
 static void checkFBSync();
 
 /* ---- Debogueur : enregistrement de toutes les listes d'une image ----------
- * Un jeu peut lancer plusieurs listes entre deux bascules du frame buffer
- * (Doom) ; l'instantane unique de Vdp1DebugCaptureFrame() ne gardait que la
- * derniere. Quand l'option est active (Vdp1DebugSetRecordLists), chaque depart
- * de liste prend une copie de la VRAM, et chaque table lue par le VDP1 y est
- * recopiee au moment de la lecture. Deux jeux : l'image basculee (celle qui
- * est a l'ecran) et l'image en construction. Desactive par defaut : aucun
- * cout. */
+ * Un jeu peut lancer des centaines de listes entre deux bascules du frame
+ * buffer (Doom). Chaque liste est gardee avec la VRAM qu'elle voyait, decoupee
+ * en pages de 4 Ko : une page identique a celle de la liste precedente est
+ * partagee, seules les pages modifiees sont copiees. La table lue par le VDP1
+ * est recopiee au moment de la lecture. Deux jeux : l'image basculee (celle qui
+ * est a l'ecran) et l'image en construction. Enregistrement desactive par
+ * defaut ; le compteur de listes lancees, lui, tourne toujours. */
+#define VDP1_DBG_PAGE   0x1000
+#define VDP1_DBG_PAGES  (0x80000 / VDP1_DBG_PAGE)
+#define VDP1_DBG_MAX_BYTES (512u * 1024u * 1024u)   /* garde-fou memoire */
+
 typedef struct {
-  u8 *ram;                      /* 512 Ko, alloues a la demande */
+  int ref;
+  u8 data[VDP1_DBG_PAGE];
+} Vdp1DbgPage;
+typedef struct {
+  Vdp1DbgPage *page[VDP1_DBG_PAGES];
   int line;                     /* ligne du depart */
   s16 lx, ly;                   /* etat herite des listes precedentes */
   u16 ux0, uy0, ux1, uy1, sx, sy;
 } Vdp1DbgList;
 static Vdp1DbgList vdp1DbgLists[2][VDP1_DEBUG_MAX_LISTS];
-static int vdp1DbgListCount[2];
+static int vdp1DbgListCount[2];           /* listes enregistrees */
+static int vdp1DbgLaunched[2];            /* listes lancees, sans limite */
 static int vdp1DbgBuild = 0;
 static int vdp1DbgRecord = 0;
 static int vdp1DbgSelected = -1;          /* -1 : choix par defaut */
 static Vdp1DbgList *vdp1DbgDrawing = NULL;
+static u32 vdp1DbgBytes = 0;
+static u8 *vdp1DbgViewRam = NULL;         /* liste choisie, reassemblee */
+static const Vdp1DbgList *vdp1DbgViewOf = NULL;
 
 /* Index 0..n-1 : image a l'ecran ; n.. : image en construction. */
 static Vdp1DbgList *vdp1DbgView(void)
@@ -148,20 +160,64 @@ static Vdp1DbgList *vdp1DbgView(void)
   return (i < n) ? &vdp1DbgLists[shown][i] : &vdp1DbgLists[vdp1DbgBuild][i - n];
 }
 
+/* VRAM de la liste choisie, d'un seul tenant ; NULL si aucune liste. */
+static u8 *vdp1DbgViewMem(void)
+{
+  const Vdp1DbgList *v = vdp1DbgView();
+  int i;
+  if (v == NULL) return NULL;
+  if (vdp1DbgViewRam == NULL) vdp1DbgViewRam = (u8 *)malloc(0x80000);
+  if (vdp1DbgViewRam == NULL) return NULL;
+  if (vdp1DbgViewOf != v) {
+    for (i = 0; i < VDP1_DBG_PAGES; i++)
+      memcpy(vdp1DbgViewRam + i * VDP1_DBG_PAGE, v->page[i]->data, VDP1_DBG_PAGE);
+    vdp1DbgViewOf = v;
+  }
+  return vdp1DbgViewRam;
+}
+
+static Vdp1DbgPage *vdp1DbgNewPage(const u8 *src)
+{
+  Vdp1DbgPage *p;
+  if (vdp1DbgBytes >= VDP1_DBG_MAX_BYTES) return NULL;
+  p = (Vdp1DbgPage *)malloc(sizeof(*p));
+  if (p == NULL) return NULL;
+  p->ref = 1;
+  memcpy(p->data, src, VDP1_DBG_PAGE);
+  vdp1DbgBytes += sizeof(*p);
+  return p;
+}
+
+static void vdp1DbgRelease(Vdp1DbgList *l)
+{
+  int i;
+  for (i = 0; i < VDP1_DBG_PAGES; i++) {
+    if (l->page[i] != NULL && --l->page[i]->ref == 0) {
+      free(l->page[i]);
+      vdp1DbgBytes -= sizeof(Vdp1DbgPage);
+    }
+    l->page[i] = NULL;
+  }
+}
+
+static void vdp1DbgReleaseSet(int set)
+{
+  int i;
+  for (i = 0; i < vdp1DbgListCount[set]; i++) vdp1DbgRelease(&vdp1DbgLists[set][i]);
+  vdp1DbgListCount[set] = 0;
+  vdp1DbgViewOf = NULL;
+}
+
 void Vdp1DebugSetRecordLists(int enable)
 {
-  int a, b;
   vdp1DbgRecord = enable ? 1 : 0;
   vdp1DbgSelected = -1;
   if (vdp1DbgRecord) return;
-  for (a = 0; a < 2; a++) {
-    for (b = 0; b < VDP1_DEBUG_MAX_LISTS; b++) {
-      free(vdp1DbgLists[a][b].ram);
-      vdp1DbgLists[a][b].ram = NULL;
-    }
-    vdp1DbgListCount[a] = 0;
-  }
+  vdp1DbgReleaseSet(0);
+  vdp1DbgReleaseSet(1);
   vdp1DbgDrawing = NULL;
+  free(vdp1DbgViewRam);
+  vdp1DbgViewRam = NULL;
 }
 
 int Vdp1DebugGetRecordLists(void) { return vdp1DbgRecord; }
@@ -170,6 +226,12 @@ void Vdp1DebugGetListCount(int *onScreen, int *building)
 {
   if (onScreen) *onScreen = vdp1DbgListCount[vdp1DbgBuild ^ 1];
   if (building) *building = vdp1DbgListCount[vdp1DbgBuild];
+}
+
+void Vdp1DebugGetLaunchedCount(int *onScreen, int *building)
+{
+  if (onScreen) *onScreen = vdp1DbgLaunched[vdp1DbgBuild ^ 1];
+  if (building) *building = vdp1DbgLaunched[vdp1DbgBuild];
 }
 
 void Vdp1DebugSelectList(int index) { vdp1DbgSelected = index; }
@@ -195,35 +257,64 @@ int Vdp1DebugGetListLine(int index)
 
 static void vdp1DbgStartList(const Vdp1 *regs, const u8 *ram)
 {
+  const int b = vdp1DbgBuild;
+  const Vdp1DbgList *prev = NULL;
   Vdp1DbgList *l;
+  int i;
   vdp1DbgDrawing = NULL;
+  vdp1DbgLaunched[b]++;
   if (!vdp1DbgRecord || ram == NULL) return;
-  if (vdp1DbgListCount[vdp1DbgBuild] >= VDP1_DEBUG_MAX_LISTS) return;
-  l = &vdp1DbgLists[vdp1DbgBuild][vdp1DbgListCount[vdp1DbgBuild]];
-  if (l->ram == NULL) l->ram = (u8 *)malloc(0x80000);
-  if (l->ram == NULL) return;
-  memcpy(l->ram, ram, 0x80000);
+  if (vdp1DbgListCount[b] >= VDP1_DEBUG_MAX_LISTS) return;
+  if (vdp1DbgListCount[b] > 0) prev = &vdp1DbgLists[b][vdp1DbgListCount[b] - 1];
+  else if (vdp1DbgListCount[b ^ 1] > 0) prev = &vdp1DbgLists[b ^ 1][vdp1DbgListCount[b ^ 1] - 1];
+  l = &vdp1DbgLists[b][vdp1DbgListCount[b]];
+  for (i = 0; i < VDP1_DBG_PAGES; i++) {
+    const u8 *src = ram + i * VDP1_DBG_PAGE;
+    if (prev != NULL && memcmp(prev->page[i]->data, src, VDP1_DBG_PAGE) == 0) {
+      l->page[i] = prev->page[i];
+      l->page[i]->ref++;
+    } else if ((l->page[i] = vdp1DbgNewPage(src)) == NULL) {
+      vdp1DbgRelease(l);          /* plus de memoire : liste non gardee */
+      return;
+    }
+  }
   l->line = yabsys.LineCount;
   l->lx = regs->localX;  l->ly = regs->localY;
   l->ux0 = regs->userclipX1; l->uy0 = regs->userclipY1;
   l->ux1 = regs->userclipX2; l->uy1 = regs->userclipY2;
   l->sx = regs->systemclipX2; l->sy = regs->systemclipY2;
-  vdp1DbgListCount[vdp1DbgBuild]++;
+  vdp1DbgListCount[b]++;
+  vdp1DbgViewOf = NULL;
   vdp1DbgDrawing = l;
 }
 
 /* La table telle que le VDP1 la lit (le DMA a pu finir apres le depart). */
 static INLINE void vdp1DbgReadTable(const u8 *ram, u32 addr)
 {
-  if (vdp1DbgDrawing != NULL)
-    memcpy(vdp1DbgDrawing->ram + (addr & 0x7FFE0), ram + (addr & 0x7FFE0), 0x20);
+  Vdp1DbgPage **pp, *p;
+  u32 off;
+  if (vdp1DbgDrawing == NULL) return;
+  addr &= 0x7FFE0;
+  off = addr & (VDP1_DBG_PAGE - 1);
+  pp = &vdp1DbgDrawing->page[addr / VDP1_DBG_PAGE];
+  if (memcmp((*pp)->data + off, ram + addr, 0x20) == 0) return;
+  if ((*pp)->ref > 1) {           /* page partagee : copie avant ecriture */
+    p = vdp1DbgNewPage((*pp)->data);
+    if (p == NULL) return;
+    (*pp)->ref--;
+    *pp = p;
+  }
+  memcpy((*pp)->data + off, ram + addr, 0x20);
+  vdp1DbgViewOf = NULL;
 }
 
 static void vdp1DbgSwap(void)
 {
-  if (!vdp1DbgRecord || vdp1DbgListCount[vdp1DbgBuild] == 0) return;
+  if (vdp1DbgLaunched[vdp1DbgBuild] == 0) return;
   vdp1DbgBuild ^= 1;
-  vdp1DbgListCount[vdp1DbgBuild] = 0;
+  vdp1DbgReleaseSet(vdp1DbgBuild);
+  vdp1DbgLaunched[vdp1DbgBuild] = 0;
+  vdp1DbgDrawing = NULL;
   vdp1DbgSelected = -1;
 }
  
@@ -1543,7 +1634,7 @@ void Vdp1DebugSetCapture(int enable)
  
 u8 *Vdp1DebugGetFrameRam(void)
 {
-   if (vdp1DbgView() != NULL) return vdp1DbgView()->ram;
+   if (vdp1DbgViewMem() != NULL) return vdp1DbgViewMem();
    return Vdp1DebugFrameValid ? Vdp1DebugFrameRam : NULL;
 }
  
@@ -1558,7 +1649,7 @@ u8 *Vdp1DebugGetFrameRam(void)
  * n'etaient pas celles du trace (sprites vides, mauvais caracteres). */
 static u8 *Vdp1DebugMem(void)
 {
-   if (vdp1DbgView() != NULL) return vdp1DbgView()->ram;
+   if (vdp1DbgViewMem() != NULL) return vdp1DbgViewMem();
    return Vdp1DebugFrameValid && (Vdp1DebugFrameRam != NULL)
           ? Vdp1DebugFrameRam : Vdp1Ram;
 }
