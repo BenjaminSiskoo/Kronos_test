@@ -41,6 +41,7 @@
 #include <QGraphicsPolygonItem>
 #include <QGraphicsSimpleTextItem>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QPushButton>
 #include <QProgressBar>
 #include <QFileDialog>
@@ -794,6 +795,23 @@ void UIDebugVDP1::fillCommandList()
     // obligeait à re-cliquer le sprite étudié à chaque trame.
     const int previousRow = currentCommandRow();
 
+    if (QComboBox *cbList = findChild<QComboBox *>(QStringLiteral("cbVdp1List"))) {
+        QSignalBlocker block(cbList);
+        int onScreen = 0, building = 0;
+        Vdp1DebugGetListCount(&onScreen, &building);
+        cbList->clear();
+        for (int i = 0; i < onScreen + building; i++) {
+            const bool shown = i < onScreen;
+            cbList->addItem(QStringLiteral("%1 %2/%3 (line %4)")
+                .arg(QtYabause::translate(shown ? "On screen: list" : "Being drawn: list"))
+                .arg(shown ? i + 1 : i - onScreen + 1)
+                .arg(shown ? onScreen : building)
+                .arg(Vdp1DebugGetListLine(i)));
+        }
+        cbList->setCurrentIndex(Vdp1DebugGetSelectedList());
+        cbList->setVisible(cbList->count() > 0);
+    }
+
     {
         // Vider/remplir la liste émet currentItemChanged ; sans blocage,
         // syncOnVdp1Entry était appelé avec des rangs qui ne correspondaient
@@ -1228,6 +1246,26 @@ UIDebugVDP1::UIDebugVDP1(QWidget* p, YabauseLocker* lock) : QDialog(p), mLock(lo
         fixTextWidth(pteVdp1Regs, 38);
     }
 
+    /* Plusieurs listes VDP1 par image : option d'enregistrement et choix de
+     * la liste affichee. */
+    {
+        QCheckBox *cbRec = new QCheckBox(QtYabause::translate("Record all lists of a frame"), this);
+        cbRec->setToolTip(QtYabause::translate("Stays on after closing this window: check it, play, then pause and reopen."));
+        cbRec->setChecked(Vdp1DebugGetRecordLists() != 0);
+        QComboBox *cbList = new QComboBox(this);
+        cbList->setObjectName(QStringLiteral("cbVdp1List"));
+        verticalLayout_10b->insertWidget(0, cbRec);
+        verticalLayout_10b->insertWidget(1, cbList);
+        connect(cbRec, &QCheckBox::toggled, this, [this](bool on) {
+            Vdp1DebugSetRecordLists(on ? 1 : 0);
+            fillCommandList();
+        });
+        connect(cbList, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int i) {
+            Vdp1DebugSelectList(i);
+            fillCommandList();
+        });
+    }
+
     fillCommandList();
 
     // was missing: the dialog stayed in English whatever the language
@@ -1264,6 +1302,7 @@ UIDebugVDP1::~UIDebugVDP1()
     // (UIYabause : UIDebugVDP1(NULL, &locker).exec()) : libérer l'instantané
     // ici ne peut pas croiser un Vdp1DebugCaptureFrame().
     Vdp1DebugSetCapture(0);
+    Vdp1DebugSelectList(-1);
 }
 
 void UIDebugVDP1::syncOnVdp1Entry(int cursel)
