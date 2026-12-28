@@ -1370,20 +1370,19 @@ void VIDCSVdp1LineDraw(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs)
 
 void VIDCSVdp1UserClipping(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs)
 {
-    /* VDP1 Manual §7.2 p.112-113: this command sets the user clip
-     * RECTANGLE only.  Per §7.2 p.113: "whether the inside or the
-     * outside of the area is clipped is determined by the draw mode
-     * of the draw command for the part" — i.e. Clip (CMDPMOD bit 10)
-     * and Cmod (CMDPMOD bit 9) are read PER-DRAW, not here. */
-    // VDP1 Manual §7.2: "Operation cannot be guaranteed if XC < XA or YC < YA"
-    // The hardware does NOT reset localX/Y — it simply produces undefined results.
-    // We skip the command silently to avoid rendering artifacts.
-    if (  ((s16)cmd->CMDXC < (s16)cmd->CMDXA)
-       || ((s16)cmd->CMDYC < (s16)cmd->CMDYA)
-    ) {
-        // Invalid clip rectangle: skip command, do not modify local coordinates
-        return;
-    }
+    /* ST-013-R3 7.2 : la commande ne fixe que le rectangle ; Clip et Cmod
+     * (CMDPMOD bits 10 et 9) sont lus par chaque commande de trace.
+     *
+     * Le manuel ne garantit rien pour XC < XA ou YC < YA. La commande etait
+     * ignoree et le rectangle precedent restait actif. Mednafen (ss/vdp1.c,
+     * CMD_SetUserClip) et Ymir enregistrent les quatre valeurs telles
+     * quelles, sur 13 bits : le rectangle est alors vide (rien a l'interieur,
+     * tout a l'exterieur). Les bits 15-13 sont ignores, comme pour les
+     * sommets (voir CONVERTCMD). */
+    cmd->CMDXA &= 0x1FFF;
+    cmd->CMDYA &= 0x1FFF;
+    cmd->CMDXC &= 0x1FFF;
+    cmd->CMDYC &= 0x1FFF;
     cmd->type = USER_CLIPPING;
     regs->userclipX1 = cmd->CMDXA;
     regs->userclipY1 = cmd->CMDYA;
@@ -1398,14 +1397,17 @@ void VIDCSVdp1UserClipping(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs)
 
  void VIDCSVdp1SystemClipping(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs)
  {
-  /* VDP1 §7.1: "Operation cannot be ensured if XC < 0 or YC < 0." */
-   if ((s16)cmd->CMDXC < 0 || (s16)cmd->CMDYC < 0) return;
-   if (((cmd->CMDXC) == regs->systemclipX2) && (regs->systemclipY2 == (cmd->CMDYC))) return;
-   cmd->type = SYSTEM_CLIPPING;
-   regs->systemclipX2 = cmd->CMDXC;
-   regs->systemclipY2 = cmd->CMDYC;
-   vdp1_add(cmd,1);
- }
+  /* ST-013-R3 7.1 : XC et YC seulement, coin haut gauche fixe en (0,0).
+   * Bits 15-13 ignores (Mednafen ss/vdp1.c, CMD_SetSystemClip, et Ymir :
+   * 13 bits). */
+  cmd->CMDXC &= 0x1FFF;
+  cmd->CMDYC &= 0x1FFF;
+  if (((cmd->CMDXC) == regs->systemclipX2) && (regs->systemclipY2 == (cmd->CMDYC))) return;
+  cmd->type = SYSTEM_CLIPPING;
+  regs->systemclipX2 = cmd->CMDXC;
+  regs->systemclipY2 = cmd->CMDYC;
+  vdp1_add(cmd,1);
+}
 
 //////////////////////////////////////////////////////////////////////////////
 
@@ -1539,15 +1541,19 @@ void VIDCSVdp1LineDrawUpscale(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs)
 
 void VIDCSVdp1UserClippingUpscale(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs)
 {
-    // VDP1 Manual §7.2: "Operation cannot be guaranteed if XC < XA or YC < YA"
-    // The hardware does NOT reset localX/Y — it simply produces undefined results.
-    // We skip the command silently to avoid rendering artifacts.
-    if (  ((s16)cmd->CMDXC < (s16)cmd->CMDXA)
-       || ((s16)cmd->CMDYC < (s16)cmd->CMDYA)
-    ) {
-        // Invalid clip rectangle: skip command, do not modify local coordinates
-        return;
-    }
+    /* ST-013-R3 7.2 : la commande ne fixe que le rectangle ; Clip et Cmod
+     * (CMDPMOD bits 10 et 9) sont lus par chaque commande de trace.
+     *
+     * Le manuel ne garantit rien pour XC < XA ou YC < YA. La commande etait
+     * ignoree et le rectangle precedent restait actif. Mednafen (ss/vdp1.c,
+     * CMD_SetUserClip) et Ymir enregistrent les quatre valeurs telles
+     * quelles, sur 13 bits : le rectangle est alors vide (rien a l'interieur,
+     * tout a l'exterieur). Les bits 15-13 sont ignores, comme pour les
+     * sommets (voir CONVERTCMD). */
+    cmd->CMDXA &= 0x1FFF;
+    cmd->CMDYA &= 0x1FFF;
+    cmd->CMDXC &= 0x1FFF;
+    cmd->CMDYC &= 0x1FFF;
     cmd->type = USER_CLIPPING;
     regs->userclipX1 = cmd->CMDXA;
     regs->userclipY1 = cmd->CMDYA;
@@ -1558,15 +1564,18 @@ void VIDCSVdp1UserClippingUpscale(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs)
     /* VDP1 §7.2: User clipping coordinates are VDP1 framebuffer coordinates,
      * not display coordinates.  The upscale path must NOT scale them;
      * use vdp1_add (not vdp1_add_upscale) to forward raw register values. */
-	vdp1_add(cmd, 1);
+    vdp1_add(cmd, 1);
 }
 
 //////////////////////////////////////////////////////////////////////////////
 
 void VIDCSVdp1SystemClippingUpscale(vdp1cmd_struct *cmd, u8 * ram, Vdp1 * regs)
 {
-  /* VDP1 Manual §7.1: "Operation cannot be ensured if XC < 0 or YC < 0." */
-  if ((s16)cmd->CMDXC < 0 || (s16)cmd->CMDYC < 0) return;
+  /* ST-013-R3 7.1 : XC et YC seulement, coin haut gauche fixe en (0,0).
+   * Bits 15-13 ignores (Mednafen ss/vdp1.c, CMD_SetSystemClip, et Ymir :
+   * 13 bits). */
+  cmd->CMDXC &= 0x1FFF;
+  cmd->CMDYC &= 0x1FFF;
   if (((cmd->CMDXC) == regs->systemclipX2) && (regs->systemclipY2 == (cmd->CMDYC))) return;
   cmd->type = SYSTEM_CLIPPING;
   regs->systemclipX2 = cmd->CMDXC;
