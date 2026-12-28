@@ -37,6 +37,7 @@ public:
 	UIControllerSetting( PerInterface_struct* core, uint port, uint pad, uint perType, QWidget* parent = 0 );
 	virtual ~UIControllerSetting();
 	void setInfos(QLabel *lInfos);
+	virtual void done( int result );
 
 protected:
 	PerInterface_struct* mCore;
@@ -52,10 +53,12 @@ protected:
 	u32 scanFlags;
 	QToolButton * curTb;
 
+	bool event( QEvent* e );
 	void keyPressEvent( QKeyEvent* event );
 	void mouseMoveEvent(QMouseEvent * event);
 	void mousePressEvent(QMouseEvent * event);
 	void setPadKey( u32 key );
+	void stopCapture();
 	void loadPadSettings();
 	void setScanFlags(u32 scanMask);
 
