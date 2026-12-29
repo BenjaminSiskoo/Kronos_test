@@ -367,12 +367,19 @@ void UIMemoryEditor::updateInfo()
    const u32 l32 = UIHexEditorWnd::peekLong( a );
    float f;
    memcpy( &f, &l32, sizeof( f ) );
+   /* A double is 8 bytes, most significant long first: 40F00000 00000000 is
+      65536.0, while its first long alone is the float 7.5. */
+   const u64 l64 = ( (u64)l32 << 32 ) | UIHexEditorWnd::peekLong( a + 4 );
+   double d;
+   memcpy( &d, &l64, sizeof( d ) );
    QString l2 = QString( "u8 %1  s8 %2  |  u16 %3  s16 %4  |  u32 %5  s32 %6  |  %7  |  float %8" )
       .arg( b8 ).arg( (s8)b8 )
       .arg( w16 ).arg( (s16)w16 )
       .arg( l32 ).arg( (s32)l32 )
       .arg( QString( "%1" ).arg( b8, 8, 2, QLatin1Char( '0' ) ) )
       .arg( QString::number( f, 'g', 9 ) );
+   /* own line: 17 digits would widen the window */
+   l2 += "\n" + QString( "double (8 bytes) %1" ).arg( QString::number( d, 'g', 17 ) );
 
    QString l3;
    if ( UIHexEditorWnd::isShadowed( a ) )
