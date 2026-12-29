@@ -47,12 +47,26 @@
 // pause) can't overrun it before ScspExecAsync() next drains it.
 #define MPEGCARD_AUDIOFIFO_CAP (44100 * 4)
 
+// What the pushed data turned out to be, see MpegCardDetectStream()
+#define MPEGCARD_STREAM_UNKNOWN 0
+#define MPEGCARD_STREAM_SYSTEM  1
+#define MPEGCARD_STREAM_VIDEO   2
+
 typedef struct
 {
    int initialized;
 
    plm_t *plm;
    plm_buffer_t *buffer;
+
+   // Video elementary stream (no system layer), see MpegCardDetectStream().
+   int streamtype;              // MPEGCARD_STREAM_*
+   plm_video_t *esvideo;
+   plm_buffer_t *esbuffer;
+   double esclock;              // decoding time not yet turned into pictures
+   u8 probe[64 * 1024];         // first bytes of the stream, while unknown
+   u32 probelen;
+   int probevideo;              // a video start code was seen
 
    u8 *rgba;
    int rgbawidth;
@@ -161,17 +175,17 @@ static void MpegCardFrameTimecode(const plm_frame_t *frame, double framerate)
    g_mpegcard.tchour = (u8)((f / 60) % 24);
 }
 
-static void MpegCardVideoCallback(plm_t *plm, plm_frame_t *frame, void *user)
+static void MpegCardShowFrame(plm_frame_t *frame, double framerate)
 {
-   (void)plm;
-   (void)user;
-
    if ((int)frame->width != g_mpegcard.rgbawidth || (int)frame->height != g_mpegcard.rgbaheight || g_mpegcard.rgba == NULL)
    {
       free(g_mpegcard.rgba);
       g_mpegcard.rgbawidth = frame->width;
       g_mpegcard.rgbaheight = frame->height;
       g_mpegcard.rgba = (u8 *)malloc((size_t)frame->width * frame->height * 4);
+      // plm_frame_to_rgba() leaves the alpha bytes alone: make them opaque
+      if (g_mpegcard.rgba != NULL)
+         memset(g_mpegcard.rgba, 0xFF, (size_t)frame->width * frame->height * 4);
    }
 
    g_mpegcard.decodedframes++;
@@ -194,8 +208,14 @@ static void MpegCardVideoCallback(plm_t *plm, plm_frame_t *frame, void *user)
       // returned above, like the picture they did not replace on screen).
       g_mpegcard.pictype = (u8)frame->picture_type;
       g_mpegcard.tempref = (u8)(frame->temporal_reference & 0xFF);
-      MpegCardFrameTimecode(frame, plm_get_framerate(plm));
+      MpegCardFrameTimecode(frame, framerate);
    }
+}
+
+static void MpegCardVideoCallback(plm_t *plm, plm_frame_t *frame, void *user)
+{
+   (void)user;
+   MpegCardShowFrame(frame, plm_get_framerate(plm));
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -277,6 +297,8 @@ void MpegCardDeInit(void)
 
    if (g_mpegcard.plm != NULL)
       plm_destroy(g_mpegcard.plm); // also destroys g_mpegcard.buffer (destroy_when_done=TRUE)
+   if (g_mpegcard.esvideo != NULL)
+      plm_video_destroy(g_mpegcard.esvideo); // also destroys g_mpegcard.esbuffer
 
    free(g_mpegcard.rgba);
 
@@ -327,6 +349,8 @@ double MpegCardGetFrameRate(void)
 {
    if (!g_mpegcard.initialized || g_mpegcard.plm == NULL)
       return 0.0;
+   if (g_mpegcard.streamtype == MPEGCARD_STREAM_VIDEO)
+      return plm_video_get_framerate(g_mpegcard.esvideo);
    return plm_get_framerate(g_mpegcard.plm);
 }
 
@@ -345,6 +369,83 @@ static u8 g_seqhdr[12];
 static int g_seqhdr_valid = 0;
 static const u8 g_seqhdr_default[12] = { 0x00, 0x00, 0x01, 0xB3, 0x16, 0x00, 0xF0, 0x14, 0xFF, 0xFF, 0xE0, 0x50 };
 
+// The card does not only play Video CD program streams: Saturn discs can also
+// hold a bare MPEG-1 video stream, with no pack headers (Sega's Virtual CD
+// System manual ST-129, source type MPEG_VIDEO). Vatlva does this, with its
+// audio routed to another partition for the host. PL_MPEG's demuxer finds
+// nothing in such data, so it goes straight to a video decoder instead. A
+// program stream has a pack header (000001BA) every couple of kilobytes; a
+// video stream has none.
+static void MpegCardStartVideoStream(void)
+{
+   u32 i;
+   int hasseq = 0;
+
+   g_mpegcard.esbuffer = plm_buffer_create_with_capacity(MPEGCARD_INITIAL_BUFFER);
+   if (g_mpegcard.esbuffer == NULL)
+      return;
+   g_mpegcard.esvideo = plm_video_create_with_buffer(g_mpegcard.esbuffer, TRUE);
+
+   for (i = 0; i + 3 < g_mpegcard.probelen; i++)
+      if (g_mpegcard.probe[i] == 0 && g_mpegcard.probe[i + 1] == 0 &&
+          g_mpegcard.probe[i + 2] == 1 && g_mpegcard.probe[i + 3] == 0xB3)
+         hasseq = 1;
+
+   // Started in the middle of a file: see "Headerless start" above
+   if (!hasseq)
+      plm_buffer_write(g_mpegcard.esbuffer,
+                       (u8 *)(g_seqhdr_valid ? g_seqhdr : g_seqhdr_default), 12);
+
+   plm_buffer_write(g_mpegcard.esbuffer, g_mpegcard.probe, g_mpegcard.probelen);
+   g_mpegcard.streamtype = MPEGCARD_STREAM_VIDEO;
+}
+
+static void MpegCardDetectStream(const u8 *data, u32 length)
+{
+   u32 i, start, room;
+
+   room = sizeof(g_mpegcard.probe) - g_mpegcard.probelen;
+   if (length > room)
+   {
+      // 64 KB without a recognisable start code: start the probe again
+      g_mpegcard.probelen = 0;
+      room = sizeof(g_mpegcard.probe);
+      if (length > room)
+         length = room;
+   }
+
+   start = g_mpegcard.probelen > 3 ? g_mpegcard.probelen - 3 : 0;
+   memcpy(&g_mpegcard.probe[g_mpegcard.probelen], data, length);
+   g_mpegcard.probelen += length;
+
+   for (i = start; i + 3 < g_mpegcard.probelen; i++)
+   {
+      u8 code;
+
+      if (g_mpegcard.probe[i] != 0 || g_mpegcard.probe[i + 1] != 0 || g_mpegcard.probe[i + 2] != 1)
+         continue;
+
+      code = g_mpegcard.probe[i + 3];
+      if (code == 0xBA || code == 0xBB)          // pack or system header
+      {
+         g_mpegcard.streamtype = MPEGCARD_STREAM_SYSTEM;
+         return;
+      }
+      if (code == 0x00 || code == 0xB3 || code == 0xB8) // picture, sequence, GOP
+      {
+         g_mpegcard.probevideo = 1;
+         if (code == 0xB3 && i == 0)             // the file starts right here
+         {
+            MpegCardStartVideoStream();
+            return;
+         }
+      }
+   }
+
+   if (g_mpegcard.probevideo && g_mpegcard.probelen >= 32 * 1024)
+      MpegCardStartVideoStream();
+}
+
 void MpegCardPushData(const u8 *data, u32 length)
 {
    if (!g_mpegcard.initialized || data == NULL || length == 0)
@@ -353,7 +454,16 @@ void MpegCardPushData(const u8 *data, u32 length)
    // plm_buffer_write() takes a non-const pointer only because PL_MPEG
    // also supports write-then-read-in-place buffers elsewhere; it never
    // writes back into `bytes` itself, just memcpy()s out of it.
-   plm_buffer_write(g_mpegcard.buffer, (u8 *)data, length);
+   if (g_mpegcard.streamtype == MPEGCARD_STREAM_VIDEO)
+      plm_buffer_write(g_mpegcard.esbuffer, (u8 *)data, length);
+   else
+   {
+      // While the type is unknown the demuxer gets the data too, so a
+      // program stream loses nothing
+      plm_buffer_write(g_mpegcard.buffer, (u8 *)data, length);
+      if (g_mpegcard.streamtype == MPEGCARD_STREAM_UNKNOWN)
+         MpegCardDetectStream(data, length);
+   }
 
    // Remember the last sequence header seen (see "Headerless start" above).
    {
@@ -379,6 +489,9 @@ u32 MpegCardGetBufferedBytes(void)
 {
    if (!g_mpegcard.initialized || g_mpegcard.buffer == NULL)
       return 0;
+
+   if (g_mpegcard.streamtype == MPEGCARD_STREAM_VIDEO)
+      return (u32)plm_buffer_get_remaining(g_mpegcard.esbuffer);
 
    return (u32)plm_buffer_get_remaining(g_mpegcard.buffer);
 }
@@ -470,6 +583,34 @@ static void MpegCardForceStreams(void)
 
 //////////////////////////////////////////////////////////////////////////////
 
+// One picture per picture period. When data is missing, at most one picture is
+// kept in advance, so decoding does not rush once the sectors arrive.
+static void MpegCardAdvanceVideoStream(double elapsedSeconds)
+{
+   double fps, period;
+
+   if (!plm_video_has_header(g_mpegcard.esvideo))
+      return;
+
+   fps = plm_video_get_framerate(g_mpegcard.esvideo);
+   if (fps <= 0.0)
+      return;
+   period = 1.0 / fps;
+
+   g_mpegcard.esclock += elapsedSeconds;
+   while (g_mpegcard.esclock >= period - 0.0005)
+   {
+      plm_frame_t *frame = plm_video_decode(g_mpegcard.esvideo);
+      if (frame == NULL)
+      {
+         g_mpegcard.esclock = period;
+         break;
+      }
+      MpegCardShowFrame(frame, fps);
+      g_mpegcard.esclock -= period;
+   }
+}
+
 void MpegCardAdvance(double elapsedSeconds)
 {
    if (!g_mpegcard.initialized)
@@ -483,6 +624,12 @@ void MpegCardAdvance(double elapsedSeconds)
    // single call.
    if (elapsedSeconds > 0.5)
       elapsedSeconds = 0.5;
+
+   if (g_mpegcard.streamtype == MPEGCARD_STREAM_VIDEO)
+   {
+      MpegCardAdvanceVideoStream(elapsedSeconds);
+      return;
+   }
 
    MpegCardForceStreams();
 
