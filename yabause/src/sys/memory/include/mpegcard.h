@@ -57,10 +57,10 @@ void MpegCardDeInit(void);
    swapped, seek, or emulator reset) without freeing the decoder itself. */
 void MpegCardReset(void);
 
-/* Feeds raw bytes read from the CD Block's CD-ROM XA Mode 2 Form 2
-   sectors (the payload only -- no sync/header/subheader/EDC, see
-   Cs2ReadFilteredSector() in cs2.c) into the MPEG-PS demuxer's input
-   buffer. This is the actual "wire" between the CD Block and the card. */
+/* Feeds the decoder with the user data of the CD-ROM XA sectors it reads out
+   of the CD Block's partitions (no sync/header/subheader/EDC, see
+   Cs2MpegDecoderPump() in cs2.c): an MPEG-1 program stream (Video CD) or a
+   bare MPEG-1 video stream, told apart from the data itself. */
 void MpegCardPushData(const u8 *data, u32 length);
 
 /* Advances decoding by the given amount of emulated wall-clock time so
