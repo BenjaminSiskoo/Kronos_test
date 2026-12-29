@@ -134,9 +134,9 @@ struct retro_core_option_definition option_defs_us[] = {
    {
       "kronos_mpeg_card",
       "Video CD Card",
-      "Video CD Card (MPEG decoder). Auto: plugged when the disc is a Video CD. Enabled: always plugged. Its ROM must be in the system directory, as kronos/mpeg.bin, kronos/mpeg.zip, mpeg.bin or mpeg.zip (raw dump or zip archive), and Video CDs need the real BIOS. Requires a restart.",
+      "Video CD Card (MPEG decoder), seen only by Video CDs and by the games that support it. Auto and Enabled: plugged if its ROM is found (Enabled also warns when it is missing). The ROM goes in the system directory, as kronos/mpeg.bin, kronos/mpeg.zip, mpeg.bin or mpeg.zip (raw dump or zip archive). Video CDs need the real BIOS. Requires a restart.",
       {
-         { "auto", "Auto (Video CD discs)" },
+         { "auto", "Auto (Video CDs and supported games)" },
          { "enabled", NULL },
          { "disabled", NULL },
          { NULL, NULL},
