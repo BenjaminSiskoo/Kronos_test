@@ -1377,21 +1377,6 @@ static void Cs2Exec_unit(u32 timing) {
                      Cs2SetIRQ(CDB_HIRQ_CSCT);
                      Cs2Area->isonesectorstored = 1;
 
-                     // Feed the MPEG decoder here, and only with the sectors
-                     // the filters actually routed to the partitions named by
-                     // MPEG Set Connection. That is what the decoder device
-                     // reads on real hardware, and it keeps the streams the
-                     // application did not select out of the decoder.
-                     if (Cs2MpegConnSet && Cs2IsMpegCardPresent() && (Cs2Area->workblock.sm & 0x20))
-                     {
-                        int pnum = (int)(playpartition - Cs2Area->partition);
-
-                        if ((pnum == Cs2Area->mpegcon[0].vidbufnum && Cs2Area->mpegcon[0].vidcon != 0) ||
-                            (pnum == Cs2Area->mpegcon[0].audbufnum && Cs2Area->mpegcon[0].audcon != 0))
-                           MpegCardPushData(Cs2Area->workblock.data + 24, 2324);
-                     }
-
-
 					 if (Cs2Area->isbufferfull) {
 						 CDLOG("BUFFER IS FULL\n");
 						 Cs2SeekReading = 0;   /* a real SEEK (buffer full), not reading */
@@ -4864,21 +4849,43 @@ int Cs2IsMpegCardPresent(void) {
 // buffer, ~2.7s of VCD at 1x) the buffer was full, the drive went to SEEK
 // and stopped reading, so almost nothing ever reached the decoder.
 //
-// The payload itself is still handed to the decoder at read time from the
-// raw sector (Cs2ReadFilteredSector(), full 2324-byte Form 2 user data,
-// independent of the host's Get Sector Length setting); here the
-// corresponding blocks are released, in FAD order, as long as the
-// decoder's own input buffer has room. That gives the same flow control as
-// the hardware: when the decoder is full, the partitions fill up and the
-// drive pauses; when it drains, reading resumes.
+// The blocks are taken here in FAD order, their user data (2324 bytes in
+// Form 2, 2048 in Form 1, see Cs2MpegUserData()) handed to the decoder and
+// the blocks released, as long as the decoder's own input buffer has room.
+// That gives the same flow control as the hardware: when the decoder is full,
+// the partitions fill up and the drive pauses; when it drains, reading
+// resumes.
 //
-// Only Form 2 sectors are consumed, so Form 1 data (INFO.VCD, PSD, ISO9660)
-// the host may have routed to the same partition is never touched.
+// Only Form 2 sectors and Form 1 video/audio sectors are consumed
+// (CS2_MPEG_SECTOR), so Form 1 data (INFO.VCD, PSD, ISO9660) the host may
+// have routed to the same partition is never touched.
 
 // How much not-yet-demuxed stream the decoder may hold before it stops
 // pulling sectors (~2s of VCD at 1x). Size of the real card's buffer is
 // not documented; this only needs to absorb CD read jitter.
 #define CS2_MPEG_DECODER_BUFFER (384 * 1024)
+
+// CD-ROM XA sectors meant for the decoder: Form 2 (submode bit 5), or Form 1
+// flagged as video (bit 1) or audio (bit 2). Form 1 data sectors (bit 3:
+// INFO.VCD, ISO9660...) stay with the host. Vatlva (T-31501G) records its
+// video in Form 1.
+#define CS2_MPEG_SECTOR(sm) (((sm) & 0x20) != 0 || ((sm) & 0x06) != 0)
+
+// Where the user data starts in a buffered sector. The CD buffer does not hold
+// the raw sector: Cs2FilterData() keeps what Set Sector Length asks for. A
+// Form 2 sector is always stored as its 2324 bytes of user data alone; a
+// Form 1 sector may still carry the subheader (2336), the header as well
+// (2340) or the whole sector (2352).
+static const u8 *Cs2MpegUserData(const block_struct *blk)
+{
+  if (!(blk->sm & 0x20))
+  {
+     if (blk->size == 2336) return blk->data + 8;
+     if (blk->size == 2340) return blk->data + 12;
+     if (blk->size == 2352) return blk->data + 24;
+  }
+  return blk->data;
+}
 
 static int Cs2MpegPartitionHead(u8 bufno, u8 conmode, u32 *fad)
 {
@@ -4893,7 +4900,7 @@ static int Cs2MpegPartitionHead(u8 bufno, u8 conmode, u32 *fad)
   if (p->numblocks == 0 || p->block[0] == NULL)
      return 0;
 
-  if (!(p->block[0]->sm & 0x20)) // not Form 2: not MPEG, leave it to the host
+  if (!CS2_MPEG_SECTOR(p->block[0]->sm)) // not MPEG, leave it to the host
      return 0;
 
   *fad = p->block[0]->FAD;
@@ -4972,10 +4979,17 @@ void Cs2MpegDecoderPump(void)
   bufs[0] = Cs2Area->mpegcon[0].vidbufnum;
   bufs[1] = Cs2Area->mpegcon[0].audbufnum;
 
+  // The decoder is fed here, out of the partitions, and not as sectors are
+  // read: a game may start the drive before it sends MPEG Set Connection
+  // (Vatlva does), and the sectors already waiting in the partition hold the
+  // start of the stream.
   while (MpegCardGetBufferedBytes() < CS2_MPEG_DECODER_BUFFER)
   {
      u32 fad0 = 0, fad1 = 0;
-     int has0 = Cs2MpegPartitionHead(bufs[0], Cs2Area->mpegcon[0].vidcon, &fad0);
+     // one partition for both streams: it is read if either one is on
+     u8 con0 = Cs2Area->mpegcon[0].vidcon |
+               (bufs[1] == bufs[0] ? Cs2Area->mpegcon[0].audcon : 0);
+     int has0 = Cs2MpegPartitionHead(bufs[0], con0, &fad0);
      int has1 = (bufs[1] != bufs[0]) &&
                 Cs2MpegPartitionHead(bufs[1], Cs2Area->mpegcon[0].audcon, &fad1);
      partition_struct *p;
@@ -4985,6 +4999,9 @@ void Cs2MpegDecoderPump(void)
 
      // Oldest sector first, so audio and video leave in disc order.
      p = &Cs2Area->partition[(has0 && (!has1 || fad0 <= fad1)) ? bufs[0] : bufs[1]];
+
+     MpegCardPushData(Cs2MpegUserData(p->block[0]),
+                      (p->block[0]->sm & 0x20) ? 2324 : 2048);
 
      p->size -= p->block[0]->size;
      Cs2FreeBlock(p->block[0]);
@@ -6082,22 +6099,9 @@ int Cs2ReadFilteredSector(u32 rfsFAD, partition_struct **partition) {
         Cs2Area->workblock.sm = Cs2Area->workblock.data[0x12];
         Cs2Area->workblock.ci = Cs2Area->workblock.data[0x13];
 
-        // Video CD Card (EXPERIMENTAL, see mpegcard.h): every Mode 2
-        // Form 2 sector read while a White Book Video CD is mounted and
-        // the Video CD Card is the configured cartridge is handed to the
-        // MPEG-PS decoder as-is. PL_MPEG's own demuxer sorts video from
-        // audio packets internally, so this doesn't need to decode the
-        // XA submode bits itself -- simpler, and avoids guessing at
-        // Video-CD-specific submode conventions no document confirms.
-        // Only Form 2 sectors (submode bit 5) carry the MPEG streams; their
-        // user data is exactly 2324 bytes after the 24-byte sync+header+
-        // subheader. Form 1 sectors (ISO9660, INFO.VCD...) are not MPEG and
-        // may report a 2352-byte size, which would read past the buffer.
-
-        // NB: the decoder is fed further down, once the filters have decided
-        // where the sector goes (see the "stored in partition" path in the
-        // play loop). Feeding it from here would bypass the routing the
-        // application set up with Set Filter Subheader Conditions.
+        // NB: the MPEG decoder is not fed here. It reads the partitions named
+        // by MPEG Set Connection (Cs2MpegDecoderPump()), so it only gets what
+        // the filters set up by the application routed there.
      }
 
 
