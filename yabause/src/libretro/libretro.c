@@ -2138,23 +2138,28 @@ bool retro_load_game(const struct retro_game_info *info)
       disk_total++;
    }
 
-   // Video CD Card ROM (raw dump or .zip, see MpegCardLoadRom())
+   // Video CD Card ROM (raw dump or .zip, see MpegCardLoadRom()). The ROM is
+   // loaded for any Saturn disc: the CD block presents the card only to Video
+   // CDs and to the games listed in db.c (Cs2IsMpegCardPresent()).
    mpeg_rom_path[0] = '\0';
    if (!stv_mode && (mpeg_card_mode != MPEG_CARD_DISABLED))
    {
       bool is_vcd = disc_is_video_cd(disk_paths[disk_index]);
       if (is_vcd)
          log_cb(RETRO_LOG_INFO, "Video CD disc detected\n");
-      if ((mpeg_card_mode == MPEG_CARD_ENABLED) || is_vcd)
+
+      find_mpeg_rom();
+
+      // a missing ROM is only worth a message when the card is expected
+      if (mpeg_rom_path[0] == '\0')
       {
-         find_mpeg_rom();
-         if (mpeg_rom_path[0] == '\0')
+         if (is_vcd || (mpeg_card_mode == MPEG_CARD_ENABLED))
             log_cb(is_vcd ? RETRO_LOG_ERROR : RETRO_LOG_WARN,
                   "Video CD Card ROM not found in %s (kronos%cmpeg.bin, kronos%cmpeg.zip, mpeg.bin or mpeg.zip): the card is not plugged%s\n",
                   g_system_dir, slash, slash, is_vcd ? ", this Video CD cannot be played" : "");
-         else if (is_vcd && hle_bios_force)
-            log_cb(RETRO_LOG_WARN, "Video CD: the HLE BIOS has no Video CD player, disable \"Force HLE BIOS\"\n");
       }
+      else if (is_vcd && hle_bios_force)
+         log_cb(RETRO_LOG_WARN, "Video CD: the HLE BIOS has no Video CD player, disable \"Force HLE BIOS\"\n");
    }
 
    if(stv_mode)
