@@ -238,15 +238,35 @@ static const char * const SH2LegacyFetchOnlyDBList[] = {
 /* Jeux Saturn qui utilisent la carte Video CD (carte MPEG). En dehors des
    Video CD, la carte n'est presentee qu'a ces jeux (voir
    Cs2IsMpegCardPresent() dans cs2.c) ; les autres disques la voient absente.
+   La comparaison porte sur le code produit : tous les disques d'un jeu qui
+   partagent ce code voient la carte.
 
-   Sources : FAQ GameFAQs "JVC Twin Operator MPEG Card" (liste de John
-   Hokanson Jr.) pour les titres ; codes produit verifies sur satakore.com et
-   chromagi.com (catalogue Saturn). */
+   Sources :
+   - [MV] : catalogue officiel Sega (sega.jp/fb/segahard/ss/soft*.html),
+     marque "Movie Card compatible", avec le code produit ;
+   - autres : FAQ GameFAQs "JVC Twin Operator MPEG Card" (liste de John
+     Hokanson Jr.) et mdnomad.com/game/ss/environ/mpegcard pour les titres ;
+     codes produit pris dans des catalogues (satakore.com, chromagi.com,
+     collection.rcgs.jp), non relus sur les disques. */
 static const char * const MpegCardDBList[] = {
-   "T-27904G", // Lunar Silver Star Story MPEG-ban (Japan) -- carte obligatoire
+   // carte obligatoire
+   "T-27904G", // Lunar Silver Star Story MPEG-ban (Japan)
+   // [MV] au catalogue Sega
+   "T-4502G",  // Gungriffon - The Eurasian Conflict (Japan)
+   "T-9103G",  // Wangan Dead Heat + Real Arrange (Japan)
+   "T-27806G", // Yuukyuu no Kobako Official Collection (Japan)
+   "T-27811G", // Yuukyuu Gensoukyoku Hozonban - Perpetual Collection (Japan)
+   "T-31501G", // Vatlva (Japan)
+   // autres listes
    "GS-9134",  // Sakura Taisen Hanagumi Tsuushin (Japan)
    "GS-9160",  // Sakura Taisen Jouki Radio Show (Japan)
    "GS-9172",  // Moritaka Chisato Watarasebashi / Lala Sunshine (Japan)
+   "T-9109G",  // Moon Cradle (Japan)
+   "T-20106G", // Sentimental Graffiti (Japan), pour le disque Second Window
+   "T-20205G", // Making of Nightruth II - Voice Selection (Japan)
+   "T-20207G", // Nightruth Voice Selection - Radio Drama-hen (Japan)
+   "T-25501G", // Ultraman Zukan (Japan)
+   "T-31503G", // Falcom Classics, edition limitee (Japan), pour le disque 2
    NULL
 };
 
