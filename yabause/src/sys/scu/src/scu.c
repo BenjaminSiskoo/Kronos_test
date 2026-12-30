@@ -1345,12 +1345,36 @@ static void ScuBusFramePush(void) {
   memset(&scuBusCur, 0, sizeof(scuBusCur));
 }
 
+static int ScuDmaBus(u32 addr) {
+  addr &= 0x07FFFFFF;
+  if (addr >= 0x02000000 && addr <= 0x058FFFFF) return 0;   /* A-Bus */
+  if (addr >= 0x05A00000 && addr <= 0x05FBFFFF) return 1;   /* B-Bus */
+  if (addr >= 0x06000000) return 2;                         /* Work RAM-H */
+  return -1;
+}
+
+static int ScuDmaEntryIllegal(const scudmainfo_struct * dma) {
+  const int rb = ScuDmaBus(dma->ReadAddress);
+  const int wb = ScuDmaBus(dma->WriteAddress);
+  return (rb < 0) || (wb < 0) || (rb == wb);
+}
+
+#define SCU_DMA_MAX_SKIPPED 0x10000
+
 void ScuDmaCheck(scudmainfo_struct * dma, int time) {
   int atime = time;
   if (dma->TransferNumber > 0) {
     if (dma->ModeAddressUpdate & 0x1000000) {
+      int skipped = 0;
       while (atime > 0) {
-        SucDmaExec(dma, &atime);
+        if (ScuDmaEntryIllegal(dma)) {
+          dma->TransferNumber = 0;          /* rien n'est transfere */
+          atime -= 4;                       /* lecture de l'entree */
+          if (++skipped >= SCU_DMA_MAX_SKIPPED)
+            dma->ReadAddress |= 0x80000000; /* garde-fou : table sans fin */
+        }
+        else
+          SucDmaExec(dma, &atime);
         if (dma->TransferNumber <= 0) {
           if (dma->ReadAddress & 0x80000000) {
             /* Fin de table : DxWUP fait avancer DxW apres la derniere
@@ -1476,7 +1500,7 @@ static int ScuDmaSourceUnreachable(scudmainfo_struct *dma)
 }
 
 static void ScuDmaProc(scudmainfo_struct * dma, int time) {
-  if (ScuDmaSourceUnreachable(dma)) {
+  if (!(dma->ModeAddressUpdate & 0x1000000) && ScuDmaSourceUnreachable(dma)) {
     /* Transfert abandonne sans rien ecrire, comme si le SCU n'avait rien
        ramene du bus. */
     dma->TransferNumber = 0;
