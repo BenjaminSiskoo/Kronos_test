@@ -2367,6 +2367,10 @@ static int PixDbgSprite(u32 word, vdp2debugpixel_struct *out)
    out->dot = word;
 
    if (word == 0) { out->transparent = 1; out->valid = 1; return 1; }
+   /* SPWINEN (bit 4) : le mot 8000h est transparent (types 2-7), comme
+    * dans les decodeurs de common_glshader.c. */
+   if (type >= 2 && type <= 7 && (R->SPCTL & 0x10) && word == 0x8000)
+   { out->transparent = 1; out->valid = 1; return 1; }
    /* Types 8-F : seul l'octet bas est significatif (getCode_8_16). */
    if (type >= 8) word &= 0xFF;
 
