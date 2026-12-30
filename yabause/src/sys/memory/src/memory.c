@@ -1317,6 +1317,7 @@ u8 FASTCALL DMAMappedMemoryReadByte(u32 addr) {
 static int SH2UnemulatedCacheDataPath(SH2_struct *context, u32 addr);
 static int SH2UnemulatedCacheDataRead(SH2_struct *context, u32 addr, int region);
 static INLINE void SH2UnemulatedCacheWrite(SH2_struct *context, u32 addr);
+static int SH2LegacyCacheHit(SH2_struct *context, u32 addr, u32 noReplaceBit);
 
 #ifdef HAVE_SH2TRACE
 #include "trace/trace.h"
@@ -1354,13 +1355,20 @@ CACHE_LOG("rb %x %x\n", addr, addr >> 29);
       {
          /* Cache emule mais desactive (CE = 0) : chaque lecture est un acces
             externe. Cache actif : seuls les defauts le sont (CacheFetch()).
-            Sans emulation du cache : lectures traitees comme des succes. */
+            Sans emulation du cache, avec CCR.CE = 1 : la Work RAM passe par
+            le modele a etiquettes (succes gratuit) ; les jeux de
+            SH2LegacyFetchDBList qui gardent aussi l'ancien cout de bus
+            paient toujours le changement de rangee DRAM. */
          {
            const int region = SH2UnemulatedCacheDataPath(context, addr);
            if ((region != 0) && SH2UnemulatedCacheDataRead(context, addr, region)) {
              const int hit = region;
              return T2ReadByte((hit == 1) ? HighWram : LowWram, addr & 0xFFFFF);
            }
+         }
+         if (SH2LegacyCacheHit(context, addr, 0x04)) {   /* CCR.OD */
+           SH2ABusAccessFast(context, 0);
+           return T2ReadByte((((addr >> 16) & 0xFFF) >= 0x600) ? HighWram : LowWram, addr & 0xFFFFF);
          }
          if (yabsys.usecache && !context->cacheOn) SH2DMABusPenaltyFast(context);
          if (context->cacheOn) SH2ABusAccessFast(context, 0);
@@ -1442,7 +1450,12 @@ static u16 SH2ReadWordRaw(SH2_struct *context, u32 addr, int isFetch)
       case 0x0: //0x0 cache
       /* Cache emule mais desactive (CE = 0) : chaque lecture est un acces
          externe. Cache actif : seuls les defauts le sont (CacheFetch()).
-         Sans emulation du cache : lectures traitees comme des succes. */
+         Sans emulation du cache : voir SH2MappedMemoryReadByte(). */
+      /* CCR.ID pour un fetch, CCR.OD pour une donnee */
+      if (SH2LegacyCacheHit(context, addr, isFetch ? 0x02 : 0x04)) {
+         SH2ABusAccessFast(context, 0);
+         return T2ReadWord((((addr >> 16) & 0xFFF) >= 0x600) ? HighWram : LowWram, addr & 0xFFFFF);
+      }
       if (yabsys.usecache && !context->cacheOn) SH2DMABusPenaltyFast(context);
       if (context->cacheOn) SH2ABusAccessFast(context, 0);
       else SH2ABusAccessFast(context, 1);
@@ -1697,6 +1710,30 @@ static INLINE int SH2FetchCacheAccess(SH2_struct *context, u32 addr, int noRepla
    return SH2FetchCacheAccessSlow(context, addr, noReplace);
 }
 
+/* Jeux de SH2LegacyFetchOnlyDBList (ancien fetch + cout de bus actuel), cache
+ * active par le jeu (CCR.CE = 1) mais non emule : un succes de cache ne sort
+ * pas sur le bus (SH7604 Hardware Manual, section 8). 1 = succes du modele a
+ * etiquettes, l'appelant lit la Work RAM sans cout. 0 = tout le reste, dont
+ * le defaut : chemin normal, cout inchange.
+ *
+ * Zero Divide : sans cela, chaque fetch et chaque lecture payait le
+ * changement de rangee DRAM. Le fetch representait environ un quart du temps
+ * des gros travaux de l'esclave, qui finissait moins d'une ligne apres
+ * l'entree du maitre dans son attente (060050C0) : liste VDP1 courte,
+ * combattants figes pendant le travelling de debut de match. */
+static int SH2LegacyCacheHit(SH2_struct *context, u32 addr, u32 noReplaceBit)
+{
+   u32 page;
+   if ((context == NULL) || yabsys.usecache || SH2FastTiming) return 0;
+   if (!SH2LegacyFetchTiming || SH2LegacyBusTiming) return 0;
+   if ((addr >> 29) || !(context->onchip.CCR & 0x01)) return 0;   /* CCR.CE */
+   if (context->bp.nummemorybreakpoints != 0) return 0;
+   page = (addr >> 16) & 0xFFF;
+   if (!((page >= 0x600 && page <= 0x7FF) || (page >= 0x020 && page <= 0x02F))) return 0;
+   return SH2FetchCacheAccess(context, addr,
+                              (context->onchip.CCR & noReplaceBit) != 0);
+}
+
 /* Fetch dans la ROM du BIOS en zone cache quand le cache n'est pas emule mais
  * que le programme l'a active (CCR.CE = 1). Appele par FetchBios() (sh2int.c).
  * 1 = servi par le modele (succes gratuit, ou remplissage de ligne compte
@@ -1809,6 +1846,10 @@ u16 FASTCALL SH2FetchWord(SH2_struct *context, u32 addr)
          }
       }
    }
+   if (SH2LegacyCacheHit(context, addr, 0x02)) {   /* CCR.ID */
+      SH2ABusAccessFast(context, 0);
+      return T2ReadWord((((addr >> 16) & 0xFFF) >= 0x600) ? HighWram : LowWram, addr & 0xFFFFF);
+   }
    /* Fetch en Work RAM hors cache : cache-through (2xxxxxxx), ou zone cache
     * avec un cache inactif pour ce CPU (cacheOn = 0 : cache non emule, ou
     * emule mais CCR.CE = 0). C'est le chemin de chaque instruction quand le
@@ -1900,13 +1941,20 @@ u32 FASTCALL SH2MappedMemoryReadLong(SH2_struct *context, u32 addr)
       {
          /* Cache emule mais desactive (CE = 0) : chaque lecture est un acces
             externe. Cache actif : seuls les defauts le sont (CacheFetch()).
-            Sans emulation du cache : lectures traitees comme des succes. */
+            Sans emulation du cache, avec CCR.CE = 1 : la Work RAM passe par
+            le modele a etiquettes (succes gratuit) ; les jeux de
+            SH2LegacyFetchDBList qui gardent aussi l'ancien cout de bus
+            paient toujours le changement de rangee DRAM. */
          {
            const int region = SH2UnemulatedCacheDataPath(context, addr);
            if ((region != 0) && SH2UnemulatedCacheDataRead(context, addr, region)) {
              const int hit = region;
              return T2ReadLong((hit == 1) ? HighWram : LowWram, addr & 0xFFFFF);
            }
+         }
+         if (SH2LegacyCacheHit(context, addr, 0x04)) {   /* CCR.OD */
+           SH2ABusAccessFast(context, 0);
+           return T2ReadLong((((addr >> 16) & 0xFFF) >= 0x600) ? HighWram : LowWram, addr & 0xFFFFF);
          }
          if (yabsys.usecache && !context->cacheOn) SH2DMABusPenaltyFast(context);
         if (context->cacheOn) SH2ABusAccessFast(context, 0);
