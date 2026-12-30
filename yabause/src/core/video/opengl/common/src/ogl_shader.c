@@ -480,6 +480,7 @@ uniform int is_perline[8];\n \
 uniform int mode[7];  \n \
 uniform int is_lncl_off[6]; \n \
 uniform int use_sp_win; \n \
+uniform int sp_win_bit; \n \
 uniform int use_trans_shadow; \n \
 uniform ivec2 tvSize;\n \
 uniform int win_s; \n \
@@ -1345,6 +1346,9 @@ int YglBlitTexture(int* prioscreens, int* modescreens, int* isRGB, int * isBlur,
   /* ST-058-R2 : la sprite window n'agit qu'en mode couleur sprite 0
    * (SPCTL : SPWINEN bit 4, SPCLMD bit 5). */
   glUniform1i(glGetUniformLocation(vdp2blit_prg, "use_sp_win"), ((varVdp2Regs->SPCTL & 0x30) == 0x10));
+  /* Bit SPWINEN seul : en mode RGB + palette (SPCLMD = 1) la fenetre reste
+   * inactive, mais le point 8000h des types 2-7 demeure transparent. */
+  glUniform1i(glGetUniformLocation(vdp2blit_prg, "sp_win_bit"), (varVdp2Regs->SPCTL >> 4) & 0x1);
   glUniform1i(glGetUniformLocation(vdp2blit_prg, "use_trans_shadow"), ((varVdp2Regs->SDCTL>>8)&0x1));
   glUniform2i(glGetUniformLocation(vdp2blit_prg, "tvSize"), (int)(_Ygl->rwidth*_Ygl->vdp1wdensity/_Ygl->vdp2wdensity), (int)(_Ygl->rheight*_Ygl->vdp1hdensity/_Ygl->vdp2hdensity));
 
