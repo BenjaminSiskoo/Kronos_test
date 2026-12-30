@@ -2998,6 +2998,18 @@ void SH2GetFRTRegisters(const SH2_struct *context, sh2frt_struct * r)
 
 //////////////////////////////////////////////////////////////////////////////
 
+/* Flags of FTCSR are cleared by writing 0 only after they have been read as 1.
+ * FTCSRM holds the flags raised and not yet read, which a write cannot clear.
+ * A new event on a flag that is already 1 must not undo an earlier read:
+ * games clear ICF without reading it again, after the other CPU has signalled
+ * several times through MINIT/SINIT (Zero Divide). */
+static INLINE void FRTSetFlag(SH2_struct *sh, u8 flag)
+{
+   if (!(sh->onchip.FTCSR & flag))
+      sh->onchip.FTCSRM |= flag;
+   sh->onchip.FTCSR |= flag;
+}
+
 void FRTExec(SH2_struct *context)
 {
    u32 frcold;
@@ -3040,8 +3052,7 @@ void FRTExec(SH2_struct *context)
       }
 
       // Set OCFA flag
-      context->onchip.FTCSR |= 0x8;
-      context->onchip.FTCSRM |= 0x8;
+      FRTSetFlag(context, 0x8);
       SH2EvaluateInterrupt(context);
    }
 
@@ -3049,8 +3060,7 @@ void FRTExec(SH2_struct *context)
    if (matchB)
    {
       // Set OCFB flag
-      context->onchip.FTCSR |= 0x4;
-      context->onchip.FTCSRM |= 0x4;
+      FRTSetFlag(context, 0x4);
       SH2EvaluateInterrupt(context);
    }
 
@@ -3664,8 +3674,7 @@ static void InputCaptureFire(SH2_struct *target, SH2_struct *context)
    FRTExec(target);
 
    // Set Input Capture Flag
-   target->onchip.FTCSR |= 0x80;
-   target->onchip.FTCSRM |= 0x80;
+   FRTSetFlag(target, 0x80);
 
    // Copy FRC register to FICR
    target->onchip.FICR = target->onchip.FRC.all;
