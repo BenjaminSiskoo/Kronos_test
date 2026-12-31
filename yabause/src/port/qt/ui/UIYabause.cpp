@@ -100,8 +100,15 @@ extern VideoInterface_struct *VIDCoreList[];
 //#define USE_UNIFIED_TITLE_TOOLBAR
 void UIYabause::sendThreadReset()
 {
+	/* requestReset() is also emitted by an action that is running under its
+	   own locker (a game being loaded). The reset then runs inside lock() and
+	   frees the locker created here: give the action its locker back, so that
+	   it is freed when the action ends and the emulation resumes. */
+	YabauseLocker* outer = mLocker;
 	mLocker = new YabauseLocker(mYabauseThread, ACTION_RESET);
 	mLocker->lock();
+	if (mLocker == NULL)
+		mLocker = outer;
 };
 
 void UIYabause::threadInitialized() {
