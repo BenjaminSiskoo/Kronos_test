@@ -214,21 +214,26 @@ void YabSemPost( YabSem * mtx ){
     ReleaseSemaphore(pmtx->sem, 1, NULL);
 }
 
+/* Same semantics as the POSIX version (thr-linux.c): YabSemWait() blocks
+   until a token is available, YabSemTryWait() never blocks and returns 0 only
+   when it took a token. */
 void YabSemWait( YabSem * mtx ){
     YabSem_win32 * pmtx;
     pmtx = (YabSem_win32 *)mtx;
-    WaitForSingleObject(pmtx->sem, 0L);
+    WaitForSingleObject(pmtx->sem, INFINITE);
 }
 
 int YabSemTryWait( YabSem * mtx ){
     YabSem_win32 * pmtx;
     pmtx = (YabSem_win32 *)mtx;
-    return WaitForSingleObject(pmtx->sem, 100L);
+    return (WaitForSingleObject(pmtx->sem, 0L) == WAIT_OBJECT_0) ? 0 : -1;
 }
 
 YabSem * YabThreadCreateSem(int val){
     YabSem_win32 * mtx = (YabSem_win32 *)malloc(sizeof(YabSem_win32));
-    mtx->sem = CreateSemaphore( NULL, val, val, NULL);
+    /* val is the initial count, not the maximum: CreateSemaphore() fails with
+       a maximum of 0, and sem_post() has no upper limit. */
+    mtx->sem = CreateSemaphore( NULL, val, MAXLONG, NULL);
     return (YabMutex *)mtx;
 }
 
