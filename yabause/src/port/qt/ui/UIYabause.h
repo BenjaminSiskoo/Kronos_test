@@ -90,7 +90,8 @@ public:
 	void keepPaused() { mKeep = true; }
 	~YabauseLocker()
 	{
-		if ( ( mRunning && !mPaused && !mKeep ) /*|| mForceRun*/ ) {
+		/* init() < 0: the new game could not be started, nothing to resume */
+		if ( ( mRunning && !mPaused && !mKeep && mThread->init() >= 0 ) /*|| mForceRun*/ ) {
 			mThread->pauseEmulation( false, false );
 		}
 	}
