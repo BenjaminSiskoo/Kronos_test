@@ -154,8 +154,9 @@ void UIDebugCPU::setProcBadge(const QString &text, const QColor &color)
 {
 	lProcBadge->setText( text );
 	lProcBadge->setVisible( !text.isEmpty() );
-	lProcBadge->setStyleSheet( QString::fromLatin1( "background: %1; color: white; border-radius: 11px;"
-		" padding: 3px 14px; font-weight: 700;" ).arg( color.name() ) );
+	// "#lProcBadge" keeps the badge color and shape out of its tooltip
+	lProcBadge->setStyleSheet( QString::fromLatin1( "QLabel#lProcBadge { background: %1; color: white; border-radius: 11px;"
+		" padding: 3px 14px; font-weight: 700; }" ).arg( color.name() ) );
 }
 
 void UIDebugCPU::setPcChip(u32 pc)
