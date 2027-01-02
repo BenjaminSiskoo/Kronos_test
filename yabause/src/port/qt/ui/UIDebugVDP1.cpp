@@ -59,6 +59,8 @@
 #include <QPalette>
 #include <QFontMetrics>
 #include <QToolTip>
+#include <QShortcut>
+#include <QClipboard>
 #include <QHelpEvent>
 #include <sstream>
 #include <iomanip>
@@ -1128,6 +1130,11 @@ void UIDebugVDP1::clearVdp1Display()
 UIDebugVDP1::UIDebugVDP1(QWidget* p, YabauseLocker* lock) : QDialog(p), mLock(lock)
 {
     setupUi(this);
+
+    // Ctrl+C: the texture shown, on the system clipboard
+    connect(new QShortcut(QKeySequence::Copy, this), &QShortcut::activated, this, [this]() {
+        if (!currentTextureImage.isNull()) QApplication::clipboard()->setImage(currentTextureImage);
+    });
 
     // Barre de pas, au-dessus de la rangee de boutons du bas.
     mStepBar = new UIDebugStepBar(this);
@@ -2410,10 +2417,7 @@ void UIDebugVDP1::on_pbVramMap_clicked()
         opts->addStretch(1);
         QPushButton *pbExp = new QPushButton(QtYabause::translate("Export PNG..."), mMapDlg);
         pbExp->setObjectName(QStringLiteral("flat"));
-        connect(pbExp, &QPushButton::clicked, this, [this]() {
-            const QString fn = QFileDialog::getSaveFileName(mMapDlg, QtYabause::translate("Export VRAM map"),
-                                                            QStringLiteral("vdp1_vram_map.png"), QStringLiteral("PNG (*.png)"));
-            if (fn.isEmpty()) return;
+        auto mapImage = [this]() {
             QGraphicsScene *s = mMapView->scene();
             const double k = 2.0;
             QImage img(QSize((int)(s->sceneRect().width() * k), (int)(s->sceneRect().height() * k)), QImage::Format_ARGB32);
@@ -2422,7 +2426,17 @@ void UIDebugVDP1::on_pbVramMap_clicked()
             p.setRenderHint(QPainter::Antialiasing);
             s->render(&p, QRectF(0, 0, img.width(), img.height()), s->sceneRect());
             p.end();
-            mMapInfo->setText(img.save(fn) ? QtYabause::translate("Saved: ") + fn : QtYabause::translate("Could not save ") + fn);
+            return img;
+        };
+        connect(pbExp, &QPushButton::clicked, this, [this, mapImage]() {
+            const QString fn = QFileDialog::getSaveFileName(mMapDlg, QtYabause::translate("Export VRAM map"),
+                                                            QStringLiteral("vdp1_vram_map.png"), QStringLiteral("PNG (*.png)"));
+            if (fn.isEmpty()) return;
+            mMapInfo->setText(mapImage().save(fn) ? QtYabause::translate("Saved: ") + fn : QtYabause::translate("Could not save ") + fn);
+        });
+        connect(new QShortcut(QKeySequence::Copy, mMapDlg), &QShortcut::activated, this, [this, mapImage]() {
+            QApplication::clipboard()->setImage(mapImage());
+            mMapInfo->setText(QtYabause::translate("VRAM map copied to the clipboard."));
         });
         opts->addWidget(pbExp);
         lay->addLayout(opts);
