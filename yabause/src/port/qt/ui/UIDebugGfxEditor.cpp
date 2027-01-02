@@ -53,6 +53,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QShortcut>
+#include <QClipboard>
 #include <QMenu>
 #include <QFormLayout>
 #include <QDialogButtonBox>
@@ -1557,7 +1558,25 @@ void UIDebugGfxEditor::buildUi()
             mCanvas->setTool((GfxCanvas::Tool)tool);
         });
     }
-    connect(new QShortcut(QKeySequence::Copy, this), &QShortcut::activated, this, [this]() { copySelection(false); });
+    // Ctrl+C: the dots for Ctrl+V in the editor, and the picture on the system
+    // clipboard: the selection, else the whole picture; the map when it has
+    // the focus or nothing is open.
+    connect(new QShortcut(QKeySequence::Copy, this), &QShortcut::activated, this, [this]() {
+        const bool map = !mOverview.isNull() && gvOverview->isVisible()
+            && (mItem.kind == Item::None || (gvOverview->hasFocus() && !mCanvas->hasSelection()));
+        QImage img;
+        if (map) {
+            img = mOverview;
+        } else if (mItem.kind != Item::None) {
+            copySelection(false);
+            img = mItem.kind == Item::Sprite ? renderSprite(mItem.spr, mItem.lut, mItem.w, mItem.h, mCanvas->codes(), false)
+                                             : mCanvas->image();
+            if (mCanvas->hasSelection()) img = img.copy(mCanvas->selection());
+        }
+        if (img.isNull()) return;
+        QApplication::clipboard()->setImage(img);
+        lApplyStatus->setText(tr_("%1 x %2 picture copied to the clipboard.").arg(img.width()).arg(img.height()));
+    });
     connect(new QShortcut(QKeySequence::Cut, this), &QShortcut::activated, this, [this]() { copySelection(true); });
     connect(new QShortcut(QKeySequence::Paste, this), &QShortcut::activated, this, &UIDebugGfxEditor::pasteClipboard);
     connect(new QShortcut(QKeySequence(Qt::Key_Delete), this), &QShortcut::activated, mCanvas, &GfxCanvas::erase);
@@ -1606,7 +1625,9 @@ void UIDebugGfxEditor::applyStyle()
         "QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border-color: palette(highlight); }"
         "QListWidget, QTreeWidget { background: transparent; alternate-background-color: palette(alternate-base); border: none; }"
         "QTreeWidget::item { padding: 2px 4px; }"
-        "QScrollArea { background: transparent; }"));
+        "QScrollArea { background: transparent; }"
+        // Opaque tooltips, whatever the palette and the style of Windows
+        "QToolTip { background-color: #ffffdc; color: #000000; border: 1px solid #000000; padding: 2px; }"));
 
     QFont f = lTitle->font();
     f.setPointSize(f.pointSize() + 6);
