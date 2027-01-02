@@ -5,6 +5,8 @@
 #include "UIEditsExport.h"
 #include "UIDebugGfxEditor.h"
 #include "CommonDialogs.h"
+#include <QClipboard>
+#include <QShortcut>
 #include "ygl.h"
 
 #include <QImageWriter>
@@ -1215,6 +1217,11 @@ UIDebugVDP2Viewer::UIDebugVDP2Viewer(QWidget *p) : QDialog(p)
     QGraphicsScene *sc = new QGraphicsScene(this); gvScreen->setScene(sc);
     QGraphicsScene *sc2= new QGraphicsScene(this); gvColorRam->setScene(sc2);
     vdp2texture=NULL; width=0; height=0;
+
+    // Ctrl+C: the layer shown (native pixels), on the system clipboard
+    connect(new QShortcut(QKeySequence::Copy, this), &QShortcut::activated, this, [this]() {
+        if (!currentImage.isNull()) QApplication::clipboard()->setImage(currentImage);
+    });
 
     // Case "Full framebuffer" juste apres "Opaque" (cherchee dans les layouts
     // imbriques du .ui, cbOpaque n'etant pas dans le layout racine).
