@@ -1207,7 +1207,9 @@ void UIDebugGfxEditor::buildUi()
     gvOverview->viewport()->setMouseTracking(true);
     gvOverview->viewport()->installEventFilter(this);
     gvOverview->setToolTip(tr_("Click to open that part in the editor. Ctrl+wheel to zoom."));
-    gvOverview->setStyleSheet("background: transparent;");
+    // Type selector required: a selector-less sheet also applies to the tooltip of
+    // the widget, which then shows as a black bar on Windows 7.
+    gvOverview->setStyleSheet("QGraphicsView { background: transparent; }");
     pv->addWidget(gvOverview, 1);
     lOverviewInfo = new QLabel(pgView);
     lOverviewInfo->setWordWrap(true);
@@ -2799,8 +2801,9 @@ void UIDebugGfxEditor::updateSwatches()
         if (transp) return QString("background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #ccc, stop:0.49 #ccc, stop:0.51 #999, stop:1 #999);");
         return QString("background: %1;").arg(QColor(c).name());
     };
-    lPrimary->setStyleSheet(css(mPrimaryCode) + "border: 2px solid palette(highlight); border-radius: 4px;");
-    lSecondary->setStyleSheet(css(mSecondaryCode) + "border: 1px solid palette(mid); border-radius: 4px;");
+    // "#swatch" keeps the color of the swatch out of its tooltip
+    lPrimary->setStyleSheet("QLabel#swatch { " + css(mPrimaryCode) + "border: 2px solid palette(highlight); border-radius: 4px; }");
+    lSecondary->setStyleSheet("QLabel#swatch { " + css(mSecondaryCode) + "border: 1px solid palette(mid); border-radius: 4px; }");
     lPrimary->setText(QString());
     lSecondary->setText(QString());
     mPalette->setSelection(mPrimaryCode, mSecondaryCode);
